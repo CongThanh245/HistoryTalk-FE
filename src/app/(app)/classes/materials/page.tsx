@@ -3,13 +3,16 @@
 // Bối cảnh & nhân vật: API Sprint 6 (đã xuất bản). BE chưa có API câu đố do giáo viên soạn.
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, ClipboardList, FilePenLine, Map as MapIcon, SearchX } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { ArrowRight, BookOpen, ClipboardList, FilePenLine } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/saas/local-content-ui";
-import { KIND_LABEL, MaterialCard, useAssignmentTasks } from "@/components/saas/class-material-card";
+import { KIND_LABEL, useAssignmentTasks } from "@/components/saas/class-material-card";
+import { CharacterTile } from "@/components/character/character-client";
+import { EventPosterCard } from "@/components/event/event-timeline";
+import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { SaasShell, SearchInput, normalizeText } from "@/components/saas/saas-ui";
-import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { ROUTES } from "@/constants/routes";
 import { useRole } from "@/features/auth/usePermission";
 import { useStudentLocalContent, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
@@ -29,7 +32,9 @@ export default function ClassMaterialsPage() {
           : "Bài đọc và nhân vật lịch sử thầy cô chuẩn bị cho bạn."
       }
     >
-      <Materials />
+      <React.Suspense fallback={null}>
+        <Materials />
+      </React.Suspense>
     </SaasShell>
   );
 }
@@ -40,7 +45,9 @@ function Materials() {
   const isStudent = role === "SCHOOL_STUDENT";
   const teacher = useTeacherLocalContent(isTeacher);
   const student = useStudentLocalContent(isStudent);
-  const [kind, setKind] = React.useState<LocalKind | "ALL">("ALL");
+  // Which list is shown comes from the URL (?kind=), picked in the sidebar's "Kho tư liệu" drop-down.
+  const kind: LocalKind = useSearchParams().get("kind") === "CHARACTER" ? "CHARACTER" : "CONTEXT";
+  const router = useRouter();
   const [search, setSearch] = React.useState("");
 
   const tasks = useAssignmentTasks(isStudent);
@@ -62,8 +69,10 @@ function Materials() {
     });
 
   const q = normalizeText(search);
-  const filtering = Boolean(q) || kind !== "ALL";
-  const shown = all.filter((i) => (kind === "ALL" || i.type === kind) && (!q || normalizeText(i.name).includes(q)));
+  const filtering = Boolean(q);
+  const ofKind = all.filter((i) => i.type === kind);
+  const shown = ofKind.filter((i) => !q || normalizeText(i.name).includes(q));
+  const open = (item: LocalItem) => router.push(ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id));
   const pending = all.filter((i) => tasks.get(i.id) && !tasks.get(i.id)!.done).length;
 
   const manageLink = isTeacher && (
@@ -102,24 +111,12 @@ function Materials() {
       ) : (
         <div className="space-y-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <SegmentedFilter
-              label="Loại tư liệu"
-              value={kind}
-              onChange={setKind}
-              options={[
-                { value: "ALL" as const, label: "Tất cả", count: all.length },
-                ...(Object.keys(KIND_LABEL) as LocalKind[]).map((k) => ({
-                  value: k,
-                  label: KIND_LABEL[k],
-                  count: all.filter((i) => i.type === k).length,
-                })),
-              ]}
-            />
+            <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
+              {KIND_LABEL[kind]}
+              <span className="text-sm font-normal tabular-nums text-content-subtle">{ofKind.length}</span>
+            </h2>
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." />
-              <Link href={ROUTES.CLASS_MAP} className="btn-line">
-                <MapIcon className="h-4 w-4" aria-hidden="true" /> Xem trên bản đồ
-              </Link>
               {manageLink}
             </div>
           </div>
@@ -131,31 +128,51 @@ function Materials() {
             </p>
           )}
 
-          {filtering && shown.length === 0 ? (
+          {shown.length === 0 ? (
             <EmptyState mascot="thinking"
               size="sm"
               title="Không tìm thấy tư liệu"
-              description="Thử từ khoá khác hoặc chọn lại loại tư liệu."
+              description={ofKind.length ? "Thử từ khoá khác." : `Thầy cô chưa đăng ${KIND_LABEL[kind].toLowerCase()} nào.`}
               action={
                 <button
                   type="button"
                   className="btn-line"
-                  onClick={() => {
-                    setSearch("");
-                    setKind("ALL");
-                  }}
+                  onClick={() => setSearch("")}
                 >
                   Xoá bộ lọc
                 </button>
               }
             />
           ) : (
-            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
-              {shown.map((item) => (
-                <li key={`${item.type}-${item.id}`}>
-                  <MaterialCard item={item} task={tasks.get(item.id)} teacher={isTeacher} />
-                </li>
-              ))}
+            // Same cards as HistoryTalk's "Sự kiện lịch sử" and "Nhân vật" pages; an assigned, unfinished item says so.
+            <ul
+              className={
+                kind === "CONTEXT"
+                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+                  : "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              }
+            >
+              {shown.map((item, i) => {
+                const todo = tasks.get(item.id) && !tasks.get(item.id)!.done;
+                return (
+                  <li key={`${item.type}-${item.id}`} className="relative">
+                    {item.type === "CONTEXT" ? (
+                      <EventPosterCard event={localContextAsEvent(item)} delaySlot={i % 10} onSelect={() => open(item)} />
+                    ) : (
+                      <CharacterTile
+                        character={{ id: item.id, name: item.name, title: item.title ?? "", imageUrl: item.imageUrl ?? null, description: item.description }}
+                        onClick={() => open(item)}
+                        priority={i < 4}
+                      />
+                    )}
+                    {todo && (
+                      <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+                        Cần làm
+                      </span>
+                    )}
+                  </li>
+                );
+              })}
             </ul>
           )}
 

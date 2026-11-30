@@ -99,7 +99,7 @@ const portraitOf = (c: Character) => (isValidUrl(c.imageUrl) ? c.imageUrl! : isV
  * Portrait first, then name, life span and title: the face does the recognising.
  * Hover / keyboard focus darkens the portrait and shows the description with the chat action, so readers can decide before opening.
  */
-function CharacterTile({ character, onClick, priority }: { character: Character; onClick: (id: string) => void; priority?: boolean }) {
+export function CharacterTile({ character, onClick, priority }: { character: Character; onClick: (id: string) => void; priority?: boolean }) {
   const years = lifeYears(character);
   return (
     <button type="button" onClick={() => onClick(character.id)} className="group flex min-w-0 flex-col text-left focus-visible:outline-none">

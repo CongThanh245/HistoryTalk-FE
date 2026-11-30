@@ -130,7 +130,17 @@ export const SCHOOL_STUDENT_SIDEBAR: SidebarSection[] = [
     items: [
       { icon: GraduationCap, label: "Lớp học", href: ROUTES.CLASSES },
       { icon: ClipboardCheck, label: "Bài tập", href: ROUTES.MY_ASSIGNMENTS },
-      { icon: LibraryBig, label: "Kho tư liệu", href: ROUTES.CLASS_MATERIALS, activePaths: [ROUTES.CLASS_MAP] },
+      {
+        icon: LibraryBig,
+        label: "Kho tư liệu",
+        href: ROUTES.CLASS_MATERIALS,
+        activePaths: [ROUTES.CLASS_MAP],
+        children: [
+          { label: "Bối cảnh", href: `${ROUTES.CLASS_MATERIALS}?kind=CONTEXT` },
+          { label: "Nhân vật", href: `${ROUTES.CLASS_MATERIALS}?kind=CHARACTER` },
+          { label: "Bản đồ", href: ROUTES.CLASS_MAP },
+        ],
+      },
       { icon: ChartColumn, label: "Bảng điểm", href: ROUTES.GRADES },
     ],
   },

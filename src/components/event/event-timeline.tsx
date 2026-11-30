@@ -238,7 +238,7 @@ export function EventTimeline({
   );
 }
 
-function EventPosterCard({
+export function EventPosterCard({
   event,
   delaySlot,
   onSelect,
