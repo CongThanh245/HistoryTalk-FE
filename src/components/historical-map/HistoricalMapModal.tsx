@@ -480,7 +480,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
 
           {!overlay?.hideBattlePicker && (
             <label className="relative order-last w-full min-w-0 sm:order-none sm:w-auto sm:flex-1 md:max-w-[420px]">
-              <span className="sr-only">Chọn bối cảnh lịch sử</span>
+              <span className="sr-only">Chọn sự kiện lịch sử</span>
               <select
                 value={activeContextId ?? ""}
                 onChange={(event) => chooseContext(event.target.value)}
@@ -490,7 +490,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 {selectableEvents.length > 0 && <option value="">— Tất cả trận đánh —</option>}
                 {selectableEvents.length === 0 ? (
                   <option value="">
-                    {overviewQueriesLoading ? "Đang tải..." : isAdmin ? "Không có bối cảnh khả dụng" : "Chưa có trận đánh nào được ghim"}
+                    {overviewQueriesLoading ? "Đang tải..." : isAdmin ? "Không có sự kiện lịch sử khả dụng" : "Chưa có trận đánh nào được ghim"}
                   </option>
                 ) : (
                   selectableEvents.map((event) => (
@@ -850,9 +850,9 @@ function BattleContextPanel({
       <div className="min-h-0 space-y-5 px-4 py-3.5 lg:flex-1 lg:overflow-y-auto">
         {event && (
           <section>
-            <p className={PANEL_LABEL}>Bối cảnh</p>
+            <p className={PANEL_LABEL}>Sự kiện lịch sử</p>
             <p className={cn("text-[14px] leading-6 text-[var(--text-primary)]", !summaryOpen && "line-clamp-3")}>
-              {event.summary || "Bối cảnh này chưa có phần mô tả."}
+              {event.summary || "Sự kiện lịch sử này chưa có phần mô tả."}
             </p>
             {(event.summary?.length ?? 0) > 160 && (
               <button
@@ -905,7 +905,7 @@ function BattleContextPanel({
           {!charactersLoading && characters.length === 0 && (
             isAdmin && event ? (
               <div className="rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-3">
-                <p className="text-sm text-[var(--text-tertiary)]">Bối cảnh này chưa liên kết nhân vật nào.</p>
+                <p className="text-sm text-[var(--text-tertiary)]">Sự kiện lịch sử này chưa liên kết nhân vật nào.</p>
                 <Link
                   href={linkHref}
                   className="btn-ink mt-2 h-9 min-h-0 px-3 text-xs"

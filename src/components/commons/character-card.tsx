@@ -36,7 +36,7 @@ export interface Character {
   avatarUrl?: string | null;
   imageUrl?: string | null;
   events?: CharacterEvent[];
-  contexts?: { contextId: string; name: string }[]; // bối cảnh lịch sử nhân vật thuộc về
+  contexts?: { contextId: string; name: string }[]; // sự kiện lịch sử nhân vật thuộc về
 }
 
 const chatCtaClassName =
@@ -360,7 +360,7 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
           </div>
         </div>
 
-        {/* Detail chips: thời gian sống, phe phái, bối cảnh lịch sử */}
+        {/* Detail chips: thời gian sống, phe phái, sự kiện lịch sử */}
         {(lifespan || character.side || contextLabel) && (
           <div className="flex flex-wrap items-center gap-1 mb-2.5 sm:mb-3">
             {lifespan && (

@@ -607,7 +607,7 @@ export default function StaffQuizzesPage() {
               />
             </Field>
 
-            <Field label="Bối cảnh lịch sử liên kết">
+            <Field label="Sự kiện lịch sử liên kết">
               {(() => {
                 const allContexts = contextsData?.content ?? [];
                 const q = contextSearch.trim().toLowerCase();
@@ -712,7 +712,7 @@ export default function StaffQuizzesPage() {
               <div className="space-y-2 border-t pt-4 border-border-card">
                 <h3 className="text-sm font-semibold text-content-subtle">Hoặc nhập từ file CSV</h3>
                 <p className="text-xs text-content-muted">
-                  Dùng Tiêu đề và Bối cảnh ở trên; mỗi dòng trong file là một câu hỏi. Chỉ cần một câu lỗi thì
+                  Dùng Tiêu đề và Sự kiện lịch sử ở trên; mỗi dòng trong file là một câu hỏi. Chỉ cần một câu lỗi thì
                   cả file không được lưu.
                 </p>
                 <input
@@ -761,7 +761,7 @@ export default function StaffQuizzesPage() {
                     {importCsv.isPending ? "Đang nhập CSV..." : "Nhập câu hỏi từ CSV"}
                   </Button>
                   {(!draft.title.trim() || !draft.contextId) && (
-                    <p className="text-xs text-[var(--status-warning)]">Nhập tiêu đề và chọn bối cảnh trước khi nhập CSV.</p>
+                    <p className="text-xs text-[var(--status-warning)]">Nhập tiêu đề và chọn sự kiện lịch sử trước khi nhập CSV.</p>
                   )}
                   {draft.questions.length > 0 && (
                     <p className="text-xs text-content-muted">
@@ -816,7 +816,7 @@ export default function StaffQuizzesPage() {
     <StaffShell
       title="Quản lý bộ đề"
       label="Nội dung"
-      description="Mỗi bộ đề gồm câu trắc nghiệm, điền chỗ trống hoặc nối cặp, gắn với một bối cảnh lịch sử."
+      description="Mỗi bộ đề gồm câu trắc nghiệm, điền chỗ trống hoặc nối cặp, gắn với một sự kiện lịch sử."
       icon={ClipboardList}
       accent="var(--accent-blue)"
     >

@@ -147,7 +147,7 @@ function validateContent(kind: LocalKind, f: FormState): Errors {
     const c = f.ctx;
     const e: Errors = { ...validateContextDraft(c) };
     const n = c.name.trim().length;
-    if (!e.name && (n < 3 || n > 100)) e.name = "Tên bối cảnh từ 3 đến 100 ký tự.";
+    if (!e.name && (n < 3 || n > 100)) e.name = "Tên sự kiện lịch sử từ 3 đến 100 ký tự.";
     const d = c.description.trim().length;
     if (!e.description && (d < 10 || d > 5000)) e.description = "Mô tả từ 10 đến 5000 ký tự.";
     if (!isCoord(c.latitude, 90) || !isCoord(c.longitude, 180)) e.coords = "Vĩ độ từ -90 đến 90, kinh độ từ -180 đến 180.";
@@ -230,7 +230,7 @@ const TAB_LABEL: Record<Tab, string> = {
   classes: "Người xem",
   content: "Nội dung",
   rag: "Tài liệu",
-  context: "Liên kết bối cảnh",
+  context: "Liên kết sự kiện lịch sử",
   battle: "Lược đồ trận đánh",
   story: "Kịch bản kể chuyện",
   map: "Bản đồ",
@@ -546,10 +546,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               err={err}
               image={
                 kind === "CONTEXT"
-                  ? { value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh bối cảnh" }
+                  ? { value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh sự kiện lịch sử" }
                   : { value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }
               }
-              video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" } : undefined}
+              video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video sự kiện lịch sử" } : undefined}
               model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
               itemId={item?.id}
               pendingModel={pendingModel}
@@ -563,7 +563,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                 // Saved character: links are managed one by one through the link API.
                 <LinkedContextsPanel characterId={item.id} canEdit={isMine} />
               ) : (
-                <Field label="Bối cảnh liên kết" hint="Bối cảnh bạn soạn hoặc bối cảnh toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
+                <Field label="Sự kiện lịch sử liên kết" hint="Sự kiện lịch sử bạn soạn hoặc sự kiện lịch sử toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
                   <StaffFormSelect value={form.chr.contextId} onValueChange={(contextId) => patchChr({ contextId })} options={contextOptions} className="w-full" />
                 </Field>
               )}
@@ -680,7 +680,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 /* ───────────────────────── Read-only (colleague's content) ───────────────────────── */
 
 type ReadTab = "overview" | "context" | "rag";
-const READ_TAB_LABEL: Record<ReadTab, string> = { overview: "Nội dung", context: "Bối cảnh liên kết", rag: "Tài liệu" };
+const READ_TAB_LABEL: Record<ReadTab, string> = { overview: "Nội dung", context: "Sự kiện lịch sử liên kết", rag: "Tài liệu" };
 
 /**
  * A colleague's school-wide item: shown like the published page (article + the parts worth browsing), with no form
@@ -922,7 +922,7 @@ function EditorPreview({
             <div className="relative aspect-video bg-[var(--bg-deep)]">
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
-                <img src={img} alt={form.ctx.name || "Ảnh bối cảnh"} className="h-full w-full object-contain" />
+                <img src={img} alt={form.ctx.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-contain" />
               ) : (
                 <div className={empty}>
                   <ImageIcon className="h-5 w-5" aria-hidden="true" />
@@ -939,7 +939,7 @@ function EditorPreview({
                 {youtube ? (
                   <iframe
                     src={youtube}
-                    title="Video bối cảnh"
+                    title="Video sự kiện lịch sử"
                     className="h-full w-full bg-black"
                     allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                     allowFullScreen
@@ -1119,7 +1119,7 @@ function BcCheckbox({ id, checked, onChange }: { id: string; checked: boolean; o
 function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxForm>) => void; err: ErrFn }) {
   return (
     <div className="space-y-4">
-      <Field label="Tên bối cảnh" required error={err("name")} count={{ value: f.name.length, max: 100 }}>
+      <Field label="Tên sự kiện lịch sử" required error={err("name")} count={{ value: f.name.length, max: 100 }}>
         <StaffFormInput value={f.name} onChange={(e) => patch({ name: e.target.value })} maxLength={100} placeholder="VD: Trận Bạch Đằng" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -1145,7 +1145,7 @@ function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxFor
           onChange={(e) => patch({ description: e.target.value })}
           maxLength={5000}
           className="min-h-[200px] resize-y"
-          placeholder="Bối cảnh lịch sử..."
+          placeholder="Sự kiện lịch sử..."
         />
       </Field>
       <Field label="Địa điểm" required error={err("location")} count={{ value: f.location.length, max: 255 }}>

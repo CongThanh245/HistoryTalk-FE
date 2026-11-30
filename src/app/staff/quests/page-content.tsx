@@ -48,13 +48,13 @@ import {
 } from "@/features/admin/quest.hooks";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
-// Chỉ 3 type đã wire sẵn ở backend (chat/quiz/đọc bối cảnh) — xem
+// Chỉ 3 type đã wire sẵn ở backend (chat/quiz/đọc sự kiện lịch sử) — xem
 // docs/GAMIFICATION_CRUD_PLAN.md §2.1. Không có Create/Delete: quest được seed
 // sẵn tự động, staff chỉ chỉnh reward/target/title/trạng thái của quest có sẵn.
 const TYPE_META: Record<AdminQuestType, { label: string; icon: typeof MessageCircle; color: string }> = {
   CHAT: { label: "Trò chuyện", icon: MessageCircle, color: "var(--quest-chat)" },
   QUIZ: { label: "Câu đố", icon: Trophy, color: "var(--quest-quiz)" },
-  READ_CONTEXT: { label: "Đọc bối cảnh", icon: BookOpen, color: "var(--quest-read)" },
+  READ_CONTEXT: { label: "Đọc sự kiện lịch sử", icon: BookOpen, color: "var(--quest-read)" },
 };
 
 type QuestFormState = Required<UpdateQuestPayload>;

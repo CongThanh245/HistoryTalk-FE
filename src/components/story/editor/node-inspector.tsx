@@ -200,7 +200,7 @@ function SpeakerPicker({ value, onChange }: { value: string | null; onChange: (i
       </div>
       {characters.length === 0 && (
         <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">
-          Bối cảnh chưa có nhân vật nào. Liên kết nhân vật với bối cảnh (rồi mở lại trang này) để chọn họ kể chuyện.
+          Sự kiện lịch sử chưa có nhân vật nào. Liên kết nhân vật với sự kiện lịch sử (rồi mở lại trang này) để chọn họ kể chuyện.
         </p>
       )}
     </div>
@@ -317,7 +317,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
     case "start":
       return (
         <Field label="Ghi chú cho người soạn" hint="Không hiển thị với học sinh.">
-          <Textarea value={d.note} onChange={(e) => set({ note: e.target.value }, "note")} placeholder="Ví dụ: phát khi học sinh mở bối cảnh" />
+          <Textarea value={d.note} onChange={(e) => set({ note: e.target.value }, "note")} placeholder="Ví dụ: phát khi học sinh mở sự kiện lịch sử" />
         </Field>
       );
 
@@ -368,7 +368,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               </div>
               {docImages.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của bối cảnh</p>
+                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của sự kiện lịch sử</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {docImages.map((img) => (
                       <BackgroundTile
@@ -472,7 +472,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         <Field label="Tên kịch bản">
           <Input value={meta.title} onChange={(e) => updateMeta({ title: e.target.value })} />
         </Field>
-        <Field label="Bối cảnh" hint="Kịch bản phát thay video giới thiệu của bối cảnh này.">
+        <Field label="Sự kiện lịch sử" hint="Kịch bản phát thay video giới thiệu của sự kiện lịch sử này.">
           <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] font-medium">{meta.contextName}</p>
         </Field>
         <Field label="Nhân vật kể chính" hint="Bước mới sẽ mặc định do nhân vật này nói.">

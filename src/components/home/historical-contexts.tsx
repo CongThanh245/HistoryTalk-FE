@@ -30,8 +30,8 @@ export function HistoricalContexts() {
   return (
     <section className="mb-8 md:mb-12">
       <ArchiveHeading
-        label="Bối cảnh"
-        title="Khám phá bối cảnh lịch sử"
+        label="Sự kiện lịch sử"
+        title="Khám phá sự kiện lịch sử"
         description="Bước vào không gian của từng thời đại"
         action={!isLoading && events.length > 0 ? { href: "/events", text: "Xem tất cả" } : undefined}
       />
@@ -73,7 +73,7 @@ export function HistoricalContexts() {
                   {event.title}
                 </h3>
                 <p className="mt-auto pt-2 text-[11px] sm:text-xs line-clamp-2 leading-relaxed text-content-muted group-hover:text-[var(--text-inverse)] group-hover:opacity-75">
-                  {event.summary || "Khám phá câu chuyện chi tiết về bối cảnh lịch sử này ngay."}
+                  {event.summary || "Khám phá câu chuyện chi tiết về sự kiện lịch sử này ngay."}
                 </p>
               </div>
             </Link>
@@ -92,7 +92,7 @@ export function HistoricalContexts() {
       {!isLoading && events.length > 0 && (
         <div className="flex justify-center mt-5 sm:hidden">
           <Link href="/events" className="archive-link">
-            Xem tất cả bối cảnh <ArrowRight className="w-3.5 h-3.5" />
+            Xem tất cả sự kiện lịch sử <ArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
       )}

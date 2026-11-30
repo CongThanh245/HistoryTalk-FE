@@ -123,7 +123,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
     }
     repo.listContexts()
       .then(setContexts)
-      .catch(() => setError("Không tải được danh sách bối cảnh."));
+      .catch(() => setError("Không tải được danh sách sự kiện lịch sử."));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per opening
   }, [open]);
 
@@ -180,7 +180,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   };
 
   const run = async () => {
-    if (!contextId) { setError("Chọn bối cảnh có tài liệu để AI viết theo."); return; }
+    if (!contextId) { setError("Chọn sự kiện lịch sử có tài liệu để AI viết theo."); return; }
     if (
       mode === "full" &&
       useStoryEditor.getState().nodes.length > 1 &&
@@ -258,7 +258,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" aria-hidden="true" /> AI soạn kịch bản</DialogTitle>
           <DialogDescription className="text-sm text-content-text">
-            AI chỉ viết theo tài liệu của bối cảnh. Bản AI viết là bản nháp: hãy đọc lại trước khi xuất bản.
+            AI chỉ viết theo tài liệu của sự kiện lịch sử. Bản AI viết là bản nháp: hãy đọc lại trước khi xuất bản.
           </DialogDescription>
         </DialogHeader>
 
@@ -277,15 +277,15 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           <div className="grid grid-cols-2 gap-3">
             {/* Nothing to pick from a single option: show it as text. */}
             {contexts.length > 1 || !contextName ? (
-              <label className="grid gap-1 font-semibold">Bối cảnh
+              <label className="grid gap-1 font-semibold">Sự kiện lịch sử
                 <select value={contextId} onChange={(e) => setContextId(e.target.value)} className={select} disabled={busy}>
-                  <option value="">Chọn bối cảnh…</option>
+                  <option value="">Chọn sự kiện lịch sử…</option>
                   {contexts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               </label>
             ) : (
               <div className="grid gap-1">
-                <span className="font-semibold">Bối cảnh</span>
+                <span className="font-semibold">Sự kiện lịch sử</span>
                 <p className="truncate py-2 text-[var(--text-secondary)]" title={contextName}>{contextName}</p>
               </div>
             )}
@@ -340,7 +340,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               <p className="rounded-sm bg-[var(--bg-deep)] px-3 py-2 text-[12.5px] font-normal text-[var(--text-secondary)]">
                 AI sẽ viết khoảng <strong>{minutes * 12} lời thoại</strong>
                 {choiceCount > 0 && <>, <strong>{choiceCount} lần cho học sinh tự chọn</strong></>}
-                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong></>} và 1 màn kết thúc, dựa trên tài liệu của bối cảnh. Bạn sửa lại được mọi thứ sau đó.
+                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong></>} và 1 màn kết thúc, dựa trên tài liệu của sự kiện lịch sử. Bạn sửa lại được mọi thứ sau đó.
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
                 <textarea value={notes} maxLength={500} rows={2} onChange={(e) => setNotes(e.target.value)} disabled={busy}

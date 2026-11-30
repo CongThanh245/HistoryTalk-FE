@@ -259,7 +259,7 @@ function ClassMaterials({ items, loading }: { items: LocalItem[]; loading: boole
         icon={BookOpen}
         size="sm"
         title="Lớp chưa có tư liệu"
-        description="Khi thầy cô đăng bối cảnh hoặc nhân vật cho lớp, bạn sẽ thấy ở đây."
+        description="Khi thầy cô đăng sự kiện lịch sử hoặc nhân vật cho lớp, bạn sẽ thấy ở đây."
         action={
           <Link href={ROUTES.EVENTS} className="btn-line">
             Khám phá thư viện HistoryTalk

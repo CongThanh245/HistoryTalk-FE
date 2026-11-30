@@ -39,9 +39,9 @@ export const ASSIGNMENT_TYPE_META: Record<
   { label: string; hint: string; target: string; icon: React.ComponentType<{ className?: string }>; color: string }
 > = {
   CONTEXT_READING: {
-    label: "Đọc bối cảnh",
-    hint: "Học sinh đọc một bối cảnh lịch sử trong thời gian tối thiểu.",
-    target: "Bối cảnh lịch sử",
+    label: "Đọc sự kiện lịch sử",
+    hint: "Học sinh đọc một sự kiện lịch sử trong thời gian tối thiểu.",
+    target: "Sự kiện lịch sử",
     icon: BookOpenText,
     color: "text-[var(--accent-gold)]",
   },
@@ -241,7 +241,7 @@ export function TeacherClassAssignments({ classId, className }: { classId: strin
       ) : items.length === 0 ? (
         <NoDataYet
           title="Lớp chưa có bài tập nào"
-          description="Giao bài đọc bối cảnh, trò chuyện với nhân vật AI hoặc bài kiểm tra để bắt đầu theo dõi tiến độ của lớp."
+          description="Giao bài đọc sự kiện lịch sử, trò chuyện với nhân vật AI hoặc bài kiểm tra để bắt đầu theo dõi tiến độ của lớp."
           action={newButton}
         />
       ) : (

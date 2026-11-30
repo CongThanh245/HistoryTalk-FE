@@ -228,7 +228,7 @@ export function AssignmentWizard({
               id="as-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              placeholder="VD: Đọc kỹ bối cảnh và chuẩn bị câu hỏi thảo luận."
+              placeholder="VD: Đọc kỹ sự kiện lịch sử và chuẩn bị câu hỏi thảo luận."
               className="min-h-[100px]"
             />
           </Field>
@@ -468,7 +468,7 @@ function SchoolItemPicker({ kind, owner, selected, onSelect }: PickerProps & { k
   const all = (kind === "CONTEXT" ? local.contexts : local.characters).filter((item) => isMine(item.createdBy) === (owner === "mine"));
   const usable = all.filter(usableLocal);
   const drafts = all.length - usable.length;
-  const noun = kind === "CONTEXT" ? "bối cảnh" : "nhân vật";
+  const noun = kind === "CONTEXT" ? "sự kiện lịch sử" : "nhân vật";
   const options: Target[] = usable.map((item) => ({
     id: item.id,
     title: item.name,
@@ -600,11 +600,11 @@ function NewQuizForm({ contexts, returnTo }: { contexts: LocalItem[]; returnTo: 
   if (contexts.length === 0) {
     return (
       <SchoolEmpty
-        title="Cần một bối cảnh của trường để soạn bộ đề"
-        description="Bộ đề của trường luôn gắn với một bối cảnh trong Kho tư liệu. Tạo bối cảnh trước, hoặc chọn bộ đề có sẵn ở tab HistoryTalk."
+        title="Cần một sự kiện lịch sử của trường để soạn bộ đề"
+        description="Bộ đề của trường luôn gắn với một sự kiện lịch sử trong Kho tư liệu. Tạo sự kiện lịch sử trước, hoặc chọn bộ đề có sẵn ở tab HistoryTalk."
         action={
           <Link href={ROUTES.TEACHING.LOCAL_NEW("CONTEXT")} className="btn-line" target="_blank">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Tạo bối cảnh
+            <Plus className="h-4 w-4" aria-hidden="true" /> Tạo sự kiện lịch sử
           </Link>
         }
       />
@@ -650,7 +650,7 @@ function CharacterPicker({ selected, onSelect }: PickerProps) {
     return [...byCharacter].map(([id, c]) => ({
       id,
       title: c.title,
-      meta: [c.subtitle, `Bối cảnh: ${c.contexts.join(", ")}`].filter(Boolean).join(" · "),
+      meta: [c.subtitle, `Sự kiện lịch sử: ${c.contexts.join(", ")}`].filter(Boolean).join(" · "),
       preview: { kind: "character" as const, id },
     }));
   }, [q.data]);

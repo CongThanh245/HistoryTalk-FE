@@ -1,6 +1,6 @@
 "use client";
 
-// Bối cảnh & nhân vật: API Sprint 6 (đã xuất bản). BE chưa có API câu đố do giáo viên soạn.
+// Sự kiện lịch sử & nhân vật: API Sprint 6 (đã xuất bản). BE chưa có API câu đố do giáo viên soạn.
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
@@ -28,7 +28,7 @@ export default function ClassMaterialsPage() {
       title={role === "TEACHER" ? "Tư liệu học sinh thấy" : "Kho tư liệu"}
       description={
         role === "TEACHER"
-          ? "Bối cảnh và nhân vật học sinh của bạn đang thấy. Soạn và chỉnh sửa ở mục Quản lý tư liệu."
+          ? "Sự kiện lịch sử và nhân vật học sinh của bạn đang thấy. Soạn và chỉnh sửa ở mục Quản lý tư liệu."
           : "Bài đọc và nhân vật lịch sử thầy cô chuẩn bị cho bạn."
       }
     >

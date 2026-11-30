@@ -501,7 +501,7 @@ export function ClassMapList({
           <div className="mx-3 mb-3 rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-3">
             <p className="text-[13px] font-semibold">Lớp chưa có ghim nào</p>
             <p className="mt-1 text-[12px] leading-5 text-[var(--text-secondary)]">
-              Ghim địa danh lịch sử, đặt ghim từ bối cảnh địa phương đã xuất bản, hoặc gắn bài tập có hạn nộp.
+              Ghim địa danh lịch sử, đặt ghim từ sự kiện lịch sử địa phương đã xuất bản, hoặc gắn bài tập có hạn nộp.
             </p>
             {onAdd && (
               <button type="button" onClick={onAdd} className="btn-ink mt-3 h-9 min-h-0 w-full px-3 text-xs">
@@ -526,7 +526,7 @@ export function ClassMapList({
                 { value: "ALL", label: "Tất cả", count: total },
                 { value: "LOCAL_HISTORY", label: "Địa danh", count: counts.LOCAL_HISTORY },
                 { value: "ASSIGNMENT", label: "Bài tập", count: counts.ASSIGNMENT },
-                ...(counts.CONTEXT > 0 ? [{ value: "CONTEXT" as const, label: "Bối cảnh", count: counts.CONTEXT }] : []),
+                ...(counts.CONTEXT > 0 ? [{ value: "CONTEXT" as const, label: "Sự kiện lịch sử", count: counts.CONTEXT }] : []),
               ]}
             />
           )}
@@ -574,10 +574,10 @@ export function ClassMapList({
                     onPick={() => onPickContext(c.id)}
                     swatch="map-layer-swatch--local"
                     title={c.title}
-                    meta={<span>{c.scope === "SCHOOL" ? "Của trường" : "Bối cảnh lớp"} · {formatYear(c.year)}</span>}
+                    meta={<span>{c.scope === "SCHOOL" ? "Của trường" : "Sự kiện lịch sử lớp"} · {formatYear(c.year)}</span>}
                     trailing={
                       href ? (
-                        <Link href={href} className={trailingLink} aria-label={`Đọc bối cảnh ${c.title}`}>
+                        <Link href={href} className={trailingLink} aria-label={`Đọc sự kiện lịch sử ${c.title}`}>
                           Đọc <ArrowUpRight size={12} />
                         </Link>
                       ) : undefined
@@ -631,7 +631,7 @@ export function BattleOverviewList({
   selectedId: string | null;
   onPick: (id: string) => void;
   title?: string;
-  /** What the items are called in messages ("trận đánh", "bối cảnh"). */
+  /** What the items are called in messages ("trận đánh", "sự kiện lịch sử"). */
   noun?: string;
   /** Short how-to shown above the list. */
   intro?: React.ReactNode;
@@ -670,7 +670,7 @@ export function BattleOverviewList({
           ))}
         </ul>
       ) : battles.length === 0 ? (
-        <EmptyNote>Chưa có bối cảnh lịch sử nào. Tạo bối cảnh trong mục Bối cảnh để ghim lên bản đồ.</EmptyNote>
+        <EmptyNote>Chưa có sự kiện lịch sử nào. Tạo sự kiện lịch sử trong mục Sự kiện lịch sử để ghim lên bản đồ.</EmptyNote>
       ) : (
         <>
           <FilterChips

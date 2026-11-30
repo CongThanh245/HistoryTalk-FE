@@ -10,7 +10,7 @@ export default function StoryEditorPage() {
   const { id } = useParams() as { id: string };
   // The story belongs to its context: "back" returns to that context's page, not a separate story list.
   const repo = useMemo(
-    () => ({ ...storyRepo, backHref: ROUTES.STAFF.CONTEXT_DETAIL(id, "story"), backLabel: "Về bối cảnh" }),
+    () => ({ ...storyRepo, backHref: ROUTES.STAFF.CONTEXT_DETAIL(id, "story"), backLabel: "Về sự kiện lịch sử" }),
     [id],
   );
   return (

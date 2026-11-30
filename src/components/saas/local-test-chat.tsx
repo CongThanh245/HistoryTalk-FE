@@ -86,8 +86,8 @@ export function LocalTestChat({ item, onClose }: { item: LocalItem; onClose: () 
       ) : (
         <div className="grid flex-1 place-items-center p-8 text-center">
           <div>
-            <p className="font-semibold text-content-heading">Chưa liên kết bối cảnh</p>
-            <p className="mt-1 text-sm text-content-muted">Nhân vật trò chuyện trong một bối cảnh. Chọn bối cảnh ở mục “Liên kết bối cảnh” rồi lưu để thử.</p>
+            <p className="font-semibold text-content-heading">Chưa liên kết sự kiện lịch sử</p>
+            <p className="mt-1 text-sm text-content-muted">Nhân vật trò chuyện trong một sự kiện lịch sử. Chọn sự kiện lịch sử ở mục “Liên kết sự kiện lịch sử” rồi lưu để thử.</p>
           </div>
         </div>
       )}

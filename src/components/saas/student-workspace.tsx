@@ -108,7 +108,7 @@ function MaterialsPreview() {
             <Link href={ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id)} className="group flex items-center gap-3 py-2.5">
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[14px] font-semibold text-content-text group-hover:text-[var(--accent-gold)]">{item.name}</span>
-                <span className="block text-xs text-content-muted">{item.type === "CONTEXT" ? "Bối cảnh" : "Nhân vật"}</span>
+                <span className="block text-xs text-content-muted">{item.type === "CONTEXT" ? "Sự kiện lịch sử" : "Nhân vật"}</span>
               </span>
               <ChevronRight className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
             </Link>

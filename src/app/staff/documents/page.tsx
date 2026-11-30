@@ -97,7 +97,7 @@ const EMPTY_CHARACTER_DOCUMENT_FORM: CharacterDocumentForm = {
 const FILTERS: { value: "all" | DocumentOwnerType; label: string }[] = [
   { value: "all", label: "Tất cả" },
   { value: "character", label: "Tài liệu nhân vật" },
-  { value: "context", label: "Tài liệu bối cảnh" },
+  { value: "context", label: "Tài liệu sự kiện lịch sử" },
 ];
 
 function combineDocumentQueries(results: UseQueryResult<RagDocument[]>[]) {
@@ -250,7 +250,7 @@ export default function StaffDocumentsPage() {
       queryClient.invalidateQueries({
         queryKey: queryKeys.documents.historicalByContext(data.ownerId),
       });
-      toast.success("Đã tạo tài liệu bối cảnh");
+      toast.success("Đã tạo tài liệu sự kiện lịch sử");
       setFormOpen(false);
       setDocumentForm(EMPTY_CHARACTER_DOCUMENT_FORM);
     },
@@ -574,7 +574,7 @@ export default function StaffDocumentsPage() {
                 )}
               >
                 {isCharacter ? <User className="h-3 w-3" /> : <Scroll className="h-3 w-3" />}
-                {isCharacter ? "Nhân vật" : "Bối cảnh"}
+                {isCharacter ? "Nhân vật" : "Sự kiện lịch sử"}
               </span>
             </div>
           );
@@ -734,7 +734,7 @@ export default function StaffDocumentsPage() {
             <SummaryCard label="Tổng tài liệu" value={rows.length} />
             <SummaryCard label="Tài liệu nhân vật" value={characterDocumentCount} />
             <SummaryCard
-              label="Tài liệu bối cảnh"
+              label="Tài liệu sự kiện lịch sử"
               value={rows.length - characterDocumentCount}
             />
           </div>
@@ -745,7 +745,7 @@ export default function StaffDocumentsPage() {
               <Input
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm tài liệu, nhân vật, bối cảnh..."
+                placeholder="Tìm tài liệu, nhân vật, sự kiện lịch sử..."
                 className="h-10 rounded-sm pl-9"
               />
             </div>
@@ -773,7 +773,7 @@ export default function StaffDocumentsPage() {
                   onClick={() => openCreateForm("context")}
                 >
                   <Scroll className="mr-2 h-4 w-4" />
-                  Thêm tài liệu bối cảnh
+                  Thêm tài liệu sự kiện lịch sử
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
@@ -824,7 +824,7 @@ export default function StaffDocumentsPage() {
                   ? "Sửa tài liệu"
                   : createOwnerType === "character"
                     ? "Thêm tài liệu nhân vật"
-                    : "Thêm tài liệu bối cảnh"}
+                    : "Thêm tài liệu sự kiện lịch sử"}
               </DialogTitle>
             </DialogHeader>
             {editingRow ? (
@@ -832,7 +832,7 @@ export default function StaffDocumentsPage() {
                 <div className="space-y-2">
                   <Label>Đối tượng liên kết</Label>
                   <div className="rounded-sm border px-3 py-2 text-sm border-card-light-border text-content-heading">
-                    {editingRow.ownerType === "character" ? "Nhân vật" : "Bối cảnh"}:{" "}
+                    {editingRow.ownerType === "character" ? "Nhân vật" : "Sự kiện lịch sử"}:{" "}
                     {editingRow.ownerName}
                   </div>
                 </div>
@@ -914,7 +914,7 @@ export default function StaffDocumentsPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <Label htmlFor="document-context">Bối cảnh</Label>
+                    <Label htmlFor="document-context">Sự kiện lịch sử</Label>
                     <Select
                       value={documentForm.ownerId}
                       onValueChange={(value) =>
@@ -923,10 +923,10 @@ export default function StaffDocumentsPage() {
                       onOpenChange={ownerSearch.onOpenChange}
                     >
                       <SelectTrigger id="document-context" className="w-full">
-                        <SelectValue placeholder="Chọn bối cảnh" />
+                        <SelectValue placeholder="Chọn sự kiện lịch sử" />
                       </SelectTrigger>
                       <SelectContent className="max-h-80">
-                        <SelectSearch value={ownerSearch.search} onChange={ownerSearch.setSearch} placeholder="Tìm bối cảnh..." />
+                        <SelectSearch value={ownerSearch.search} onChange={ownerSearch.setSearch} placeholder="Tìm sự kiện lịch sử..." />
                         {!contexts.some((context) => ownerSearch.matches(context.title)) && <SelectEmpty />}
                         {contexts.filter((context) => context.id === documentForm.ownerId || ownerSearch.matches(context.title)).map((context) => (
                           <SelectItem key={context.id} value={context.id}>
@@ -1018,7 +1018,7 @@ export default function StaffDocumentsPage() {
             if (!open) setDeleteTarget(null);
           }}
           title="Xóa tài liệu?"
-          description={`Tài liệu "${deleteTarget?.document.title || "chưa đặt tên"}" sẽ bị xóa khỏi ${deleteTarget?.ownerType === "context" ? "bối cảnh" : "nhân vật"} ${deleteTarget?.ownerName || ""}.`}
+          description={`Tài liệu "${deleteTarget?.document.title || "chưa đặt tên"}" sẽ bị xóa khỏi ${deleteTarget?.ownerType === "context" ? "sự kiện lịch sử" : "nhân vật"} ${deleteTarget?.ownerName || ""}.`}
           confirmLabel="Xóa"
           variant="danger"
           isPending={
@@ -1086,7 +1086,7 @@ export default function StaffDocumentsPage() {
                 )}
               >
                 {selectedRow.ownerType === "character" ? <User className="h-3 w-3" /> : <Scroll className="h-3 w-3" />}
-                {selectedRow.ownerType === "character" ? "Nhân vật" : "Bối cảnh"}
+                {selectedRow.ownerType === "character" ? "Nhân vật" : "Sự kiện lịch sử"}
               </span>
             }
             meta={
@@ -1119,7 +1119,7 @@ export default function StaffDocumentsPage() {
                       }}
                     >
                       <ExternalLink className="mr-1.5 h-3.5 w-3.5" />
-                      Mở {selectedRow.ownerType === "character" ? "nhân vật" : "bối cảnh"}
+                      Mở {selectedRow.ownerType === "character" ? "nhân vật" : "sự kiện lịch sử"}
                     </Button>
                     {getDocumentId(selectedRow.document) && hasPdf(selectedRow.document) && (
                       <Button

@@ -85,7 +85,7 @@ export function lifeYears(item: Pick<LocalItem, "bornYear" | "isBornBc" | "death
 /** One-line summary under a title: "Cổ đại · 40 – 43 · Mê Linh" or the character's title. */
 export function localMeta(item: LocalItem) {
   if (item.type === "CHARACTER") return item.title || "Nhân vật";
-  return [item.era ? ERA_LABEL[item.era] : null, localYears(item), item.location].filter(Boolean).join(" · ") || "Bối cảnh";
+  return [item.era ? ERA_LABEL[item.era] : null, localYears(item), item.location].filter(Boolean).join(" · ") || "Sự kiện lịch sử";
 }
 
 export function QueryState({

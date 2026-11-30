@@ -306,7 +306,7 @@ export function EventDetailModal({
   const characters = givenCharacters ?? fetchedCharacters;
   const isLoadingCharacters = catalogue && isLoadingFetched;
 
-  // Tài liệu tham khảo của bối cảnh — không phải context nào cũng có, nên chỉ hiện khi có dữ liệu
+  // Tài liệu tham khảo của sự kiện lịch sử — không phải context nào cũng có, nên chỉ hiện khi có dữ liệu
   const { data: fetchedDocuments = [] } = usePublicContextDocuments(catalogue ? event?.id : undefined);
   const documents = givenDocuments ?? fetchedDocuments;
 
@@ -449,7 +449,7 @@ export function EventDetailModal({
               )}
 
               <section>
-                <h4 className={SECTION_HEADING}>Bối cảnh lịch sử</h4>
+                <h4 className={SECTION_HEADING}>Sự kiện lịch sử</h4>
                 <p className="text-[15px] leading-7 text-content-text">
                   {event.summary}
                 </p>

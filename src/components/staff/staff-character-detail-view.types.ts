@@ -143,7 +143,7 @@ export const FORM_TABS: { key: FormTabKey; label: string }[] = [
   { key: "media", label: "Media" },
   { key: "content", label: "Nội dung" },
   { key: "rag", label: "Tài liệu" },
-  { key: "context", label: "Bối cảnh" },
+  { key: "context", label: "Sự kiện lịch sử" },
 ];
 
 export const TAB_ERROR_FIELDS: Record<FormTabKey, CharacterValidationField[]> = {

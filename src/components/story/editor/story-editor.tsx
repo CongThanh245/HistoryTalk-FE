@@ -305,11 +305,11 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     for (const n of nodes) {
       const speakerId = "speakerId" in n.data ? n.data.speakerId : null;
       if (speakerId && !known.has(speakerId))
-        found.push({ nodeId: n.id, level: "error", message: "Người nói không còn thuộc bối cảnh này (đã xóa hoặc bỏ liên kết). Chọn lại người nói." });
+        found.push({ nodeId: n.id, level: "error", message: "Người nói không còn thuộc sự kiện lịch sử này (đã xóa hoặc bỏ liên kết). Chọn lại người nói." });
     }
     const start = nodes.find((n) => n.data.kind === "start");
     if (narratorId && !known.has(narratorId) && start)
-      found.push({ nodeId: start.id, level: "error", message: "Nhân vật kể chính không còn thuộc bối cảnh này. Chọn lại ở Thiết lập chung." });
+      found.push({ nodeId: start.id, level: "error", message: "Nhân vật kể chính không còn thuộc sự kiện lịch sử này. Chọn lại ở Thiết lập chung." });
     return found;
   }, [nodes, edges, cast, status, narratorId]);
   const issuesByNode = useMemo(() => {
@@ -437,7 +437,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
       if (where === null) {
         updateMeta({ status: "draft" });
         setPublishBlock(lastErrorRef.current || "Máy chủ từ chối xuất bản kịch bản.");
-      } else if (where === "server") toast.success("Đã xuất bản", { description: "Học sinh mở bối cảnh này sẽ xem kịch bản thay cho video." });
+      } else if (where === "server") toast.success("Đã xuất bản", { description: "Học sinh mở sự kiện lịch sử này sẽ xem kịch bản thay cho video." });
       else if (where === "local")
         toast.warning("Đã đánh dấu xuất bản, nhưng học sinh chưa thấy được", {
           description: "Máy chủ chưa hỗ trợ lưu kịch bản. Kịch bản sẽ hiện với học sinh khi backend có trường storyScript.",
@@ -487,8 +487,8 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     return (
       <div className="grid h-full place-items-center p-8 text-center">
         <div>
-          <p className="text-[18px] font-bold">Không tải được bối cảnh</p>
-          <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">Bối cảnh không tồn tại, đã bị xóa, hoặc mạng đang lỗi.</p>
+          <p className="text-[18px] font-bold">Không tải được sự kiện lịch sử</p>
+          <p className="mt-1 text-[13.5px] text-[var(--text-muted)]">Sự kiện lịch sử không tồn tại, đã bị xóa, hoặc mạng đang lỗi.</p>
           <Link href={repo.backHref} className="mt-3 inline-block text-[14px] font-semibold text-[var(--accent-gold)] underline">
             {repo.backLabel}
           </Link>
@@ -506,7 +506,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const applySample = () => {
     const editor = useStoryEditor.getState();
     const speakerId = editor.cast[0] ?? null;
-    const story = sampleStory(meta?.contextName || "bối cảnh này", speakerId, findCharacter(speakerId)?.name ?? null);
+    const story = sampleStory(meta?.contextName || "sự kiện lịch sử này", speakerId, findCharacter(speakerId)?.name ?? null);
     editor.commit();
     useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
     requestAnimationFrame(() => flow.fitView({ padding: 0.15, duration: 400, maxZoom: 1 }));
@@ -590,7 +590,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             <button
               type="button"
               onClick={() => setAiOpen(true)}
-              title="AI viết kịch bản, viết tiếp, thêm câu hỏi hoặc viết lại theo tài liệu của bối cảnh"
+              title="AI viết kịch bản, viết tiếp, thêm câu hỏi hoặc viết lại theo tài liệu của sự kiện lịch sử"
               className="flex h-9 cursor-pointer items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-3 text-[13px] font-semibold hover:border-[var(--text-primary)]"
             >
               <Sparkles className="size-4" /> AI soạn

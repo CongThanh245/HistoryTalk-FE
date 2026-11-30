@@ -259,7 +259,7 @@ export function SolutionSection() {
                 <em>người làm nên lịch sử</em>
               </h2>
               <p className="mt-3 max-w-[360px] text-sm leading-relaxed text-[var(--text-secondary)]">
-                History Talk biến những dòng chữ tĩnh thành cuộc đối thoại có bối cảnh, ký ức và phản hồi.
+                History Talk biến những dòng chữ tĩnh thành cuộc đối thoại có sự kiện lịch sử, ký ức và phản hồi.
               </p>
             </div>
 

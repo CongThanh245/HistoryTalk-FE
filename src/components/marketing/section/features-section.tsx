@@ -6,27 +6,27 @@ import { Container } from "../container";
 const journeySteps = [
   {
     step: "01",
-    eyebrow: "Chọn bối cảnh",
+    eyebrow: "Chọn sự kiện lịch sử",
     title: "Bắt đầu từ một thời kỳ lịch sử",
-    body: "Người học chọn bối cảnh lịch sử để bước vào thế giới của nhân vật, sự kiện và không khí thời đại đó.",
+    body: "Người học chọn sự kiện lịch sử để bước vào thế giới của nhân vật, sự kiện và không khí thời đại đó.",
   },
   {
     step: "02",
     eyebrow: "Xem video",
     title: "Đắm mình trong không khí lịch sử",
-    body: "Video mô tả bối cảnh, địa điểm và diễn biến giúp người học hình dung rõ nét thời khắc lịch sử trước khi bắt đầu cuộc trò chuyện.",
+    body: "Video mô tả sự kiện lịch sử, địa điểm và diễn biến giúp người học hình dung rõ nét thời khắc lịch sử trước khi bắt đầu cuộc trò chuyện.",
   },
   {
     step: "03",
     eyebrow: "Trò chuyện",
     title: "Đối thoại cùng nhân vật lịch sử",
-    body: "Người học trò chuyện với nhân vật trong bối cảnh đó để đào sâu nguyên nhân, niềm tin và những quyết định lịch sử.",
+    body: "Người học trò chuyện với nhân vật trong sự kiện lịch sử đó để đào sâu nguyên nhân, niềm tin và những quyết định lịch sử.",
   },
   {
     step: "04",
     eyebrow: "Kiểm tra",
     title: "Chốt kiến thức bằng quiz sau hành trình",
-    body: "Sau khi trò chuyện, người học kiểm tra lại những gì đã hiểu bằng câu hỏi ngắn gắn liền với bối cảnh vừa trải nghiệm.",
+    body: "Sau khi trò chuyện, người học kiểm tra lại những gì đã hiểu bằng câu hỏi ngắn gắn liền với sự kiện lịch sử vừa trải nghiệm.",
   },
 ];
 

@@ -281,7 +281,7 @@ export function HeroSection({
             <div ref={subContentRef} className="space-y-3 lg:space-y-8">
               <div className="hero-stagger-item">
                 <p className="line-clamp-3 max-w-xl text-sm leading-relaxed text-[var(--text-secondary)] md:text-base lg:line-clamp-none lg:text-lg">
-                  Trò chuyện trực tiếp với các nhân vật lịch sử được tái hiện bằng AI. Khám phá quá khứ như một hành trình có bối cảnh, cảm xúc và lựa chọn.
+                  Trò chuyện trực tiếp với các nhân vật lịch sử được tái hiện bằng AI. Khám phá quá khứ như một hành trình có sự kiện lịch sử, cảm xúc và lựa chọn.
                 </p>
               </div>
 

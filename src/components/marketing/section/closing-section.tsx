@@ -37,7 +37,7 @@ export function ClosingSection() {
 
             <div className="flex flex-col items-start justify-center gap-4 md:gap-6 text-left lg:items-end lg:text-right">
               <p data-reveal="block" className="max-w-[280px] border-t border-(--text-primary) pt-3 text-sm text-(--text-secondary) md:text-base lg:text-lg">
-                Bước vào cuộc trò chuyện với những người đã tạo nên lịch sử. Đặt câu hỏi, khám phá bối cảnh và hiểu quá khứ qua góc nhìn của nhân vật.
+                Bước vào cuộc trò chuyện với những người đã tạo nên lịch sử. Đặt câu hỏi, khám phá sự kiện lịch sử và hiểu quá khứ qua góc nhìn của nhân vật.
               </p>
               <div data-reveal="block">
                 <MagneticButton

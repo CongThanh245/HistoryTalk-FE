@@ -40,7 +40,7 @@ export interface SidebarMenuItem {
   exact?: boolean;
   /** Trang con nằm ở đường dẫn khác nhưng thuộc mục này (vd. bản đồ Kho tư liệu "/map/class"). */
   activePaths?: string[];
-  /** Mục con xổ xuống bên dưới (vd. "Soạn tư liệu" → Bối cảnh / Nhân vật / Bản đồ). */
+  /** Mục con xổ xuống bên dưới (vd. "Soạn tư liệu" → Sự kiện lịch sử / Nhân vật / Bản đồ). */
   children?: SidebarSubItem[];
 }
 
@@ -136,7 +136,7 @@ export const SCHOOL_STUDENT_SIDEBAR: SidebarSection[] = [
         href: ROUTES.CLASS_MATERIALS,
         activePaths: [ROUTES.CLASS_MAP],
         children: [
-          { label: "Bối cảnh", href: `${ROUTES.CLASS_MATERIALS}?kind=CONTEXT` },
+          { label: "Sự kiện lịch sử", href: `${ROUTES.CLASS_MATERIALS}?kind=CONTEXT` },
           { label: "Nhân vật", href: `${ROUTES.CLASS_MATERIALS}?kind=CHARACTER` },
           { label: "Bản đồ", href: ROUTES.CLASS_MAP },
         ],
@@ -163,7 +163,7 @@ export const TEACHER_SIDEBAR: SidebarSection[] = [
         href: ROUTES.TEACHING.LOCAL,
         activePaths: [ROUTES.CLASS_MAP],
         children: [
-          { label: "Bối cảnh", href: `${ROUTES.TEACHING.LOCAL}?kind=CONTEXT` },
+          { label: "Sự kiện lịch sử", href: `${ROUTES.TEACHING.LOCAL}?kind=CONTEXT` },
           { label: "Nhân vật", href: `${ROUTES.TEACHING.LOCAL}?kind=CHARACTER` },
           { label: "Bản đồ", href: ROUTES.CLASS_MAP },
         ],
@@ -205,7 +205,7 @@ export const STAFF_SIDEBAR: SidebarSection[] = [
     title: "Content Admin",
     items: [
       { icon: Shield, label: "Tổng quan", href: ROUTES.STAFF.HOME, exact: true },
-      { icon: Scroll, label: "Bối cảnh", href: ROUTES.STAFF.CONTEXTS },
+      { icon: Scroll, label: "Sự kiện lịch sử", href: ROUTES.STAFF.CONTEXTS },
       { icon: Map, label: "Bản đồ lịch sử", href: ROUTES.STAFF.MAP },
       { icon: User, label: "Nhân vật", href: ROUTES.STAFF.CHARACTERS },
       { icon: BookOpen, label: "Tài liệu", href: ROUTES.STAFF.DOCUMENTS },
@@ -260,8 +260,8 @@ export const SYSTEM_ADMIN_SIDEBAR: SidebarSection[] = [
 export const TEACHER_QUICK_MENU: SidebarQuickMenu = {
   label: "Tạo",
   items: [
-    { icon: NotebookPen, label: "Bài tập", description: "Đọc bối cảnh, trò chuyện với nhân vật hoặc kiểm tra, kèm hạn nộp", href: ROUTES.TEACHING.ASSIGNMENT_NEW },
-    { icon: BookOpenText, label: "Bối cảnh lịch sử", description: "Tư liệu riêng của bạn để giao cho lớp", href: ROUTES.TEACHING.LOCAL_NEW("CONTEXT") },
+    { icon: NotebookPen, label: "Bài tập", description: "Đọc sự kiện lịch sử, trò chuyện với nhân vật hoặc kiểm tra, kèm hạn nộp", href: ROUTES.TEACHING.ASSIGNMENT_NEW },
+    { icon: BookOpenText, label: "Sự kiện lịch sử", description: "Tư liệu riêng của bạn để giao cho lớp", href: ROUTES.TEACHING.LOCAL_NEW("CONTEXT") },
     { icon: User, label: "Nhân vật lịch sử", description: "Nhân vật của riêng bạn, trả lời dựa trên tư liệu bạn soạn", href: ROUTES.TEACHING.LOCAL_NEW("CHARACTER") },
     { icon: ListChecks, label: "Bộ đề", description: "Câu hỏi soạn trước để giao làm bài kiểm tra", href: ROUTES.TEACHING.LOCAL_QUIZ_NEW() },
   ],
@@ -270,8 +270,8 @@ export const TEACHER_QUICK_MENU: SidebarQuickMenu = {
 export const STAFF_QUICK_MENU: SidebarQuickMenu = {
   label: "Tạo",
   items: [
-    { icon: Scroll, label: "Bối cảnh", description: "Sự kiện lịch sử mới trong thư viện HistoryTalk", href: `${ROUTES.STAFF.CONTEXTS}/create` },
-    { icon: User, label: "Nhân vật", description: "Nhân vật trò chuyện, gắn với bối cảnh và tài liệu", href: `${ROUTES.STAFF.CHARACTERS}/create` },
+    { icon: Scroll, label: "Sự kiện lịch sử", description: "Sự kiện lịch sử mới trong thư viện HistoryTalk", href: `${ROUTES.STAFF.CONTEXTS}/create` },
+    { icon: User, label: "Nhân vật", description: "Nhân vật trò chuyện, gắn với sự kiện lịch sử và tài liệu", href: `${ROUTES.STAFF.CHARACTERS}/create` },
     { icon: ClipboardList, label: "Bộ đề", description: "Câu đố cho người học ôn tập", href: `${ROUTES.STAFF.QUIZZES}?create=1` },
   ],
 };

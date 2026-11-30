@@ -35,7 +35,7 @@ export default function SchoolContentPage() {
   return (
     <SaasShell
       title="Giám sát nội dung giáo viên"
-      description="Giáo viên tự soạn và xuất bản bối cảnh, nhân vật lịch sử cho lớp hoặc toàn trường. Bạn theo dõi nội dung đã đăng, ẩn hoặc trả lại giáo viên nội dung không phù hợp."
+      description="Giáo viên tự soạn và xuất bản sự kiện lịch sử, nhân vật lịch sử cho lớp hoặc toàn trường. Bạn theo dõi nội dung đã đăng, ẩn hoặc trả lại giáo viên nội dung không phù hợp."
     >
       <ContentReview />
     </SaasShell>
@@ -222,7 +222,7 @@ function ContentReview() {
           <SearchInput
             value={search}
             onChange={setSearch}
-            placeholder="Tìm theo tên bối cảnh, nhân vật..."
+            placeholder="Tìm theo tên sự kiện lịch sử, nhân vật..."
             className="sm:w-auto sm:min-w-[260px] sm:flex-1"
           />
           <StaffFormSelect value={kind} onValueChange={setKind} options={kindOptions} className="w-full sm:w-40" />

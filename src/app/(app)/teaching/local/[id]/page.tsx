@@ -1,6 +1,6 @@
 "use client";
 
-// Bối cảnh & nhân vật (?kind=CONTEXT|CHARACTER): API Sprint 6. Thiếu kind thì không gọi được API chi tiết.
+// Sự kiện lịch sử & nhân vật (?kind=CONTEXT|CHARACTER): API Sprint 6. Thiếu kind thì không gọi được API chi tiết.
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -38,7 +38,7 @@ function LocalContentRoute() {
       {kind ? (
         <ApiDetail kind={kind} id={id} />
       ) : (
-        <EmptyState title="Không tìm thấy nội dung" description="Đường dẫn thiếu loại nội dung (bối cảnh hoặc nhân vật)." action={backLink} />
+        <EmptyState title="Không tìm thấy nội dung" description="Đường dẫn thiếu loại nội dung (sự kiện lịch sử hoặc nhân vật)." action={backLink} />
       )}
     </SaasShell>
   );

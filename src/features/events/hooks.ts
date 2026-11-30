@@ -95,10 +95,10 @@ export function useCreateEvent() {
         (old: unknown) => prependEventToList(old, newEvent),
       );
       qc.invalidateQueries({ queryKey: ["events", "list"] });
-      toast.success("Đã tạo bối cảnh thành công");
+      toast.success("Đã tạo sự kiện lịch sử thành công");
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, "Tạo bối cảnh thất bại"));
+      toast.error(getErrorMessage(err, "Tạo sự kiện lịch sử thất bại"));
     },
   });
 }
@@ -241,7 +241,7 @@ export function usePermanentDeleteEvent() {
     onSuccess: (_, id) => {
       qc.invalidateQueries({ queryKey: queryKeys.events.all });
       removeContextFromCharacterCaches(qc, id);
-      toast.success("Đã xóa vĩnh viễn bối cảnh");
+      toast.success("Đã xóa vĩnh viễn sự kiện lịch sử");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Xóa vĩnh viễn thất bại"));

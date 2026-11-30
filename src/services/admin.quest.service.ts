@@ -2,7 +2,7 @@
 import { axiosClient } from "@/configs/axios.client";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
-// type chỉ hỗ trợ 3 giá trị đã wire sẵn ở backend (chat/quiz/đọc bối cảnh) —
+// type chỉ hỗ trợ 3 giá trị đã wire sẵn ở backend (chat/quiz/đọc sự kiện lịch sử) —
 // xem docs/GAMIFICATION_CRUD_PLAN.md §2.1.
 export type AdminQuestType = "CHAT" | "QUIZ" | "READ_CONTEXT";
 

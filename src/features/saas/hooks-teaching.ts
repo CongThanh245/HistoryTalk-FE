@@ -29,7 +29,7 @@ export const LOCAL_STATUS_LABELS: Record<LocalContentStatus, string> = {
 };
 
 export const LOCAL_KIND_LABELS: Record<LocalContentKind, string> = {
-  CONTEXT: "Bối cảnh",
+  CONTEXT: "Sự kiện lịch sử",
   CHARACTER: "Nhân vật",
   QUIZ: "Câu đố",
 };

@@ -20,7 +20,7 @@ export function StaffContextStorySection({ contextId, contextPublished, dirty }:
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--content-muted)]">
-        Không bắt buộc. Nhân vật lịch sử kể lại bối cảnh theo kiểu visual novel, xen lựa chọn và câu hỏi. Khi kịch bản đã xuất bản, người học
+        Không bắt buộc. Nhân vật lịch sử kể lại sự kiện lịch sử theo kiểu visual novel, xen lựa chọn và câu hỏi. Khi kịch bản đã xuất bản, người học
         xem kịch bản thay cho video giới thiệu.
       </p>
       {isLoading ? (
@@ -48,11 +48,11 @@ export function StaffContextStorySection({ contextId, contextPublished, dirty }:
           {script.status !== "published" && (
             <p className="mt-1 text-xs text-[var(--content-muted)]">Người học chưa thấy bản nháp. Xuất bản kịch bản trong trình soạn.</p>
           )}
-          {!contextPublished && <p className="mt-1 text-xs text-[var(--content-muted)]">Bối cảnh chưa xuất bản nên người học chưa thấy kịch bản.</p>}
+          {!contextPublished && <p className="mt-1 text-xs text-[var(--content-muted)]">Sự kiện lịch sử chưa xuất bản nên người học chưa thấy kịch bản.</p>}
         </div>
       ) : (
         <p className="rounded-sm border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-[var(--content-muted)]">
-          Bối cảnh chưa có kịch bản kể chuyện.
+          Sự kiện lịch sử chưa có kịch bản kể chuyện.
         </p>
       )}
       <GuardedEditorLink href={ROUTES.STAFF.STORY_EDITOR(contextId)} dirty={dirty} className="btn-crimson inline-flex">

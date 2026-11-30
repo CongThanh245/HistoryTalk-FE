@@ -1,6 +1,6 @@
 "use client";
 
-// Bối cảnh & nhân vật do giáo viên soạn: API Sprint 6. classId chỉ dùng cho nút quay lại.
+// Sự kiện lịch sử & nhân vật do giáo viên soạn: API Sprint 6. classId chỉ dùng cho nút quay lại.
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -16,7 +16,7 @@ import { useRole } from "@/features/auth/usePermission";
 import { useLocalDocuments, useLocalItem, useStudentLocalContent, useStudentLocalItem, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 
-/** Xem bối cảnh / nhân vật giáo viên soạn (Role Matrix row 14). Students: published items of their school; teachers: any they can read. */
+/** Xem sự kiện lịch sử / nhân vật giáo viên soạn (Role Matrix row 14). Students: published items of their school; teachers: any they can read. */
 export default function ClassLocalContentPage() {
   return (
     <SaasShell variant="app" title="Kho tư liệu" description="Tư liệu do thầy cô hoặc nhà trường biên soạn, tách biệt với thư viện HistoryTalk.">

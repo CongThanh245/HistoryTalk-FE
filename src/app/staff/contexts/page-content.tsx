@@ -138,7 +138,7 @@ export default function StaffContextsPage() {
         cell: ({ row }) => (
           <StaffImageHoverPreview
             src={row.original.imageUrl}
-            alt={row.original.title || "Ảnh bối cảnh lịch sử"}
+            alt={row.original.title || "Ảnh sự kiện lịch sử"}
             thumbClassName="h-14 w-20 rounded-sm border"
             previewClassName="h-48 w-72"
             sizes="80px"
@@ -346,7 +346,7 @@ export default function StaffContextsPage() {
         cell: ({ row }) => (
           <StaffImageHoverPreview
             src={row.original.detail?.imageUrl}
-            alt={row.original.title || "Ảnh bối cảnh lịch sử"}
+            alt={row.original.title || "Ảnh sự kiện lịch sử"}
             thumbClassName="h-14 w-20 rounded-sm border grayscale"
             previewClassName="h-48 w-72"
             sizes="80px"
@@ -457,9 +457,9 @@ export default function StaffContextsPage() {
 
   return (
     <StaffShell
-      title="Quản lý bối cảnh lịch sử"
+      title="Quản lý sự kiện lịch sử"
       label="Nội dung"
-      description="Tạo, cập nhật và kiểm soát bối cảnh lịch sử."
+      description="Tạo, cập nhật và kiểm soát sự kiện lịch sử."
       icon={Scroll}
       accent="var(--accent-gold)"
     >
@@ -467,7 +467,7 @@ export default function StaffContextsPage() {
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div className="space-y-1">
             <h2 className="text-base font-semibold text-content-heading">
-              {showTrash ? "Thùng rác" : "Danh sách bối cảnh"}
+              {showTrash ? "Thùng rác" : "Danh sách sự kiện lịch sử"}
             </h2>
             <p className="text-sm text-content-muted">
               {isLoading ? (
@@ -542,7 +542,7 @@ export default function StaffContextsPage() {
                 className="h-10 rounded-sm px-4 font-semibold border-0 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)] transition-all duration-200 active:translate-y-0 cursor-pointer"
                 onClick={() => router.push("/staff/contexts/create")}
               >
-                <Plus className="h-4 w-4 mr-1.5" /> Tạo bối cảnh
+                <Plus className="h-4 w-4 mr-1.5" /> Tạo sự kiện lịch sử
               </Button>
             )}
           </div>
@@ -551,18 +551,18 @@ export default function StaffContextsPage() {
         {showTrash ? (
           <StaffDataTable columns={trashColumns} data={trashRows} emptyMessage="Thùng rác trống." isLoading={isTrashLoading} />
         ) : (
-          <StaffDataTable columns={columns} data={displayedItems} emptyMessage="Không tìm thấy bối cảnh phù hợp." isLoading={isLoading} isFetching={isFetching} />
+          <StaffDataTable columns={columns} data={displayedItems} emptyMessage="Không tìm thấy sự kiện lịch sử phù hợp." isLoading={isLoading} isFetching={isFetching} />
         )}
       </section>
 
       <ConfirmDialog
         open={!!tablePublishTarget}
         onOpenChange={(open) => !open && setTablePublishTarget(null)}
-        title={tablePublishTarget?.isPublished ? "Ngừng xuất bản bối cảnh?" : "Xuất bản bối cảnh?"}
+        title={tablePublishTarget?.isPublished ? "Ngừng xuất bản sự kiện lịch sử?" : "Xuất bản sự kiện lịch sử?"}
         description={
           tablePublishTarget?.isPublished
-            ? `Bối cảnh "${tablePublishTarget?.title}" sẽ không hiển thị cho người dùng nữa.`
-            : `Bối cảnh "${tablePublishTarget?.title}" sẽ hiển thị cho người dùng.`
+            ? `Sự kiện lịch sử "${tablePublishTarget?.title}" sẽ không hiển thị cho người dùng nữa.`
+            : `Sự kiện lịch sử "${tablePublishTarget?.title}" sẽ hiển thị cho người dùng.`
         }
         confirmLabel={tablePublishTarget?.isPublished ? "Ngừng xuất bản" : "Xuất bản"}
         variant="warning"
@@ -586,7 +586,7 @@ export default function StaffContextsPage() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Chuyển vào thùng rác?"
-        description="Bối cảnh sẽ được chuyển vào thùng rác. Bạn có thể xem lại trong mục Thùng rác."
+        description="Sự kiện lịch sử sẽ được chuyển vào thùng rác. Bạn có thể xem lại trong mục Thùng rác."
         confirmLabel={deleteEvent.isPending ? "Đang xóa..." : "Chuyển vào thùng rác"}
         variant="danger"
         onConfirm={() => {
@@ -605,8 +605,8 @@ export default function StaffContextsPage() {
       <ConfirmDialog
         open={restoreOpen}
         onOpenChange={setRestoreOpen}
-        title="Khôi phục bối cảnh?"
-        description={`Bối cảnh "${restoreTarget?.title}" sẽ được khôi phục.`}
+        title="Khôi phục sự kiện lịch sử?"
+        description={`Sự kiện lịch sử "${restoreTarget?.title}" sẽ được khôi phục.`}
         confirmLabel="Khôi phục"
         variant="warning"
         onConfirm={() => {
@@ -625,8 +625,8 @@ export default function StaffContextsPage() {
       <ConfirmDialog
         open={permanentDeleteOpen}
         onOpenChange={setPermanentDeleteOpen}
-        title="Xóa vĩnh viễn bối cảnh?"
-        description="Hành động này không thể hoàn tác. Bối cảnh sẽ bị xóa hoàn toàn khỏi hệ thống."
+        title="Xóa vĩnh viễn sự kiện lịch sử?"
+        description="Hành động này không thể hoàn tác. Sự kiện lịch sử sẽ bị xóa hoàn toàn khỏi hệ thống."
         confirmLabel={permanentDeleteContext.isPending ? "Đang xóa..." : "Xóa vĩnh viễn"}
         variant="danger"
         onConfirm={() => {

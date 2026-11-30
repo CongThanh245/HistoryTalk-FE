@@ -13,7 +13,7 @@ import type { StudentAssignment } from "@/services/assignment.service";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 import { cn } from "@/lib/utils/cn";
 
-export const KIND_LABEL: Record<LocalKind, string> = { CONTEXT: "Bối cảnh", CHARACTER: "Nhân vật" };
+export const KIND_LABEL: Record<LocalKind, string> = { CONTEXT: "Sự kiện lịch sử", CHARACTER: "Nhân vật" };
 const KIND_ACTION: Record<LocalKind, string> = { CONTEXT: "Đọc", CHARACTER: "Trò chuyện" };
 const KIND_ICON: Record<LocalKind, typeof BookOpen> = { CONTEXT: BookOpen, CHARACTER: UserRound };
 const NEW_DAYS = 7;

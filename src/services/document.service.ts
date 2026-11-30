@@ -50,7 +50,7 @@ export interface RagDocument {
   /** Chủ sở hữu tài liệu (character hoặc historical context). */
   uploadedByUid?: string;
   uploadedByName?: string;
-  /** Chỉ 1 trong 2 field này có giá trị, tuỳ tài liệu gắn với nhân vật hay bối cảnh. */
+  /** Chỉ 1 trong 2 field này có giá trị, tuỳ tài liệu gắn với nhân vật hay sự kiện lịch sử. */
   characterId?: string;
   contextId?: string;
   deletedAt?: string | null;

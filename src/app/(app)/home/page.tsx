@@ -18,7 +18,7 @@ export default function HomePage() {
         <LearningDashboard />
       </div>
 
-      {/* Khám phá bối cảnh lịch sử */}
+      {/* Khám phá sự kiện lịch sử */}
       <div className="reveal-in">
         <HistoricalContexts />
       </div>

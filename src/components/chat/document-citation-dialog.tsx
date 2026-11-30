@@ -23,14 +23,14 @@ import {
 interface DocumentCitationDialogProps {
   onClose: () => void;
   characterId: string;
-  /** Bối cảnh đang active của phiên chat — dùng để hiển thị video minh họa. */
+  /** Sự kiện lịch sử đang active của phiên chat — dùng để hiển thị video minh họa. */
   contextId?: string;
   /**
-   * Tất cả bối cảnh nhân vật này liên kết (1 nhân vật có thể gắn nhiều hơn 1
-   * bối cảnh/file). Khi đối chiếu quote phải quét tài liệu của TẤT CẢ các
-   * bối cảnh này, không chỉ riêng `contextId` đang active — nếu không sẽ có
+   * Tất cả sự kiện lịch sử nhân vật này liên kết (1 nhân vật có thể gắn nhiều hơn 1
+   * sự kiện lịch sử/file). Khi đối chiếu quote phải quét tài liệu của TẤT CẢ các
+   * sự kiện lịch sử này, không chỉ riêng `contextId` đang active — nếu không sẽ có
    * trường hợp AI trích dẫn đúng nhưng dialog báo "không tìm thấy" chỉ vì tài
-   * liệu nguồn thuộc một bối cảnh khác của cùng nhân vật.
+   * liệu nguồn thuộc một sự kiện lịch sử khác của cùng nhân vật.
    */
   contextIds?: string[];
   /** Đoạn trích cần highlight + dùng để tìm tài liệu tương ứng. */
@@ -94,7 +94,7 @@ function PanelHeader({ title, onClose }: { title: string; onClose: () => void })
 }
 
 /**
- * Panel đọc tài liệu + xem video bối cảnh, xếp dọc (video trên, nội dung dưới) để
+ * Panel đọc tài liệu + xem video sự kiện lịch sử, xếp dọc (video trên, nội dung dưới) để
  * người dùng đọc/xem mà không cần chuyển tab.
  *
  * Desktop (md+): dock làm sidebar thật trong layout (đẩy hẹp ChatMain lại, không overlay)
@@ -117,8 +117,8 @@ export function DocumentCitationDialog({
     return () => document.removeEventListener("keydown", handleKey);
   }, [onClose]);
 
-  // Nhân vật có thể có nhiều bối cảnh — quét tài liệu của tất cả bối cảnh đó
-  // (không chỉ bối cảnh của session hiện tại) vì AI có thể trích dẫn từ bất kỳ đâu.
+  // Nhân vật có thể có nhiều sự kiện lịch sử — quét tài liệu của tất cả sự kiện lịch sử đó
+  // (không chỉ sự kiện lịch sử của session hiện tại) vì AI có thể trích dẫn từ bất kỳ đâu.
   const effectiveContextIds =
     contextIds && contextIds.length > 0 ? contextIds : contextId ? [contextId] : [];
 
@@ -141,8 +141,8 @@ export function DocumentCitationDialog({
     return null;
   }, [quote, initialDocumentId, documents]);
 
-  // Video minh hoạ phải theo đúng bối cảnh của tài liệu vừa khớp được, không phải
-  // luôn luôn bối cảnh của session hiện tại — nếu không sẽ hiện nhầm video.
+  // Video minh hoạ phải theo đúng sự kiện lịch sử của tài liệu vừa khớp được, không phải
+  // luôn luôn sự kiện lịch sử của session hiện tại — nếu không sẽ hiện nhầm video.
   const { data: event } = useEventDetail(matchedDocument?.contextId ?? contextId);
 
   const hasVideo = !!event?.videoUrl;

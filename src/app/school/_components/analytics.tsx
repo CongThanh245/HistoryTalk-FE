@@ -485,7 +485,7 @@ export function SchoolAnalyticsSection() {
             ) : (
               <div className="space-y-3">
                 {[
-                  { label: "Bối cảnh lịch sử", data: content.data.historicalContexts, tone: "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]" },
+                  { label: "Sự kiện lịch sử", data: content.data.historicalContexts, tone: "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]" },
                   { label: "Nhân vật", data: content.data.characters, tone: "border-[var(--quest-quiz)]/20 bg-[var(--quest-quiz-bg)] text-[var(--quest-quiz)]" },
                 ].map((row) => (
                   <div key={row.label} className={cn("rounded-sm border p-3", row.tone)}>

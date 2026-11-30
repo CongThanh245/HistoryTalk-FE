@@ -107,7 +107,7 @@ export default function EditContextPage() {
   }
 
   if (!context) {
-    return <div className="p-8 text-center bg-[var(--bg-deep)] h-screen">Không tìm thấy bối cảnh.</div>;
+    return <div className="p-8 text-center bg-[var(--bg-deep)] h-screen">Không tìm thấy sự kiện lịch sử.</div>;
   }
 
   const initialDraft: ContextDraft = {

@@ -69,7 +69,7 @@ function DeadlineCell({ deadline, active }: { deadline: string; active: boolean 
 /** Assignments the teacher gave to their classes (Role Matrix row 16). */
 export default function TeachingAssignmentsPage() {
   return (
-    <SaasShell variant="app" title="Bài tập đã giao" description="Bài đọc bối cảnh, trò chuyện với nhân vật và bài kiểm tra kèm hạn nộp cho các lớp của bạn.">
+    <SaasShell variant="app" title="Bài tập đã giao" description="Bài đọc sự kiện lịch sử, trò chuyện với nhân vật và bài kiểm tra kèm hạn nộp cho các lớp của bạn.">
       <React.Suspense fallback={null}>
         <AssignmentList />
       </React.Suspense>

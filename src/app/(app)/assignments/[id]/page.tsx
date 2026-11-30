@@ -474,17 +474,17 @@ function AssignmentActions({
       );
       secondary = busy ? (
         <button type="button" className="btn-line" disabled>
-          Mở lại bối cảnh <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          Mở lại sự kiện lịch sử <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </button>
       ) : (
         <Link href={contentHref} className="btn-line" target="_blank">
-          Mở lại bối cảnh{" "}
+          Mở lại sự kiện lịch sử{" "}
           <ExternalLink className="h-4 w-4" aria-hidden="true" />
         </Link>
       );
     }
     hint = notStarted
-      ? `Bối cảnh mở ở tab mới. Thời gian đọc tính từ lúc bấm “Bắt đầu đọc” đến lúc nộp; cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"}.`
+      ? `Sự kiện lịch sử mở ở tab mới. Thời gian đọc tính từ lúc bấm “Bắt đầu đọc” đến lúc nộp; cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"}.`
       : `Bạn bắt đầu đọc lúc ${formatDateTime(a.startedAt)}. Đọc xong thì bấm “Nộp bài”.`;
   }
 

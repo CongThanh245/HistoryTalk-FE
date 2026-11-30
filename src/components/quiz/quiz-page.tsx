@@ -130,7 +130,7 @@ export function QuizPageClient() {
                 Câu đố lịch sử
               </h1>
               <p className="line-clamp-2">
-                Chọn một bộ đề, làm nhanh theo bối cảnh lịch sử và xem lại đáp án ngay sau khi nộp bài.
+                Chọn một bộ đề, làm nhanh theo sự kiện lịch sử và xem lại đáp án ngay sau khi nộp bài.
               </p>
             </div>
 

@@ -257,10 +257,10 @@ export function MapLayerControl({
                     <LegendItem swatch="map-layer-swatch--assignment">
                       Bài tập · huy hiệu <b>2N</b> sắp hạn, <b>!</b> quá hạn, <b>✓</b> đã nộp
                     </LegendItem>
-                    <LegendItem swatch="map-layer-swatch--local">Bối cảnh của lớp đã xuất bản</LegendItem>
+                    <LegendItem swatch="map-layer-swatch--local">Sự kiện lịch sử của lớp đã xuất bản</LegendItem>
                   </>
                 )}
-                {localRow?.checked && <LegendItem swatch="map-layer-swatch--local">Bối cảnh giáo viên soạn (đã xuất bản)</LegendItem>}
+                {localRow?.checked && <LegendItem swatch="map-layer-swatch--local">Sự kiện lịch sử giáo viên soạn (đã xuất bản)</LegendItem>}
                 {personalRow?.checked && <LegendItem swatch="map-layer-swatch--personal">Ghi chú của tôi</LegendItem>}
               </div>
             )}

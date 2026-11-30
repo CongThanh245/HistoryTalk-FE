@@ -154,7 +154,7 @@ export function LocalContextStory({
 
             {stage === "characters" && (
               <div className="flex h-full flex-col overflow-y-auto px-5 pb-10 pt-16 md:px-12">
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F4B3A3]">Nhân vật trong bối cảnh</p>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F4B3A3]">Nhân vật trong sự kiện lịch sử</p>
                 <h2 className="mt-1 font-display text-[30px] font-bold leading-tight md:text-[36px]">{item.name}</h2>
                 {(script || hasVideo) && (
                   <button
@@ -167,7 +167,7 @@ export function LocalContextStory({
                 )}
 
                 {characters.length === 0 ? (
-                  <p className="mt-8 text-[14px] text-white/65">Bối cảnh này chưa có nhân vật để trò chuyện.</p>
+                  <p className="mt-8 text-[14px] text-white/65">Sự kiện lịch sử này chưa có nhân vật để trò chuyện.</p>
                 ) : (
                   <ul className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                     {characters.map((c) => (

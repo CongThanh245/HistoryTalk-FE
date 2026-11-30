@@ -49,11 +49,11 @@ function NewQuiz() {
     <QueryState isLoading={local.isLoading} isError={local.isError} error={local.error} onRetry={() => void local.refetch()}>
       {local.contexts.length === 0 ? (
         <EmptyState
-          title="Cần một bối cảnh của trường"
-          description="Bộ đề của trường luôn gắn với một bối cảnh trong Kho tư liệu. Tạo bối cảnh trước rồi quay lại."
+          title="Cần một sự kiện lịch sử của trường"
+          description="Bộ đề của trường luôn gắn với một sự kiện lịch sử trong Kho tư liệu. Tạo sự kiện lịch sử trước rồi quay lại."
           action={
             <Link href={ROUTES.TEACHING.LOCAL_NEW("CONTEXT")} className="btn-crimson">
-              <Plus className="h-4 w-4" aria-hidden="true" /> Tạo bối cảnh
+              <Plus className="h-4 w-4" aria-hidden="true" /> Tạo sự kiện lịch sử
             </Link>
           }
         />
@@ -93,7 +93,7 @@ function Composer({
   const blocker = !title.trim()
     ? "Nhập tên bộ đề."
     : !contextId
-      ? "Chọn bối cảnh của trường."
+      ? "Chọn sự kiện lịch sử của trường."
       : formOpen
         ? "Lưu hoặc hủy câu hỏi đang soạn trước."
         : questions.length === 0
@@ -129,8 +129,8 @@ function Composer({
           <Field label="Tên bộ đề" required htmlFor="nq-title">
             <StaffFormInput id="nq-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} placeholder="VD: Ôn tập Khởi nghĩa Hai Bà Trưng" />
           </Field>
-          <Field label="Gắn với bối cảnh của trường" required>
-            <StaffFormSelect value={contextId} onValueChange={setContextId} placeholder="Chọn bối cảnh" options={contexts} className="w-full" />
+          <Field label="Gắn với sự kiện lịch sử của trường" required>
+            <StaffFormSelect value={contextId} onValueChange={setContextId} placeholder="Chọn sự kiện lịch sử" options={contexts} className="w-full" />
           </Field>
         </div>
       </Panel>

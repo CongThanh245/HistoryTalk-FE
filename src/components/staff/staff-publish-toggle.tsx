@@ -12,7 +12,7 @@ interface StaffPublishToggleProps {
   canPublish?: boolean;
   /** Shown instead of the default description when canPublish is false */
   blockedMessage?: string;
-  /** Noun used in the confirm-dialog copy, e.g. "nhân vật", "bối cảnh", "quiz" */
+  /** Noun used in the confirm-dialog copy, e.g. "nhân vật", "sự kiện lịch sử", "quiz" */
   entityLabel?: string;
   onPublish: () => void;
   onUnpublish: () => void;

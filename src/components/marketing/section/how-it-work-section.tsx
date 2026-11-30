@@ -18,7 +18,7 @@ export function HowItWorksSection() {
       number: "03",
       icon: "🔍",
       title: "Khám phá quyết định, niềm tin, xung đột và hậu quả",
-      description: "Hiểu bối cảnh lịch sử từ góc nhìn của những người đã sống qua nó.",
+      description: "Hiểu sự kiện lịch sử từ góc nhìn của những người đã sống qua nó.",
     },
     {
       number: "04",

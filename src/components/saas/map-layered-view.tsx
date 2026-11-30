@@ -52,7 +52,7 @@ function TeacherMapGuide() {
   return (
     <div className="relative mx-3 mb-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-main)] py-2 pl-3 pr-8 text-[12px] leading-5 text-[var(--text-secondary)]">
       <ol className="list-decimal space-y-0.5 pl-4">
-        <li>Chọn một bối cảnh bên dưới.</li>
+        <li>Chọn một sự kiện lịch sử bên dưới.</li>
         <li>
           Bấm <b>Ghim vị trí</b> rồi chạm lên bản đồ.
         </li>
@@ -275,7 +275,7 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
         {tabs.length > 1 && <ListTabs tabs={tabs} value={activeTab} onChange={setListTab} />}
         {activeTab === "battles" ? (
           <BattleOverviewList
-            {...(teacherEditable && { title: "Bối cảnh của trường", noun: "bối cảnh", intro: <TeacherMapGuide /> })}
+            {...(teacherEditable && { title: "Sự kiện lịch sử của trường", noun: "sự kiện lịch sử", intro: <TeacherMapGuide /> })}
             battles={info.battles}
             loading={info.battlesLoading}
             error={info.battlesError}
@@ -336,14 +336,14 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
         {classMode && !list && !info.battlesLoading && (
           <p className="max-md:absolute max-md:inset-x-3 max-md:top-16 max-md:z-[525] rounded-sm border border-border-card bg-[var(--bg-surface)] px-3 py-2 text-xs leading-snug text-[var(--text-secondary)] shadow-[var(--shadow-soft)] md:pointer-events-auto">
             {info.battleCount + localPins.length === 0
-              ? "Chưa có bối cảnh nào được ghim lên bản đồ."
-              : "Bấm vào một ghim để xem bối cảnh thầy cô soạn."}
+              ? "Chưa có sự kiện lịch sử nào được ghim lên bản đồ."
+              : "Bấm vào một ghim để xem sự kiện lịch sử thầy cô soạn."}
           </p>
         )}
         {showControl && (
           <MapLayerControl
             className="md:pointer-events-auto"
-            title={rows.length ? undefined : classMode ? "Bối cảnh" : "Trận đánh"}
+            title={rows.length ? undefined : classMode ? "Sự kiện lịch sử" : "Trận đánh"}
             rows={rows}
             onToggle={toggleLayer}
             classes={[]}
@@ -383,8 +383,8 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
     ...(classMode && {
       title: "Bản đồ Kho tư liệu",
       subtitle: teacherEditable
-        ? "Ghim bối cảnh lên bản đồ và soạn lược đồ diễn biến. Học sinh của trường thấy bối cảnh đã xuất bản."
-        : "Bối cảnh lịch sử thầy cô soạn cho lớp và trường.",
+        ? "Ghim sự kiện lịch sử lên bản đồ và soạn lược đồ diễn biến. Học sinh của trường thấy sự kiện lịch sử đã xuất bản."
+        : "Sự kiện lịch sử thầy cô soạn cho lớp và trường.",
       // Danh sach ben trai da chon boi canh; khong can them o chon tren header.
       hideBattlePicker: true,
       disableStudyNotes: true,

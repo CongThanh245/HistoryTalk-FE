@@ -218,7 +218,7 @@ function LocalItemPreview({ item }: { item: LocalItem }) {
               ]
         }
       />
-      <Section title={isContext ? "Mô tả bối cảnh" : "Tiểu sử"}>
+      <Section title={isContext ? "Mô tả sự kiện lịch sử" : "Tiểu sử"}>
         <Prose text={item.description} />
       </Section>
       {!isContext && item.personality && (
@@ -240,7 +240,7 @@ function EventPreview({ id }: { id: string }) {
   const q = useEventDetail(id);
   const docs = useHistoricalDocuments(id);
   if (q.isLoading) return <Loading />;
-  if (q.isError || !q.data) return <p className="text-sm text-[var(--accent-danger)]">{apiErrorMessage(q.error, "Không tải được bối cảnh.")}</p>;
+  if (q.isError || !q.data) return <p className="text-sm text-[var(--accent-danger)]">{apiErrorMessage(q.error, "Không tải được sự kiện lịch sử.")}</p>;
   const e = q.data;
   return (
     <>
@@ -253,7 +253,7 @@ function EventPreview({ id }: { id: string }) {
           ["Địa điểm", e.location],
         ]}
       />
-      <Section title="Mô tả bối cảnh">
+      <Section title="Mô tả sự kiện lịch sử">
         <Prose text={e.summary} />
       </Section>
       <Documents
@@ -279,7 +279,7 @@ function CharacterPreview({ id }: { id: string }) {
         items={[
           ["Danh hiệu", c.title],
           ["Năm sinh – mất", lifeText(yearText(c.bornYear, c.isBornBc), yearText(c.deathYear, c.isDeathBc))],
-          ["Bối cảnh", c.contexts?.map((x) => x.name).join(", ")],
+          ["Sự kiện lịch sử", c.contexts?.map((x) => x.name).join(", ")],
         ]}
       />
       <Section title="Tiểu sử">
@@ -306,7 +306,7 @@ function LocalQuizPreview({ quiz }: { quiz: LocalQuiz }) {
       <Facts
         items={[
           ["Số câu", `${quiz.questions.length} câu`],
-          ["Bối cảnh", quiz.contextTitle],
+          ["Sự kiện lịch sử", quiz.contextTitle],
           ["Người soạn", typeof quiz.createdBy === "string" ? quiz.createdBy : quiz.createdBy?.userName],
         ]}
       />
@@ -336,7 +336,7 @@ function LibraryQuizPreview({ quiz }: { quiz: QuizSet }) {
     <>
       <Facts
         items={[
-          ["Bối cảnh", quiz.contextTitle],
+          ["Sự kiện lịch sử", quiz.contextTitle],
           ["Lớp", quiz.grade ? `Lớp ${quiz.grade}` : null],
           ["Bài", quiz.chapterTitle ? `${quiz.chapterNumber ? `Bài ${quiz.chapterNumber}: ` : ""}${quiz.chapterTitle}` : null],
           ["Thời gian", quiz.durationSeconds ? `${Math.round(quiz.durationSeconds / 60)} phút` : null],

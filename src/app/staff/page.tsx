@@ -194,21 +194,21 @@ export default function StaffPage() {
 
   const todos: Todo[] = [
     {
-      key: "ctx-image", icon: ImageOff, label: "Bối cảnh chưa có ảnh bìa", allHref: ROUTES.STAFF.CONTEXTS,
+      key: "ctx-image", icon: ImageOff, label: "Sự kiện lịch sử chưa có ảnh bìa", allHref: ROUTES.STAFF.CONTEXTS,
       items: contexts.filter((c) => !isValidUrl(c.imageUrl)).map((c) => ({ id: c.id, name: c.title, href: ctxHref(c.id) })),
     },
     {
-      key: "ctx-story", icon: Clapperboard, label: "Bối cảnh chưa có kịch bản kể chuyện", allHref: ROUTES.STAFF.CONTEXTS,
+      key: "ctx-story", icon: Clapperboard, label: "Sự kiện lịch sử chưa có kịch bản kể chuyện", allHref: ROUTES.STAFF.CONTEXTS,
       items: contexts.filter((c) => !isStoryScript(c.storyScript)).map((c) => ({ id: c.id, name: c.title, href: ROUTES.STAFF.CONTEXT_DETAIL(c.id, "story") })),
     },
     {
-      key: "ctx-map", icon: MapIcon, label: "Bối cảnh chưa có lược đồ trận đánh", allHref: ROUTES.STAFF.CONTEXTS,
+      key: "ctx-map", icon: MapIcon, label: "Sự kiện lịch sử chưa có lược đồ trận đánh", allHref: ROUTES.STAFF.CONTEXTS,
       items: contexts
         .filter((c) => !(isBattleMap(c.battleMap) && c.battleMap.imageUrl))
         .map((c) => ({ id: c.id, name: c.title, href: ROUTES.STAFF.BATTLE_EDITOR(c.id, ROUTES.STAFF.HOME) })),
     },
     {
-      key: "chr-link", icon: Link2Off, label: "Nhân vật chưa liên kết bối cảnh", allHref: ROUTES.STAFF.CHARACTERS,
+      key: "chr-link", icon: Link2Off, label: "Nhân vật chưa liên kết sự kiện lịch sử", allHref: ROUTES.STAFF.CHARACTERS,
       items: characters.filter((c) => !c.contexts?.length).map((c) => ({ id: c.id, name: c.name, href: chrHref(c.id) })),
     },
     {
@@ -230,7 +230,7 @@ export default function StaffPage() {
     .map((q) => ({ key: q.quizId, label: q.title, value: q.playCount, href: ROUTES.STAFF.QUIZZES }));
 
   const recent = [
-    ...contexts.map((c) => ({ id: c.id, kind: "Bối cảnh", name: c.title, at: c.updatedDate ?? c.createdDate ?? "", href: ctxHref(c.id), published: !!c.isPublished })),
+    ...contexts.map((c) => ({ id: c.id, kind: "Sự kiện lịch sử", name: c.title, at: c.updatedDate ?? c.createdDate ?? "", href: ctxHref(c.id), published: !!c.isPublished })),
     ...quizzes.map((q) => ({ id: q.quizId, kind: "Bộ đề", name: q.title, at: q.updatedDate ?? q.createdDate ?? "", href: ROUTES.STAFF.QUIZZES, published: q.isPublished })),
   ]
     .filter((r) => r.at)
@@ -246,7 +246,7 @@ export default function StaffPage() {
       )}
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <StatTile icon={Scroll} label="Bối cảnh" total={contexts.length} published={contexts.filter((c) => c.isPublished).length} href={ROUTES.STAFF.CONTEXTS} loading={loading} />
+        <StatTile icon={Scroll} label="Sự kiện lịch sử" total={contexts.length} published={contexts.filter((c) => c.isPublished).length} href={ROUTES.STAFF.CONTEXTS} loading={loading} />
         <StatTile icon={Users} label="Nhân vật" total={characters.length} published={characters.filter((c) => c.isPublished).length} href={ROUTES.STAFF.CHARACTERS} loading={loading} />
         <StatTile
           icon={ClipboardList}
@@ -257,7 +257,7 @@ export default function StaffPage() {
           note={`${fmt(questionTotal)} câu hỏi`}
           loading={loading}
         />
-        <StatTile icon={Clapperboard} label="Kịch bản kể chuyện" total={stories.length} published={storiesPublished} href={ROUTES.STAFF.CONTEXTS} note={`/${fmt(contexts.length)} bối cảnh`} loading={loading} />
+        <StatTile icon={Clapperboard} label="Kịch bản kể chuyện" total={stories.length} published={storiesPublished} href={ROUTES.STAFF.CONTEXTS} note={`/${fmt(contexts.length)} sự kiện lịch sử`} loading={loading} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
@@ -282,8 +282,8 @@ export default function StaffPage() {
         </Panel>
 
         <div className="space-y-4">
-          <Panel title="Bối cảnh theo thời đại" icon={BookOpen}>
-            {loading ? <Skeleton className="h-28 w-full" /> : <BarList rows={eraRows} unit="bối cảnh" empty="Chưa có bối cảnh." />}
+          <Panel title="Sự kiện lịch sử theo thời đại" icon={BookOpen}>
+            {loading ? <Skeleton className="h-28 w-full" /> : <BarList rows={eraRows} unit="sự kiện lịch sử" empty="Chưa có sự kiện lịch sử." />}
           </Panel>
           <Panel title="Bộ đề được làm nhiều nhất" icon={Flame}>
             {loading ? <Skeleton className="h-28 w-full" /> : <BarList rows={topQuizzes} unit="lượt làm" empty="Chưa có lượt làm bài nào." />}

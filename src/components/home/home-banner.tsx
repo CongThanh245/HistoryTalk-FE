@@ -15,7 +15,7 @@ const FALLBACK_IMAGE = "/card.jpg";
 
 const features = [
   { href: "/characters", icon: UserRound, title: "Chọn nhân vật", description: "Gặp gỡ nhân vật lịch sử và bắt đầu cuộc trò chuyện của riêng bạn." },
-  { href: "/events", icon: Landmark, title: "Mở bối cảnh", description: "Khám phá sự kiện và tư liệu liên quan đến câu chuyện của nhân vật." },
+  { href: "/events", icon: Landmark, title: "Mở sự kiện lịch sử", description: "Khám phá sự kiện và tư liệu liên quan đến câu chuyện của nhân vật." },
   { href: "/quiz", icon: ClipboardList, title: "Thử thách trí nhớ", description: "Làm câu đố để ôn lại nhân vật, sự kiện và những điều vừa khám phá." },
 ];
 
@@ -45,7 +45,7 @@ export function HomeBanner() {
           <div className="home-banner-discovery">
             <header className="home-banner-heading">
               <h1 className="archive-title">Gặp nhân vật, mở cả một <em>lát cắt lịch sử</em></h1>
-              <p>Bắt đầu bằng một cuộc trò chuyện, rồi lần theo bối cảnh, sự kiện và thử thách để hiểu vì sao lịch sử đã rẽ sang hướng đó.</p>
+              <p>Bắt đầu bằng một cuộc trò chuyện, rồi lần theo sự kiện lịch sử và thử thách để hiểu vì sao lịch sử đã rẽ sang hướng đó.</p>
             </header>
 
             <ol className="home-banner-features">

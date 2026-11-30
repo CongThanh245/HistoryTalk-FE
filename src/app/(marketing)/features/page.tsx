@@ -39,9 +39,9 @@ const chatMessages = [
 const journeySteps = [
   {
     step: "01",
-    eyebrow: "Chọn bối cảnh",
+    eyebrow: "Chọn sự kiện lịch sử",
     title: "Bắt đầu từ một thời kỳ lịch sử",
-    body: "Người học chọn bối cảnh lịch sử để bước vào thế giới của nhân vật, sự kiện và không khí thời đại đó.",
+    body: "Người học chọn sự kiện lịch sử để bước vào thế giới của nhân vật, sự kiện và không khí thời đại đó.",
     icon: Map,
     image: "/feature-pic1.png",
   },
@@ -49,7 +49,7 @@ const journeySteps = [
     step: "02",
     eyebrow: "Xem video",
     title: "Đắm mình trong không khí lịch sử",
-    body: "Video mô tả bối cảnh, địa điểm và diễn biến giúp người học hình dung rõ nét thời khắc lịch sử trước khi bắt đầu cuộc trò chuyện.",
+    body: "Video mô tả sự kiện lịch sử, địa điểm và diễn biến giúp người học hình dung rõ nét thời khắc lịch sử trước khi bắt đầu cuộc trò chuyện.",
     icon: Video,
     image: "/feature-pic2.png",
   },
@@ -57,7 +57,7 @@ const journeySteps = [
     step: "03",
     eyebrow: "Trò chuyện",
     title: "Đối thoại cùng nhân vật lịch sử",
-    body: "Người học trò chuyện với nhân vật trong bối cảnh đó để đào sâu nguyên nhân, niềm tin và những quyết định lịch sử.",
+    body: "Người học trò chuyện với nhân vật trong sự kiện lịch sử đó để đào sâu nguyên nhân, niềm tin và những quyết định lịch sử.",
     icon: MessageCircle,
     image: "/feature-pic3.png",
   },
@@ -65,7 +65,7 @@ const journeySteps = [
     step: "04",
     eyebrow: "Ôn tập",
     title: "Chốt kiến thức bằng quiz sau hành trình",
-    body: "Sau khi trò chuyện, người học kiểm tra lại những gì đã hiểu bằng câu hỏi ngắn gắn liền với bối cảnh vừa trải nghiệm.",
+    body: "Sau khi trò chuyện, người học kiểm tra lại những gì đã hiểu bằng câu hỏi ngắn gắn liền với sự kiện lịch sử vừa trải nghiệm.",
     icon: Brain,
     image: "/feature-pic4.png",
   },
@@ -475,7 +475,7 @@ export default function FeaturePage() {
                 Bộ tính năng giúp lịch sử <em>trở thành một cuộc đối thoại</em>
               </h1>
               <p data-hero-copy className="mt-6 max-w-2xl border-t border-(--text-primary) pt-4 text-base leading-8 text-(--text-secondary) lg:text-lg">
-                History Talk kết hợp nhân vật AI, bối cảnh sự kiện và quiz ôn tập để biến mỗi chủ đề thành một hành trình học có mạch.
+                History Talk kết hợp nhân vật AI, sự kiện lịch sử và quiz ôn tập để biến mỗi chủ đề thành một hành trình học có mạch.
               </p>
             </div>
 
@@ -543,7 +543,7 @@ export default function FeaturePage() {
               <div className="mt-4 grid border-l border-t border-(--text-primary) sm:grid-cols-3">
                 {[
                   "Hỏi đáp theo nhân vật",
-                  "Bối cảnh theo sự kiện",
+                  "Học theo từng sự kiện lịch sử",
                   "Quiz sau hội thoại",
                 ].map((item) => (
                   <div

@@ -99,7 +99,7 @@ function planToDisplay(plan: TierPlan, index: number, paidPlanCount: number, cyc
       { text: isFree ? "Dùng miễn phí" : isYearly ? "12 tháng sử dụng" : `${tier.noMonth} tháng sử dụng`, highlight: true },
       { text: tokenText, highlight: plan.dailyTokens > 0 },
       { text: "Trò chuyện với nhân vật lịch sử bằng AI" },
-      { text: "Khám phá bối cảnh sự kiện theo mạch học" },
+      { text: "Khám phá sự kiện lịch sử theo mạch học" },
       { text: "Làm quiz ôn tập sau hành trình" },
       // Sprint 9: Free accounts get exam sessions of at most 2 questions (the backend caps it).
       { text: isFree ? "Vấn đáp với nhân vật, tối đa 2 câu mỗi buổi" : "Vấn đáp và quiz không giới hạn" },

@@ -320,7 +320,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
               {isValidUrl(draft.imageUrl) && (
                 <Image
                   src={draft.imageUrl}
-                  alt={draft.name || "ảnh bối cảnh"}
+                  alt={draft.name || "ảnh sự kiện lịch sử"}
                   fill
                   className="object-cover"
                 />
@@ -329,7 +329,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                 <h1 className="archive-title is-plain text-2xl">
-                  {mode === "create" && !isCreated ? "Tạo bối cảnh lịch sử" : draft.name || "Bối cảnh"}
+                  {mode === "create" && !isCreated ? "Tạo sự kiện lịch sử" : draft.name || "Sự kiện lịch sử"}
                 </h1>
                 {isCreated && (
                   <StaffPublishToggle
@@ -337,13 +337,13 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     disabled={!isEditing}
                     canPublish={canPublish}
                     blockedMessage={publishBlockedMessage}
-                    entityLabel="bối cảnh"
+                    entityLabel="sự kiện lịch sử"
                     compact
                     onPublish={() => set("isPublished")(true)}
                     onUnpublish={() => set("isPublished")(false)}
                     onBlockedAttempt={() => {
                       goToTab("basic");
-                      toast.error("Vui lòng hoàn tất bối cảnh trước khi xuất bản.");
+                      toast.error("Vui lòng hoàn tất sự kiện lịch sử trước khi xuất bản.");
                     }}
                   />
                 )}
@@ -433,7 +433,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 ) : (
               <div className="space-y-4">
                 <div className="grid gap-1.5">
-                  <StaffFormLabel>Tên bối cảnh *</StaffFormLabel>
+                  <StaffFormLabel>Tên sự kiện lịch sử *</StaffFormLabel>
                   <StaffFormInput
                     value={draft.name}
                     onChange={(e) => set("name")(e.target.value)}
@@ -481,7 +481,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   <StaffFormTextarea
                     value={draft.description}
                     onChange={(e) => set("description")(e.target.value)}
-                    placeholder="Bối cảnh lịch sử..."
+                    placeholder="Sự kiện lịch sử..."
                     className="min-h-30"
                     disabled={!isEditing}
                   />
@@ -504,7 +504,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
               <StaffFormSection id="media" index={sectionNo("media")} title="Media" hasError={tabHasError("media")} className="space-y-4">
                 <MediaSlotField
-                  label="Ảnh bối cảnh"
+                  label="Ảnh sự kiện lịch sử"
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
                   accept="image/jpeg,image/png,image/webp,image/gif"
                   maxMb={IMAGE_MAX_UPLOAD_MB}
@@ -536,7 +536,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 />
 
                 <MediaSlotField
-                  label="Video bối cảnh"
+                  label="Video sự kiện lịch sử"
                   icon={<VideoIcon className="h-3.5 w-3.5" />}
                   accept="video/mp4,video/webm,video/quicktime"
                   maxMb={MEDIA_MAX_UPLOAD_MB}
@@ -578,7 +578,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                       {imagePreviewSrc ? (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element -- may be a local blob of a not-yet-uploaded file */}
-                          <img src={imagePreviewSrc} alt={draft.name || "Ảnh bối cảnh"} className="absolute inset-0 h-full w-full object-cover" />
+                          <img src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="absolute inset-0 h-full w-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setImageLightboxOpen(true)}
@@ -683,7 +683,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                         }
                       }}
                       isCreatePdfPending={isCreatePdfDocumentPending}
-                      // Create page: the document rides on "Tạo bối cảnh" — no second Create button to miss.
+                      // Create page: the document rides on "Tạo sự kiện lịch sử" — no second Create button to miss.
                       deferred
                       onDraftChange={(doc) => {
                         set("documentTitle")(doc?.title ?? "");
@@ -781,7 +781,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     )
                   ) : !draft.documentContent.trim() && (
                     <p className="text-xs text-[var(--content-muted)]">
-                      Chưa có tài liệu nào. Bấm «Tài liệu mới» để đính kèm; tài liệu được tạo cùng bối cảnh.
+                      Chưa có tài liệu nào. Bấm «Tài liệu mới» để đính kèm; tài liệu được tạo cùng sự kiện lịch sử.
                     </p>
                   )}
                 </div>
@@ -791,10 +791,10 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
               <StaffFormSection id="characters" index={sectionNo("characters")} title="Nhân vật" hasError={tabHasError("characters")} className="space-y-4">
                 <div>
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
-                    Nhân vật đã gắn với bối cảnh này
+                    Nhân vật đã gắn với sự kiện lịch sử này
                   </p>
                   <p className="mt-1 text-xs text-[var(--content-muted)]">
-                    Đây là các nhân vật mà người dùng có thể trò chuyện khi khám phá bối cảnh &quot;{draft.name || "..."}&quot;.
+                    Đây là các nhân vật mà người dùng có thể trò chuyện khi khám phá sự kiện lịch sử &quot;{draft.name || "..."}&quot;.
                   </p>
                 </div>
 
@@ -840,7 +840,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                               variant="ghost"
                               size="icon-sm"
                               className="rounded-sm text-accent-danger"
-                              title="Gỡ liên kết khỏi bối cảnh"
+                              title="Gỡ liên kết khỏi sự kiện lịch sử"
                               disabled={!isEditing}
                               onClick={() => setUnmapTarget({ characterId: character.id, name: character.name })}
                             >
@@ -853,12 +853,12 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   </div>
                 ) : (
                   <p className="text-xs text-[var(--content-muted)]">
-                    Chưa có nhân vật nào được gắn với bối cảnh này.
+                    Chưa có nhân vật nào được gắn với sự kiện lịch sử này.
                   </p>
                 )}
 
                 <div className="space-y-2 border-t pt-4 border-[var(--card-light-border)]">
-                  <StaffFormLabel>Thêm nhân vật vào bối cảnh này</StaffFormLabel>
+                  <StaffFormLabel>Thêm nhân vật vào sự kiện lịch sử này</StaffFormLabel>
                   <div className="relative">
                     <MagnifyingGlassIcon
                       className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--content-subtle)]"
@@ -934,7 +934,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 title="Xem đầy đủ ảnh"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- may be a local blob of a not-yet-uploaded file */}
-                <img src={imagePreviewSrc} alt={draft.name || "Ảnh bối cảnh"} className="h-full w-full object-cover" />
+                <img src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-cover" />
               </button>
             ) : (
               <button
@@ -980,7 +980,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
         <div className="sticky bottom-0 z-20 border-t border-[var(--border-default)] bg-[var(--bg-main)]">
           <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-6 py-3">
             <p className="truncate text-xs text-[var(--content-muted)]">
-              {isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo bối cảnh"}
+              {isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo sự kiện lịch sử"}
             </p>
             <div className="flex items-center gap-2">
               {isCreated && (
@@ -1005,7 +1005,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 disabled={!canSave}
                 className="border-0 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)] font-semibold transition-all duration-200 cursor-pointer"
               >
-                {isPending ? pendingLabel || "Đang lưu..." : isCreated ? "Lưu thay đổi" : "Tạo bối cảnh"}
+                {isPending ? pendingLabel || "Đang lưu..." : isCreated ? "Lưu thay đổi" : "Tạo sự kiện lịch sử"}
               </Button>
             </div>
           </div>
@@ -1033,12 +1033,12 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       <Dialog open={imageLightboxOpen} onOpenChange={setImageLightboxOpen}>
         {/* Dialog shrinks to the image itself, so no modal surface shows around a non-16:9 picture. */}
         <DialogContent className="w-auto! max-w-[92vw]! overflow-hidden border-none p-0">
-          <DialogTitle className="sr-only">Xem đầy đủ ảnh bối cảnh</DialogTitle>
+          <DialogTitle className="sr-only">Xem đầy đủ ảnh sự kiện lịch sử</DialogTitle>
           {imagePreviewSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- intrinsic size is unknown; the box must hug the image
             <img
               src={imagePreviewSrc}
-              alt={draft.name || "Ảnh bối cảnh"}
+              alt={draft.name || "Ảnh sự kiện lịch sử"}
               className="block h-auto max-h-[88vh] w-auto max-w-[92vw]"
             />
           )}
@@ -1048,7 +1048,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {/* Video lightbox */}
       <Dialog open={videoLightboxOpen} onOpenChange={setVideoLightboxOpen}>
         <DialogContent className="max-w-5xl! w-[92vw] max-h-[90vh] overflow-hidden border-none bg-black p-0">
-          <DialogTitle className="sr-only">Xem đầy đủ video bối cảnh</DialogTitle>
+          <DialogTitle className="sr-only">Xem đầy đủ video sự kiện lịch sử</DialogTitle>
           <div className="aspect-video w-full">
             {videoLightboxOpen && youtubeVideoEmbedUrl ? (
               <iframe
@@ -1070,7 +1070,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
         open={!!unmapTarget}
         onOpenChange={(open) => !open && setUnmapTarget(null)}
         title="Gỡ liên kết nhân vật?"
-        description={`Nhân vật "${unmapTarget?.name}" sẽ không còn xuất hiện trong bối cảnh này nữa. Nhân vật vẫn được giữ lại trong hệ thống.`}
+        description={`Nhân vật "${unmapTarget?.name}" sẽ không còn xuất hiện trong sự kiện lịch sử này nữa. Nhân vật vẫn được giữ lại trong hệ thống.`}
         confirmLabel={isUnmapCharacterPending ? "Đang gỡ..." : "Gỡ liên kết"}
         variant="danger"
         isPending={isUnmapCharacterPending}
@@ -1204,7 +1204,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
         open={!!deleteDocumentTarget}
         onOpenChange={(open) => !open && setDeleteDocumentTarget(null)}
         title="Xóa tài liệu?"
-        description={`Tài liệu "${deleteDocumentTarget?.title || "chưa đặt tên"}" sẽ bị xóa vĩnh viễn khỏi bối cảnh này.`}
+        description={`Tài liệu "${deleteDocumentTarget?.title || "chưa đặt tên"}" sẽ bị xóa vĩnh viễn khỏi sự kiện lịch sử này.`}
         confirmLabel="Xóa"
         variant="danger"
         isPending={isDeleteDocumentPending}

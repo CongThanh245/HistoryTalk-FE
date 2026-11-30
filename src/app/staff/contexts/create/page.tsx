@@ -37,7 +37,7 @@ export default function CreateContextPage() {
     };
 
     try {
-      setSaveStep("Đang tạo bối cảnh...");
+      setSaveStep("Đang tạo sự kiện lịch sử...");
       const newContext = await createEvent.mutateAsync(payload);
 
       // Upload any media picked before the context existed
@@ -56,7 +56,7 @@ export default function CreateContextPage() {
             onProgress: (percent) => setMediaProgress((p) => ({ ...p, [mediaType]: percent })),
           });
         } catch {
-          toast.warning(`Bối cảnh đã tạo, nhưng tải ${label} lên chưa thành công`);
+          toast.warning(`Sự kiện lịch sử đã tạo, nhưng tải ${label} lên chưa thành công`);
         } finally {
           setMediaProgress((p) => ({ ...p, [mediaType]: null }));
         }
@@ -79,7 +79,7 @@ export default function CreateContextPage() {
             pdfFile: draft.pendingPdfFileUrl ? draft.pendingPdfFile : null,
           });
         } catch {
-          toast.warning("Bối cảnh đã tạo, nhưng import tài liệu chưa thành công");
+          toast.warning("Sự kiện lịch sử đã tạo, nhưng import tài liệu chưa thành công");
         }
       }
 

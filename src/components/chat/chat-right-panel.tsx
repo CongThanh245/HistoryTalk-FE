@@ -77,7 +77,7 @@ const sectionTitles: Record<DetailSection, string> = {
   history: "Lịch sử trò chuyện",
   characters: "Nhân vật khác",
   quiz: "Kiểm tra kiến thức",
-  contexts: "Bối cảnh liên quan",
+  contexts: "Sự kiện lịch sử liên quan",
   documents: "Tài liệu tham khảo",
 };
 
@@ -279,8 +279,8 @@ export function ChatRightPanel({
 
   const otherCharacters = characters.filter((c) => c.id !== activeCharacter.id);
   const contexts = activeCharacter.contexts ?? [];
-  // Nhân vật có thể có nhiều bối cảnh — liệt kê tài liệu tham khảo của TẤT CẢ
-  // bối cảnh đó, không chỉ bối cảnh của session chat hiện tại.
+  // Nhân vật có thể có nhiều sự kiện lịch sử — liệt kê tài liệu tham khảo của TẤT CẢ
+  // sự kiện lịch sử đó, không chỉ sự kiện lịch sử của session chat hiện tại.
   const contextIds = contexts.length > 0 ? contexts.map((c) => c.contextId) : contextId ? [contextId] : [];
 
   const router = useRouter();
@@ -419,7 +419,7 @@ export function ChatRightPanel({
         {contexts.length > 0 && (
           <MenuRow
             icon={<Landmark className="w-4 h-4" />}
-            label="Bối cảnh liên quan"
+            label="Sự kiện lịch sử liên quan"
             value={`${contexts.length}`}
             onClick={() => setSection("contexts")}
           />
@@ -636,7 +636,7 @@ export function ChatRightPanel({
           <p
             className="text-[11px] text-center py-4 text-content-text"
           >
-            Chưa có bài kiểm tra nào cho bối cảnh này
+            Chưa có bài kiểm tra nào cho sự kiện lịch sử này
           </p>
         ) : (
           <div className="space-y-2">

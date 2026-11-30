@@ -104,7 +104,7 @@ export function QuestionBankView({ onBack }: { onBack: () => void }) {
       const contexts = new Map<string, string>();
       for (const quiz of quizzes) {
         if (quiz.questions.some((q) => q.questionId === item.questionId)) {
-          contexts.set(quiz.contextId || NO_CONTEXT_GROUP, quiz.contextTitle || "Bộ đề chưa có bối cảnh");
+          contexts.set(quiz.contextId || NO_CONTEXT_GROUP, quiz.contextTitle || "Bộ đề chưa có sự kiện lịch sử");
         }
       }
       if (contexts.size === 0) {
@@ -251,7 +251,7 @@ export function QuestionBankView({ onBack }: { onBack: () => void }) {
     <StaffShell
       title="Ngân hàng câu hỏi"
       label="Nội dung"
-      description="Kho câu hỏi dùng chung (trắc nghiệm, điền chỗ trống, nối cặp), chia theo bối cảnh của bộ đề chứa câu hỏi."
+      description="Kho câu hỏi dùng chung (trắc nghiệm, điền chỗ trống, nối cặp), chia theo sự kiện lịch sử của bộ đề chứa câu hỏi."
       icon={Library}
     >
       <button

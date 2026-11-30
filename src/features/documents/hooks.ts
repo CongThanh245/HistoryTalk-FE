@@ -61,9 +61,9 @@ export function usePublicContextDocuments(contextId?: string) {
   });
 }
 
-// Một nhân vật có thể liên kết nhiều bối cảnh lịch sử, mỗi bối cảnh có tài liệu
-// riêng — khi đối chiếu trích dẫn của AI phải gộp tài liệu của TẤT CẢ bối cảnh
-// đó lại, không chỉ bối cảnh đang active của phiên chat hiện tại.
+// Một nhân vật có thể liên kết nhiều sự kiện lịch sử, mỗi sự kiện lịch sử có tài liệu
+// riêng — khi đối chiếu trích dẫn của AI phải gộp tài liệu của TẤT CẢ sự kiện lịch sử
+// đó lại, không chỉ sự kiện lịch sử đang active của phiên chat hiện tại.
 export function usePublicContextsDocuments(contextIds: string[]) {
   const uniqueIds = Array.from(new Set(contextIds.filter(Boolean)));
 
@@ -119,7 +119,7 @@ export function useCreateHistoricalDocument() {
       qc.invalidateQueries({
         queryKey: queryKeys.documents.historicalByContext(data.contextId),
       });
-      toast.success("Đã import tài liệu cho bối cảnh");
+      toast.success("Đã import tài liệu cho sự kiện lịch sử");
       if (doc.pdfUploadFailed) toast.warning(PDF_UPLOAD_FAILED);
     },
     onError: (err: unknown) => {

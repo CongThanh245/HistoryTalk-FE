@@ -44,7 +44,7 @@ export function StoryCascadeNotice({ usages }: { usages: LocalStoryUsage[] }) {
         <ul className="list-disc space-y-0.5 pl-4 text-content-muted">
           {usages.map((u) => (
             <li key={u.contextId}>
-              {u.storyTitle || "Kịch bản chưa đặt tên"} <span className="text-xs">· bối cảnh “{u.contextName}”</span>
+              {u.storyTitle || "Kịch bản chưa đặt tên"} <span className="text-xs">· sự kiện lịch sử “{u.contextName}”</span>
             </li>
           ))}
         </ul>

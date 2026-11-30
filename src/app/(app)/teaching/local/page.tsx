@@ -1,6 +1,6 @@
 "use client";
 
-// Bối cảnh & nhân vật: API Sprint 6 (local-contents). BE chưa có API câu đố do giáo viên soạn nên màn này không có mục câu đố.
+// Sự kiện lịch sử & nhân vật: API Sprint 6 (local-contents). BE chưa có API câu đố do giáo viên soạn nên màn này không có mục câu đố.
 import * as React from "react";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { isStoryScript } from "@/features/story/story-script";
@@ -48,7 +48,7 @@ export default function LocalHistoryPage() {
     <SaasShell
       variant="app"
       title="Soạn tư liệu"
-      description="Bối cảnh và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
+      description="Sự kiện lịch sử và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
     >
       <React.Suspense fallback={null}>
         <LocalHistoryFromUrl />
@@ -170,7 +170,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                 </>
               ) : (
                 <>
-                  <th className={TH}>Bối cảnh</th>
+                  <th className={TH}>Sự kiện lịch sử</th>
                   <th className={TH}>Thời gian sống</th>
                 </>
               )}
@@ -372,7 +372,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                 </>
               ) : (
                 <>
-                  <th className={TH}>Bối cảnh</th>
+                  <th className={TH}>Sự kiện lịch sử</th>
                   <th className={TH}>Thời gian sống</th>
                 </>
               )}
@@ -622,7 +622,7 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
       ? "Học sinh xem kịch bản này thay cho video giới thiệu."
       : state === "draft"
         ? "Kịch bản chưa xuất bản nên học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong."
-        : "Soạn kịch bản kể chuyện cho bối cảnh này.";
+        : "Soạn kịch bản kể chuyện cho sự kiện lịch sử này.";
   const cls = cn(
     "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
     state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",

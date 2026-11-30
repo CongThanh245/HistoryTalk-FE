@@ -16,7 +16,7 @@ import { useRole } from "@/features/auth/usePermission";
 import { useLocalDocuments, useLocalItem, useStudentLocalContent, useStudentLocalItem, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 
-/** Đọc bối cảnh / nhân vật giáo viên soạn đã xuất bản (Sprint 6 API). Students only see published items of their school. */
+/** Đọc sự kiện lịch sử / nhân vật giáo viên soạn đã xuất bản (Sprint 6 API). Students only see published items of their school. */
 export default function LocalMaterialPage() {
   const { kind: rawKind, id } = useParams<{ kind: string; id: string }>();
   const kind: LocalKind | null = rawKind === "context" ? "CONTEXT" : rawKind === "character" ? "CHARACTER" : null;

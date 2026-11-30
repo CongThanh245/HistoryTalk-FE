@@ -33,7 +33,7 @@ const DEFAULT_TIP = "Làm đủ nhiệm vụ mỗi ngày để giữ chuỗi ng�
 
 // Teachers have no streak or quests; their tips point at the teaching tools instead.
 const TEACHER_TIPS: { match: RegExp; text: string }[] = [
-  { match: /^\/teaching\/assignments/, text: "Bài tập có thể là đọc bối cảnh, trò chuyện với nhân vật hoặc làm kiểm tra — đặt hạn nộp để học sinh thấy ngay." },
+  { match: /^\/teaching\/assignments/, text: "Bài tập có thể là đọc sự kiện lịch sử, trò chuyện với nhân vật hoặc làm kiểm tra — đặt hạn nộp để học sinh thấy ngay." },
   { match: /^\/teaching\/local/, text: "Tư liệu riêng của bạn chỉ học sinh trường mình thấy; xuất bản rồi mới giao được cho lớp." },
   { match: /^\/classes/, text: "Mở một lớp để xem tiến độ từng học sinh và cấp thêm token khi các em cần." },
 ];

@@ -594,7 +594,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     : isRecreatingSession
     ? "Đã lưu thay đổi — đang tạo phiên trò chuyện mới để áp dụng..."
     : isSwitchingContext
-      ? "Đang chuyển bối cảnh — sẽ tạo phiên trò chuyện mới..."
+      ? "Đang chuyển sự kiện lịch sử — sẽ tạo phiên trò chuyện mới..."
       : undefined;
 
   /* Build a ChatCharacter object from the draft for the right panel */
@@ -634,9 +634,9 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   const canPublishCharacter = !isEditing || (!hasPublishErrors && mappedContexts.length > 0 && !hasUnpublishedLinkedContext);
   const publishBlockedMessage =
     mappedContexts.length === 0
-      ? "⚠ Cần liên kết bối cảnh lịch sử trước khi xuất bản."
+      ? "⚠ Cần liên kết sự kiện lịch sử trước khi xuất bản."
       : hasUnpublishedLinkedContext
-        ? "⚠ Cần xuất bản tất cả bối cảnh lịch sử liên kết trước khi xuất bản nhân vật."
+        ? "⚠ Cần xuất bản tất cả sự kiện lịch sử liên kết trước khi xuất bản nhân vật."
         : "⚠ Cần hoàn tất các trường bắt buộc trước khi xuất bản.";
 
   const showValidationErrors = (nextErrors = saveValidationErrors) => {
@@ -702,7 +702,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     }
 
     if (draft.isPublished && selectedEvent && !selectedEvent.isPublished) {
-      toast.error(`Không thể liên kết bối cảnh chưa xuất bản "${selectedEvent.title}" với nhân vật đã xuất bản.`);
+      toast.error(`Không thể liên kết sự kiện lịch sử chưa xuất bản "${selectedEvent.title}" với nhân vật đã xuất bản.`);
       return;
     }
 

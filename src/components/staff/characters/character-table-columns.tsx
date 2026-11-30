@@ -140,7 +140,7 @@ export function createCharacterColumns({
     },
     {
       id: "contexts",
-      header: "Bối cảnh",
+      header: "Sự kiện lịch sử",
       cell: ({ row }) => {
         const contexts = row.original.contexts ?? [];
         if (contexts.length === 0) {
@@ -154,9 +154,9 @@ export function createCharacterColumns({
                 type="button"
                 className="max-w-[140px] truncate rounded-sm border border-card-light-border px-2 py-0.5 text-[11px] font-medium text-content-text hover:bg-[var(--status-neutral-bg)]"
                 onClick={() => onOpenContext(context.contextId)}
-                title={context.name || "Bối cảnh"}
+                title={context.name || "Sự kiện lịch sử"}
               >
-                {context.name || "Bối cảnh"}
+                {context.name || "Sự kiện lịch sử"}
               </button>
             ))}
             {contexts.length > 1 && (
@@ -242,11 +242,11 @@ export function createCharacterTrashColumns({
     },
     {
       id: "contexts",
-      header: "Bối cảnh",
+      header: "Sự kiện lịch sử",
       cell: ({ row }) => {
         const contexts = row.original.detail?.contexts ?? [];
         if (contexts.length === 0) return <span className="text-xs text-content-muted">—</span>;
-        const names = contexts.map((c) => c.name || "Bối cảnh");
+        const names = contexts.map((c) => c.name || "Sự kiện lịch sử");
         return (
           <span className="block max-w-[200px] truncate text-xs text-content-text" title={names.join(", ")}>
             {names[0]}

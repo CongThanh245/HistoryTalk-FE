@@ -235,10 +235,10 @@ export function useMapContextToCharacter() {
         },
       );
       qc.invalidateQueries({ queryKey: queryKeys.characters.byContext(contextId) });
-      toast.success("Liên kết bối cảnh thành công");
+      toast.success("Liên kết sự kiện lịch sử thành công");
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, "Liên kết bối cảnh thất bại"));
+      toast.error(getErrorMessage(err, "Liên kết sự kiện lịch sử thất bại"));
     },
   });
 }
@@ -340,10 +340,10 @@ export function useUnmapContextFromCharacter() {
         },
       );
       qc.invalidateQueries({ queryKey: queryKeys.characters.byContext(contextId) });
-      toast.success("Gỡ liên kết bối cảnh thành công");
+      toast.success("Gỡ liên kết sự kiện lịch sử thành công");
     },
     onError: (err: unknown) => {
-      toast.error(getErrorMessage(err, "Gỡ liên kết bối cảnh thất bại"));
+      toast.error(getErrorMessage(err, "Gỡ liên kết sự kiện lịch sử thất bại"));
     },
   });
 }

@@ -24,7 +24,7 @@ export const ASSIGNMENT_TYPE_META: Record<
   AssignmentType,
   { label: string; color: string; icon: LucideIcon; requirementUnit: string | null; defaultRequirement: number | null }
 > = {
-  CONTEXT_READING: { label: "Đọc bối cảnh", color: "var(--jade)", icon: BookOpen, requirementUnit: "giây đọc", defaultRequirement: 60 },
+  CONTEXT_READING: { label: "Đọc sự kiện lịch sử", color: "var(--jade)", icon: BookOpen, requirementUnit: "giây đọc", defaultRequirement: 60 },
   AI_CHAT_ROLEPLAY: { label: "Trò chuyện AI", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "tin nhắn", defaultRequirement: 5 },
   QUIZ_TEST: { label: "Bài kiểm tra", color: "var(--men-lam)", icon: ClipboardCheck, requirementUnit: null, defaultRequirement: null },
 };

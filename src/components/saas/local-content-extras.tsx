@@ -43,28 +43,28 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
 
   const add = () => {
     if (!pick) return;
-    const name = contexts.find((c) => c.id === pick)?.name ?? "bối cảnh";
+    const name = contexts.find((c) => c.id === pick)?.name ?? "sự kiện lịch sử";
     link.mutate(pick, {
       onSuccess: () => {
         setPick("");
         toast.success(`Đã liên kết với “${name}”`);
       },
-      onError: (e) => toast.error(apiErrorMessage(e, "Không liên kết được bối cảnh.")),
+      onError: (e) => toast.error(apiErrorMessage(e, "Không liên kết được sự kiện lịch sử.")),
     });
   };
 
   return (
     <Panel>
       <SectionHeading
-        title="Bối cảnh liên kết"
-        description="Nhân vật xuất hiện trong các bối cảnh này. Học sinh chọn bối cảnh để trò chuyện với nhân vật trong đúng sự kiện."
+        title="Sự kiện lịch sử liên kết"
+        description="Nhân vật xuất hiện trong các sự kiện lịch sử này. Học sinh chọn sự kiện lịch sử để trò chuyện với nhân vật trong đúng sự kiện."
       />
       {linked.isPending ? (
         <p className="text-sm text-content-muted">Đang tải...</p>
       ) : linked.isError ? (
-        <p className="text-sm text-[var(--accent-danger)]">{apiErrorMessage(linked.error, "Không tải được bối cảnh liên kết.")}</p>
+        <p className="text-sm text-[var(--accent-danger)]">{apiErrorMessage(linked.error, "Không tải được sự kiện lịch sử liên kết.")}</p>
       ) : (linked.data ?? []).length === 0 ? (
-        <p className="text-sm text-content-muted">Chưa liên kết bối cảnh nào.</p>
+        <p className="text-sm text-content-muted">Chưa liên kết sự kiện lịch sử nào.</p>
       ) : (
         <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-strong)]">
           {(linked.data ?? []).map((c) => (
@@ -99,11 +99,11 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
       )}
       {canEdit && (
         <div className="flex flex-col gap-2 sm:flex-row sm:items-end">
-          <Field label="Thêm bối cảnh" className="flex-1">
+          <Field label="Thêm sự kiện lịch sử" className="flex-1">
             <StaffFormSelect
               value={pick}
               onValueChange={setPick}
-              placeholder={options.length ? "Chọn bối cảnh" : "Không còn bối cảnh nào để thêm"}
+              placeholder={options.length ? "Chọn sự kiện lịch sử" : "Không còn sự kiện lịch sử nào để thêm"}
               options={options}
               disabled={!options.length}
               className="w-full"
@@ -136,7 +136,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
     <Panel>
       <SectionHeading
         title="Kịch bản kể chuyện"
-        description="Câu chuyện dạng visual novel: nhân vật kể lại sự kiện, có lựa chọn và câu hỏi xen giữa. Học sinh xem ngay trong bối cảnh khi kịch bản ở trạng thái đã xuất bản."
+        description="Câu chuyện dạng visual novel: nhân vật kể lại sự kiện, có lựa chọn và câu hỏi xen giữa. Học sinh xem ngay trong sự kiện lịch sử khi kịch bản ở trạng thái đã xuất bản."
       />
       {script ? (
         <div className="space-y-1 text-sm">
@@ -146,10 +146,10 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
             {script.status === "published" && !playable ? " · chưa có nội dung để phát" : ""}
           </p>
           {script.status !== "published" && <p className="text-xs text-content-muted">Học sinh chưa thấy bản nháp. Xuất bản kịch bản trong trình soạn.</p>}
-          {!item.isPublished && <p className="text-xs text-content-muted">Bối cảnh chưa xuất bản nên học sinh chưa thấy kịch bản.</p>}
+          {!item.isPublished && <p className="text-xs text-content-muted">Sự kiện lịch sử chưa xuất bản nên học sinh chưa thấy kịch bản.</p>}
         </div>
       ) : (
-        <p className="text-sm text-content-muted">Bối cảnh chưa có kịch bản kể chuyện.</p>
+        <p className="text-sm text-content-muted">Sự kiện lịch sử chưa có kịch bản kể chuyện.</p>
       )}
       {canEdit && (
         <div className="flex flex-wrap gap-2">
@@ -194,7 +194,7 @@ export function ContextQuizzesPanel({ contextId, canEdit }: { contextId: string;
     <Panel>
       <SectionHeading
         title={`Bộ đề (${rows.length})`}
-        description="Bộ câu hỏi ôn tập cho bối cảnh này. Có thể giao cho lớp ở mục Bài tập."
+        description="Bộ câu hỏi ôn tập cho sự kiện lịch sử này. Có thể giao cho lớp ở mục Bài tập."
         actions={
           canEdit && (
             // BE bat buoc >= 1 cau hoi khi tao, nen soan o trang rieng roi tao 1 lan.

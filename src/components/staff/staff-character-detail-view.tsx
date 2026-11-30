@@ -343,7 +343,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     { label: "Tính cách", done: !!draft.personality.trim(), tab: "content" },
     { label: documentCount ? `${documentCount} tài liệu` : "Chưa có tài liệu", done: documentCount > 0, tab: "rag" },
     {
-      label: mappedContexts.length ? `${mappedContexts.length} bối cảnh` : "Chưa liên kết bối cảnh",
+      label: mappedContexts.length ? `${mappedContexts.length} sự kiện lịch sử` : "Chưa liên kết sự kiện lịch sử",
       done: mappedContexts.length > 0,
       tab: "context",
     },
@@ -409,10 +409,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         showValidationErrors(publishValidationErrors);
                       } else if (mappedContexts.length === 0) {
                         goToTab("context");
-                        toast.error("Vui lòng liên kết bối cảnh lịch sử trước khi xuất bản.");
+                        toast.error("Vui lòng liên kết sự kiện lịch sử trước khi xuất bản.");
                       } else if (hasUnpublishedLinkedContext) {
                         goToTab("context");
-                        toast.error("Vui lòng xuất bản tất cả bối cảnh lịch sử liên kết trước khi xuất bản nhân vật.");
+                        toast.error("Vui lòng xuất bản tất cả sự kiện lịch sử liên kết trước khi xuất bản nhân vật.");
                       }
                     }}
                   />
@@ -964,10 +964,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                 </div>
               </StaffFormSection>
 
-              <StaffFormSection id="context" index={5} title="Bối cảnh" hasError={tabHasError("context")}>
+              <StaffFormSection id="context" index={5} title="Sự kiện lịch sử" hasError={tabHasError("context")}>
                 {!isCreated && (
                   <p className="rounded-sm border border-dashed border-[var(--card-light-border)] px-3 py-2 text-xs text-[var(--content-muted)]">
-                    Chọn bối cảnh ngay bây giờ — hệ thống tự liên kết khi bạn bấm <b>Tạo nhân vật</b>.
+                    Chọn sự kiện lịch sử ngay bây giờ — hệ thống tự liên kết khi bạn bấm <b>Tạo nhân vật</b>.
                   </p>
                 )}
                 {(
@@ -975,7 +975,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     <div className="flex items-center gap-2">
                       <LinkIcon className="w-4 h-4 text-[var(--accent-blue)]" />
                       <p className="text-sm font-semibold text-[var(--content-heading)]">
-                        Liên kết bối cảnh lịch sử
+                        Liên kết sự kiện lịch sử
                       </p>
                     </div>
 
@@ -1031,11 +1031,11 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         >
                            <SelectTrigger>
                              <SelectValue
-                               placeholder={isLoadingEvents ? "Đang tải..." : "Chọn bối cảnh để liên kết"}
+                               placeholder={isLoadingEvents ? "Đang tải..." : "Chọn sự kiện lịch sử để liên kết"}
                              />
                            </SelectTrigger>
                            <SelectContent className="max-h-80">
-                             <SelectSearch value={contextSearch.search} onChange={contextSearch.setSearch} placeholder="Tìm bối cảnh..." />
+                             <SelectSearch value={contextSearch.search} onChange={contextSearch.setSearch} placeholder="Tìm sự kiện lịch sử..." />
                              {!eventOptions.some((ev) => contextSearch.matches(ev.title)) && <SelectEmpty />}
                              {eventOptions.filter((ev) => ev.id === selectedContextId || contextSearch.matches(ev.title)).map((ev) => {
                                const isSelectable = !draft.isPublished || ev.isPublished;
@@ -1075,7 +1075,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       onClick={() => setQuickCreateOpen(true)}
                     >
                       <PlusIcon className="h-3.5 w-3.5 shrink-0" />
-                      Tạo nhanh bối cảnh mới
+                      Tạo nhanh sự kiện lịch sử mới
                       <span
                         className="ml-auto text-[10px] font-normal px-1.5 py-0.5 rounded-sm text-[var(--accent-blue)] bg-accent-blue/10"
                       >
@@ -1103,12 +1103,12 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                               <SheetTitle
                                 className="text-base font-bold text-[var(--content-heading)]"
                               >
-                                Tạo bối cảnh lịch sử mới
+                                Tạo sự kiện lịch sử mới
                               </SheetTitle>
                               <SheetDescription
                                 className="text-xs mt-0.5 text-[var(--content-muted)]"
                               >
-                                Bối cảnh sẽ được liên kết với nhân vật này ngay sau khi tạo.
+                                Sự kiện lịch sử sẽ được liên kết với nhân vật này ngay sau khi tạo.
                               </SheetDescription>
                             </div>
                           </div>
@@ -1127,7 +1127,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
 
                             <div className="grid gap-1.5">
                               <Label className="text-xs font-medium text-[var(--content-heading)]">
-                                Tên bối cảnh <span className="text-accent-danger">*</span>
+                                Tên sự kiện lịch sử <span className="text-accent-danger">*</span>
                               </Label>
                               <Input
                                 id="qc-name"
@@ -1147,7 +1147,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                 id="qc-description"
                                 value={quickCtx.description}
                                 onChange={(e) => setQuickContextField("description")(e.target.value)}
-                                placeholder="Bối cảnh lịch sử, ý nghĩa sự kiện..."
+                                placeholder="Sự kiện lịch sử, ý nghĩa sự kiện..."
                                 rows={4}
                                 className="w-full px-3 py-2 text-sm transition-colors border rounded-sm outline-none resize-none focus:ring-1 focus:ring-[var(--accent-gold)] border-[var(--card-light-border)] bg-[var(--bg-content)] text-[var(--content-text)]"
                               />
@@ -1233,7 +1233,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
 
                             <p className="flex items-center gap-1.5 text-xs text-[var(--content-muted)]">
                               <ImageIcon className="h-3.5 w-3.5" />
-                              Ảnh bìa và video: tải lên trong trang bối cảnh sau khi tạo.
+                              Ảnh bìa và video: tải lên trong trang sự kiện lịch sử sau khi tạo.
                             </p>
 
                           </div>
@@ -1253,8 +1253,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                               </p>
                               <p className="text-xs mt-0.5 text-[var(--content-muted)]">
                                 {quickCtx.isPublished
-                                  ? "Bối cảnh đang hiển thị công khai cho người dùng."
-                                  : "Bật để hiển thị bối cảnh cho người dùng."}
+                                  ? "Sự kiện lịch sử đang hiển thị công khai cho người dùng."
+                                  : "Bật để hiển thị sự kiện lịch sử cho người dùng."}
                               </p>
                             </div>
                             <button
@@ -1299,7 +1299,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                             onClick={() => {
                               const nextErrors = validateContextDraft(quickCtx);
                               if (hasValidationErrors(nextErrors)) {
-                                toast.error("Vui lòng kiểm tra thông tin bối cảnh.");
+                                toast.error("Vui lòng kiểm tra thông tin sự kiện lịch sử.");
                                 return;
                               }
                               createEvent.mutate(
@@ -1318,14 +1318,14 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                     setSelectedContextId(newCtx.id);
                                     setQuickCreateOpen(false);
                                     resetQuickCtx();
-                                    toast.success("Tạo bối cảnh thành công!");
+                                    toast.success("Tạo sự kiện lịch sử thành công!");
                                   },
                                 },
                               );
                             }}
                           >
                             <PlusIcon className="h-4 w-4 mr-1.5" />
-                            {createEvent.isPending ? "Đang tạo..." : "Tạo bối cảnh"}
+                            {createEvent.isPending ? "Đang tạo..." : "Tạo sự kiện lịch sử"}
                           </Button>
                         </div>
                       </SheetContent>
@@ -1469,7 +1469,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                           ? "Hãy hoàn tất thông tin và 'Tạo nhân vật' để bắt đầu trải nghiệm AI."
                           : hasPublishErrors
                             ? "Nhân vật cần đủ thông tin và URL hình ảnh hợp lệ trước khi chat."
-                            : "Bạn cần liên kết nhân vật với một 'Bối cảnh lịch sử' ở khung bên trái để AI có thể hiểu được bối cảnh trò chuyện."}
+                            : "Bạn cần liên kết nhân vật với một 'Sự kiện lịch sử' ở khung bên trái để AI có thể hiểu được sự kiện lịch sử trò chuyện."}
                       </p>
                     </div>
                   </div>
@@ -1710,7 +1710,7 @@ export function TestSessionControls({
       {open && (
         <div className="absolute right-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-sm border border-[var(--text-primary)] bg-[var(--bg-main)] shadow-[var(--shadow-soft)]">
           <p className="border-b border-[var(--border-default)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--content-muted)]">
-            Phiên thử của bối cảnh này
+            Phiên thử của sự kiện lịch sử này
           </p>
           <ul className="max-h-72 overflow-y-auto">
             {sorted.map((s) => {

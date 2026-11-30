@@ -1132,7 +1132,7 @@ export default function AdminDashboardPage() {
                   <div className="rounded-sm p-3 border border-accent-gold/30 bg-[var(--accent-gold-active-bg)]">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[13px] font-semibold text-[var(--accent-gold)]">
-                        Bối cảnh lịch sử {isB2B ? "(Trường học)" : "(HistoryTalk)"}
+                        Sự kiện lịch sử {isB2B ? "(Trường học)" : "(HistoryTalk)"}
                       </span>
                       <span className="text-lg font-bold tabular-nums text-[var(--content-heading)]">{(content?.historicalContexts.total ?? 0).toLocaleString()}</span>
                     </div>
@@ -1175,7 +1175,7 @@ export default function AdminDashboardPage() {
                         <span className="text-[13px] font-semibold text-[var(--content-heading)]">Nội dung Trường học</span>
                       </div>
                       {[
-                        { label: "Bối cảnh lịch sử", data: content?.localHistoricalContexts },
+                        { label: "Sự kiện lịch sử", data: content?.localHistoricalContexts },
                         { label: "Nhân vật", data: content?.localCharacters },
                       ].map((row) => (
                         <div key={row.label} className="flex items-center justify-between py-1 text-[11px] text-[var(--content-muted)]">

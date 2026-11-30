@@ -14,7 +14,7 @@ const problems = [
   {
     id: 2,
     title: "Thiếu nền tảng tự học tương tác và đáng tin cậy",
-    body: "Người học dễ tìm thấy video ngắn, phim ảnh hay trò chơi, nhưng lại thiếu một nơi giúp đặt câu hỏi, kiểm chứng bối cảnh và hiểu sâu hơn sau mỗi câu chuyện.",
+    body: "Người học dễ tìm thấy video ngắn, phim ảnh hay trò chơi, nhưng lại thiếu một nơi giúp đặt câu hỏi, kiểm chứng sự kiện lịch sử và hiểu sâu hơn sau mỗi câu chuyện.",
     rotate: "1.5deg",
   },
   {
@@ -113,7 +113,7 @@ export function ProblemSection() {
                 className="max-w-[320px] border-t border-(--text-primary) pt-3 text-sm text-(--text-secondary) md:text-base"
               >
                 Ba rào cản lớn đang ngăn người học chạm vào chiều sâu của lịch
-                sử: bối cảnh, cảm xúc và khả năng tự đặt câu hỏi.
+                sử: sự kiện lịch sử, cảm xúc và khả năng tự đặt câu hỏi.
               </p>
             </div>
 

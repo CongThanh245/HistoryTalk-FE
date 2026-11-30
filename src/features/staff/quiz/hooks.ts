@@ -151,7 +151,7 @@ export function useDeleteQuizQuestion() {
   });
 }
 
-// POST /staff/quizzes/import — tạo 1 bộ đề nháp từ CSV (tiêu đề + bối cảnh lấy từ form).
+// POST /staff/quizzes/import — tạo 1 bộ đề nháp từ CSV (tiêu đề + sự kiện lịch sử lấy từ form).
 // Errors are left to the caller: the 400 message is multi-line and needs pre-line rendering.
 export function useImportQuizzesFromCsv() {
   const queryClient = useQueryClient();

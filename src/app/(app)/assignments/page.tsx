@@ -87,7 +87,7 @@ export default function MyAssignmentsPage() {
     <SaasShell
       variant="app"
       title="Bài tập được giao"
-      description="Đọc bối cảnh, trò chuyện với nhân vật và làm bài kiểm tra thầy cô đã giao cho lớp của bạn."
+      description="Đọc sự kiện lịch sử, trò chuyện với nhân vật và làm bài kiểm tra thầy cô đã giao cho lớp của bạn."
     >
       {role === "SCHOOL_STUDENT" ? (
         <AssignmentsBoard />

@@ -62,7 +62,7 @@ export function ContextIntroCover({
 
       <div className="relative z-10 mt-auto flex w-full max-w-[560px] flex-col gap-4 overflow-y-auto p-5 pt-16 md:p-10">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Tìm hiểu bối cảnh</p>
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Tìm hiểu sự kiện lịch sử</p>
           <h2 className="mt-1 font-display text-[30px] font-bold leading-[1.05] drop-shadow-lg md:text-[40px]">{event.title}</h2>
         </div>
 
@@ -116,7 +116,7 @@ export function ContextIntroCover({
               </span>
               <span className="min-w-0 flex-1">
                 <span className={script ? "block text-[14px] font-semibold" : "block text-[16px] font-bold"}>Xem video giới thiệu</span>
-                {!script && <span className="mt-0.5 block text-[12px] text-white/65">Video ngắn về bối cảnh</span>}
+                {!script && <span className="mt-0.5 block text-[12px] text-white/65">Video ngắn về sự kiện lịch sử</span>}
               </span>
               <Play className="size-4 shrink-0 fill-current opacity-70" />
             </button>

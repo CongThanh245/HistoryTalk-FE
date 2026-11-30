@@ -75,7 +75,7 @@ export type StoryRepo = {
 
 export const storyRepo = {
   backHref: ROUTES.STAFF.CONTEXTS,
-  backLabel: "Về danh sách bối cảnh",
+  backLabel: "Về danh sách sự kiện lịch sử",
 
   async listContexts() {
     const res = await eventService.getAllClient({ page: 1, limit: 200 });
@@ -150,7 +150,7 @@ export async function loadLocalContextCharacters(contextId: string): Promise<Sto
 export function localStoryRepo(contextId: string): StoryRepo {
   return {
     backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT", "story"),
-    backLabel: "Về bối cảnh",
+    backLabel: "Về sự kiện lịch sử",
 
     async load(id) {
       const [context, characters] = await Promise.all([localContentService.get("CONTEXT", id), loadLocalContextCharacters(id)]);

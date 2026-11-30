@@ -103,7 +103,7 @@ export default function CreateCharacterPage() {
         try {
           await mapContextToCharacter.mutateAsync({ characterId: newChar.id, contextId, contextName: eventOptions.find((e) => e.id === contextId)?.title });
         } catch {
-          toast.warning("Nhân vật đã tạo, nhưng liên kết bối cảnh chưa thành công");
+          toast.warning("Nhân vật đã tạo, nhưng liên kết sự kiện lịch sử chưa thành công");
         }
       }
 

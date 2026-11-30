@@ -211,14 +211,14 @@ export function validateContextDraft(
 ): ValidationErrors<ContextValidationField> {
   const errors: ValidationErrors<string> = {};
 
-  validateRequired(errors, "name", draft.name, "Tên bối cảnh");
+  validateRequired(errors, "name", draft.name, "Tên sự kiện lịch sử");
   validateRequired(errors, "description", draft.description, "Mô tả");
   validateRequired(errors, "era", draft.era, "Thời đại");
   validateRequired(errors, "location", draft.location, "Địa điểm");
   const year = validateYear(errors, "year", draft.year, "Năm");
   if (year != null && year < 0) errors.year = "Năm phải lớn hơn 0. Năm trước Công nguyên thì tích ô TCN.";
   // CreateHistoricalContextRequest: name 3–100, description 10–5000, location ≤ 255, URLs ≤ 500.
-  validateLength(errors, "name", draft.name, "Tên bối cảnh", { min: 3, max: 100 });
+  validateLength(errors, "name", draft.name, "Tên sự kiện lịch sử", { min: 3, max: 100 });
   validateLength(errors, "description", draft.description, "Mô tả", { min: 10, max: 5000 });
   validateLength(errors, "location", draft.location, "Địa điểm", { max: 255 });
   validateLength(errors, "imageUrl", draft.imageUrl, "URL hình ảnh", { max: 500 });

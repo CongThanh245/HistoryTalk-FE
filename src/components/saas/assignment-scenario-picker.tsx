@@ -40,16 +40,16 @@ export function AssignmentScenarioPicker({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Chọn bối cảnh để trò chuyện với {characterName}</DialogTitle>
+          <DialogTitle>Chọn sự kiện lịch sử để trò chuyện với {characterName}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-content-text">
-            {characterName} sẽ nhập vai đúng thời điểm của bối cảnh bạn chọn. Tin nhắn ở bối cảnh nào cũng được tính cho bài
+            {characterName} sẽ nhập vai đúng thời điểm của sự kiện lịch sử bạn chọn. Tin nhắn ở sự kiện lịch sử nào cũng được tính cho bài
             tập.
           </DialogDescription>
         </DialogHeader>
 
         {loading ? (
           <p className="flex items-center gap-2 py-6 text-sm text-content-muted">
-            <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-gold)]" aria-hidden="true" /> Đang tải các bối cảnh...
+            <Loader2 className="h-4 w-4 animate-spin text-[var(--accent-gold)]" aria-hidden="true" /> Đang tải các sự kiện lịch sử...
           </p>
         ) : (
           <ul className="grid max-h-[60vh] gap-3 overflow-y-auto sm:grid-cols-2">
@@ -72,7 +72,7 @@ export function AssignmentScenarioPicker({
                     {yearLabel(s.contextYear) && <span className="text-xs text-content-muted">{yearLabel(s.contextYear)}</span>}
                     {s.contextSummary && <span className="line-clamp-3 text-xs leading-relaxed text-content-text">{s.contextSummary}</span>}
                     <span className="mt-auto inline-flex items-center gap-1.5 pt-2 text-xs font-semibold text-[var(--accent-gold)]">
-                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> Trò chuyện trong bối cảnh này
+                      <MessageCircle className="h-3.5 w-3.5" aria-hidden="true" /> Trò chuyện trong sự kiện lịch sử này
                     </span>
                   </span>
                 </button>
