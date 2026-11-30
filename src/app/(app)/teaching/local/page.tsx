@@ -5,8 +5,9 @@ import * as React from "react";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, Globe, Image as ImageIcon, Lock, Map as MapIcon, MoreHorizontal, NotebookPen, Pencil, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, Globe, Image as ImageIcon, Lock, MoreHorizontal, NotebookPen, Pencil, Plus, Trash2, UserRound } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -17,7 +18,6 @@ import {
 import { EmptyState } from "@/components/ui/empty-state";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SaasShell, SearchInput, formatDate, normalizeText } from "@/components/saas/saas-ui";
 import { ERA_LABEL, LocalReviewBadge, QueryState, REVIEW_STATE_LABELS, lifeYears, reviewState, type LocalReviewState } from "@/components/saas/local-content-ui";
 import { SegmentedFilter, TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
@@ -25,7 +25,7 @@ import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import { StaffFormSelect } from "@/components/staff/staff-form";
-import { LOCAL_KINDS, localYears, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
+import { localYears, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
 import { useStoryCascadeGuard } from "@/components/saas/story-cascade-warning";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
@@ -41,19 +41,26 @@ const STATES: LocalReviewState[] = ["DRAFT", "PUBLISHED", "HIDDEN"];
  * school-wide ones. Teachers publish their own content; the School Admin only oversees it.
  */
 export default function LocalHistoryPage() {
-  const [kind, setKind] = React.useState<LocalKind>("CONTEXT");
   return (
     <SaasShell
       variant="app"
       title="Soạn tư liệu"
       description="Bối cảnh và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
     >
-      <LocalHistory kind={kind} setKind={setKind} />
+      <React.Suspense fallback={null}>
+        <LocalHistoryFromUrl />
+      </React.Suspense>
     </SaasShell>
   );
 }
 
-function LocalHistory({ kind, setKind }: { kind: LocalKind; setKind: (k: LocalKind) => void }) {
+/** Which list is shown comes from the URL (?kind=), picked in the sidebar's "Soạn tư liệu" drop-down. */
+function LocalHistoryFromUrl() {
+  const kind: LocalKind = useSearchParams().get("kind") === "CHARACTER" ? "CHARACTER" : "CONTEXT";
+  return <LocalHistory kind={kind} />;
+}
+
+function LocalHistory({ kind }: { kind: LocalKind }) {
   const api = useTeacherLocalContent();
   const counts: Record<LocalKind, number> = { CONTEXT: api.contexts.length, CHARACTER: api.characters.length };
   const contextNames = React.useMemo(() => new Map(api.contexts.map((c) => [c.id, c.name])), [api.contexts]);
@@ -61,24 +68,10 @@ function LocalHistory({ kind, setKind }: { kind: LocalKind; setKind: (k: LocalKi
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Tabs value={kind} onValueChange={(v) => setKind(v as LocalKind)}>
-          <TabsList className="h-10 w-full sm:w-fit">
-            {LOCAL_KINDS.map((k) => (
-              <TabsTrigger key={k} value={k}>
-                {LOCAL_KIND_LABELS[k]}
-                <span className="text-xs font-normal tabular-nums text-content-subtle">{counts[k]}</span>
-              </TabsTrigger>
-            ))}
-            {/* Ban do can toan man hinh (cong cu ghim, camera) nen mo trang rieng thay vi nhung vao tab. */}
-            <Link
-              href={ROUTES.CLASS_MAP}
-              className="-mb-px inline-flex h-full items-center justify-center gap-1.5 border-b-2 border-transparent px-0.5 text-sm font-medium whitespace-nowrap text-[var(--text-tertiary)] transition-colors hover:text-[var(--text-primary)]"
-            >
-              <MapIcon className="h-4 w-4" aria-hidden="true" /> Bản đồ
-              <ArrowUpRight className="h-3.5 w-3.5 opacity-70" aria-hidden="true" />
-            </Link>
-          </TabsList>
-        </Tabs>
+        <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
+          {LOCAL_KIND_LABELS[kind]}
+          <span className="text-sm font-normal tabular-nums text-content-subtle">{counts[kind]}</span>
+        </h2>
         <div className="flex gap-2">
           <Link href={ROUTES.TEACHING.LOCAL_TRASH} className="btn-line" aria-label="Thùng rác" title="Thùng rác">
             <Trash2 className="h-4 w-4" aria-hidden="true" /> <span className="hidden lg:inline">Thùng rác</span>

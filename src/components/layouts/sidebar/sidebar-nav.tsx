@@ -1,16 +1,18 @@
 // sidebar-nav.tsx
 "use client";
 
+import { Suspense, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
+import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { type SidebarSection, type SidebarMenuItem } from "@/routers/sidebar";
+import { type SidebarSection, type SidebarMenuItem, type SidebarSubItem } from "@/routers/sidebar";
 
 export type CatalogPath = "/characters" | "/events";
 
@@ -115,6 +117,72 @@ function NavItem({
   return linkEl;
 }
 
+/** The drop-down under a menu item: the entry matching the page (path, and query when it has one) is highlighted. */
+function SubItems({ items, onNavigate }: { items: SidebarSubItem[]; onNavigate: () => void }) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const isActive = (href: string) => {
+    const [path, query] = href.split("?");
+    if (pathname !== path) return false;
+    if (!query) return true;
+    const wanted = new URLSearchParams(query);
+    // The first entry is also the page's default (no query yet).
+    return [...wanted].every(([k, v]) => (params.get(k) ?? new URLSearchParams(items[0].href.split("?")[1] ?? "").get(k)) === v);
+  };
+  return (
+    <ul className="ml-[1.1rem] mt-0.5 space-y-0.5 border-l border-[var(--border-default)] pl-2.5">
+      {items.map((sub) => {
+        const active = isActive(sub.href);
+        return (
+          <li key={sub.href}>
+            <Link
+              href={sub.href}
+              onClick={onNavigate}
+              aria-current={active ? "page" : undefined}
+              className={cn(
+                "flex h-7 items-center rounded-md px-2 text-[13px] transition-colors",
+                active
+                  ? "font-semibold text-[var(--sidebar-active-text)]"
+                  : "text-[var(--sidebar-nav-text)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--text-primary)]",
+              )}
+            >
+              {sub.label}
+            </Link>
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/** A menu item with a drop-down: the row opens its first page, the chevron folds the list (open while active). */
+function NavGroup(props: { item: SidebarMenuItem; isExpanded: boolean; isActive: boolean; href: string; onNavigate: () => void }) {
+  const [open, setOpen] = useState(props.isActive);
+  const shown = open || props.isActive;
+  if (!props.isExpanded || !props.item.children?.length) return <NavItem {...props} />;
+  return (
+    <div>
+      <div className="relative">
+        <NavItem {...props} />
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={shown}
+          aria-label={shown ? `Thu gọn ${props.item.label}` : `Mở ${props.item.label}`}
+          className="absolute right-1 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-md text-[var(--sidebar-nav-icon)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--text-primary)]"
+        >
+          <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", shown && "rotate-180")} aria-hidden="true" />
+        </button>
+      </div>
+      {shown && (
+        <Suspense fallback={null}>
+          <SubItems items={props.item.children} onNavigate={props.onNavigate} />
+        </Suspense>
+      )}
+    </div>
+  );
+}
+
 export default function SidebarNav({
   isExpanded,
   sections,
@@ -160,7 +228,7 @@ export default function SidebarNav({
           )}
           <div className="space-y-0.5">
             {section.items.map((item) => (
-              <NavItem
+              <NavGroup
                 key={item.href}
                 item={item}
                 isExpanded={isExpanded}

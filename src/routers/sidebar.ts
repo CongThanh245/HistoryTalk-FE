@@ -40,6 +40,14 @@ export interface SidebarMenuItem {
   exact?: boolean;
   /** Trang con nằm ở đường dẫn khác nhưng thuộc mục này (vd. bản đồ Kho tư liệu "/map/class"). */
   activePaths?: string[];
+  /** Mục con xổ xuống bên dưới (vd. "Soạn tư liệu" → Bối cảnh / Nhân vật / Bản đồ). */
+  children?: SidebarSubItem[];
+}
+
+/** One entry of a menu item's drop-down; `href` may carry a query ("/teaching/local?kind=CHARACTER"). */
+export interface SidebarSubItem {
+  label: string;
+  href: string;
 }
 
 /** One entry of the sidebar quick menu: what it makes or starts, in a line the user can scan. */
@@ -139,7 +147,17 @@ export const TEACHER_SIDEBAR: SidebarSection[] = [
       { icon: Gauge, label: "Tổng quan", href: ROUTES.TEACHING.HOME, exact: true },
       { icon: Presentation, label: "Lớp học", href: ROUTES.CLASSES },
       { icon: NotebookPen, label: "Bài tập", href: ROUTES.TEACHING.ASSIGNMENTS },
-      { icon: FilePenLine, label: "Soạn tư liệu", href: ROUTES.TEACHING.LOCAL, activePaths: [ROUTES.CLASS_MAP] },
+      {
+        icon: FilePenLine,
+        label: "Soạn tư liệu",
+        href: ROUTES.TEACHING.LOCAL,
+        activePaths: [ROUTES.CLASS_MAP],
+        children: [
+          { label: "Bối cảnh", href: `${ROUTES.TEACHING.LOCAL}?kind=CONTEXT` },
+          { label: "Nhân vật", href: `${ROUTES.TEACHING.LOCAL}?kind=CHARACTER` },
+          { label: "Bản đồ", href: ROUTES.CLASS_MAP },
+        ],
+      },
       { icon: Coins, label: "Yêu cầu token", href: ROUTES.TEACHING.TOKEN_REQUESTS },
     ],
   },
