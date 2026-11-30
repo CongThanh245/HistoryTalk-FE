@@ -154,7 +154,13 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
   /** Editor: actions for the current selection, floated just above the selected symbols. */
   selectionToolbar?: ReactNode;
 }) {
-  const [zoom, setZoom] = useState(1);
+  const [manualZoom, setManualZoom] = useState(1);
+  /** "Lấp đầy" is a mode, not a number: it follows fillZoom when the frame resizes instead of drifting off it. */
+  const [filled, setFilled] = useState(false);
+  const setZoom = (next: number | ((z: number) => number)) => {
+    setFilled(false);
+    setManualZoom(z => (typeof next === "function" ? next(filled ? fillZoom : z) : next));
+  };
   const [imageState, setImageState] = useState({ src: "", status: "loading" });
   const plane = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -197,9 +203,10 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
   // "Lấp đầy" fills the frame's width; the rest of the image stays reachable by dragging, never cropped away.
   const fillZoom = viewportSize && fitWidth ? Math.max(1, Math.floor((viewportSize.w - 1) / fitWidth * 100) / 100) : 1;
   const maxZoom = Math.max(3, fillZoom);
+  const zoom = filled ? fillZoom : manualZoom;
   const pan = useRef<{ x: number; y: number; left: number; top: number } | null>(null);
   const fill = () => {
-    setZoom(fillZoom);
+    setFilled(true);
     // Centre the image vertically once the larger frame is laid out.
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const el = viewport.current;
@@ -339,13 +346,13 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
       <button type="button" aria-label="Thu nhỏ lược đồ" disabled={zoom === 1} onClick={() => setZoom(z => Math.max(1, z - .25))}><Minus size={16} /></button>
       <output>{Math.round(zoom * 100)}%</output>
       <button type="button" aria-label="Phóng to lược đồ" disabled={zoom >= maxZoom} onClick={() => setZoom(z => Math.min(maxZoom, z + .25))}><Plus size={16} /></button>
-      {viewer && fillZoom > 1.05 && <button type="button" aria-label="Lấp đầy khung" title="Lấp đầy khung (kéo để xem phần còn lại)" aria-pressed={zoom === fillZoom} onClick={fill}><Expand size={15} /></button>}
+      {viewer && fillZoom > 1.05 && <button type="button" aria-label="Lấp đầy khung" title="Lấp đầy khung (kéo để xem phần còn lại)" aria-pressed={filled} onClick={fill}><Expand size={15} /></button>}
       <button type="button" aria-label="Xem toàn bộ lược đồ" title="Xem toàn bộ lược đồ" onClick={() => setZoom(1)}><RotateCcw size={16} /></button>
     </div>
     <div className={styles.stage}>
     {/* The sides the image does not cover show a blurred copy of it instead of empty bands. */}
     {viewer && ready && <div className={styles.ambient} aria-hidden="true" style={{ backgroundImage: `url("${value.imageUrl.replace(/"/g, "%22")}")` }} />}
-    <div ref={viewport} className={styles.viewport} data-ambient={viewer && ready} data-pan={viewer && zoom > 1}
+    <div ref={viewport} className={styles.viewport} data-ambient={viewer && ready} data-viewer={viewer} data-pan={viewer && zoom > 1}
       onPointerDown={e => {
         if (!viewer || zoom <= 1 || e.button !== 0) return;
         pan.current = { x: e.clientX, y: e.clientY, left: e.currentTarget.scrollLeft, top: e.currentTarget.scrollTop };
