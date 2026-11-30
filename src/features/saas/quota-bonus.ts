@@ -83,7 +83,7 @@ export interface TodayQuota {
 
 /**
  * Han muc token hom nay cua hoc sinh truong tu GET /student/dashboard (Sprint 7: quy chung + han muc ngay).
- * Giao vien chat khong bi tru token -> null. Customer / staff: null.
+ * Giao vien: BE chi tra so token con lai (profile.token) -> null o day, sidebar tu hien rieng. Customer / staff: null.
  */
 export function useTodayQuota(): TodayQuota | null {
   const role = useAuthStore((s) => s.user?.role);

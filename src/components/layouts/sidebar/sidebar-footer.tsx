@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import Link from "next/link";
 import { useEntitlements } from "@/features/saas/entitlements";
 import { useTodayQuota } from "@/features/saas/quota-bonus";
+import { useAuthStore } from "@/store/auth.store";
 
 interface SidebarFooterProps {
   isExpanded: boolean;
@@ -19,7 +20,13 @@ interface SidebarFooterProps {
 function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
   const entitlements = useEntitlements();
   const quota = useTodayQuota();
-  if (!quota) return null;
+  const { data: profile } = useProfile();
+  const role = useAuthStore((st) => st.user?.role);
+  // Giao vien cung bi tru token theo han muc ngay cua truong (BE: ChatTokenCharger), nhung API chi tra so con lai.
+  if (!quota) {
+    if (role !== "TEACHER" || profile?.token == null) return null;
+    return <TeacherQuotaCard isExpanded={isExpanded} remaining={profile.token} planLabel={entitlements.planLabel} />;
+  }
   const percent = quota.quota > 0 ? Math.min(100, Math.round((quota.used / quota.quota) * 100)) : 0;
   const fmt = (n: number) => n.toLocaleString("vi-VN");
 
@@ -66,6 +73,41 @@ function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
           <span className="text-[10px] whitespace-nowrap text-text-muted">
             {quota.bonus > 0 ? `+${fmt(quota.bonus)} được duyệt thêm · ` : ""}Reset lúc 00:00
           </span>
+        </div>
+      </Link>
+    </div>
+  );
+}
+
+/** Giao vien: token con duoc dung hom nay (GET /users/me lam moi han muc ngay roi tra ve `token`). */
+function TeacherQuotaCard({ isExpanded, remaining, planLabel }: { isExpanded: boolean; remaining: number; planLabel: string }) {
+  const fmt = (n: number) => n.toLocaleString("vi-VN");
+  return (
+    <div className="relative z-10 shrink-0 px-3 py-2 border-border-default">
+      <Link
+        href="/profile"
+        title={`Còn ${fmt(remaining)} token hôm nay · Reset lúc 00:00`}
+        className={cn(
+          "flex items-center gap-2.5 rounded-sm border border-border-default px-2.5 py-2 transition-colors hover:bg-[var(--sidebar-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]",
+          !isExpanded && "justify-center px-0 border-transparent",
+        )}
+      >
+        <div className="w-7 h-7 rounded-sm flex items-center justify-center shrink-0 border border-[color-mix(in_srgb,var(--gold-leaf)_45%,transparent)] bg-[var(--gold-leaf-bg)]">
+          <Coins className="w-3.5 h-3.5 text-[var(--gold-leaf)]" />
+        </div>
+        <div
+          className={cn(
+            "flex min-w-0 flex-col gap-1 overflow-hidden transition-all duration-250",
+            isExpanded ? "opacity-100 w-full" : "opacity-0 w-0 pointer-events-none",
+          )}
+        >
+          <span className="text-xs text-text-muted">Token còn lại hôm nay</span>
+          <span className="text-[13px] font-semibold tabular-nums text-text-primary">{fmt(remaining)}</span>
+          <div className="flex items-center gap-1 min-w-0">
+            <School className="w-3 h-3 shrink-0 text-text-tertiary" />
+            <span className="truncate text-[10px] text-text-secondary">{planLabel}</span>
+          </div>
+          <span className="text-[10px] whitespace-nowrap text-text-muted">Reset lúc 00:00</span>
         </div>
       </Link>
     </div>
