@@ -17,7 +17,7 @@ import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/s
 import type { StoryRepo } from "@/features/story/story-repo";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
-import { STORY_BACKGROUNDS, registerCharacters } from "@/features/story/story-assets";
+import { STORY_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
 import { useConfirm } from "@/components/commons/use-confirm";
 
@@ -73,7 +73,7 @@ function CountPicker({
 }
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const backgrounds = STORY_BACKGROUNDS.map((b) => ({ id: b.id, name: b.name }));
+const PRESET_BACKGROUNDS = STORY_BACKGROUNDS.map((b) => ({ id: b.id, name: b.name }));
 
 /**
  * AI drafting for the story editor. The AI writes from the documents of a real historical context, so the story
@@ -98,6 +98,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   const [contexts, setContexts] = useState<Option[]>([]);
   const [contextId, setContextId] = useState("");
   const [characters, setCharacters] = useState<StoryCharacter[]>([]);
+  const [docImages, setDocImages] = useState<DocumentImage[]>([]);
   const [narratorId, setNarratorId] = useState("");
   const [minutes, setMinutes] = useState(3);
   const [choiceCount, setChoiceCount] = useState(1);
@@ -135,6 +136,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           : mapped.find((c) => c.id === meta?.narratorId)?.id ?? mapped[0]?.id ?? ""));
       })
       .catch(() => setCharacters([]));
+    repo.listDocumentImages(contextId).then(setDocImages).catch(() => setDocImages([]));
   }, [contextId, meta?.narratorId, repo]);
 
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -149,7 +151,25 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   };
 
   const contextName = contexts.find((c) => c.id === contextId)?.name ?? meta?.contextName ?? "";
+  // Images of the context's documents go to the AI as "tl1", "tl2"… (short ids, not long URLs), named by their
+  // caption, and come back as their URL. Other uploaded images are not offered.
+  const idToUrl = new Map(docImages.map((img, i) => [`tl${i + 1}`, img.url]));
+  const urlToId = new Map([...idToUrl].map(([id, url]) => [url, id]));
+  const backgrounds = [
+    ...PRESET_BACKGROUNDS,
+    ...docImages.map((img, i) => ({ id: `tl${i + 1}`, name: `Ảnh tư liệu: ${(img.caption || img.docTitle).slice(0, 80)}` })),
+  ];
   const base = { contextId, narratorId: narratorId || null, backgrounds };
+  /** Steps sent to the AI: an image background becomes its short id (or none when it is not a document image). */
+  const outgoing = <T extends Record<string, unknown> | null>(step: T): T =>
+    step && step.type === "line" && typeof step.background === "string" && /^https?:/.test(step.background)
+      ? { ...step, background: urlToId.get(step.background) ?? null }
+      : step;
+  /** The AI's draft with its "tl…" backgrounds turned back into the image URLs. */
+  const incoming = (draft: AiStoryDraft): AiStoryDraft => ({
+    ...draft,
+    steps: draft.steps.map((st) => (st.type === "line" && st.background && idToUrl.has(st.background) ? { ...st, background: idToUrl.get(st.background)! } : st)),
+  });
 
   const finish = (draft: AiStoryDraft, applied: string) => {
     registerCharacters(characters);
@@ -188,7 +208,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         const done = await waitForJob<AiStoryDraft>(jobId, setJob, controller.signal);
         jobIdRef.current = null;
         if (done.status !== "succeeded" || !done.result) { setError(done.error ?? "Không tạo được kịch bản."); return; }
-        const story = draftToStory(done.result);
+        const story = draftToStory(incoming(done.result));
         editor.commit();
         useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
         editor.updateMeta({ contextId, contextName, narratorId: narratorId || null, ...(done.result.title && { title: done.result.title }) });
@@ -198,7 +218,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
       if (!selected) return;
       if (mode === "rewrite") {
-        const draft = await aiAuthoringService.generateStoryPart({ ...base, mode, step: nodeToStep(selected), instruction });
+        const draft = await aiAuthoringService.generateStoryPart({ ...base, mode, step: outgoing(nodeToStep(selected)), instruction });
         const step = draft.steps[0];
         if (step?.type !== "line") { setError("AI không trả về lời thoại."); return; }
         editor.updateData(selected.id, { text: step.text });
@@ -206,11 +226,11 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         return;
       }
 
-      const previousSteps = stepsLeadingTo(editor.nodes, editor.edges, selected.id);
-      const draft = await aiAuthoringService.generateStoryPart({
+      const previousSteps = stepsLeadingTo(editor.nodes, editor.edges, selected.id).map(outgoing);
+      const draft = incoming(await aiAuthoringService.generateStoryPart({
         ...base, mode, previousSteps: previousSteps.length ? previousSteps : [{ id: "intro", type: "line", speaker: "narrator", text: contextName }],
         ...(mode === "continue" && { count: 4 }),
-      });
+      }));
       // A quiz continues through "correct"; anything else through "next".
       const handle = kind === "quiz" ? "correct" : "next";
       const next = insertSteps(editor.nodes, editor.edges, draft.steps, draft.startId, selected.id, handle);

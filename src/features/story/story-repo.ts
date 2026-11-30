@@ -9,7 +9,8 @@ import { ROUTES } from "@/constants/routes";
 import { characterService } from "@/services/character.service";
 import { eventService, type HistoricalEvent } from "@/services/event.service";
 import { localContentService } from "@/services/local-content.service";
-import { registerCharacters } from "./story-assets";
+import { imagesInDocuments, registerCharacters, type DocumentImage } from "./story-assets";
+import { documentService } from "@/services/document.service";
 import { docToScript, isStoryScript, newStoryDoc, scriptToDoc } from "./story-script";
 import type { StoryCharacter, StoryDoc, StoryScript } from "./types";
 
@@ -66,6 +67,8 @@ export type StoryRepo = {
   listContexts(): Promise<{ id: string; name: string }[]>;
   /** A context's characters (speakers). */
   listCharacters(contextId: string): Promise<StoryCharacter[]>;
+  /** Images inside the context's documents, offered as backgrounds (to the author and to the AI). */
+  listDocumentImages(contextId: string): Promise<DocumentImage[]>;
   backHref: string;
   backLabel: string;
 };
@@ -80,6 +83,10 @@ export const storyRepo = {
   },
 
   listCharacters: loadContextCharacters,
+
+  async listDocumentImages(contextId: string) {
+    return imagesInDocuments(await documentService.getHistoricalDocuments(contextId).catch(() => []));
+  },
 
   /** Every context with its story (or none). */
   async list(): Promise<{ entries: StoryEntry[]; serverSupported: boolean }> {
@@ -168,6 +175,10 @@ export function localStoryRepo(contextId: string): StoryRepo {
     },
 
     listCharacters: loadLocalContextCharacters,
+
+    async listDocumentImages(id) {
+      return imagesInDocuments(await localContentService.listDocuments("CONTEXT", id).catch(() => []));
+    },
   };
 }
 

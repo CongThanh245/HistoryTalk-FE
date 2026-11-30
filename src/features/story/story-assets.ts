@@ -92,3 +92,21 @@ export function findBackground(id: string | null | undefined): StoryBackground {
   if (id && isUploadedBackground(id)) return { id, name: "Ảnh tải lên", css: `#111 url("${id.replace(/"/g, "%22")}") center/cover no-repeat` };
   return STORY_BACKGROUNDS.find((b) => b.id === id) ?? STORY_BACKGROUNDS.find((b) => b.id === DEFAULT_BACKGROUND)!;
 }
+
+/** An image found in a context's documents (kept when its PDF was read with "Lưu ảnh tư liệu"). */
+export type DocumentImage = { url: string; caption: string; docTitle: string };
+
+/** Markdown images of the documents, http(s) only, each URL once. */
+export function imagesInDocuments(docs: { title: string; content: string }[]): DocumentImage[] {
+  const seen = new Set<string>();
+  const out: DocumentImage[] = [];
+  for (const doc of docs) {
+    for (const m of (doc.content ?? "").matchAll(/!\[([^\]]*)\]\((\S+?)(?:\s+"[^"]*")?\)/g)) {
+      const url = m[2];
+      if (!/^https?:\/\//.test(url) || seen.has(url)) continue;
+      seen.add(url);
+      out.push({ url, caption: m[1].trim(), docTitle: doc.title });
+    }
+  }
+  return out;
+}

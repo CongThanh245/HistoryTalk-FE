@@ -12,6 +12,7 @@ import {
   ImagePlus,
   Play,
   Plus,
+  Search,
   Trash2,
   X,
 } from "lucide-react";
@@ -27,6 +28,8 @@ import { toast } from "sonner";
 import { KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryIssue, StoryNodeData, StoryOption } from "@/features/story/types";
 import { CharacterAvatar } from "../character-avatar";
+import { BackgroundSearchDialog } from "./background-search";
+import { useEditorContext } from "./editor-context";
 
 // ── Small building blocks ─────────────────────────────────
 
@@ -107,6 +110,23 @@ function IssueList({ issues, onFocus }: { issues: StoryIssue[]; onFocus?: (id: s
 }
 
 const BG_MAX_MB = 2;
+
+function BackgroundTile({ css, name, active, onClick }: { css: string; name: string; active: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      title={name}
+      onClick={onClick}
+      className={cn(
+        "relative aspect-video cursor-pointer overflow-hidden rounded-sm border-2 transition-transform hover:scale-[1.03]",
+        active ? "border-[var(--accent-gold)]" : "border-transparent",
+      )}
+      style={{ background: css }}
+    >
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[9.5px] text-white">{name}</span>
+    </button>
+  );
+}
 
 /** Uploads an image as a background (same public image store as the battle-map backgrounds). */
 function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
@@ -284,10 +304,14 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
   const d = node.data;
   const set = (patch: Partial<StoryNodeData>, key?: string) => updateData(node.id, patch, key);
   const allNodes = useStoryEditor((s) => s.nodes);
-  // Images already uploaded in this story: offered again on every step.
+  const { docImages, contextName } = useEditorContext();
+  const [searchOpen, setSearchOpen] = useState(false);
+  // Images already used in this story (uploaded or found), offered again on every step; document images have
+  // their own group.
+  const docUrls = new Set(docImages.map((i) => i.url));
   const uploaded = [
     ...new Set(allNodes.map((n) => (n.data.kind === "line" ? n.data.background : null)).filter((b): b is string => isUploadedBackground(b))),
-  ];
+  ].filter((url) => !docUrls.has(url));
 
   switch (d.kind) {
     case "start":
@@ -314,34 +338,57 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
             />
           </Field>
           <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 2 MB.">
-            <div className="grid grid-cols-3 gap-1.5">
-              <button
-                type="button"
-                onClick={() => set({ background: null })}
-                className={cn(
-                  "grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight text-[var(--text-tertiary)]",
-                  d.background === null ? "border-[var(--accent-gold)] text-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
-                )}
-              >
-                Giữ cảnh trước
-              </button>
-              {[...STORY_BACKGROUNDS, ...uploaded.map(findBackground)].map((bg) => (
+            <div className="space-y-2.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 <button
-                  key={bg.id}
                   type="button"
-                  title={bg.name}
-                  onClick={() => set({ background: bg.id })}
+                  onClick={() => set({ background: null })}
                   className={cn(
-                    "relative aspect-video cursor-pointer overflow-hidden rounded-sm border-2 transition-transform hover:scale-[1.03]",
-                    d.background === bg.id ? "border-[var(--accent-gold)]" : "border-transparent",
+                    "grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight text-[var(--text-tertiary)]",
+                    d.background === null ? "border-[var(--accent-gold)] text-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
                   )}
-                  style={{ background: bg.css }}
                 >
-                  <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[9.5px] text-white">{bg.name}</span>
+                  Giữ cảnh trước
                 </button>
-              ))}
-              <BackgroundUpload onUploaded={(url) => set({ background: url })} />
+                {[...STORY_BACKGROUNDS, ...uploaded.map(findBackground)].map((bg) => (
+                  <BackgroundTile key={bg.id} css={bg.css} name={bg.name} active={d.background === bg.id} onClick={() => set({ background: bg.id })} />
+                ))}
+                <BackgroundUpload onUploaded={(url) => set({ background: url })} />
+                <button
+                  type="button"
+                  onClick={() => setSearchOpen(true)}
+                  title="Tìm ảnh tự do trên Wikimedia Commons"
+                  className="grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                >
+                  <span className="flex flex-col items-center gap-0.5">
+                    <Search className="size-4" aria-hidden="true" />
+                    Tìm ảnh
+                  </span>
+                </button>
+              </div>
+              {docImages.length > 0 && (
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của bối cảnh</p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {docImages.map((img) => (
+                      <BackgroundTile
+                        key={img.url}
+                        css={findBackground(img.url).css}
+                        name={img.caption || img.docTitle}
+                        active={d.background === img.url}
+                        onClick={() => set({ background: img.url })}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
             </div>
+            <BackgroundSearchDialog
+              open={searchOpen}
+              onOpenChange={setSearchOpen}
+              defaultQuery={contextName.replace(/\s*\(.*?\)\s*/g, " ").trim()}
+              onPick={(url) => set({ background: url })}
+            />
           </Field>
         </>
       );

@@ -55,6 +55,7 @@ import { StoryPlayer } from "../player/story-player";
 import { ScaledStage } from "../player/scaled-stage";
 import { DeletableEdge } from "./deletable-edge";
 import { EditorContext } from "./editor-context";
+import type { DocumentImage } from "@/features/story/story-assets";
 import { NodeInspector } from "./node-inspector";
 import { DRAG_MIME, NodePalette } from "./node-palette";
 import { storyNodeTypes } from "./story-nodes";
@@ -317,7 +318,21 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     return map;
   }, [issues]);
   const connectedHandles = useMemo(() => new Set(edges.map((e) => `${e.source}:${e.sourceHandle ?? "next"}`)), [edges]);
-  const editorContext = useMemo(() => ({ issuesByNode, connectedHandles }), [issuesByNode, connectedHandles]);
+  const [docImages, setDocImages] = useState<DocumentImage[]>([]);
+  const contextId = meta?.contextId;
+  useEffect(() => {
+    if (!contextId) return;
+    let live = true;
+    repo.listDocumentImages(contextId).then((images) => live && setDocImages(images)).catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [contextId, repo]);
+  const contextName = meta?.contextName ?? "";
+  const editorContext = useMemo(
+    () => ({ issuesByNode, connectedHandles, docImages, contextName }),
+    [issuesByNode, connectedHandles, docImages, contextName],
+  );
   const errorCount = issues.filter((i) => i.level === "error").length;
   const selected = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
 
