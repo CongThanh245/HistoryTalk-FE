@@ -155,7 +155,8 @@ function Materials() {
               {shown.map((item, i) => {
                 const todo = tasks.get(item.id) && !tasks.get(item.id)!.done;
                 return (
-                  <li key={`${item.type}-${item.id}`} className="relative">
+                  // The card is a <button>, which shrinks to its content inside an <li>: stretch it to the grid cell.
+                  <li key={`${item.type}-${item.id}`} className="relative [&>button]:w-full">
                     {item.type === "CONTEXT" ? (
                       <EventPosterCard event={localContextAsEvent(item)} delaySlot={i % 10} onSelect={() => open(item)} />
                     ) : (
