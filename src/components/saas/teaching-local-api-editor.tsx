@@ -17,6 +17,7 @@ import { StaffFormSection } from "@/components/staff/staff-form-section";
 import { NewDocumentPanel } from "@/components/staff/new-document-panel";
 import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
+import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-editor";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
@@ -959,6 +960,7 @@ function EditorPreview({
           )}
         </div>
       ) : (
+        <>
         <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
           <div className={card}>
             <p className={head}>Thẻ nhân vật</p>
@@ -1005,6 +1007,21 @@ function EditorPreview({
             </div>
           )}
         </div>
+        {/* Same animated call portrait as the Content Admin's: school characters are characters too, so the same
+            settings API applies. It needs the saved character and its uploaded image. */}
+        {itemId ? (
+          <PortraitSettingsEditor characterId={itemId} imageUrl={hasImg ? img : undefined} />
+        ) : (
+          <div className="rounded-lg border border-dashed border-[var(--border-strong)] p-4">
+            <p className="text-sm font-semibold text-content-heading">Chân dung động khi gọi</p>
+            <p className="mt-1 text-xs leading-5 text-content-muted">
+              Ảnh nhân vật sẽ cử động miệng, mắt và đầu theo giọng nói trong cuộc gọi. Sau khi bấm <b>Tạo nhân vật</b>, hệ thống tự
+              nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (hiển thị tự động, độ mở miệng và khung hình 100%). Bạn tinh chỉnh
+              và bấm <b>Thử nói</b> ngay tại đây sau khi tạo.
+            </p>
+          </div>
+        )}
+        </>
       )}
 
     </div>
