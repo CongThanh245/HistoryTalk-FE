@@ -245,6 +245,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const { classes } = useMyApiClassrooms("TEACHER");
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
+  /** Create mode: publish straight away (default, as before) or keep it as a draft students do not see yet. */
+  const [publishOnCreate, setPublishOnCreate] = React.useState(true);
   /** Create mode: documents to upload right after the item is created. */
   const [pendingDocs, setPendingDocs] = React.useState<PendingDoc[]>([]);
   const [showErrors, setShowErrors] = React.useState(false);
@@ -300,7 +302,12 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           ? await mutations.updateCharacter.mutateAsync({ id: item.id, payload: characterPayload(form, item, publish) })
           : await mutations.createCharacter.mutateAsync(characterPayload(form, undefined, !!publish));
       }
-      if (!item) toast.success(`Đã tạo “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này. Có thể bổ sung bản đồ, câu đố, tài liệu ngay bên dưới." });
+      if (!item)
+        toast.success(`Đã tạo “${saved.name}”`, {
+          description: publish
+            ? "Học sinh các lớp bạn chọn đã thấy nội dung này. Có thể bổ sung bản đồ, lược đồ, kịch bản ngay bên dưới."
+            : "Đang là bản nháp, học sinh chưa thấy. Bật Xuất bản ở đầu trang khi đã sẵn sàng.",
+        });
       else if (publish) toast.success(`Đã xuất bản “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này." });
       else toast.success("Đã lưu thay đổi");
       if (!item && pendingDocs.length) {
@@ -365,8 +372,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       </button>
     </>
   ) : !item ? (
-    // No draft step: creating publishes to the classes picked in "Người xem" (one button, like the Content Admin's "Tạo").
-    <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(true)} disabled={busy}>
+    // Creating publishes to the classes picked in "Người xem", unless the header switch was turned off (draft).
+    <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(publishOnCreate)} disabled={busy}>
       {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
       {saving ? "Đang tạo..." : `Tạo ${label}`}
     </button>
@@ -439,6 +446,18 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1 className="archive-title is-plain truncate text-2xl">{item ? name || item.name : `Soạn ${label} mới`}</h1>
+              {!item && (
+                // Before creation the switch only decides what "Tạo" does: publish now, or save a draft.
+                <StaffPublishToggle
+                  compact
+                  isPublished={publishOnCreate}
+                  disabled={busy}
+                  canPublish
+                  entityLabel={label}
+                  onPublish={() => setPublishOnCreate(true)}
+                  onUnpublish={() => setPublishOnCreate(false)}
+                />
+              )}
               {item &&
                 (isMine ? (
                   // Same switch as the Content Admin's header, confirmed before it changes what students see.
