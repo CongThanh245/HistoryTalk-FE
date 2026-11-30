@@ -6,14 +6,6 @@ import type { StoryNodeKind } from "@/features/story/types";
 
 export const DRAG_MIME = "application/x-story-node";
 
-const TIPS: [string, string][] = [
-  ["Kéo", "chấm tròn bên phải sang bước khác để nối"],
-  ["Thả", "dây nối ra chỗ trống để tạo bước mới"],
-  ["Ctrl Z / Ctrl Y", "hoàn tác / làm lại"],
-  ["Ctrl D", "nhân bản bước đang chọn"],
-  ["Delete", "xóa bước hoặc dây nối"],
-  ["Space + kéo", "di chuyển khung vẽ"],
-];
 
 export function NodePalette({ onAdd }: { onAdd: (kind: StoryNodeKind) => void }) {
   const onDragStart = (e: DragEvent, kind: StoryNodeKind) => {
@@ -57,16 +49,6 @@ export function NodePalette({ onAdd }: { onAdd: (kind: StoryNodeKind) => void })
             </button>
           );
         })}
-      </div>
-      <div className="border-t border-[var(--border-default)] p-4">
-        <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Thao tác nhanh</p>
-        <ul className="space-y-1.5 text-[11.5px] leading-snug text-[var(--text-tertiary)]">
-          {TIPS.map(([key, text]) => (
-            <li key={key}>
-              <span className="font-semibold text-[var(--text-secondary)]">{key}</span> {text}
-            </li>
-          ))}
-        </ul>
       </div>
     </aside>
   );

@@ -716,21 +716,16 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             "fixed flex flex-col",
             preview.docked
               ? "story-fade-in bottom-[150px] right-[356px] z-[70] w-[440px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-black shadow-2xl max-md:right-4"
-              : "inset-0 z-[80] bg-[#0B0A09]/95 p-4 backdrop-blur-sm md:p-8",
+              : "inset-0 z-[80] bg-black",
           )}
         >
-          <div className={cn("flex items-center gap-2 text-[#F5F2EA]", preview.docked ? "bg-[#14110F] px-2 py-1" : "mb-3")}>
-            <p className={cn("min-w-0 truncate text-white/60", preview.docked ? "px-1 text-[11px] font-bold uppercase tracking-wider" : "text-[13px]")}>
-              {preview.docked ? (
-                "Xem thử"
-              ) : (
-                <>
-                  Xem thử như học sinh · <kbd className="font-mono">Space</kbd> tiếp · <kbd className="font-mono">1–4</kbd> chọn ·{" "}
-                  <kbd className="font-mono">H</kbd> hỏi nhân vật · <kbd className="font-mono">A</kbd> tự động ·{" "}
-                  <kbd className="font-mono">L</kbd> nhật ký
-                </>
-              )}
-            </p>
+          <div
+            className={cn(
+              "flex items-center gap-2 text-[#F5F2EA]",
+              preview.docked ? "bg-[#14110F] px-2 py-1" : "absolute top-4 left-1/2 z-[90] -translate-x-1/2 bg-black/60 backdrop-blur-sm",
+            )}
+          >
+            {preview.docked && <p className="min-w-0 truncate px-1 text-[11px] font-bold uppercase tracking-wider text-white/60">Xem thử</p>}
             <button
               type="button"
               onClick={() => setPreview({ ...preview, docked: !preview.docked })}
@@ -750,7 +745,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             )}
           </div>
           <div className={preview.docked ? "aspect-video" : "min-h-0 flex-1"}>
-            <ScaledStage>
+            <ScaledStage fill={!preview.docked}>
               <StoryPlayer nodes={nodes} edges={edges} title={meta?.title ?? ""} startAt={preview.from} onClose={closePreview} onNodeChange={setLiveId} />
             </ScaledStage>
           </div>

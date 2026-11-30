@@ -7,7 +7,6 @@ import {
   ChevronDown,
   FastForward,
   SkipForward,
-  History,
   MessageCircle,
   RotateCcw,
   Trophy,
@@ -175,8 +174,6 @@ export function StoryPlayer({
 
   const [auto, setAuto] = useState(false);
   const [voice, setVoice] = useState(false);
-  const [logOpen, setLogOpen] = useState(false);
-  const logEndRef = useRef<HTMLDivElement>(null);
 
   // The character to chat with: whoever spoke last (the end screen has no speaker).
   const [chatCharacter, setChatCharacter] = useState<StoryCharacter | null>(speaker);
@@ -203,14 +200,10 @@ export function StoryPlayer({
   // Auto-play: after the line is fully shown (and read, when the voice is on), move on.
   const speechDone = !voice || spoken === stepKey;
   useEffect(() => {
-    if (!auto || d?.kind !== "line" || !typer.done || !speechDone || logOpen) return;
+    if (!auto || d?.kind !== "line" || !typer.done || !speechDone) return;
     const t = window.setTimeout(engine.advance, voice ? 500 : 900 + lineText.length * 18);
     return () => window.clearTimeout(t);
-  }, [auto, d?.kind, typer.done, speechDone, logOpen, voice, lineText.length, engine.advance]);
-
-  useEffect(() => {
-    if (logOpen) logEndRef.current?.scrollIntoView({ block: "end" });
-  }, [logOpen, engine.log.length]);
+  }, [auto, d?.kind, typer.done, speechDone, voice, lineText.length, engine.advance]);
 
   const proceed = () => {
     if (d?.kind !== "line") return;
@@ -218,20 +211,17 @@ export function StoryPlayer({
     else engine.advance();
   };
 
-  // Keyboard: Space/Enter/→ advance, number keys pick, A auto, L log, Esc close.
+  // Keyboard: Space/Enter/→ advance, number keys pick, A auto, Esc close.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement;
       if (target.closest("input, textarea")) return;
       if (e.key === "Escape") {
-        if (logOpen) setLogOpen(false);
-        else onClose?.();
+        onClose?.();
         return;
       }
-      if (e.key === "l" || e.key === "L") return setLogOpen((v) => !v);
       if (e.key === "a" || e.key === "A") return setAuto((v) => !v);
       if (e.key === "h" || e.key === "H") return openChat();
-      if (logOpen) return;
       if ([" ", "Enter", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
         if (d?.kind === "line") proceed();
@@ -281,9 +271,6 @@ export function StoryPlayer({
           <ControlButton label="Đọc lời thoại" active={voice} onClick={() => setVoice((v) => !v)}>
             {voice ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
             <span className="max-sm:hidden">Giọng đọc</span>
-          </ControlButton>
-          <ControlButton label="Nhật ký lời thoại (L)" active={logOpen} onClick={() => setLogOpen((v) => !v)}>
-            <History className="size-4" />
           </ControlButton>
           <ControlButton label="Xem lại từ đầu" onClick={engine.restart}>
             <RotateCcw className="size-4" />
@@ -466,30 +453,6 @@ export function StoryPlayer({
         </div>
       )}
 
-      {/* Backlog */}
-      {logOpen && (
-        <div className="absolute inset-0 z-40 flex justify-end bg-black/50" onClick={(e) => { e.stopPropagation(); setLogOpen(false); }}>
-          <div className="story-fade-in flex h-full w-[min(440px,100%)] flex-col border-l border-white/10 bg-[rgba(14,12,11,0.95)]" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-2 border-b border-white/10 px-5 py-4">
-              <History className="size-4" />
-              <p className="font-bold">Nhật ký lời thoại</p>
-              <button type="button" aria-label="Đóng" onClick={() => setLogOpen(false)} className="ml-auto cursor-pointer rounded-sm p-1 hover:bg-white/10">
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="flex-1 space-y-4 overflow-y-auto p-5 select-text">
-              {engine.log.length === 0 && <p className="text-[13.5px] text-white/50">Chưa có lời thoại nào.</p>}
-              {engine.log.map((entry) => (
-                <div key={entry.id}>
-                  <p className={cn("text-[11px] font-bold uppercase tracking-wider", entry.speaker === "Bạn" ? "text-[#D9B25C]" : "text-white/55")}>{entry.speaker}</p>
-                  <p className={cn("mt-0.5 text-[14.5px] leading-relaxed", entry.tone === "question" && "italic text-white/75")}>{entry.text}</p>
-                </div>
-              ))}
-              <div ref={logEndRef} />
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
