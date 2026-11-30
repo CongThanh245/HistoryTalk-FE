@@ -110,9 +110,10 @@ function SpeakerPicker({ value, onChange }: { value: string | null; onChange: (i
   const characters = storyCharacters(value && !cast.includes(value) ? [...cast, value] : cast);
   const choices = [{ id: null, name: NARRATOR_LABEL }, ...characters];
   return (
-    <div className="grid grid-cols-2 gap-1.5">
-      {choices.map((c) => {
-        const active = value === c.id;
+    <div className="space-y-1.5">
+      <div className="grid grid-cols-2 gap-1.5">
+        {choices.map((c) => {
+          const active = value === c.id;
         const character = c.id ? characters.find((m) => m.id === c.id)! : null;
         return (
           <button
@@ -131,6 +132,12 @@ function SpeakerPicker({ value, onChange }: { value: string | null; onChange: (i
           </button>
         );
       })}
+      </div>
+      {characters.length === 0 && (
+        <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">
+          Bối cảnh chưa có nhân vật nào. Liên kết nhân vật với bối cảnh (rồi mở lại trang này) để chọn họ kể chuyện.
+        </p>
+      )}
     </div>
   );
 }
