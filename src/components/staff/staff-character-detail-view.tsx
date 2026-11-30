@@ -1214,20 +1214,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                               Media (tuỳ chọn)
                             </p>
 
-                            <div className="grid gap-1.5">
-                              <Label className="text-xs font-medium flex items-center gap-1.5 text-[var(--content-heading)]">
-                                <ImageIcon className="h-3.5 w-3.5" />
-                                URL hình ảnh
-                              </Label>
-                              <Input
-                                id="qc-imageUrl"
-                                value={quickCtx.imageUrl}
-                                onChange={(e) => setQuickContextField("imageUrl")(e.target.value)}
-                                placeholder="https://..."
-                                className="text-sm h-9"
-                              />
-                              <ValidationErrorText message={quickErrors.imageUrl} />
-                            </div>
+                            <p className="flex items-center gap-1.5 text-xs text-[var(--content-muted)]">
+                              <ImageIcon className="h-3.5 w-3.5" />
+                              Ảnh bìa: tải lên trong trang bối cảnh sau khi tạo.
+                            </p>
 
                             <div className="grid gap-1.5">
                               <Label className="text-xs font-medium flex items-center gap-1.5 text-[var(--content-heading)]">

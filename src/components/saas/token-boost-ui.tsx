@@ -185,7 +185,7 @@ export function TokenBoostReviewList({ reviewer, scopeHint }: { reviewer: BoostR
 
   return (
     <div className="space-y-4">
-      <div role="tablist" aria-label="Trạng thái yêu cầu" className="flex gap-6 overflow-x-auto shadow-[inset_0_-1px_0_var(--border-default)] [scrollbar-width:none]">
+      <div role="tablist" aria-label="Trạng thái yêu cầu" className="flex gap-6 overflow-x-auto overflow-y-hidden shadow-[inset_0_-1px_0_var(--border-default)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {TABS[reviewer].map((t) => (
           <button
             key={t}

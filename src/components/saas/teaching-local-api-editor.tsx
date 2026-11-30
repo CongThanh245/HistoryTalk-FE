@@ -4,13 +4,14 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, MapPin, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { StoryCascadeNotice, useStoryCascadeGuard, useStoryUsages } from "@/components/saas/story-cascade-warning";
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 import { CharacterVoiceFields } from "@/components/staff/character-voice-fields";
+import { MapFocusPicker, VIETNAM_VIEW } from "@/components/staff/map-focus-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
@@ -222,7 +223,7 @@ const WIDE_TABS: Tab[] = ["map", "battle", "story", "quiz", "rag"];
 
 const TAB_LABEL: Record<Tab, string> = {
   basic: "Cơ bản",
-  classes: "Lớp học",
+  classes: "Người xem",
   media: "Media",
   content: "Nội dung",
   rag: "Tài liệu",
@@ -347,7 +348,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       </button>
     </>
   ) : !item ? (
-    // No draft step: creating publishes to the classes picked in "Lớp học" (one button, like the Content Admin's "Tạo").
+    // No draft step: creating publishes to the classes picked in "Người xem" (one button, like the Content Admin's "Tạo").
     <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(true)} disabled={busy}>
       {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
       {saving ? "Đang tạo..." : `Tạo ${label}`}
@@ -422,7 +423,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className={cn("min-w-0 border-[var(--border-default)]", wide ? "flex-1" : "lg:w-[600px] lg:shrink-0 lg:border-r")}>
             <div className="border-b border-[var(--border-default)] px-4 pt-5 md:px-6">
               <p className="text-sm font-semibold text-content-heading">Thông tin {label}</p>
-              <TabsList className="mt-2 flex h-10 w-full justify-start gap-5 overflow-x-auto p-0 [scrollbar-width:none]">
+              <TabsList className="mt-2 flex h-10 w-full justify-start gap-5 overflow-x-auto overflow-y-hidden p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
                 {tabs.map((t) => (
                   <TabsTrigger key={t} value={t} className="relative shrink-0 px-0.5 text-sm">
                     {TAB_LABEL[t]}
@@ -725,7 +726,7 @@ function EditorPreview({ kind, form, audience }: { kind: LocalKind; form: FormSt
                 // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
                 <img src={img} alt={form.ctx.name || "Ảnh bối cảnh"} className="h-full w-full object-contain" />
               ) : (
-                <div className={empty}>Dán URL ảnh hợp lệ ở tab Media để xem trước</div>
+                <div className={empty}>Tải ảnh lên ở mục Media để xem trước</div>
               )}
             </div>
           </div>
@@ -750,7 +751,7 @@ function EditorPreview({ kind, form, audience }: { kind: LocalKind; form: FormSt
               // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
               <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
             ) : (
-              <div className={empty}>Dán URL ảnh ở tab Media để xem trước</div>
+              <div className={empty}>Tải ảnh lên ở mục Media để xem trước</div>
             )}
           </div>
           <div className="px-3 py-2.5">
@@ -819,13 +820,54 @@ function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxFor
       <Field label="Địa điểm" required error={err("location")} count={{ value: f.location.length, max: 255 }}>
         <StaffFormInput value={f.location} onChange={(e) => patch({ location: e.target.value })} maxLength={255} placeholder="VD: Sông Bạch Đằng, Quảng Ninh" />
       </Field>
-      <Field label="Tọa độ trên bản đồ" error={err("coords")} hint="Không bắt buộc. Lấy từ Google Maps: nhấp chuột phải vào vị trí để sao chép.">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <StaffFormInput type="number" step="any" aria-label="Vĩ độ" value={f.latitude} onChange={(e) => patch({ latitude: e.target.value })} placeholder="Vĩ độ, VD 20.9" />
-          <StaffFormInput type="number" step="any" aria-label="Kinh độ" value={f.longitude} onChange={(e) => patch({ longitude: e.target.value })} placeholder="Kinh độ, VD 106.8" />
-        </div>
-      </Field>
+      <CoordinatePicker latitude={f.latitude} longitude={f.longitude} error={err("coords") ?? undefined} onChange={(latitude, longitude) => patch({ latitude, longitude })} />
     </div>
+  );
+}
+
+/**
+ * Vi tri ghim tren ban do lop: chon bang cach keo ban do (giong Content Admin), khong go toa do tay.
+ * Khong bat buoc — chua mo ban do thi bo canh khong co ghim.
+ */
+function CoordinatePicker({
+  latitude,
+  longitude,
+  error,
+  onChange,
+}: {
+  latitude: string;
+  longitude: string;
+  error?: string;
+  onChange: (latitude: string, longitude: string) => void;
+}) {
+  const has = latitude.trim() !== "" && longitude.trim() !== "";
+  const [open, setOpen] = React.useState(has);
+  const initial = has ? { latitude: Number(latitude), longitude: Number(longitude), zoom: 8 } : VIETNAM_VIEW;
+  return (
+    <Field label="Vị trí trên bản đồ" error={error} hint="Không bắt buộc. Kéo bản đồ để đặt tâm ngắm vào đúng địa điểm, hoặc bấm vào vị trí đó.">
+      {open ? (
+        <div className="space-y-2">
+          <MapFocusPicker initial={initial} onChange={(v) => onChange(String(v.latitude), String(v.longitude))} />
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-content-muted">
+            <span className="tabular-nums">{has ? `Đã ghim: ${latitude}, ${longitude}` : "Đang chọn vị trí…"}</span>
+            <button
+              type="button"
+              className="font-semibold text-[var(--accent-danger)] hover:underline"
+              onClick={() => {
+                setOpen(false);
+                onChange("", "");
+              }}
+            >
+              Bỏ ghim
+            </button>
+          </div>
+        </div>
+      ) : (
+        <button type="button" className="btn-line" onClick={() => setOpen(true)}>
+          <MapPin className="h-4 w-4" aria-hidden="true" /> Ghim lên bản đồ
+        </button>
+      )}
+    </Field>
   );
 }
 
@@ -1016,16 +1058,21 @@ function MediaFields({
   };
   return (
     <div className="space-y-5">
-      <Field label={image.label} error={err(image.errKey)} hint={`Tải ảnh PNG, JPG, WEBP (tối đa ${IMAGE_MAX_MB} MB) hoặc dán đường dẫn ảnh.`}>
-        <div className="flex flex-col gap-2 sm:flex-row">
-          <StaffFormInput type="url" value={image.value} onChange={(e) => image.onChange(e.target.value)} maxLength={500} placeholder="https://..." />
+      {/* Chi tai anh len (khong dan link ngoai): anh nam tren kho cua he thong, khong phu thuoc trang khac. */}
+      <Field label={image.label} error={err(image.errKey)} hint={`Tải ảnh PNG, JPG, WEBP (tối đa ${IMAGE_MAX_MB} MB).`}>
+        <div className="flex flex-wrap gap-2">
           <UploadButton
-            label="Tải ảnh lên"
+            label={image.value.trim() ? "Đổi ảnh" : "Tải ảnh lên"}
             accept="image/png,image/jpeg,image/webp"
             maxMb={IMAGE_MAX_MB}
             upload={(file, onProgress) => localContentService.uploadImage(file, onProgress)}
             onUploaded={image.onChange}
           />
+          {image.value.trim() && (
+            <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)]" onClick={() => image.onChange("")}>
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ ảnh
+            </button>
+          )}
         </div>
       </Field>
       {isValidUrl(image.value.trim()) && (
