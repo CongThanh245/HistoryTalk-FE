@@ -59,8 +59,6 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   const [submitResult, setSubmitResult] = useState<SubmitQuizResponse | null>(null);
   const [initialAnswers, setInitialAnswers] = useState<Record<string, AnswerData>>({});
   const [initialFlagged, setInitialFlagged] = useState<string[]>([]);
-  /** Cau nguoi hoc danh dau "Phan van" — man ket qua dung de phan tich muc do hieu bai. */
-  const [unsure, setUnsure] = useState<string[]>([]);
   const [resumeState, setResumeState] = useState<{
     saved: SavedQuizProgress;
     limitedTime?: number;
@@ -127,9 +125,8 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   }, [resumeState]);
 
   const handleSubmit = useCallback(
-    async (finalAnswers: Record<string, AnswerData>, elapsedSeconds: number, unsureIds: string[]) => {
+    async (finalAnswers: Record<string, AnswerData>, elapsedSeconds: number) => {
       setAnswers(finalAnswers);
-      setUnsure(unsureIds);
       try {
         const payload: SubmitQuizPayload = {
           sessionId,
@@ -291,7 +288,6 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
               quiz={currentQuiz}
               questions={questions}
               answers={answers}
-              unsure={unsure}
               submitResult={submitResult}
               onRetry={retrySameQuiz}
               sessionId={sessionId}
