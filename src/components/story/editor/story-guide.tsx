@@ -1,11 +1,18 @@
 "use client";
 
 import * as React from "react";
-import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Eye, MousePointer2, Play, Rocket, Save } from "lucide-react";
+import { ReactFlow, type Edge } from "@xyflow/react";
+import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Eye, MousePointerClick, Play, Rocket, Save, Spline, SquarePlus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
+import { draftToStory, type AiStoryDraft } from "@/features/story/ai-draft";
+import { registerCharacters } from "@/features/story/story-assets";
 import { KIND_META } from "@/features/story/story-meta";
-import type { StoryNodeKind } from "@/features/story/types";
+import { ADDABLE_KINDS } from "@/features/story/story-meta";
+import type { StoryFlowNode } from "@/features/story/types";
 import { cn } from "@/lib/utils/cn";
+import { StoryPlayer } from "../player/story-player";
+import { ScaledStage } from "../player/scaled-stage";
+import { storyNodeTypes } from "./story-nodes";
 
 const SEEN_KEY = "ht-story-guide-seen";
 
@@ -25,53 +32,89 @@ export function useStoryGuideFirstRun(ready: boolean) {
   return [open, setOpen] as const;
 }
 
-/* ───────────────────────── Mini pieces (drawn with the editor's own colours) ───────────────────────── */
+/* ───────────────────────── The worked example (real editor cards + real player) ───────────────────────── */
 
-/** A step card as it looks on the canvas, shrunk. */
-function MiniNode({ kind, title, children, className }: { kind: StoryNodeKind; title?: string; children?: React.ReactNode; className?: string }) {
-  const meta = KIND_META[kind];
-  const Icon = meta.icon;
-  return (
-    <div className={cn("relative w-44 overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--bg-surface)] text-left shadow-sm", className)}>
-      <div className="flex items-center gap-1.5 px-2 py-1 text-[10.5px] font-bold uppercase tracking-wide text-white" style={{ background: meta.color }}>
-        <Icon className="size-3" aria-hidden="true" /> {meta.label}
-      </div>
-      <div className="space-y-1 px-2 py-1.5 text-[11px] leading-snug text-[var(--text-secondary)]">
-        {title && <p className="font-semibold text-[var(--text-primary)]">{title}</p>}
-        {children}
-      </div>
-      <span className="absolute -right-1.5 top-1/2 size-3 -translate-y-1/2 rounded-full border-2 border-[var(--bg-surface)]" style={{ background: meta.color }} />
-    </div>
-  );
+const GUIDE_SPEAKER = "guide-ngo-quyen";
+
+/** A short Bạch Đằng story with every kind of step, shown with the editor's own cards and the learner's player. */
+function buildDemo() {
+  registerCharacters([{ id: GUIDE_SPEAKER, name: "Ngô Quyền", title: "Tiết độ sứ", portraitUrl: "/ngo_quyen.png", accent: "#B8321F" }]);
+  const draft: AiStoryDraft = {
+    title: "Trận Bạch Đằng 938",
+    startId: "intro",
+    warnings: [],
+    steps: [
+      { id: "intro", type: "line", speaker: "narrator", expression: "neutral", background: "river-dawn", sources: [], next: "plan",
+        text: "Năm 938, đoàn thuyền chiến Nam Hán tiến vào cửa sông Bạch Đằng." },
+      { id: "plan", type: "line", speaker: GUIDE_SPEAKER, expression: "serious", background: null, sources: [], next: "ask",
+        text: "Ta đã cho cắm cọc gỗ đầu bịt sắt dưới lòng sông, chờ nước triều." },
+      { id: "ask", type: "choice", speaker: GUIDE_SPEAKER, prompt: "Ngươi muốn nghe điều gì?",
+        options: [{ label: "Vì sao phải đợi triều?", next: "tide" }, { label: "Quân giặc ra sao?", next: "enemy" }] },
+      { id: "tide", type: "line", speaker: GUIDE_SPEAKER, expression: "happy", background: null, sources: [], next: "quiz",
+        text: "Triều rút, thuyền giặc mắc cọc, quân ta từ hai bờ đánh ra." },
+      { id: "enemy", type: "line", speaker: GUIDE_SPEAKER, expression: "serious", background: "battle", sources: [], next: "quiz",
+        text: "Hoằng Tháo cầm quân, thuyền to nhưng không biết có bãi cọc." },
+      { id: "quiz", type: "quiz", speaker: GUIDE_SPEAKER, question: "Quân ta cắm cọc ở đâu?", answers: ["Dưới lòng sông", "Trên núi"],
+        correctIndex: 0, explanation: "Cọc cắm dưới lòng sông, chỉ lộ ra khi nước triều rút.", sources: [], next: "end", wrongNext: "again" },
+      { id: "again", type: "line", speaker: "narrator", expression: "neutral", background: null, sources: [], next: "end",
+        text: "Cọc nằm dưới lòng sông Bạch Đằng, ẩn dưới mặt nước khi triều lên." },
+      { id: "end", type: "end", title: "Hoàn thành: Trận Bạch Đằng", summary: "Chiến thắng mở ra nền độc lập lâu dài." },
+    ],
+  };
+  return draftToStory(draft);
 }
 
-/** What the learner sees: a small visual-novel screen. */
-function MiniStage({ children, speaker }: { children: React.ReactNode; speaker?: string }) {
+/** Left: the story as the author builds it (real cards). Right: what the learner sees (real player). They move together. */
+function DemoPair() {
+  const demo = React.useMemo(() => buildDemo(), []);
+  const [liveId, setLiveId] = React.useState<string | null>(null);
+  const [run, setRun] = React.useState(0);
+  const nodes = React.useMemo(
+    () => demo.nodes.map((n) => ({ ...n, draggable: false, selectable: false, ...(n.id === liveId && { className: "story-live" }) })) as StoryFlowNode[],
+    [demo.nodes, liveId],
+  );
+
   return (
-    <div className="relative h-36 w-56 overflow-hidden rounded-md border border-[var(--border-strong)] bg-[linear-gradient(160deg,#3b4a52,#1f2a30_60%,#14181b)] shadow-sm">
-      {speaker && (
-        // Character portrait: a silhouette standing behind the dialogue box.
-        <div className="absolute bottom-10 left-1/2 h-24 w-16 -translate-x-1/2 rounded-t-full bg-[linear-gradient(#c9a96e,#8a6a3a)] opacity-90" aria-hidden="true">
-          <div className="mx-auto mt-2 size-7 rounded-full bg-[#e8d3a8]" />
+    <div className="grid gap-4 lg:grid-cols-2">
+      <figure className="space-y-2">
+        <figcaption className="text-[12px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Bạn soạn trên khung vẽ</figcaption>
+        <div className="story-flow h-[300px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--story-canvas)]">
+          <ReactFlow<StoryFlowNode>
+            nodes={nodes}
+            edges={demo.edges as Edge[]}
+            nodeTypes={storyNodeTypes}
+            fitView
+            fitViewOptions={{ padding: 0.08 }}
+            nodesDraggable={false}
+            nodesConnectable={false}
+            elementsSelectable={false}
+            zoomOnScroll={false}
+            zoomOnDoubleClick={false}
+            preventScrolling={false}
+            minZoom={0.15}
+            proOptions={{ hideAttribution: true }}
+          />
         </div>
-      )}
-      <div className="absolute inset-x-2 bottom-2 rounded-sm border border-white/20 bg-black/70 px-2 py-1.5 text-[10.5px] leading-snug text-white">
-        {speaker && <span className="mb-0.5 inline-block rounded-sm bg-[var(--accent-gold)] px-1.5 text-[9.5px] font-bold">{speaker}</span>}
-        <div>{children}</div>
-      </div>
-    </div>
-  );
-}
-
-function Pair({ left, right, caption }: { left: React.ReactNode; right: React.ReactNode; caption?: string }) {
-  return (
-    <div className="flex flex-col items-center gap-2">
-      <div className="flex items-center gap-3">
-        {left}
-        <ArrowRight className="size-5 shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
-        {right}
-      </div>
-      {caption && <p className="text-[11px] text-[var(--text-muted)]">{caption}</p>}
+      </figure>
+      <figure className="space-y-2">
+        <figcaption className="flex items-center gap-2 text-[12px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+          Học sinh xem
+          <span className="font-normal normal-case tracking-normal">· bấm vào để chơi thử</span>
+        </figcaption>
+        <div className="h-[300px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-black">
+          <ScaledStage>
+            <StoryPlayer
+              key={run}
+              nodes={demo.nodes}
+              edges={demo.edges}
+              title="Trận Bạch Đằng 938"
+              onNodeChange={setLiveId}
+              onComplete={() => setRun((r) => r + 1)}
+              completeLabel="Chơi lại"
+            />
+          </ScaledStage>
+        </div>
+      </figure>
     </div>
   );
 }
@@ -80,101 +123,56 @@ function Pair({ left, right, caption }: { left: React.ReactNode; right: React.Re
 
 function StepIdea() {
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="flex items-end gap-6 text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-        <span className="w-44 text-center">Bạn soạn trên khung vẽ</span>
-        <span className="w-5" />
-        <span className="w-56 text-center">Người học xem</span>
-      </div>
-      <Pair
-        left={
-          <MiniNode kind="line" title="Ngô Quyền">
-            “Quân Nam Hán sẽ theo nước triều mà vào sông Bạch Đằng.”
-          </MiniNode>
-        }
-        right={<MiniStage speaker="Ngô Quyền">Quân Nam Hán sẽ theo nước triều mà vào sông Bạch Đằng.</MiniStage>}
-      />
-      <p className="max-w-md text-center text-sm text-[var(--text-secondary)]">
-        Mỗi <b>thẻ</b> trên khung vẽ là một màn người học xem lần lượt — giống truyện tranh có lời thoại, nhân vật, cảnh nền.
+    <div className="w-full space-y-4">
+      <p className="text-center text-[15px] text-[var(--text-secondary)]">
+        Mỗi <b>thẻ</b> bên trái là <b>một màn</b> học sinh xem bên phải. Màn đang chiếu thì thẻ của nó <b>sáng lên</b>.
       </p>
+      <DemoPair />
+      <ul className="grid gap-2 text-[13px] sm:grid-cols-2">
+        {ADDABLE_KINDS.map((kind) => {
+          const meta = KIND_META[kind];
+          const Icon = meta.icon;
+          return (
+            <li key={kind} className="flex items-center gap-2">
+              <span className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-2 text-[11px] font-bold uppercase text-white" style={{ background: meta.color }}>
+                <Icon className="size-3" aria-hidden="true" /> {meta.label}
+              </span>
+              <span className="text-[var(--text-secondary)]">{KIND_PLAIN[kind]}</span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
 
-function StepKinds() {
-  return (
-    <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
-      <Pair
-        left={<MiniNode kind="line" title="Người nói">Một câu thoại hoặc lời kể</MiniNode>}
-        right={<MiniStage speaker="Nhân vật">Câu thoại hiện trong khung</MiniStage>}
-        caption="Lời thoại: nhân vật nói, hoặc người dẫn truyện kể"
-      />
-      <Pair
-        left={
-          <MiniNode kind="choice" title="Ngài muốn biết gì?">
-            <span className="block">◦ Kế hoạch</span>
-            <span className="block">◦ Quân địch</span>
-          </MiniNode>
-        }
-        right={
-          <MiniStage>
-            <span className="mb-1 block">Ngài muốn biết gì?</span>
-            <span className="mr-1 inline-block rounded-sm border border-white/40 px-1.5">Kế hoạch</span>
-            <span className="inline-block rounded-sm border border-white/40 px-1.5">Quân địch</span>
-          </MiniStage>
-        }
-        caption="Lựa chọn: mỗi đáp án dẫn sang một nhánh"
-      />
-      <Pair
-        left={
-          <MiniNode kind="quiz" title="Trận đánh năm nào?">
-            <span className="block">✓ 938 · ✗ 981</span>
-          </MiniNode>
-        }
-        right={
-          <MiniStage>
-            <span className="mb-1 block">Trận Bạch Đằng diễn ra năm nào?</span>
-            <span className="mr-1 inline-block rounded-sm bg-[#3D6B63] px-1.5">938 ✓</span>
-            <span className="inline-block rounded-sm border border-white/40 px-1.5">981</span>
-          </MiniStage>
-        }
-        caption="Câu hỏi: đúng đi tiếp, sai đi nhánh giải thích"
-      />
-      <Pair
-        left={<MiniNode kind="end" title="Hoàn thành chặng">+30 XP</MiniNode>}
-        right={
-          <MiniStage>
-            <span className="block text-center font-bold text-[var(--accent-gold)]">🏆 Hoàn thành!</span>
-            <span className="block text-center">+30 XP · mở khóa trò chuyện</span>
-          </MiniStage>
-        }
-        caption="Kết thúc: tổng kết, cộng XP"
-      />
-    </div>
-  );
-}
+/** One plain sentence per kind of card. */
+const KIND_PLAIN: Record<(typeof ADDABLE_KINDS)[number], string> = {
+  line: "một câu nói của nhân vật (hoặc lời kể)",
+  choice: "học sinh chọn hỏi tiếp điều gì",
+  quiz: "câu hỏi nhanh, đúng thì đi tiếp",
+  end: "màn kết, tổng kết bài học",
+};
 
-function StepConnect() {
+function StepHow() {
+  const steps = [
+    { icon: SquarePlus, title: "Thêm thẻ", text: "Kéo một thẻ từ cột bên trái vào khung vẽ (hoặc nhấp đúp vào chỗ trống)." },
+    { icon: MousePointerClick, title: "Viết nội dung", text: "Bấm vào thẻ, rồi điền ở cột bên phải: ai nói, nói gì, cảnh nền nào." },
+    { icon: Spline, title: "Nối thẻ", text: "Kéo từ chấm tròn ở mép phải thẻ sang thẻ tiếp theo. Câu chuyện chạy theo đường nối." },
+  ];
   return (
-    <div className="flex flex-col items-center gap-4">
-      <div className="relative h-44 w-[460px] max-w-full">
-        <div className="absolute left-0 top-6">
-          <MiniNode kind="line" title="Ngô Quyền">“Ta sẽ đóng cọc…”</MiniNode>
-        </div>
-        <div className="absolute right-0 top-20">
-          <MiniNode kind="quiz" title="Cọc đóng ở đâu?">✓ Lòng sông</MiniNode>
-        </div>
-        {/* The connection being dragged from the dot to the next step, looping. */}
-        <svg className="pointer-events-none absolute inset-0 h-full w-full overflow-visible" viewBox="0 0 460 176" preserveAspectRatio="none" aria-hidden="true">
-          <path d="M 182 44 C 250 44, 220 118, 284 118" fill="none" stroke="var(--accent-gold)" strokeWidth="2.5" strokeLinecap="round" className="story-guide-draw" />
-        </svg>
-        <MousePointer2 className="story-guide-cursor absolute size-5 fill-white text-[var(--text-primary)]" aria-hidden="true" />
-      </div>
-      <p className="max-w-md text-center text-sm text-[var(--text-secondary)]">
-        Kéo từ <b className="text-[var(--accent-gold)]">chấm tròn</b> bên phải thẻ sang thẻ khác để nối. Thả ra chỗ trống để tạo luôn bước tiếp theo.
-        Bấm vào thẻ để sửa nội dung ở cột bên phải.
-      </p>
-    </div>
+    <ol className="grid w-full gap-3 sm:grid-cols-3">
+      {steps.map(({ icon: Icon, title, text }, i) => (
+        <li key={title} className="rounded-md border border-[var(--border-default)] bg-[var(--bg-surface)] p-4">
+          <span className="flex items-center gap-2">
+            <span className="grid size-7 place-items-center rounded-full bg-[var(--text-primary)] text-[13px] font-bold text-[var(--text-inverse)]">{i + 1}</span>
+            <Icon className="size-5 text-[var(--accent-gold)]" aria-hidden="true" />
+          </span>
+          <p className="mt-3 text-[15px] font-bold text-[var(--text-primary)]">{title}</p>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-[var(--text-secondary)]">{text}</p>
+        </li>
+      ))}
+    </ol>
   );
 }
 
@@ -196,22 +194,21 @@ function StepPublish() {
         </span>
         <ArrowRight className="size-4 text-[var(--text-tertiary)]" aria-hidden="true" />
         <span className={cn(pill, "border-[#3D6B63] text-[#3D6B63]")}>
-          <Eye className="size-3.5" aria-hidden="true" /> Người học thấy
+          <Eye className="size-3.5" aria-hidden="true" /> Học sinh thấy
         </span>
       </div>
       <ul className="max-w-md space-y-1.5 text-sm text-[var(--text-secondary)]">
-        <li>• Mọi thay đổi <b>tự lưu</b> sau một nhịp, không cần bấm lưu.</li>
-        <li>• <b>Xem thử</b> để chạy kịch bản như người học; thẻ đang phát sáng lên trên khung vẽ.</li>
-        <li>• Chỉ khi <b>Xuất bản</b> (và bối cảnh cũng đã xuất bản) người học mới thấy kịch bản, thay cho video giới thiệu.</li>
+        <li>• Bạn không cần bấm lưu: mọi thay đổi <b>tự lưu</b>.</li>
+        <li>• Bấm <b>Xem thử</b> để chơi kịch bản giống học sinh.</li>
+        <li>• Bấm <b>Xuất bản</b> khi đã xong. Học sinh xem kịch bản này thay cho video giới thiệu (bối cảnh cũng phải đang xuất bản).</li>
       </ul>
     </div>
   );
 }
 
 const STEPS = [
-  { title: "Kịch bản kể chuyện là gì?", body: StepIdea },
-  { title: "4 loại thẻ", body: StepKinds },
-  { title: "Nối các thẻ thành câu chuyện", body: StepConnect },
+  { title: "Bạn soạn gì, học sinh thấy gì", body: StepIdea },
+  { title: "Soạn trong 3 thao tác", body: StepHow },
   { title: "Xem thử rồi xuất bản", body: StepPublish },
 ];
 
@@ -234,13 +231,13 @@ export function StoryGuide({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[980px]">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[1040px]">
         <div className="border-b border-[var(--border-default)] px-6 py-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
             Hướng dẫn · {step + 1}/{STEPS.length}
           </p>
           <DialogTitle className="mt-0.5 text-lg font-bold">{STEPS[step].title}</DialogTitle>
-          <DialogDescription className="sr-only">Hướng dẫn soạn kịch bản kể chuyện, có hình minh họa.</DialogDescription>
+          <DialogDescription className="sr-only">Hướng dẫn soạn kịch bản kể chuyện, có ví dụ chạy thử.</DialogDescription>
         </div>
 
         <div key={step} className="story-fade-in grid min-h-[300px] place-items-center bg-[var(--story-canvas)] px-6 py-6">

@@ -113,7 +113,11 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
     if (!open) return;
     setError("");
     setMode(kind === "line" || kind === "quiz" || kind === "start" ? "continue" : "full");
-    if (meta && UUID.test(meta.contextId)) setContextId(meta.contextId);
+    // A story belongs to its context: only offer a choice when the editor has none (it always has one today).
+    if (meta && UUID.test(meta.contextId)) {
+      setContextId(meta.contextId);
+      return;
+    }
     repo.listContexts()
       .then(setContexts)
       .catch(() => setError("Không tải được danh sách bối cảnh."));
@@ -235,18 +239,33 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <label className="grid gap-1 font-semibold">Bối cảnh
-              <select value={contextId} onChange={(e) => setContextId(e.target.value)} className={select} disabled={busy}>
-                <option value="">Chọn bối cảnh…</option>
-                {contexts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
-            <label className="grid gap-1 font-semibold">Nhân vật kể
-              <select value={narratorId} onChange={(e) => setNarratorId(e.target.value)} className={select} disabled={busy || !characters.length}>
-                <option value="">Người dẫn truyện</option>
-                {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </label>
+            {/* Nothing to pick from a single option: show it as text. */}
+            {contexts.length > 1 || !contextName ? (
+              <label className="grid gap-1 font-semibold">Bối cảnh
+                <select value={contextId} onChange={(e) => setContextId(e.target.value)} className={select} disabled={busy}>
+                  <option value="">Chọn bối cảnh…</option>
+                  {contexts.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            ) : (
+              <div className="grid gap-1">
+                <span className="font-semibold">Bối cảnh</span>
+                <p className="truncate py-2 text-[var(--text-secondary)]" title={contextName}>{contextName}</p>
+              </div>
+            )}
+            {characters.length ? (
+              <label className="grid gap-1 font-semibold">Nhân vật kể
+                <select value={narratorId} onChange={(e) => setNarratorId(e.target.value)} className={select} disabled={busy}>
+                  <option value="">Người dẫn truyện</option>
+                  {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </select>
+              </label>
+            ) : (
+              <div className="grid gap-1">
+                <span className="font-semibold">Nhân vật kể</span>
+                <p className="py-2 text-[var(--text-secondary)]">Người dẫn truyện</p>
+              </div>
+            )}
           </div>
 
           {mode === "full" && (
@@ -261,30 +280,30 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
                 </select>
               </label>
               <CountPicker
-                label="Chỗ rẽ nhánh"
+                label="Số lần học sinh được tự chọn"
                 value={choiceCount}
                 onChange={setChoiceCount}
                 disabled={busy}
                 explain={(n) =>
                   n === 0
-                    ? "Kể một mạch từ đầu đến cuối, học sinh chỉ bấm để nghe tiếp."
-                    : `${n} lần học sinh được chọn nghe tiếp theo 1 trong 2 hướng (ví dụ: "Nghe về kế cắm cọc" hay "Vì sao giặc kéo sang"). Các nhánh sau đó gặp lại nhau.`
+                    ? "Nhân vật kể một mạch từ đầu đến cuối, học sinh chỉ bấm để nghe tiếp."
+                    : `Có ${n} lần câu chuyện dừng lại hỏi học sinh muốn nghe gì tiếp, ví dụ: “Nghe về kế cắm cọc” hay “Vì sao giặc kéo sang”. Chọn cách nào thì cuối cùng vẫn nghe hết câu chuyện.`
                 }
               />
               <CountPicker
-                label="Câu hỏi kiểm tra"
+                label="Số câu hỏi kiểm tra"
                 value={quizCount}
                 onChange={setQuizCount}
                 disabled={busy}
                 explain={(n) =>
                   n === 0
                     ? "Không hỏi gì trong lúc kể."
-                    : `${n} câu trắc nghiệm xen giữa câu chuyện, hỏi về điều vừa kể. Trả lời sai thì nhân vật giải thích lại rồi mới kể tiếp.`
+                    : `${n} câu hỏi trắc nghiệm xen giữa câu chuyện, hỏi lại điều vừa kể. Trả lời sai thì nhân vật giải thích rồi mới kể tiếp.`
                 }
               />
               <p className="rounded-sm bg-[var(--bg-deep)] px-3 py-2 text-[12.5px] font-normal text-[var(--text-secondary)]">
                 AI sẽ viết khoảng <strong>{minutes * 12} lời thoại</strong>
-                {choiceCount > 0 && <>, <strong>{choiceCount} chỗ rẽ nhánh</strong></>}
+                {choiceCount > 0 && <>, <strong>{choiceCount} lần cho học sinh tự chọn</strong></>}
                 {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong></>} và 1 màn kết thúc, dựa trên tài liệu của bối cảnh. Bạn sửa lại được mọi thứ sau đó.
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
