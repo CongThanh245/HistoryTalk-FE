@@ -1,17 +1,19 @@
 "use client";
 
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
+import type { Character } from "@/services/character.service";
 import { ArrowLeft, MessageCircle, UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { ContentSourceTag } from "@/components/saas/content-source-tag";
-import { LocalContextStory } from "@/components/saas/local-context-story";
+import { localContextAsEvent } from "@/components/saas/local-context-story";
+import { EventDetailModal } from "@/components/event/event-detail-drawer";
 import { LocalItemPreview, LocalScopeTag, QueryState } from "@/components/saas/local-content-ui";
 import { NeutralBadge, Panel, SaasShell } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { useRole } from "@/features/auth/usePermission";
-import { useLocalItem, useStudentLocalItem } from "@/features/saas/hooks-local-content";
+import { useLocalDocuments, useLocalItem, useStudentLocalContent, useStudentLocalItem, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 
 /** Đọc bối cảnh / nhân vật giáo viên soạn đã xuất bản (Sprint 6 API). Students only see published items of their school. */
@@ -77,14 +79,7 @@ function MaterialView({ item, teacher }: { item: LocalItem; teacher?: boolean })
       </div>
 
       {item.type === "CONTEXT" ? (
-        <>
-          {/* How to discover it first (story / video / characters), then the details. */}
-          <LocalContextStory item={item} teacher={teacher} />
-          <Panel>
-            <h2 className="archive-title is-plain text-3xl">{item.name}</h2>
-            <LocalItemPreview item={item} />
-          </Panel>
-        </>
+        <LocalContextDetail item={item} teacher={teacher} />
       ) : (
         <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           <Panel className="h-fit">
@@ -118,5 +113,34 @@ function MaterialView({ item, teacher }: { item: LocalItem; teacher?: boolean })
         </div>
       )}
     </div>
+  );
+}
+
+/**
+ * A school's context opens in the same detail view as HistoryTalk's contexts for customers: cover → story / video
+ * → characters, with the info and documents beside it. Its characters (and, for teachers, documents) come from
+ * the school's API; closing goes back to the library.
+ */
+function LocalContextDetail({ item, teacher }: { item: LocalItem; teacher?: boolean }) {
+  const router = useRouter();
+  const student = useStudentLocalContent(!teacher);
+  const mine = useTeacherLocalContent(!!teacher);
+  // Students have no documents endpoint for local content: only a teacher's preview lists them.
+  const docs = useLocalDocuments("CONTEXT", teacher ? item.id : undefined);
+  const pool = teacher ? mine.characters : student.items.filter((i) => i.type === "CHARACTER");
+  const characters: Character[] = pool
+    .filter((c) => c.contextIds?.includes(item.id))
+    .map((c) => ({ id: c.id, name: c.name, title: c.title ?? "", imageUrl: c.imageUrl ?? null, description: c.description }));
+  const documents = (docs.data ?? []).map((d) => ({ id: d.docId, title: d.title, content: d.content }));
+
+  return (
+    <EventDetailModal
+      event={localContextAsEvent(item)}
+      characters={characters}
+      documents={documents}
+      onSelectCharacter={(id) => router.push(ROUTES.CHAT(id))}
+      showQuiz={false}
+      onClose={() => router.push(ROUTES.CLASS_MATERIALS)}
+    />
   );
 }

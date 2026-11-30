@@ -30,6 +30,20 @@ function asEvent(item: LocalItem): HistoricalEvent {
 }
 
 /**
+ * The local context as a HistoryTalk context, so the learner gets the same detail view as on "Sự kiện lịch sử"
+ * (cover → story / video → characters, info and documents). Only a published story is played.
+ */
+export function localContextAsEvent(item: LocalItem): HistoricalEvent {
+  const story = isStoryScript(item.storyScript) && item.storyScript.status === "published" ? item.storyScript : null;
+  return {
+    ...asEvent(item),
+    location: item.location ?? undefined,
+    era: (item.era ?? undefined) as HistoricalEvent["era"],
+    storyScript: story,
+  };
+}
+
+/**
  * How a student discovers a local context, as on HistoryTalk's contexts: a cover to listen to the published story,
  * watch the intro video or meet the characters, each opening full screen. After the story come the characters to
  * chat with, and a way to listen again. Renders nothing when the context has neither a story nor a video.

@@ -267,9 +267,26 @@ type IntroStage = "cover" | "story" | "video" | "characters";
 interface EventDetailModalProps {
   event?: HistoricalEvent | null;
   onClose?: () => void;
+  /**
+   * A school's own context (Kho tư liệu) opens in this same view: its characters and documents come from the
+   * school's API, so they are passed in and HistoryTalk's catalogue is not queried.
+   */
+  characters?: Character[];
+  documents?: { id: string; title: string; content: string }[];
+  /** Opens the chat with a character (defaults to the chat-mode picker of HistoryTalk's characters). */
+  onSelectCharacter?: (characterId: string) => void;
+  /** HistoryTalk's contexts have quizzes; a school's own context does not. */
+  showQuiz?: boolean;
 }
 
-export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
+export function EventDetailModal({
+  event,
+  onClose,
+  characters: givenCharacters,
+  documents: givenDocuments,
+  onSelectCharacter,
+  showQuiz = true,
+}: EventDetailModalProps) {
   const router = useRouter();
   const { openChatModes, chatModeDialog } = useChatModePicker();
   // Where the learner is in this context: choosing (cover), story, video, or the characters.
@@ -280,14 +297,18 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
     if (event?.id) recordStudyActivity(queryClient);
   }, [event?.id, queryClient]);
 
-  const { data: characters = [], isLoading: isLoadingCharacters } = useQuery({
+  const catalogue = !givenCharacters;
+  const { data: fetchedCharacters = [], isLoading: isLoadingFetched } = useQuery({
     queryKey: queryKeys.characters.byContext(event?.id ?? ""),
     queryFn: () => characterService.getByContext(event!.id),
-    enabled: !!event?.id, // chỉ fetch khi có event
+    enabled: catalogue && !!event?.id, // chỉ fetch khi có event
   });
+  const characters = givenCharacters ?? fetchedCharacters;
+  const isLoadingCharacters = catalogue && isLoadingFetched;
 
   // Tài liệu tham khảo của bối cảnh — không phải context nào cũng có, nên chỉ hiện khi có dữ liệu
-  const { data: documents = [] } = usePublicContextDocuments(event?.id);
+  const { data: fetchedDocuments = [] } = usePublicContextDocuments(catalogue ? event?.id : undefined);
+  const documents = givenDocuments ?? fetchedDocuments;
 
   // createPortal needs the DOM; on the server (deep link to an event) render nothing until hydration.
   if (!event || typeof document === "undefined") return null;
@@ -309,6 +330,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
   const eraLabel = mapEraLabel(event.era) || ERA_CONFIG[getEraFromYear(event.year)].label;
 
   const handleSelectChar = (charId: string) => {
+    if (onSelectCharacter) return onSelectCharacter(charId);
     const character = characters.find((c) => c.id === charId);
     if (character) openChatModes(chatModeTargetOf(character, event.id));
   };
@@ -405,6 +427,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
                 )}
               </dl>
 
+              {showQuiz && (
               <button
                 type="button"
                 onClick={() => router.push(`/quiz?contextId=${event.id}`)}
@@ -423,6 +446,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
                 </div>
                 <ChevronRight className="w-4 h-4 shrink-0 text-accent-gold transition-transform group-hover:translate-x-0.5" />
               </button>
+              )}
 
               <section>
                 <h4 className={SECTION_HEADING}>Bối cảnh lịch sử</h4>
