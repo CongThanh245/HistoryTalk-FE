@@ -169,3 +169,30 @@
     animation: none !important;
   }
 }
+
+/* ── Guide: a connection being dragged from a step's dot to the next step (loops) ── */
+.story-guide-draw {
+  stroke-dasharray: 180;
+  stroke-dashoffset: 180;
+}
+.story-guide-cursor {
+  left: 39.5%;
+  top: 25%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .story-guide-draw { animation: story-guide-draw 2.4s ease-in-out infinite; }
+  .story-guide-cursor { animation: story-guide-cursor 2.4s ease-in-out infinite; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story-guide-draw { stroke-dashoffset: 0; }
+  .story-guide-cursor { left: 61.7%; top: 67%; }
+}
+@keyframes story-guide-draw {
+  0%, 10% { stroke-dashoffset: 180; }
+  70%, 100% { stroke-dashoffset: 0; }
+}
+@keyframes story-guide-cursor {
+  0%, 10% { left: 39.5%; top: 25%; opacity: 1; }
+  70% { left: 61.7%; top: 67%; opacity: 1; }
+  90%, 100% { left: 61.7%; top: 67%; opacity: 0; }
+}

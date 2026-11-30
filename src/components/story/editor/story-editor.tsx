@@ -18,7 +18,9 @@ import {
 import "@xyflow/react/dist/style.css";
 import {
   ArrowLeft,
+  BookOpen,
   CircleAlert,
+  CircleHelp,
   CloudCheck,
   CloudOff,
   EyeOff,
@@ -42,6 +44,9 @@ import { storyRepo, type StoryRepo, type StoryStorage } from "@/features/story/s
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { useAuthStore } from "@/store/auth.store";
 import { StoryAiDialog } from "./story-ai-dialog";
+import { StoryGuide, useStoryGuideFirstRun } from "./story-guide";
+import { sampleStory } from "@/features/story/story-sample";
+import { findCharacter } from "@/features/story/story-assets";
 import { ADDABLE_KINDS, KIND_META } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryIssue, StoryNodeKind } from "@/features/story/types";
 import "@/features/story/story.css";
@@ -188,6 +193,8 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const [preview, setPreview] = useState<Preview | null>(null);
   const [liveId, setLiveId] = useState<string | null>(null);
   const [aiOpen, setAiOpen] = useState(false);
+  // Guide with illustrations: opens by itself on the first visit, then from the "?" button.
+  const [guideOpen, setGuideOpen] = useStoryGuideFirstRun(status === "ready");
   const role = useAuthStore((s) => s.user?.role);
   const canUseAi = role === "CONTENT_ADMIN" || role === "TEACHER";
 
@@ -473,6 +480,18 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     );
   }
 
+  /** Replaces the canvas with the worked example (undoable), for authors who do not know where to start. */
+  const useSample = () => {
+    const editor = useStoryEditor.getState();
+    if (editor.nodes.length > 1 && !window.confirm("Thay kịch bản hiện tại bằng kịch bản mẫu? Có thể hoàn tác bằng Ctrl Z.")) return;
+    const speakerId = editor.cast[0] ?? null;
+    const story = sampleStory(meta?.contextName || "bối cảnh này", speakerId, findCharacter(speakerId)?.name ?? null);
+    editor.commit();
+    useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
+    requestAnimationFrame(() => flow.fitView({ padding: 0.15, duration: 400, maxZoom: 1 }));
+    toast.success("Đã mở kịch bản mẫu", { description: "Sửa chữ trong [ngoặc vuông] ở từng thẻ. Ctrl Z để hoàn tác." });
+  };
+
   return (
     <EditorContext.Provider value={editorContext}>
       <div className="flex h-full min-h-0 flex-col">
@@ -541,6 +560,9 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             {errorCount ? `${errorCount} lỗi` : "Không lỗi"}
           </button>
 
+          <ToolButton label="Hướng dẫn soạn kịch bản" onClick={() => setGuideOpen(true)}>
+            <CircleHelp className="size-4" />
+          </ToolButton>
           {canUseAi && (
             <button
               type="button"
@@ -578,6 +600,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
           )}
         </header>
         {canUseAi && <StoryAiDialog open={aiOpen} onOpenChange={setAiOpen} repo={repo} />}
+        <StoryGuide open={guideOpen} onOpenChange={setGuideOpen} onUseSample={nodes.length <= 3 ? useSample : undefined} />
         {publishBlock && (
           <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-[var(--accent-gold)]/40 bg-[var(--accent-gold-active-bg)] px-4 py-3 text-[13px]">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-[var(--accent-gold)]" />
@@ -649,6 +672,15 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
                 <Panel position="top-center">
                   <div className="story-fade-in rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-center text-[12.5px] text-[var(--text-tertiary)] backdrop-blur">
                     Kéo các bước từ cột trái vào đây · Kéo từ <span className="font-semibold text-[var(--accent-gold)]">chấm tròn</span> ra chỗ trống để tạo bước nối tiếp · Nhấp đúp để thêm nhanh
+                    <div className="mt-2 flex items-center justify-center gap-2">
+                      <span>Chưa biết bắt đầu?</span>
+                      <button type="button" onClick={useSample} className="inline-flex items-center gap-1 rounded-sm border border-[var(--text-primary)] px-2 py-0.5 font-semibold text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]">
+                        <BookOpen className="size-3.5" /> Mở kịch bản mẫu
+                      </button>
+                      <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 font-semibold text-[var(--accent-gold)] hover:underline">
+                        <CircleHelp className="size-3.5" /> Xem hướng dẫn
+                      </button>
+                    </div>
                   </div>
                 </Panel>
               )}
