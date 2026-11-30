@@ -28,7 +28,7 @@ const MAX_CLASS_TABS = 6;
 /** Teacher dashboard: assignments and AI interaction of the classes they teach (Role Matrix row 24). */
 export default function TeachingDashboardPage() {
   return (
-    <SaasShell live variant="app" title="Tổng quan giảng dạy" description="Bài tập đã giao, tiến độ nộp bài, kết quả quiz và mức độ tương tác với AI của từng lớp bạn dạy.">
+    <SaasShell variant="app" title="Tổng quan giảng dạy" description="Bài tập đã giao, tiến độ nộp bài, kết quả quiz và mức độ tương tác với AI của từng lớp bạn dạy.">
       <React.Suspense fallback={null}>
         <Dashboard />
       </React.Suspense>

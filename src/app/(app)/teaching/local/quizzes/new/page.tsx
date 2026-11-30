@@ -26,7 +26,7 @@ import { useLocalQuizMutations, useTeacherLocalContent } from "@/features/saas/h
  */
 export default function NewLocalQuizPage() {
   return (
-    <SaasShell variant="app" live title="Soạn bộ đề mới" description="Thêm câu trắc nghiệm, điền chỗ trống hoặc nối cặp. Bộ đề được tạo khi bạn lưu.">
+    <SaasShell variant="app" title="Soạn bộ đề mới" description="Thêm câu trắc nghiệm, điền chỗ trống hoặc nối cặp. Bộ đề được tạo khi bạn lưu.">
       <React.Suspense fallback={null}>
         <NewQuiz />
       </React.Suspense>

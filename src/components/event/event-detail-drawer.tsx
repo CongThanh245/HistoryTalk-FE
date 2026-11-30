@@ -22,11 +22,8 @@ import { ContextStoryIntro } from "@/components/story/player/context-story-intro
 import { isPlayableScript } from "@/features/story/story-script";
 import { ContextIntroCover } from "./context-intro-cover";
 
-// ── Mock ──────────────────────────────────────────────────
-// TODO: fetch từ API /events/:id/characters
-
-// ── Fake Video Player ─────────────────────────────────────
-function FakeVideoPlayer({
+// ── Video Player ─────────────────────────────────────
+function ContextVideoPlayer({
   event,
   onFinish,
   autoPlay = false,
@@ -358,7 +355,7 @@ export function EventDetailModal({ event, onClose }: EventDetailModalProps) {
                 autoStart
               />
             ) : stage === "video" && hasVideo ? (
-              <FakeVideoPlayer event={event} onFinish={() => goTo("characters")} autoPlay />
+              <ContextVideoPlayer event={event} onFinish={() => goTo("characters")} autoPlay />
             ) : (
               <ContextIntroCover
                 event={event}

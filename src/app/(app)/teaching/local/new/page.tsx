@@ -27,7 +27,7 @@ function NewLocalContent() {
   const raw = useSearchParams().get("kind");
   if (raw === "QUIZ") {
     return (
-      <SaasShell variant="app" live title="Soạn câu đố mới">
+      <SaasShell variant="app" title="Soạn câu đố mới">
         <EmptyState
           title="Câu đố được soạn trong từng bối cảnh"
           description="Mở một bối cảnh trong Kho tư liệu, chọn thẻ “Câu đố” rồi bấm “Tạo câu đố”."
@@ -44,7 +44,6 @@ function NewLocalContent() {
   return (
     <SaasShell
       variant="app"
-      live
       title={`Soạn ${LOCAL_KIND_LABELS[kind].toLowerCase()} mới`}
       // The editor has its own header bar (back, title, Tạo), like the Content Admin create screen.
       hideHeading

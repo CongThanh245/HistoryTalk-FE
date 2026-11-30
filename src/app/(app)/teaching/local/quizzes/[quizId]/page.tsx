@@ -32,7 +32,6 @@ export default function LocalQuizPage() {
   return (
     <SaasShell
       variant="app"
-      live
       title={query.data?.title ?? "Bộ đề"}
       description="Soạn câu hỏi trắc nghiệm, điền từ hoặc ghép cặp. Bật xuất bản để giao cho lớp ở mục Bài tập."
       backLink={

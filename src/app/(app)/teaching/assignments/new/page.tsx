@@ -18,7 +18,6 @@ import { ROUTES } from "@/constants/routes";
 export default function NewAssignmentPage() {
   return (
     <SaasShell
-      live
       variant="app"
       title="Giao bài tập"
       description="Chọn lớp, loại bài và nội dung, rồi đặt hạn nộp."

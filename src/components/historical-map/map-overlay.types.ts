@@ -139,6 +139,6 @@ export interface MapOverlay {
   saveBattleMap?: (eventId: string, map: BattleMap) => Promise<BattleMap | null | undefined>;
   /** Extra content in the map header (e.g. a scope indicator). */
   headerSlot?: ReactNode;
-  /** Slim bar between the header and the map (e.g. the mock-data notice). */
+  /** Slim bar between the header and the map (e.g. a read-only hint). */
   topSlot?: ReactNode;
 }

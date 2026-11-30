@@ -31,7 +31,6 @@ function LocalContentRoute() {
   return (
     <SaasShell
       variant="app"
-      live
       title="Chỉnh sửa tư liệu"
       // The editor has its own compact header (back link + status); a big page title only pushes the form down.
       hideHeading

@@ -11,7 +11,6 @@ export default function TeacherTokenRequestsPage() {
   return (
     <SaasShell
       variant="app"
-      live
       title="Yêu cầu token"
       description="Học sinh xin thêm token, bạn cấp từ hạn mức hôm nay của mình. Khi hạn mức của bạn hết, chuyển yêu cầu lên quản trị trường để cấp từ quỹ chung."
     >

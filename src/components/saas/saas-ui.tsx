@@ -7,10 +7,15 @@ import { ArchiveHeading } from "@/components/commons/archive-heading";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { StaffFormLabel } from "@/components/staff/staff-form";
-import { MockDataNotice } from "@/components/saas/mock-data-notice";
-import { PLAN_LABELS } from "@/features/saas/mock-data";
 import type { AccountStatus, School } from "@/features/saas/types";
 import { cn } from "@/lib/utils/cn";
+
+
+const PLAN_LABELS: Record<School["plan"], string> = {
+  ENTERPRISE_1: "Enterprise 1",
+  ENTERPRISE_2: "Enterprise 2",
+  ENTERPRISE_3: "Enterprise 3",
+};
 
 /* ───────────────────────── Hydration ─────────────────────────
  * The SaaS store persists to localStorage, so the server render (seed data) and the first client
@@ -26,7 +31,6 @@ export function SaasShell({
   description,
   variant = "staff",
   fallback,
-  live = true,
   backLink,
   backHref,
   backLabel = "Quay lại",
@@ -49,8 +53,6 @@ export function SaasShell({
   variant?: "staff" | "app";
   /** Shown until the persisted store has hydrated (defaults to a spinner); e.g. a table skeleton. */
   fallback?: React.ReactNode;
-  /** False chi khi man hinh con doc mock store: hien canh bao "Dữ liệu mẫu". Hien khong con man nao. */
-  live?: boolean;
   children: React.ReactNode;
 }) {
   const hydrated = useHydrated();
@@ -61,7 +63,6 @@ export function SaasShell({
         variant === "staff" ? "max-w-[1600px] px-4 pb-8 pt-4 sm:px-6 lg:px-10" : "py-6",
       )}
     >
-      {!live && <MockDataNotice />}
       {hideHeading ? (
         <h1 className="sr-only">{title}</h1>
       ) : backHref ? (

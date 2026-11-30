@@ -46,11 +46,6 @@ const EMPTY_WEEK = WEEKDAY_LABELS.map((_, i) => ({
   isToday: false,
 }));
 
-/**
- * School accounts: the gamification API may reject the role (403). Show a mock day so the card still works;
- * rewards then go to today's quota (see quota-bonus.ts). Swap for the real API once it accepts school roles.
- */
-
 function DailyQuestsSkeleton() {
   return (
     <div className="home-quest-ledger home-quest-skeleton p-4 animate-pulse">

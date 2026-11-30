@@ -53,7 +53,6 @@ function StatusPill({ status }: { status: B2bQuoteStatus }) {
 export default function AdminB2bQuotesPage() {
   return (
     <SaasShell
-      live
       title="Yêu cầu báo giá trường học"
       description="Các trường gửi yêu cầu từ trang Bảng giá trường học. Liên hệ, thống nhất chiết khấu, rồi duyệt để tự tạo trường và tài khoản quản trị trường."
       fallback={<TableSkeleton rows={8} cols={7} />}

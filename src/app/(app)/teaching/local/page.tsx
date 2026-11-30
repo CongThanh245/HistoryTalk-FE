@@ -43,7 +43,6 @@ export default function LocalHistoryPage() {
   return (
     <SaasShell
       variant="app"
-      live
       title="Soạn tư liệu"
       description="Bối cảnh và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
     >

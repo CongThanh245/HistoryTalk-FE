@@ -14,7 +14,7 @@ const TITLE = "Bảng điểm & tiến độ học tập";
 
 /**
  * Role Matrix row 25. School students: assignment scores from the student assignment API.
- * Customers: real learning stats from the API, so no mock-data notice.
+ * Customers: real learning stats from the API.
  */
 export default function GradesPage() {
   const role = useRole();

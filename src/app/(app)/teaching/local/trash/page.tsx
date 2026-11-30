@@ -21,7 +21,6 @@ export default function LocalTrashPage() {
   return (
     <SaasShell
       variant="app"
-      live
       title="Thùng rác"
       description="Bối cảnh và nhân vật đã xóa khỏi Kho tư liệu. Khôi phục để dùng lại, hoặc xóa vĩnh viễn."
       backHref={ROUTES.TEACHING.LOCAL}

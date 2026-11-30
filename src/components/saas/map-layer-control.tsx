@@ -31,7 +31,7 @@ interface MapLayerControlProps {
   addDisabled?: boolean;
   /** Why "add note" is disabled (e.g. note limit reached). */
   personalAddHint?: React.ReactNode;
-  /** Small print at the bottom (mock-data notice, read-only hint…). */
+  /** Small print at the bottom (read-only hint…). */
   footnote?: React.ReactNode;
   /** Role-specific list below the layers (notes, class pins, battle overview). */
   children?: React.ReactNode;

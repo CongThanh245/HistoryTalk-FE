@@ -41,7 +41,7 @@ import { DateTimeInput } from "@/components/ui/date-input";
 export default function AssignmentDetailPage() {
   const { id } = useParams<{ id: string }>();
   return (
-    <SaasShell live variant="app" title="Chi tiết bài tập" description="Theo dõi bài nộp và điểm tự chấm của học sinh; sửa, gia hạn hoặc hủy bài.">
+    <SaasShell variant="app" title="Chi tiết bài tập" description="Theo dõi bài nộp và điểm tự chấm của học sinh; sửa, gia hạn hoặc hủy bài.">
       <AssignmentDetail id={id} />
     </SaasShell>
   );

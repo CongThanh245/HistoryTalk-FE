@@ -24,7 +24,7 @@ export default function AdminSchoolDetailPage() {
   // Same query as SchoolDetail (React Query dedupes it); the school name becomes the page title.
   const { data: school } = useApiSchool(schoolId);
   return (
-    <SaasShell live title={school?.name ?? "Chi tiết trường"} backLink={<BackLink />} fallback={<DetailSkeleton />}>
+    <SaasShell title={school?.name ?? "Chi tiết trường"} backLink={<BackLink />} fallback={<DetailSkeleton />}>
       <SchoolDetail schoolId={schoolId} />
     </SaasShell>
   );

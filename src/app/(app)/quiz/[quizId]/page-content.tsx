@@ -47,35 +47,3 @@ export default function QuizDetailRoute({ params }: Props) {
 
   return <QuizFlow quiz={quiz} />;
 }
-/*
- * ═══════════════════════════════════════════════════
- * TÍCH HỢP
- * ═══════════════════════════════════════════════════
- *
- * 1. Tạo file: app/(app)/quiz/[quizId]/page.tsx ← file này
- *
- * 2. Trong QuizCard.tsx / QuizPageClient.tsx,
- *    sửa handleStartQuiz:
- *
- *    const handleStartQuiz = (quizId: string) => {
- *      router.push(`/quiz/${quizId}`);
- *    };
- *
- * 3. Thêm getQuestions vào quiz.service.ts:
- *    getQuestions: async (quizId: string): Promise<QuizQuestion[]> => {
- *      // TODO: const res = await axiosClient.get(`/quizzes/${quizId}/questions`);
- *      await new Promise(r => setTimeout(r, 400));
- *      return MOCK_QUESTIONS[quizId] ?? MOCK_QUESTIONS["quiz-001"];
- *    },
- *
- * 4. Thêm query key vào shared/query-key.ts:
- *    quizzes: {
- *      ...existing,
- *      questions: (quizId: string) => ["quizzes", "questions", quizId] as const,
- *    }
- *
- * 5. Khi có API submit thật, trong QuizFlow.tsx
- *    thay comment TODO trong handleSubmit bằng:
- *    await quizService.submitQuiz({ sessionId, answers: [...], durationSeconds })
- * ═══════════════════════════════════════════════════
- */

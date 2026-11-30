@@ -20,7 +20,7 @@ export default function LocalMaterialPage() {
   const kind: LocalKind | null = rawKind === "context" ? "CONTEXT" : rawKind === "character" ? "CHARACTER" : null;
   const role = useRole();
   return (
-    <SaasShell variant="app" live title="Kho tư liệu" description="Tư liệu do thầy cô hoặc nhà trường biên soạn, tách biệt với thư viện HistoryTalk.">
+    <SaasShell variant="app" title="Kho tư liệu" description="Tư liệu do thầy cô hoặc nhà trường biên soạn, tách biệt với thư viện HistoryTalk.">
       {!kind ? (
         <NotFound />
       ) : role === "SCHOOL_STUDENT" ? (

@@ -22,7 +22,6 @@ export default function ClassMaterialsPage() {
   return (
     <SaasShell
       variant="app"
-      live
       title={role === "TEACHER" ? "Tư liệu học sinh thấy" : "Kho tư liệu"}
       description={
         role === "TEACHER"
