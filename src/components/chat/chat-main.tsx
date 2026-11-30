@@ -1331,26 +1331,25 @@ export function ChatMain({
 
 
         {/* Token usage display */}
+        {/* Token cua cau tra loi vua nhan: prompt (cau hoi + ngu canh + tai lieu gui cho AI) va phan hoi, theo so API tra ve. */}
         {lastTokenUsage && !isStreaming && (
-          <div className="px-4 flex items-center justify-end gap-3 text-[10px] text-content-muted">
-            {isStaffOrAdmin ? (
-              lastTokenUsage.messageType === "VOICE" ? (
-                <span className="tabular-nums">Đã dùng: {lastTokenUsage.promptTokens + lastTokenUsage.completionTokens}</span>
-              ) : (
-                <>
-                  <span className="tabular-nums">Prompt: {lastTokenUsage.promptTokens}</span>
-                  <span className="tabular-nums">Response: {lastTokenUsage.completionTokens}</span>
-                  <span className="tabular-nums">Tổng: {lastTokenUsage.promptTokens + lastTokenUsage.completionTokens}</span>
-                </>
-              )
-            ) : (
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 text-[10px] text-content-muted">
+            {!isStaffOrAdmin && (
               <>
                 <div className="flex items-center gap-1.5">
                   <Coins className="w-3 h-3 text-content-muted" />
                   <span>Còn lại: <strong className="tabular-nums text-content-text">{(liveRemainingTokens ?? lastTokenUsage.remainingTokens).toLocaleString("vi-VN")}</strong></span>
                 </div>
                 <span className="w-px h-3 bg-(--border-default)" />
-                <span className="tabular-nums">Đã dùng: {(lastTokenUsage.promptTokens + lastTokenUsage.completionTokens).toLocaleString()}</span>
+              </>
+            )}
+            {lastTokenUsage.messageType === "VOICE" ? (
+              <span className="tabular-nums">Đã dùng: {(lastTokenUsage.promptTokens + lastTokenUsage.completionTokens).toLocaleString("vi-VN")}</span>
+            ) : (
+              <>
+                <span className="tabular-nums" title="Câu hỏi kèm ngữ cảnh và tài liệu gửi cho AI">Prompt: {lastTokenUsage.promptTokens.toLocaleString("vi-VN")}</span>
+                <span className="tabular-nums" title="Câu trả lời AI sinh ra">Phản hồi: {lastTokenUsage.completionTokens.toLocaleString("vi-VN")}</span>
+                <span className="tabular-nums">Tổng: <strong className="text-content-text">{(lastTokenUsage.promptTokens + lastTokenUsage.completionTokens).toLocaleString("vi-VN")}</strong></span>
               </>
             )}
           </div>
