@@ -557,7 +557,8 @@ function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
 function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolean }) {
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
-  const label = state === "published" ? "Đã xuất bản" : state === "draft" ? "Nháp" : "Chưa có";
+  // An empty one invites the action itself, so it reads as a button rather than a status.
+  const label = state === "published" ? "Đã xuất bản" : state === "draft" ? "Nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
   const cls = cn(
     "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
     state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",

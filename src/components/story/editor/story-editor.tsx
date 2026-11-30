@@ -45,6 +45,7 @@ import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { useAuthStore } from "@/store/auth.store";
 import { StoryAiDialog } from "./story-ai-dialog";
 import { StoryGuide, useStoryGuideFirstRun } from "./story-guide";
+import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { sampleStory } from "@/features/story/story-sample";
 import { findCharacter } from "@/features/story/story-assets";
 import { ADDABLE_KINDS, KIND_META } from "@/features/story/story-meta";
@@ -195,6 +196,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const [aiOpen, setAiOpen] = useState(false);
   // Guide with illustrations: opens by itself on the first visit, then from the "?" button.
   const [guideOpen, setGuideOpen] = useStoryGuideFirstRun(status === "ready");
+  const [sampleConfirmOpen, setSampleConfirmOpen] = useState(false);
   const role = useAuthStore((s) => s.user?.role);
   const canUseAi = role === "CONTENT_ADMIN" || role === "TEACHER";
 
@@ -481,9 +483,13 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   }
 
   /** Replaces the canvas with the worked example (undoable), for authors who do not know where to start. */
+  /** Asks in the app's own dialog (not the browser's) before replacing a story that has steps. */
   const useSample = () => {
+    if (useStoryEditor.getState().nodes.length > 1) setSampleConfirmOpen(true);
+    else applySample();
+  };
+  const applySample = () => {
     const editor = useStoryEditor.getState();
-    if (editor.nodes.length > 1 && !window.confirm("Thay kịch bản hiện tại bằng kịch bản mẫu? Có thể hoàn tác bằng Ctrl Z.")) return;
     const speakerId = editor.cast[0] ?? null;
     const story = sampleStory(meta?.contextName || "bối cảnh này", speakerId, findCharacter(speakerId)?.name ?? null);
     editor.commit();
@@ -601,6 +607,19 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
         </header>
         {canUseAi && <StoryAiDialog open={aiOpen} onOpenChange={setAiOpen} repo={repo} />}
         <StoryGuide open={guideOpen} onOpenChange={setGuideOpen} onUseSample={nodes.length <= 3 ? useSample : undefined} />
+        <ConfirmDialog
+          open={sampleConfirmOpen}
+          onOpenChange={setSampleConfirmOpen}
+          title="Thay bằng kịch bản mẫu?"
+          description="Các bước đang có trên khung vẽ sẽ được thay bằng kịch bản mẫu. Bạn có thể hoàn tác bằng Ctrl Z."
+          confirmLabel="Dùng kịch bản mẫu"
+          cancelLabel="Giữ kịch bản hiện tại"
+          variant="warning"
+          onConfirm={() => {
+            setSampleConfirmOpen(false);
+            applySample();
+          }}
+        />
         {publishBlock && (
           <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-[var(--accent-gold)]/40 bg-[var(--accent-gold-active-bg)] px-4 py-3 text-[13px]">
             <CircleAlert className="mt-0.5 size-4 shrink-0 text-[var(--accent-gold)]" />

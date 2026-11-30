@@ -213,7 +213,8 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className="sm:max-w-lg">
+      {/* Taller than many screens: capped to the viewport, the body scrolls and the buttons stay in view. */}
+      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" aria-hidden="true" /> AI soạn kịch bản</DialogTitle>
           <DialogDescription className="text-sm text-content-text">
@@ -307,7 +308,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           {error && <p role="alert" className="text-[var(--accent-danger)]">{error}</p>}
         </div>
 
-        <DialogFooter>
+        <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-[var(--border-default)] bg-bg-elevated px-6 py-3">
           <button type="button" className="btn-line" onClick={() => close(false)}>{busy ? "Huỷ" : "Đóng"}</button>
           <button type="button" className="btn-ink" disabled={busy || !available[mode]} onClick={() => void run()}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy ? "AI đang viết…" : "Viết"}

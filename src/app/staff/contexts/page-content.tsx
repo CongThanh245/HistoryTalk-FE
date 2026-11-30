@@ -70,6 +70,8 @@ function getCreatorName(value: HistoricalEvent["createdBy"]) {
 /** Story of a context (one per context): none yet, a draft, or published for learners. */
 type StoryState = "none" | "draft" | "published";
 const STORY_STATE_LABEL: Record<StoryState, string> = { none: "Chưa có kịch bản", draft: "Kịch bản nháp", published: "Kịch bản đã xuất bản" };
+/** In the table cell an empty story reads as the action that creates it. */
+const STORY_CELL_LABEL: Record<StoryState, string> = { none: "+ Soạn kịch bản", draft: "Nháp", published: "Đã xuất bản" };
 const hasBattleMap = (item: HistoricalEvent) => isBattleMap(item.battleMap) && !!item.battleMap.imageUrl;
 const storyStateOf = (item: HistoricalEvent): StoryState =>
   !isStoryScript(item.storyScript) ? "none" : item.storyScript.status === "published" ? "published" : "draft";
@@ -211,7 +213,7 @@ export default function StaffContextsPage() {
                 state === "none" && "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
               )}
             >
-              {STORY_STATE_LABEL[state]}
+              {STORY_CELL_LABEL[state]}
             </Link>
           );
         },
@@ -231,7 +233,7 @@ export default function StaffContextsPage() {
                 has ? "border-[var(--border-strong)] text-[var(--content-heading)]" : "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
               )}
             >
-              {has ? "Đã có lược đồ" : "Chưa có"}
+              {has ? "Đã có lược đồ" : "+ Soạn lược đồ"}
             </Link>
           );
         },

@@ -103,7 +103,7 @@ function StepIdea() {
 
 function StepKinds() {
   return (
-    <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
+    <div className="grid gap-x-8 gap-y-5 lg:grid-cols-2">
       <Pair
         left={<MiniNode kind="line" title="Người nói">Một câu thoại hoặc lời kể</MiniNode>}
         right={<MiniStage speaker="Nhân vật">Câu thoại hiện trong khung</MiniStage>}
@@ -234,7 +234,7 @@ export function StoryGuide({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="gap-0 p-0 sm:max-w-[680px]">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[980px]">
         <div className="border-b border-[var(--border-default)] px-6 py-4">
           <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
             Hướng dẫn · {step + 1}/{STEPS.length}
