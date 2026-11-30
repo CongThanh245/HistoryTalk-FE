@@ -246,7 +246,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const { classes } = useMyApiClassrooms("TEACHER");
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
-  /** Create mode: publish straight away (default, as before) or keep it as a draft students do not see yet. */
+  /** Create mode: starts hidden (draft) like the Content Admin; the toggle publishes on create. */
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
   const [pendingModel, setPendingModel] = React.useState<File | null>(null);
