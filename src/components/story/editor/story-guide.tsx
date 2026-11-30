@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ReactFlow, type Edge } from "@xyflow/react";
+import { ReactFlow, ReactFlowProvider, useReactFlow, type Edge } from "@xyflow/react";
 import { ArrowRight, BookOpen, ChevronLeft, ChevronRight, Eye, MousePointerClick, Play, Rocket, Save, Spline, SquarePlus } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog";
 import { draftToStory, type AiStoryDraft } from "@/features/story/ai-draft";
@@ -64,6 +64,21 @@ function buildDemo() {
   return draftToStory(draft);
 }
 
+/** Keeps the card on screen readable: zooms in on it (the whole story at once made the cards unreadably small). */
+function FollowCard({ nodes, id }: { nodes: StoryFlowNode[]; id: string | null }) {
+  const flow = useReactFlow();
+  React.useEffect(() => {
+    const node = nodes.find((n) => n.id === id) ?? nodes.find((n) => n.type === "start");
+    if (!node) return;
+    const frame = requestAnimationFrame(() =>
+      flow.setCenter(node.position.x + 120, node.position.y + 50, { zoom: 0.95, duration: id ? 450 : 0 }),
+    );
+    return () => cancelAnimationFrame(frame);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- follow the live card only
+  }, [id]);
+  return null;
+}
+
 /** Left: the story as the author builds it (real cards). Right: what the learner sees (real player). They move together. */
 function DemoPair() {
   const demo = React.useMemo(() => buildDemo(), []);
@@ -79,12 +94,11 @@ function DemoPair() {
       <figure className="space-y-2">
         <figcaption className="text-[12px] font-bold uppercase tracking-wider text-[var(--text-muted)]">Bạn soạn trên khung vẽ</figcaption>
         <div className="story-flow h-[300px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--story-canvas)]">
+          <ReactFlowProvider>
           <ReactFlow<StoryFlowNode>
             nodes={nodes}
             edges={demo.edges as Edge[]}
             nodeTypes={storyNodeTypes}
-            fitView
-            fitViewOptions={{ padding: 0.08 }}
             nodesDraggable={false}
             nodesConnectable={false}
             elementsSelectable={false}
@@ -93,7 +107,10 @@ function DemoPair() {
             preventScrolling={false}
             minZoom={0.15}
             proOptions={{ hideAttribution: true }}
-          />
+          >
+            <FollowCard nodes={nodes} id={liveId} />
+          </ReactFlow>
+          </ReactFlowProvider>
         </div>
       </figure>
       <figure className="space-y-2">
