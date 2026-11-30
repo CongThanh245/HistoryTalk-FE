@@ -20,10 +20,6 @@ export type AiStoryDraft = { title: string; startId: string; steps: AiStep[]; wa
 
 const speakerOf = (speaker: string) => (speaker === "narrator" ? null : speaker);
 
-const EXPRESSION_IDS: Expression[] = ["neutral", "happy", "serious", "sad", "angry", "surprised"];
-/** The AI sometimes invents a mood ("worried", "proud"…): anything outside the six becomes "neutral". */
-const expressionOf = (value: unknown): Expression => (EXPRESSION_IDS.includes(value as Expression) ? (value as Expression) : "neutral");
-
 const FIELD_LABEL: Record<string, string> = {
   text: "lời thoại",
   expression: "biểu cảm",
@@ -75,7 +71,7 @@ function dataOf(step: AiStep): { data: StoryNodeData; links: { handle: string; t
   switch (step.type) {
     case "line":
       return {
-        data: { kind: "line", speakerId: speakerOf(step.speaker), text: step.text, expression: expressionOf(step.expression), background: step.background },
+        data: { kind: "line", speakerId: speakerOf(step.speaker), text: step.text, expression: "neutral", background: step.background },
         links: [{ handle: "next", target: step.next }],
       };
     case "choice": {

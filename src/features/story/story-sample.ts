@@ -20,7 +20,7 @@ export function sampleStory(contextName: string, speakerId: string | null, speak
         text: `[Người dẫn truyện — sửa câu này] Năm ấy, ${contextName} bắt đầu từ một buổi sáng như thế này…`,
       },
       {
-        id: "hello", type: "line", speaker, expression: "serious", background: null, sources: [], next: "pick",
+        id: "hello", type: "line", speaker, expression: "neutral", background: null, sources: [], next: "pick",
         text: `[${who} tự giới thiệu và nói điều đang lo lắng — sửa câu này] Ta là ${who}. Trận này sẽ quyết định vận mệnh đất nước.`,
       },
       {
@@ -32,11 +32,11 @@ export function sampleStory(contextName: string, speakerId: string | null, speak
         ],
       },
       {
-        id: "plan", type: "line", speaker, expression: "happy", background: null, sources: [], next: "check",
+        id: "plan", type: "line", speaker, expression: "neutral", background: null, sources: [], next: "check",
         text: "[Nhánh 1: nhân vật kể kế hoạch — sửa câu này]",
       },
       {
-        id: "enemy", type: "line", speaker, expression: "serious", background: null, sources: [], next: "check",
+        id: "enemy", type: "line", speaker, expression: "neutral", background: null, sources: [], next: "check",
         text: "[Nhánh 2: nhân vật kể về đối phương — hai nhánh gặp lại nhau ở câu hỏi]",
       },
       {

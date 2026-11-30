@@ -6,7 +6,7 @@ import {
   Trophy,
   type LucideIcon,
 } from "lucide-react";
-import type { Expression, StoryNodeKind } from "./types";
+import type { StoryNodeKind } from "./types";
 
 export type KindMeta = {
   label: string;
@@ -53,14 +53,5 @@ export const KIND_META: Record<StoryNodeKind, KindMeta> = {
 
 /** Kinds that can be added from the palette (the start node is unique). */
 export const ADDABLE_KINDS: Exclude<StoryNodeKind, "start">[] = ["line", "choice", "quiz", "end"];
-
-export const EXPRESSIONS: { id: Expression; label: string; emoji: string }[] = [
-  { id: "neutral", label: "Bình thường", emoji: "🙂" },
-  { id: "happy", label: "Vui", emoji: "😄" },
-  { id: "serious", label: "Nghiêm", emoji: "😐" },
-  { id: "sad", label: "Buồn", emoji: "😔" },
-  { id: "angry", label: "Giận", emoji: "😠" },
-  { id: "surprised", label: "Ngạc nhiên", emoji: "😮" },
-];
 
 export const NARRATOR_LABEL = "Người dẫn truyện";

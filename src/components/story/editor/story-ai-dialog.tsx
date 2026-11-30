@@ -17,7 +17,6 @@ import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/s
 import type { StoryRepo } from "@/features/story/story-repo";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
-import { EXPRESSIONS } from "@/features/story/story-meta";
 import { STORY_BACKGROUNDS, registerCharacters } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -202,8 +201,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         const draft = await aiAuthoringService.generateStoryPart({ ...base, mode, step: nodeToStep(selected), instruction });
         const step = draft.steps[0];
         if (step?.type !== "line") { setError("AI không trả về lời thoại."); return; }
-        const expression = EXPRESSIONS.some((e) => e.id === step.expression) ? step.expression : "neutral";
-        editor.updateData(selected.id, { text: step.text, expression });
+        editor.updateData(selected.id, { text: step.text });
         finish(draft, "Đã viết lại lời thoại");
         return;
       }

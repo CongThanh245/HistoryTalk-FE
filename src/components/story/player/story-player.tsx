@@ -86,7 +86,7 @@ function ControlButton({ label, active, highlight, onClick, children }: { label:
   );
 }
 
-function Portrait({ character, expression, talking }: { character: StoryCharacter | null; expression: string; talking: boolean }) {
+function Portrait({ character, talking }: { character: StoryCharacter | null; talking: boolean }) {
   if (!character) return null;
   return (
     <div
@@ -98,12 +98,10 @@ function Portrait({ character, expression, talking }: { character: StoryCharacte
           <img
             src={character.portraitUrl}
             alt={character.name}
-            data-expression={expression}
             className="story-portrait-img h-full w-auto object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.55)]"
           />
         ) : (
           <div
-            data-expression={expression}
             className="story-portrait-img flex h-full aspect-[3/4] items-end justify-center"
           >
             {/* Silhouette for characters without art yet. */}
@@ -252,7 +250,6 @@ export function StoryPlayer({
   });
 
   const bg = findBackground(engine.background);
-  const expression = d?.kind === "line" ? d.expression : "neutral";
   const showDialogue = d && d.kind !== "end";
 
   return (
@@ -262,7 +259,7 @@ export function StoryPlayer({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
 
-      <Portrait character={speaker} expression={expression} talking={d?.kind === "line" && !typer.done} />
+      <Portrait character={speaker} talking={d?.kind === "line" && !typer.done} />
 
       {/* Top bar */}
       <div className={cn("absolute inset-x-0 top-0 z-30 flex items-center gap-2 p-3 md:p-4", reserveTopRight && "max-md:pr-16")}>

@@ -6,7 +6,7 @@ import { AlertTriangle, Check, CircleAlert, Unlock, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { outputHandles, type OutputHandle } from "@/features/story/graph-utils";
 import { findBackground, findCharacter } from "@/features/story/story-assets";
-import { EXPRESSIONS, KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
+import { KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryNodeData } from "@/features/story/types";
 import { useEditorContext } from "./editor-context";
 import { CharacterAvatar } from "../character-avatar";
@@ -104,16 +104,14 @@ function SingleOutput({ nodeId }: { nodeId: string }) {
   );
 }
 
-function Speaker({ speakerId, expression }: { speakerId: string | null; expression?: string }) {
+function Speaker({ speakerId }: { speakerId: string | null }) {
   const character = findCharacter(speakerId);
-  const emoji = EXPRESSIONS.find((e) => e.id === expression)?.emoji;
   return (
     <div className="mb-1.5 flex items-center gap-1.5">
       <CharacterAvatar character={character} size={20} />
       <span className={cn("truncate text-[12px] font-semibold", !character && "italic text-[var(--text-tertiary)]")}>
         {character?.name ?? NARRATOR_LABEL}
       </span>
-      {emoji && expression !== "neutral" && <span className="text-[12px]" title={expression}>{emoji}</span>}
     </div>
   );
 }
@@ -151,7 +149,7 @@ const LineNode = memo(function LineNode({ id, data, selected }: Props) {
   return (
     <Shell id={id} data={data} selected={selected}>
       <SingleOutput nodeId={id} />
-      <Speaker speakerId={data.speakerId} expression={data.expression} />
+      <Speaker speakerId={data.speakerId} />
       <Text value={data.text} empty="Chưa có lời thoại" />
       {bg && (
         <div className="mt-2 flex items-center gap-1.5 text-[10.5px] text-[var(--text-tertiary)]">

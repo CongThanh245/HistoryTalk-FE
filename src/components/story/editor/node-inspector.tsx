@@ -24,7 +24,7 @@ import { option, storyStats } from "@/features/story/graph-utils";
 import { STORY_BACKGROUNDS, findBackground, isUploadedBackground, storyCharacters } from "@/features/story/story-assets";
 import { battleMapImageService } from "@/services/media.service";
 import { toast } from "sonner";
-import { EXPRESSIONS, KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
+import { KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryIssue, StoryNodeData, StoryOption } from "@/features/story/types";
 import { CharacterAvatar } from "../character-avatar";
 
@@ -313,28 +313,6 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               className="min-h-28 text-[14px] leading-relaxed"
             />
           </Field>
-          {d.speakerId && (
-            <Field label="Biểu cảm">
-              <div className="grid grid-cols-3 gap-1.5">
-                {EXPRESSIONS.map((ex) => (
-                  <button
-                    key={ex.id}
-                    type="button"
-                    onClick={() => set({ expression: ex.id })}
-                    className={cn(
-                      "flex cursor-pointer items-center justify-center gap-1 rounded-sm border px-1.5 py-1.5 text-[11.5px] transition-colors",
-                      d.expression === ex.id
-                        ? "border-[var(--text-primary)] bg-[var(--text-primary)] font-semibold text-[var(--text-inverse)]"
-                        : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
-                    )}
-                  >
-                    <span>{ex.emoji}</span>
-                    {ex.label}
-                  </button>
-                ))}
-              </div>
-            </Field>
-          )}
           <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 2 MB.">
             <div className="grid grid-cols-3 gap-1.5">
               <button
