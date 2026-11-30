@@ -9,6 +9,8 @@ import {
   Link as LinkIcon,
   CheckCircle as CheckCircleIcon,
   Plus as PlusIcon,
+  History as HistoryIcon,
+  Loader2 as Loader2Icon,
   ScrollText as ScrollIcon,
   Trash2 as TrashIcon,
   MapPin as MapPinIcon,
@@ -56,7 +58,8 @@ import { StaffTabStepper } from "./staff-tab-stepper";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { ChatMain } from "@/components/chat/chat-main";
 import { ExamStartDialog } from "@/components/chat/exam-start-dialog";
-import { CHAT_MODE_LABELS } from "@/services/chat.service";
+import { CHAT_MODE_LABELS, type ChatSession } from "@/services/chat.service";
+import { formatVietnamDateTime } from "@/lib/utils/datetime";
 import { StaffCharacterMediaPreview } from "@/components/staff/staff-media-preview";
 import { MediaSlotField } from "@/components/staff/media-slot-field";
 import { CharacterVoiceFields } from "@/components/staff/character-voice-fields";
@@ -208,6 +211,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     testSessionMode,
     isStartingTestExam,
     canStartChat,
+    testSessions,
+    startNewTestSession,
+    selectTestSession,
+    isCreatingTestSession,
     selectedContextId,
     setSelectedContextId,
     mappedContexts,
@@ -1405,7 +1412,17 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
             <p className="whitespace-nowrap text-sm font-semibold text-[var(--content-heading)]">Thử trò chuyện</p>
             <p className="hidden truncate text-xs text-[var(--content-muted)] lg:block">· Kiểm tra cách nhân vật trả lời theo nội dung đã lưu</p>
             {canStartChat && (
-              <div className="ml-auto flex shrink-0 overflow-hidden rounded-sm border border-[var(--border-strong)]" role="group" aria-label="Chế độ thử">
+              <TestSessionControls
+                sessions={testSessions}
+                activeId={sessionId}
+                creating={isCreatingTestSession}
+                disabled={isStartingTestExam}
+                onNew={startNewTestSession}
+                onSelect={selectTestSession}
+              />
+            )}
+            {canStartChat && (
+              <div className="flex shrink-0 overflow-hidden rounded-sm border border-[var(--border-strong)]" role="group" aria-label="Chế độ thử">
                 {(["CHAT", "EXAM"] as const).map((mode) => {
                   const active = (isStartingTestExam ? "EXAM" : testSessionMode) === mode;
                   return (
@@ -1643,6 +1660,106 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
           setDeleteDocumentTarget(null);
         }}
       />
+    </div>
+  );
+}
+
+/** Content admin: danh sach phien thu cua boi canh dang chon + nut tao phien moi (lich su trong). */
+function TestSessionControls({
+  sessions,
+  activeId,
+  creating,
+  disabled,
+  onNew,
+  onSelect,
+}: {
+  sessions: ChatSession[];
+  activeId: string | null;
+  creating: boolean;
+  disabled: boolean;
+  onNew: () => void;
+  onSelect: (id: string) => void;
+}) {
+  const [open, setOpen] = React.useState(false);
+  const ref = React.useRef<HTMLDivElement>(null);
+  React.useEffect(() => {
+    if (!open) return;
+    const close = (e: MouseEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    document.addEventListener("mousedown", close);
+    return () => document.removeEventListener("mousedown", close);
+  }, [open]);
+  const sorted = [...sessions].sort((a, b) => (b.lastMessageAt ?? "").localeCompare(a.lastMessageAt ?? ""));
+
+  return (
+    <div ref={ref} className="relative ml-auto flex shrink-0 items-center gap-1.5">
+      {sessions.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          title="Các phiên thử trước"
+          className={cn(
+            "inline-flex h-7 items-center gap-1 rounded-sm border px-2 text-xs font-semibold transition-colors",
+            open
+              ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
+              : "border-[var(--border-strong)] text-[var(--content-heading)] hover:bg-[var(--status-neutral-bg)]",
+          )}
+        >
+          <HistoryIcon className="h-3.5 w-3.5" aria-hidden="true" />
+          {sessions.length}
+        </button>
+      )}
+      <button
+        type="button"
+        onClick={() => {
+          setOpen(false);
+          onNew();
+        }}
+        disabled={creating || disabled}
+        title="Bắt đầu phiên thử mới với lịch sử trống"
+        className="inline-flex h-7 items-center gap-1 rounded-sm border border-[var(--border-strong)] px-2 text-xs font-semibold text-[var(--content-heading)] transition-colors hover:bg-[var(--status-neutral-bg)] disabled:opacity-50"
+      >
+        {creating ? <Loader2Icon className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <PlusIcon className="h-3.5 w-3.5" aria-hidden="true" />}
+        Phiên mới
+      </button>
+
+      {open && (
+        <div className="absolute right-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-sm border border-[var(--text-primary)] bg-[var(--bg-main)] shadow-[var(--shadow-soft)]">
+          <p className="border-b border-[var(--border-default)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--content-muted)]">
+            Phiên thử của bối cảnh này
+          </p>
+          <ul className="max-h-72 overflow-y-auto">
+            {sorted.map((s) => {
+              const active = s.id === activeId;
+              return (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSelect(s.id);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex w-full items-start gap-2 border-b border-[var(--border-default)] px-3 py-2 text-left transition-colors",
+                      active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "hover:bg-[var(--status-neutral-bg)]",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-xs font-semibold">{s.title || "Cuộc trò chuyện"}</span>
+                      <span className="block truncate text-[10px] opacity-70">
+                        {CHAT_MODE_LABELS[s.mode === "EXAM" ? "EXAM" : "CHAT"]} · {s.messageCount} tin
+                        {s.lastMessageAt ? ` · ${formatVietnamDateTime(s.lastMessageAt)}` : ""}
+                      </span>
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
     </div>
   );
 }

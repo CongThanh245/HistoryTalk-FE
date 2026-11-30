@@ -559,8 +559,38 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   };
   const testSessionMode = sessions?.find((s) => s.id === sessionId)?.mode === "EXAM" ? "EXAM" : "CHAT";
 
+  /**
+   * "Phien moi": luon tao phien phong van moi (lich su trong). Khong bat buoc de AI thay tai lieu vua them —
+   * tai lieu duoc tim lai o moi tin nhan — nhung bo cac cau tra loi cu khoi ngu canh cuoc tro chuyen.
+   */
+  const [isCreatingTestSession, setIsCreatingTestSession] = React.useState(false);
+  const startNewTestSession = () => {
+    if (!isCreated || !activeChatContextId || isCreatingTestSession) return;
+    const requestId = ++sessionRequestIdRef.current;
+    const previousSessionId = sessionId;
+    setIsCreatingTestSession(true);
+    setSessionId(null);
+    createSession
+      .mutateAsync({ characterId, contextId: activeChatContextId })
+      .then((session) => {
+        if (sessionRequestIdRef.current === requestId) setSessionId(session.id);
+      })
+      .catch(() => {
+        if (sessionRequestIdRef.current === requestId) setSessionId(previousSessionId);
+      })
+      .finally(() => setIsCreatingTestSession(false));
+  };
+  /** Mo lai mot phien thu cu cua boi canh dang chon. */
+  const selectTestSession = (id: string) => {
+    ++sessionRequestIdRef.current;
+    setSessionId(id);
+  };
+  const testSessions = sessions ?? [];
+
   const chatInitializingLabel = isStartingTestExam
     ? "Nhân vật đang chuẩn bị câu hỏi vấn đáp..."
+    : isCreatingTestSession
+    ? "Đang tạo phiên trò chuyện mới..."
     : isRecreatingSession
     ? "Đã lưu thay đổi — đang tạo phiên trò chuyện mới để áp dụng..."
     : isSwitchingContext
@@ -779,6 +809,10 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     testSessionMode,
     isStartingTestExam,
     canStartChat,
+    testSessions,
+    startNewTestSession,
+    selectTestSession,
+    isCreatingTestSession,
 
     // context linking
     selectedContextId,
