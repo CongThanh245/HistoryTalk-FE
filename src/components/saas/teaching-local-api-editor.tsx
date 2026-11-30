@@ -4,7 +4,8 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Box, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Box, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -250,6 +251,18 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
   const [pendingModel, setPendingModel] = React.useState<File | null>(null);
+  /** A saved character can be tried out in the chat panel on the right (open by default on wide screens). */
+  const canTestChat = kind === "CHARACTER" && !!item;
+  const [chatOpen, setChatOpen] = React.useState<boolean | null>(null);
+  const [wide, setWide] = React.useState(false);
+  React.useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1280px)");
+    const sync = () => setWide(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
+  const showChat = canTestChat && (chatOpen ?? wide);
   /** Create mode: documents to upload right after the item is created. */
   const [pendingDoc, setPendingDoc] = React.useState<PendingDoc | null>(null);
   const [showErrors, setShowErrors] = React.useState(false);
@@ -429,7 +442,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   return (
     // Same frame as the Content Admin's create / edit screen: sticky header with numbered section tabs, one long
     // form on the left, cover + content checklist on the right, and the save bar pinned at the bottom.
-    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="flex min-h-full flex-col gap-0">
+    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className={cn("flex min-h-full flex-col gap-0", showChat && "xl:pr-[480px]")}>
+      {showChat && item && <LocalTestChat item={item} onClose={() => setChatOpen(false)} />}
       <div ref={topRef} aria-hidden="true" />
       <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
         <div className="flex items-center gap-3 px-1 pb-2 pt-1 md:px-2">
@@ -490,6 +504,11 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               Học sinh thấy: {audience}
             </p>
           </div>
+          {canTestChat && !showChat && (
+            <button type="button" onClick={() => setChatOpen(true)} className="btn-line ml-auto shrink-0" title="Thử hỏi nhân vật như học sinh">
+              <MessagesSquare className="h-4 w-4" aria-hidden="true" /> Thử trò chuyện
+            </button>
+          )}
         </div>
         <TabsList className="flex h-11 w-full justify-start gap-6 overflow-x-auto overflow-y-hidden px-1 py-0 md:px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           {tabs.map((t, i) => (

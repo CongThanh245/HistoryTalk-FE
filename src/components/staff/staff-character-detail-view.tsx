@@ -1647,7 +1647,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
 }
 
 /** Content admin: danh sach phien thu cua boi canh dang chon + nut tao phien moi (lich su trong). */
-function TestSessionControls({
+export function TestSessionControls({
   sessions,
   activeId,
   creating,
