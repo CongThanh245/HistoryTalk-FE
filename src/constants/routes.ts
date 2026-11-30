@@ -53,7 +53,10 @@ export const ROUTES = {
     LOCAL: "/teaching/local",
     LOCAL_NEW: (kind: "CONTEXT" | "CHARACTER") => `/teaching/local/new?kind=${kind}`,
     /** `kind` is required for API-backed contexts / characters (separate endpoints); mock quizzes omit it. */
-    LOCAL_EDIT: (id: string, kind?: "CONTEXT" | "CHARACTER") => `/teaching/local/${id}${kind ? `?kind=${kind}` : ""}`,
+    LOCAL_EDIT: (id: string, kind?: "CONTEXT" | "CHARACTER", section?: string) => {
+      const q = new URLSearchParams({ ...(kind && { kind }), ...(section && { section }) }).toString();
+      return `/teaching/local/${id}${q ? `?${q}` : ""}`;
+    },
     /** Visual-novel stories of the teacher's local contexts. */
     LOCAL_STORIES: "/teaching/local/stories",
     /** Visual-novel story editor of a local context. */
@@ -93,6 +96,11 @@ export const ROUTES = {
     MAP: "/staff/map",
     CHARACTERS: "/staff/characters",
     CONTEXTS: "/staff/contexts",
+    /** A context's page, optionally scrolled to one of its sections (e.g. "story", "battle"). */
+    CONTEXT_DETAIL: (id: string, section?: string) => `/staff/contexts/${id}${section ? `?section=${section}` : ""}`,
+    /** Battle map editor of a context; `returnTo` (an in-app path) is where closing the editor goes. */
+    BATTLE_EDITOR: (contextId: string, returnTo?: string) =>
+      `/staff/map?battle=${contextId}&view=edit${returnTo ? `&returnTo=${encodeURIComponent(returnTo)}` : ""}`,
     QUIZZES: "/staff/quizzes",
     STORIES: "/staff/stories",
     STORY_EDITOR: (storyId: string) => `/staff/stories/${storyId}`,

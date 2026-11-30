@@ -101,3 +101,20 @@ export function useScrollSections<K extends string>(
 
   return { goTo };
 }
+
+/**
+ * Opens a long form at the section named in the URL (`?section=story`), e.g. when coming back from the story or
+ * battle map editor. Waits until that section is rendered (some appear once the item is loaded), then scrolls once.
+ */
+export function useInitialSection<K extends string>(keys: readonly K[], goTo: (key: K) => void) {
+  const done = React.useRef(false);
+  React.useEffect(() => {
+    if (done.current) return;
+    const wanted = new URLSearchParams(window.location.search).get("section") as K | null;
+    if (!wanted || !keys.includes(wanted)) return;
+    if (!document.querySelector(`[data-section="${wanted}"]`)) return;
+    done.current = true;
+    // Next frame: let the page lay out first so the scroll lands on the right spot.
+    requestAnimationFrame(() => goTo(wanted));
+  });
+}

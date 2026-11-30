@@ -142,7 +142,7 @@ export async function loadLocalContextCharacters(contextId: string): Promise<Sto
 
 export function localStoryRepo(contextId: string): StoryRepo {
   return {
-    backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT"),
+    backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT", "story"),
     backLabel: "Về bối cảnh",
 
     async load(id) {

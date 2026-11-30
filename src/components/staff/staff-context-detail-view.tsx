@@ -30,7 +30,8 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "./staff-form-section";
 import { StaffContextStorySection } from "./staff-context-story-section";
-import { useScrollSections } from "./use-scroll-sections";
+import { StaffContextBattleSection } from "./staff-context-battle-section";
+import { useInitialSection, useScrollSections } from "./use-scroll-sections";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
@@ -250,7 +251,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
   const stickyRef = React.useRef<HTMLDivElement>(null);
   const visibleTabs = React.useMemo(
     // Story and characters need a saved context (its id).
-    () => FORM_TABS.filter((tab) => (tab.key !== "characters" && tab.key !== "story") || mode === "edit"),
+    () => FORM_TABS.filter((tab) => !["characters", "battle", "story"].includes(tab.key) || mode === "edit"),
     [mode],
   );
   const sectionKeys = React.useMemo(() => visibleTabs.map((tab) => tab.key), [visibleTabs]);
@@ -286,6 +287,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
   // One long form (the page itself scrolls): the tab bar scrolls to a section and follows the section in view.
   const { goTo: goToTab } = useScrollSections(sectionKeys, topRef, activeTab, setActiveTab, stickyRef);
+  useInitialSection(sectionKeys, goToTab);
 
   return (
     <Tabs
@@ -632,12 +634,6 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
               {/* Kept mounted (hidden when inactive): a PDF picked and extracted here but not yet added must survive
                   switching tabs, e.g. to fix a duplicate name after a failed create. */}
-              {mode === "edit" && draft.id && (
-                <StaffFormSection id="story" index={sectionNo("story")} title="Kịch bản kể chuyện">
-                  <StaffContextStorySection contextId={draft.id} contextPublished={draft.isPublished} />
-                </StaffFormSection>
-              )}
-
               <StaffFormSection id="rag" index={sectionNo("rag")} title="Tài liệu" hasError={tabHasError("rag")} className="space-y-3">
                 <div className="flex items-center gap-2">
                   <ScrollIcon className="h-4 w-4 text-[var(--accent-blue)]" />
@@ -917,6 +913,18 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   )}
                 </div>
               </StaffFormSection>
+
+              {/* Optional extras, last: each opens its own full-screen editor and comes back to its section. */}
+              {mode === "edit" && draft.id && (
+                <>
+                  <StaffFormSection id="battle" index={sectionNo("battle")} title="Lược đồ trận đánh">
+                    <StaffContextBattleSection contextId={draft.id} dirty={isEditing && isDirty} />
+                  </StaffFormSection>
+                  <StaffFormSection id="story" index={sectionNo("story")} title="Kịch bản kể chuyện">
+                    <StaffContextStorySection contextId={draft.id} contextPublished={draft.isPublished} dirty={isEditing && isDirty} />
+                  </StaffFormSection>
+                </>
+              )}
             </div>
 
         {/* ── Right: cover + content checklist, pinned under the sticky header ── */}

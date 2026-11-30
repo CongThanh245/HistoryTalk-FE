@@ -1,16 +1,16 @@
 "use client";
 
-import Link from "next/link";
 import { BookOpen, Loader2 } from "lucide-react";
 import { ROUTES } from "@/constants/routes";
 import { useEventDetail } from "@/features/events/hooks";
 import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
+import { GuardedEditorLink } from "./guarded-editor-link";
 
 /**
  * The context's visual-novel story (one per context, stored on the context). The node editor needs the whole
  * screen, so it opens on its own page and comes back here.
  */
-export function StaffContextStorySection({ contextId, contextPublished }: { contextId: string; contextPublished: boolean }) {
+export function StaffContextStorySection({ contextId, contextPublished, dirty }: { contextId: string; contextPublished: boolean; dirty: boolean }) {
   const { data: event, isLoading } = useEventDetail(contextId);
   const script = isStoryScript(event?.storyScript) ? event!.storyScript! : null;
   const playable = isPlayableScript(script);
@@ -20,7 +20,7 @@ export function StaffContextStorySection({ contextId, contextPublished }: { cont
   return (
     <div className="space-y-3">
       <p className="text-sm text-[var(--content-muted)]">
-        Nhân vật lịch sử kể lại bối cảnh theo kiểu visual novel, xen lựa chọn và câu hỏi. Khi kịch bản đã xuất bản, người học
+        Không bắt buộc. Nhân vật lịch sử kể lại bối cảnh theo kiểu visual novel, xen lựa chọn và câu hỏi. Khi kịch bản đã xuất bản, người học
         xem kịch bản thay cho video giới thiệu.
       </p>
       {isLoading ? (
@@ -55,9 +55,9 @@ export function StaffContextStorySection({ contextId, contextPublished }: { cont
           Bối cảnh chưa có kịch bản kể chuyện.
         </p>
       )}
-      <Link href={ROUTES.STAFF.STORY_EDITOR(contextId)} className="btn-crimson inline-flex">
+      <GuardedEditorLink href={ROUTES.STAFF.STORY_EDITOR(contextId)} dirty={dirty} className="btn-crimson inline-flex">
         <BookOpen className="h-4 w-4" aria-hidden="true" /> {script ? "Mở trình soạn kịch bản" : "Soạn kịch bản"}
-      </Link>
+      </GuardedEditorLink>
     </div>
   );
 }

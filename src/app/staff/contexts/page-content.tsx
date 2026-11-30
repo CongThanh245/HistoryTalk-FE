@@ -22,6 +22,7 @@ import { useEvents, useUpdateEvent, useDeleteEvent } from "@/features/events/hoo
 import Link from "next/link";
 import { ROUTES } from "@/constants/routes";
 import { isStoryScript } from "@/features/story/story-script";
+import { isBattleMap } from "@/components/historical-map/battle-map.types";
 import {
   useTrashList,
   useTrashContextDetails,
@@ -69,6 +70,7 @@ function getCreatorName(value: HistoricalEvent["createdBy"]) {
 /** Story of a context (one per context): none yet, a draft, or published for learners. */
 type StoryState = "none" | "draft" | "published";
 const STORY_STATE_LABEL: Record<StoryState, string> = { none: "Chưa có kịch bản", draft: "Kịch bản nháp", published: "Kịch bản đã xuất bản" };
+const hasBattleMap = (item: HistoricalEvent) => isBattleMap(item.battleMap) && !!item.battleMap.imageUrl;
 const storyStateOf = (item: HistoricalEvent): StoryState =>
   !isStoryScript(item.storyScript) ? "none" : item.storyScript.status === "published" ? "published" : "draft";
 
@@ -210,6 +212,26 @@ export default function StaffContextsPage() {
               )}
             >
               {STORY_STATE_LABEL[state]}
+            </Link>
+          );
+        },
+      },
+      {
+        id: "battle",
+        header: "Lược đồ",
+        accessorFn: (row) => (hasBattleMap(row) ? 1 : 0),
+        cell: ({ row }) => {
+          const has = hasBattleMap(row.original);
+          return (
+            <Link
+              href={ROUTES.STAFF.BATTLE_EDITOR(row.original.id, ROUTES.STAFF.CONTEXTS)}
+              title={has ? "Mở trình soạn lược đồ" : "Soạn lược đồ trận đánh"}
+              className={cn(
+                "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-[var(--text-primary)]",
+                has ? "border-[var(--border-strong)] text-[var(--content-heading)]" : "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
+              )}
+            >
+              {has ? "Đã có lược đồ" : "Chưa có"}
             </Link>
           );
         },

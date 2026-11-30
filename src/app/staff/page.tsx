@@ -27,6 +27,7 @@ import { useEvents } from "@/features/events/hooks";
 import { useCharacters } from "@/features/characters/hooks";
 import { useStaffQuizzes } from "@/features/staff/quiz/hooks";
 import { isStoryScript } from "@/features/story/story-script";
+import { isBattleMap } from "@/components/historical-map/battle-map.types";
 import { isValidUrl } from "@/lib/utils/url";
 import { formatVietnamDateTime } from "@/lib/utils/datetime";
 import { cn } from "@/lib/utils/cn";
@@ -198,11 +199,13 @@ export default function StaffPage() {
     },
     {
       key: "ctx-story", icon: Clapperboard, label: "Bối cảnh chưa có kịch bản kể chuyện", allHref: ROUTES.STAFF.CONTEXTS,
-      items: contexts.filter((c) => !isStoryScript(c.storyScript)).map((c) => ({ id: c.id, name: c.title, href: ctxHref(c.id) })),
+      items: contexts.filter((c) => !isStoryScript(c.storyScript)).map((c) => ({ id: c.id, name: c.title, href: ROUTES.STAFF.CONTEXT_DETAIL(c.id, "story") })),
     },
     {
-      key: "ctx-map", icon: MapIcon, label: "Bối cảnh chưa có lược đồ trận đánh", allHref: ROUTES.STAFF.MAP,
-      items: contexts.filter((c) => !c.battleMap).map((c) => ({ id: c.id, name: c.title, href: ctxHref(c.id) })),
+      key: "ctx-map", icon: MapIcon, label: "Bối cảnh chưa có lược đồ trận đánh", allHref: ROUTES.STAFF.CONTEXTS,
+      items: contexts
+        .filter((c) => !(isBattleMap(c.battleMap) && c.battleMap.imageUrl))
+        .map((c) => ({ id: c.id, name: c.title, href: ROUTES.STAFF.BATTLE_EDITOR(c.id, ROUTES.STAFF.HOME) })),
     },
     {
       key: "chr-link", icon: Link2Off, label: "Nhân vật chưa liên kết bối cảnh", allHref: ROUTES.STAFF.CHARACTERS,

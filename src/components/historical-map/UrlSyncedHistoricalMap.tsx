@@ -30,7 +30,16 @@ export function UrlSyncedHistoricalMap({ onClose, overlay }: { onClose: () => vo
     view: view === "detail" || view === "edit" || view === "practice" || view === "sketch" ? view : "map",
   };
 
+  // Opened from a context page ("Soạn lược đồ"): leaving the editor goes back there, not to the map.
+  // Only in-app paths are accepted, so the link cannot send anyone to another site.
+  const returnTo = params.get("returnTo");
+  const safeReturnTo = returnTo && returnTo.startsWith("/") && !returnTo.startsWith("//") ? returnTo : null;
+
   const onRouteChange = (next: MapRoute, how: MapRouteNavigation) => {
+    if (safeReturnTo && route.view === "edit" && next.view !== "edit") {
+      router.push(safeReturnTo);
+      return;
+    }
     if (how === "back" && pushed.current > 0) {
       pushed.current -= 1;
       router.back();
