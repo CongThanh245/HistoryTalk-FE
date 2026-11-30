@@ -104,9 +104,10 @@ function IssueList({ issues, onFocus }: { issues: StoryIssue[]; onFocus?: (id: s
 }
 
 function SpeakerPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
-  // The context's own cast (loaded with the story); before it arrives, every known character.
+  // Only the context's own cast (never every character this browser has seen); a speaker already set on this step
+  // stays listed so the step still shows who speaks.
   const cast = useStoryEditor((s) => s.cast);
-  const characters = storyCharacters(cast.length ? cast : undefined);
+  const characters = storyCharacters(value && !cast.includes(value) ? [...cast, value] : cast);
   const choices = [{ id: null, name: NARRATOR_LABEL }, ...characters];
   return (
     <div className="grid grid-cols-2 gap-1.5">

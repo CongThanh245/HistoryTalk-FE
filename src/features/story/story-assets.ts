@@ -50,14 +50,17 @@ function readStored(): StoryCharacter[] {
   if (typeof window === "undefined") return [];
   try {
     const list = JSON.parse(localStorage.getItem(CHARACTERS_KEY) ?? "[]");
-    return Array.isArray(list) ? list : [];
+    // "guide-…" ids are the story guide's demo speakers, stored by an older build: never real characters.
+    return Array.isArray(list) ? list.filter((c) => !String(c?.id).startsWith("guide-")) : [];
   } catch {
     return [];
   }
 }
 
-export function registerCharacters(characters: StoryCharacter[]) {
+/** `persist: false` keeps them for this page only (e.g. the guide's demo speaker, which is not a real character). */
+export function registerCharacters(characters: StoryCharacter[], { persist = true }: { persist?: boolean } = {}) {
   for (const c of characters) memory.set(c.id, c);
+  if (!persist) return;
   const byId = new Map(readStored().map((c) => [c.id, c]));
   for (const c of characters) byId.set(c.id, c);
   try {

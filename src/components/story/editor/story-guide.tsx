@@ -38,7 +38,7 @@ const GUIDE_SPEAKER = "guide-ngo-quyen";
 
 /** A short Bạch Đằng story with every kind of step, shown with the editor's own cards and the learner's player. */
 function buildDemo() {
-  registerCharacters([{ id: GUIDE_SPEAKER, name: "Ngô Quyền", title: "Tiết độ sứ", portraitUrl: "/ngo_quyen.png", accent: "#B8321F" }]);
+  registerCharacters([{ id: GUIDE_SPEAKER, name: "Ngô Quyền", title: "Tiết độ sứ", portraitUrl: "/ngo_quyen.png", accent: "#B8321F" }], { persist: false });
   const draft: AiStoryDraft = {
     title: "Trận Bạch Đằng 938",
     startId: "intro",
