@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, MapPin, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, MapPin, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -14,6 +14,8 @@ import { CharacterVoiceFields } from "@/components/staff/character-voice-fields"
 import { MapFocusPicker, VIETNAM_VIEW } from "@/components/staff/map-focus-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StaffFormSection } from "@/components/staff/staff-form-section";
+import { useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
 import { ContextQuizzesPanel, LinkedContextsPanel, LocalBattleMapPanel, LocalMapPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
@@ -160,8 +162,7 @@ function validateContent(kind: LocalKind, f: FormState): Errors {
 const FIELD_TAB: Record<string, Tab> = {
   name: "basic", era: "basic", year: "basic", location: "basic", description: "basic", coords: "basic",
   title: "basic", bornDay: "basic", bornMonth: "basic", bornYear: "basic", deathDay: "basic", deathMonth: "basic", deathYear: "basic",
-  // Media is uploaded from the preview column, shown next to "Cơ bản".
-  imageUrl: "basic", videoUrl: "basic", image: "basic", modelUrl: "basic",
+  imageUrl: "media", videoUrl: "media", image: "media", modelUrl: "media",
   background: "content", personality: "content", selfPronoun: "content", addressPronoun: "content",
   classes: "classes",
 };
@@ -217,19 +218,17 @@ function characterPayload(f: FormState, item?: LocalItem, isPublished?: boolean)
 }
 
 
-type Tab = "basic" | "classes" | "content" | "rag" | "context" | "battle" | "map" | "quiz" | "story";
-
-/** Tabs that need the whole width (maps, lists): the preview column steps aside. */
-const WIDE_TABS: Tab[] = ["map", "battle", "story", "quiz", "rag"];
+type Tab = "basic" | "media" | "classes" | "content" | "rag" | "context" | "battle" | "map" | "quiz" | "story";
 
 const TAB_LABEL: Record<Tab, string> = {
   basic: "Cơ bản",
+  media: "Media",
   classes: "Người xem",
   content: "Nội dung",
   rag: "Tài liệu",
   context: "Liên kết bối cảnh",
   battle: "Lược đồ trận đánh",
-  story: "Kể chuyện",
+  story: "Kịch bản kể chuyện",
   map: "Bản đồ",
   quiz: "Câu đố",
 };
@@ -251,6 +250,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const cascade = useStoryCascadeGuard();
   const deleteUsages = useStoryUsages(item && kind === "CHARACTER" ? [item.id] : [], "teacher", deleteOpen);
   const [tab, setTab] = React.useState<Tab>("basic");
+  const topRef = React.useRef<HTMLDivElement>(null);
+  const stickyRef = React.useRef<HTMLDivElement>(null);
 
   const isMine = !item || item.createdBy?.uid === myUid;
   const readOnly = !isMine;
@@ -263,9 +264,14 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const published = state === "PUBLISHED";
   const busy = saving || mutations.setStatus.isPending;
 
+  // Same order as the Content Admin form (Cơ bản → Media → … → Tài liệu); the teacher-only parts slot in between.
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "classes", ...(item ? (["map", "battle", "story", "quiz", "rag"] as Tab[]) : [])]
-    : ["basic", "classes", "content", "context", ...(item ? (["rag"] as Tab[]) : [])];
+    ? ["basic", "media", "classes", ...(item ? (["map", "battle", "story", "quiz", "rag"] as Tab[]) : [])]
+    : ["basic", "content", "media", "context", "classes", ...(item ? (["rag"] as Tab[]) : [])];
+
+  // One long form: the tab bar scrolls to a section and follows the section in view (shared with the Content Admin).
+  const { goTo } = useScrollSections(tabs, topRef, tab, setTab, stickyRef);
+  const documents = useLocalDocuments(kind, item?.id);
 
   const patchCtx = (p: Partial<CtxForm>) => setForm((f) => ({ ...f, ctx: { ...f.ctx, ...p } }));
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
@@ -331,7 +337,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const imageUrl = (kind === "CONTEXT" ? form.ctx.imageUrl : form.chr.imageUrl).trim();
   const classNames = classes.filter((c) => form.classIds.includes(c.id)).map((c) => c.className);
   const audience = form.scope === "SCHOOL_WIDE" ? "Toàn trường" : classNames.length ? `Lớp ${classNames.join(", ")}` : "Chưa chọn lớp";
-  const wide = WIDE_TABS.includes(tab);
   const storyChecked = kind === "CHARACTER" && !!item;
   const hideChecked = () => (storyChecked ? void cascade.guard([item!.id], "ẩn", () => void hide()) : void hide());
   // Only a scope / class change can hide the character from a story's students.
@@ -367,11 +372,40 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     </>
   );
 
+  const sectionNo = (t: Tab) => tabs.indexOf(t) + 1;
+  const docCount = documents.data?.length ?? 0;
+  const ctxForm = form.ctx;
+  // "Tình trạng nội dung", like the Content Admin's: what is still missing, each line jumps to its section.
+  const checklist: { label: string; done: boolean; tab: Tab }[] = [
+    ...(kind === "CONTEXT"
+      ? [
+          { label: "Mô tả", done: ctxForm.description.trim().length > 0, tab: "basic" as Tab },
+          { label: "Ảnh bìa", done: isValidUrl(ctxForm.imageUrl.trim()), tab: "media" as Tab },
+          { label: "Video", done: !!ctxForm.videoUrl.trim(), tab: "media" as Tab },
+          { label: "Vị trí trên bản đồ", done: !!ctxForm.latitude.trim() && !!ctxForm.longitude.trim(), tab: "basic" as Tab },
+        ]
+      : [
+          { label: "Tiểu sử", done: form.chr.background.trim().length > 0, tab: "content" as Tab },
+          { label: "Ảnh nhân vật", done: isValidUrl(form.chr.imageUrl.trim()), tab: "media" as Tab },
+        ]),
+    { label: audience === "Chưa chọn lớp" ? "Chưa chọn lớp xem" : `Người xem: ${audience}`, done: audience !== "Chưa chọn lớp", tab: "classes" },
+    ...(item ? [{ label: docCount ? `${docCount} tài liệu` : "Chưa có tài liệu", done: docCount > 0, tab: "rag" as Tab }] : []),
+  ];
+  const statusText = !item
+    ? `Điền thông tin rồi bấm “Tạo ${label}”`
+    : state === "PUBLISHED"
+      ? `Đang hiển thị cho học sinh · cập nhật ${formatDate(item.updatedAt)}`
+      : state === "HIDDEN"
+        ? "Đang ẩn với học sinh"
+        : "Chưa xuất bản";
+
   return (
-    // Same frame as the Content Admin's create / edit screen: header bar, form with tabs on the left, preview on the right.
-    <div className="overflow-hidden rounded-xl border border-border-card bg-[var(--bg-surface)]">
-      <header className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)] px-4 py-3 md:px-6 md:py-4">
-        <div className="flex min-w-0 items-center gap-3">
+    // Same frame as the Content Admin's create / edit screen: sticky header with numbered section tabs, one long
+    // form on the left, cover + content checklist on the right, and the save bar pinned at the bottom.
+    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="flex min-h-full flex-col gap-0">
+      <div ref={topRef} aria-hidden="true" />
+      <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
+        <div className="flex items-center gap-3 px-1 pb-2 pt-1 md:px-2">
           <Link
             href={ROUTES.TEACHING.LOCAL}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-content-muted transition-colors hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
@@ -381,7 +415,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           </Link>
           <div className={cn("relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-[var(--status-neutral-bg)] text-content-muted", kind === "CONTEXT" ? "rounded-lg" : "rounded-full")}>
             {isValidUrl(imageUrl) ? (
-              // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
+              // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
               <img src={imageUrl} alt="" className="h-full w-full object-cover" />
             ) : kind === "CONTEXT" ? (
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
@@ -391,131 +425,163 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           </div>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h1 className="archive-title is-plain truncate text-xl md:text-2xl">{item ? name || item.name : `Soạn ${label} mới`}</h1>
+              <h1 className="archive-title is-plain truncate text-2xl">{item ? name || item.name : `Soạn ${label} mới`}</h1>
               {item && <LocalReviewBadge item={item} />}
             </div>
             <p className="flex items-center gap-1.5 truncate text-xs text-content-muted">
               {form.scope === "SCHOOL_WIDE" ? <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               Học sinh thấy: {audience}
-              {item && <> · Cập nhật {formatDate(item.updatedAt)}</>}
             </p>
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {item && (
-            <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setDeleteOpen(true)} aria-label={`Xóa ${label}`} title={`Xóa ${label}`}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" />
-            </button>
-          )}
-          {actions}
-        </div>
-      </header>
+        <TabsList className="flex h-11 w-full justify-start gap-6 overflow-x-auto overflow-y-hidden px-1 py-0 md:px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {tabs.map((t, i) => (
+            <TabsTrigger key={t} value={t} onClick={() => t === tab && goTo(t)} className="relative shrink-0 px-0.5 text-sm">
+              {i + 1}. {TAB_LABEL[t]}
+              {t === "rag" && documents.data && <span className="ml-1 text-xs font-normal text-content-muted">({docCount})</span>}
+              {tabHasError(t) && <span className="absolute -right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-[var(--accent-danger)]" aria-label="Có lỗi" />}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+      </div>
 
       {item?.reviewNote && (
-        <div className="border-b border-[var(--border-default)] px-4 py-3 md:px-6">
+        <div className="pt-4">
           <ReviewNote item={item} />
         </div>
       )}
 
-      <Tabs value={tab} onValueChange={(v) => setTab(v as Tab)} className="gap-0">
-        <div className="flex flex-col lg:flex-row">
-          {/* ── Form ── */}
-          <div className={cn("min-w-0 border-[var(--border-default)]", wide ? "flex-1" : "lg:w-[600px] lg:shrink-0 lg:border-r")}>
-            <div className="border-b border-[var(--border-default)] px-4 pt-5 md:px-6">
-              <p className="text-sm font-semibold text-content-heading">Thông tin {label}</p>
-              <TabsList className="mt-2 flex h-10 w-full justify-start gap-5 overflow-x-auto overflow-y-hidden p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-                {tabs.map((t) => (
-                  <TabsTrigger key={t} value={t} className="relative shrink-0 px-0.5 text-sm">
-                    {TAB_LABEL[t]}
-                    {tabHasError(t) && <span className="absolute -right-1.5 top-2 h-1.5 w-1.5 rounded-full bg-[var(--accent-danger)]" aria-label="Có lỗi" />}
-                  </TabsTrigger>
-                ))}
-              </TabsList>
-            </div>
+      <div className="grid w-full flex-1 items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
+          <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
+            {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
+          </StaffFormSection>
 
-            <div className="p-4 md:p-6">
-              <TabsContent value="basic" className="mt-0">
-                {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
-              </TabsContent>
+          {kind === "CHARACTER" && (
+            <StaffFormSection id="content" index={sectionNo("content")} title={TAB_LABEL.content} hasError={tabHasError("content")}>
+              <CharacterContent f={form.chr} patch={patchChr} err={err} />
+            </StaffFormSection>
+          )}
 
-              <TabsContent value="classes" className="mt-0">
-                <SharingPanel
-                  scope={form.scope}
-                  classIds={form.classIds}
-                  classes={classes}
-                  lockedClasses={!!item?.classIds?.length}
-                  dirty={sharingDirty}
-                  error={err("classes")}
-                  onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
-                />
-              </TabsContent>
+          <StaffFormSection id="media" index={sectionNo("media")} title={TAB_LABEL.media} hasError={tabHasError("media")}>
+            <EditorPreview
+              kind={kind}
+              form={form}
+              err={err}
+              image={
+                kind === "CONTEXT"
+                  ? { value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh bối cảnh" }
+                  : { value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }
+              }
+              video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" } : undefined}
+              model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
+              itemId={item?.id}
+            />
+          </StaffFormSection>
 
-              {kind === "CHARACTER" && (
-                <>
-                  <TabsContent value="content" className="mt-0">
-                    <CharacterContent f={form.chr} patch={patchChr} err={err} />
-                  </TabsContent>
-                  <TabsContent value="context" className="mt-0">
-                    {item ? (
-                      // Saved character: links are managed one by one through the link API.
-                      <LinkedContextsPanel characterId={item.id} canEdit={isMine} />
-                    ) : (
-                      <Field label="Bối cảnh liên kết" hint="Bối cảnh bạn soạn hoặc bối cảnh toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
-                        <StaffFormSelect value={form.chr.contextId} onValueChange={(contextId) => patchChr({ contextId })} options={contextOptions} className="w-full" />
-                      </Field>
-                    )}
-                  </TabsContent>
-                </>
+          {kind === "CHARACTER" && (
+            <StaffFormSection id="context" index={sectionNo("context")} title={TAB_LABEL.context}>
+              {item ? (
+                // Saved character: links are managed one by one through the link API.
+                <LinkedContextsPanel characterId={item.id} canEdit={isMine} />
+              ) : (
+                <Field label="Bối cảnh liên kết" hint="Bối cảnh bạn soạn hoặc bối cảnh toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
+                  <StaffFormSelect value={form.chr.contextId} onValueChange={(contextId) => patchChr({ contextId })} options={contextOptions} className="w-full" />
+                </Field>
               )}
+            </StaffFormSection>
+          )}
 
-              {item && kind === "CONTEXT" && (
-                <>
-                  <TabsContent value="map" className="mt-0">
-                    <LocalMapPanel item={item} />
-                  </TabsContent>
-                  <TabsContent value="battle" className="mt-0">
-                    <LocalBattleMapPanel item={item} canEdit={isMine} />
-                  </TabsContent>
-                  <TabsContent value="story" className="mt-0">
-                    <LocalStoryPanel item={item} canEdit={isMine} />
-                  </TabsContent>
-                  <TabsContent value="quiz" className="mt-0">
-                    <ContextQuizzesPanel contextId={item.id} canEdit={isMine} />
-                  </TabsContent>
-                </>
-              )}
+          <StaffFormSection id="classes" index={sectionNo("classes")} title={TAB_LABEL.classes} hasError={tabHasError("classes")}>
+            <SharingPanel
+              scope={form.scope}
+              classIds={form.classIds}
+              classes={classes}
+              lockedClasses={!!item?.classIds?.length}
+              dirty={sharingDirty}
+              error={err("classes")}
+              onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
+            />
+          </StaffFormSection>
 
-              {/* Kept mounted (hidden when inactive): unmounting dropped the "Đang tải PDF..." state and the
-                  done/failed toast while the upload kept running in the background. */}
-              {item && (
-                <TabsContent value="rag" forceMount className="mt-0 data-[state=inactive]:hidden">
-                  <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
-                </TabsContent>
-              )}
-            </div>
-          </div>
+          {item && kind === "CONTEXT" && (
+            <>
+              <StaffFormSection id="map" index={sectionNo("map")} title={TAB_LABEL.map}>
+                <LocalMapPanel item={item} />
+              </StaffFormSection>
+              <StaffFormSection id="battle" index={sectionNo("battle")} title={TAB_LABEL.battle}>
+                <LocalBattleMapPanel item={item} canEdit={isMine} />
+              </StaffFormSection>
+              <StaffFormSection id="story" index={sectionNo("story")} title={TAB_LABEL.story}>
+                <LocalStoryPanel item={item} canEdit={isMine} />
+              </StaffFormSection>
+              <StaffFormSection id="quiz" index={sectionNo("quiz")} title={TAB_LABEL.quiz}>
+                <ContextQuizzesPanel contextId={item.id} canEdit={isMine} />
+              </StaffFormSection>
+            </>
+          )}
 
-          {/* ── Preview ── */}
-          {!wide && (
-            <aside className="min-w-0 flex-1 border-t border-[var(--border-default)] bg-[var(--bg-content)] p-4 md:p-6 lg:border-t-0">
-              <EditorPreview
-                kind={kind}
-                form={form}
-                audience={audience}
-                err={err}
-                image={
-                  kind === "CONTEXT"
-                    ? { value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh bối cảnh" }
-                    : { value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }
-                }
-                video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" } : undefined}
-                model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
-                itemId={item?.id}
-              />
-            </aside>
+          {item && (
+            <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
+              <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+            </StaffFormSection>
           )}
         </div>
-      </Tabs>
+
+        {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
+        <aside className="space-y-4 lg:sticky lg:top-[124px]">
+          <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
+            {isValidUrl(imageUrl) ? (
+              // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
+              <img src={imageUrl} alt={name || LOCAL_KIND_LABELS[kind]} className="h-full w-full object-cover" />
+            ) : (
+              <button
+                type="button"
+                onClick={() => goTo("media")}
+                className="flex h-full w-full items-center justify-center gap-1.5 text-xs text-content-muted"
+              >
+                <ImageIcon className="h-4 w-4" aria-hidden="true" /> {kind === "CONTEXT" ? "Chưa có ảnh bìa" : "Chưa có ảnh"}
+              </button>
+            )}
+          </div>
+          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
+            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">Tình trạng nội dung</p>
+            <ul className="mt-3 space-y-1">
+              {checklist.map((c) => (
+                <li key={c.label}>
+                  <button
+                    type="button"
+                    onClick={() => goTo(c.tab)}
+                    className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
+                  >
+                    {c.done ? (
+                      <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
+                    ) : (
+                      <CircleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-label="Còn thiếu" />
+                    )}
+                    <span className={c.done ? "text-content-heading" : "text-content-text"}>{c.label}</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
+      </div>
+
+      {/* ── Save bar, pinned at the bottom like the Content Admin's ── */}
+      <div className="sticky bottom-0 z-20 border-t border-[var(--border-default)] bg-[var(--bg-main)]">
+        <div className="flex items-center justify-between gap-3 px-1 py-3 md:px-2">
+          <p className="truncate text-xs text-content-muted">{statusText}</p>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {item && (
+              <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setDeleteOpen(true)} aria-label={`Xóa ${label}`} title={`Xóa ${label}`}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            {actions}
+          </div>
+        </div>
+      </div>
 
       {item && (
         <ConfirmDialog
@@ -531,7 +597,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         </ConfirmDialog>
       )}
       {cascade.dialog}
-    </div>
+    </Tabs>
   );
 }
 
@@ -699,14 +765,10 @@ function SharingPanel({
   );
 }
 
-/**
- * Right column: what students will see (cover, video / portrait) and who sees it. The media is uploaded right
- * here, under its own preview (there is no separate "Media" tab).
- */
+/** The "Media" section: each file is uploaded right under its own preview (cover, video / portrait, 3D model). */
 function EditorPreview({
   kind,
   form,
-  audience,
   err,
   image,
   video,
@@ -715,7 +777,6 @@ function EditorPreview({
 }: {
   kind: LocalKind;
   form: FormState;
-  audience: string;
   err: ErrFn;
   image: UrlSlot;
   video?: UrlSlot;
@@ -776,7 +837,7 @@ function EditorPreview({
   );
 
   return (
-    <div className="space-y-4 lg:sticky lg:top-6">
+    <div className="space-y-4">
       {kind === "CONTEXT" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={card}>
@@ -914,10 +975,6 @@ function EditorPreview({
         </div>
       )}
 
-      <div className={cn(card, "px-3 py-2.5")}>
-        <p className="text-xs text-content-muted">Học sinh thấy</p>
-        <p className="mt-0.5 text-sm font-semibold text-content-heading">{audience}</p>
-      </div>
     </div>
   );
 }
