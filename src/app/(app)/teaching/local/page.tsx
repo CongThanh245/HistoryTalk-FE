@@ -2,6 +2,7 @@
 
 // Bối cảnh & nhân vật: API Sprint 6 (local-contents). BE chưa có API câu đố do giáo viên soạn nên màn này không có mục câu đố.
 import * as React from "react";
+import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -448,6 +449,8 @@ function PublishToggle({ item, kind }: { item: LocalItem; kind: LocalKind }) {
   const noAudience = !on && item.contentScope !== "SCHOOL_WIDE" && !item.classIds?.length;
   const busy = update.isPending || m.setStatus.isPending;
   const cascade = useStoryCascadeGuard();
+  /** The switch asks first: turning it on shows the item to students at once, turning it off hides it. */
+  const [pending, setPending] = React.useState<boolean | null>(null);
 
   const change = (next: boolean) => {
     const onError = (error: unknown) => toast.error(apiErrorMessage(error, next ? "Không xuất bản được. Vui lòng thử lại." : "Không ẩn được nội dung. Vui lòng thử lại."));
@@ -476,7 +479,7 @@ function PublishToggle({ item, kind }: { item: LocalItem; kind: LocalKind }) {
     >
       <Switch
         checked={on}
-        onCheckedChange={change}
+        onCheckedChange={setPending}
         disabled={busy || noAudience}
         aria-label={`Hiển thị “${item.name}” với học sinh`}
         className="h-5 w-9 data-[state=checked]:bg-[var(--status-success)] data-[state=unchecked]:bg-[var(--border-strong)]"
@@ -486,6 +489,18 @@ function PublishToggle({ item, kind }: { item: LocalItem; kind: LocalKind }) {
       </span>
     </label>
     {cascade.dialog}
+    <ConfirmDialog
+      open={pending !== null}
+      onOpenChange={(open) => !open && setPending(null)}
+      title={pending ? `Xuất bản “${item.name}”?` : `Ẩn “${item.name}” với học sinh?`}
+      description={pending ? "Học sinh các lớp được chọn sẽ thấy nội dung này ngay." : "Học sinh sẽ không thấy nội dung này nữa. Bạn có thể xuất bản lại bất cứ lúc nào."}
+      confirmLabel={pending ? "Đồng ý, xuất bản" : "Ẩn với học sinh"}
+      variant={pending ? "primary" : "warning"}
+      onConfirm={() => {
+        if (pending !== null) change(pending);
+        setPending(null);
+      }}
+    />
     </>
   );
 }

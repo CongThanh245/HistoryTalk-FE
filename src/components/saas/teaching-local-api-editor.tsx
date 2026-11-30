@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -14,6 +14,7 @@ import { CharacterVoiceFields } from "@/components/staff/character-voice-fields"
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "@/components/staff/staff-form-section";
+import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
@@ -358,9 +359,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
   const actions = published ? (
     <>
-      <button type="button" className="btn-line disabled:opacity-60" onClick={hideChecked} disabled={busy}>
-        <EyeOff className="h-4 w-4" aria-hidden="true" /> {mutations.setStatus.isPending ? "Đang ẩn..." : "Ẩn với học sinh"}
-      </button>
       <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
         <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
       </button>
@@ -440,7 +438,25 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
               <h1 className="archive-title is-plain truncate text-2xl">{item ? name || item.name : `Soạn ${label} mới`}</h1>
-              {item && <LocalReviewBadge item={item} />}
+              {item &&
+                (isMine ? (
+                  // Same switch as the Content Admin's header, confirmed before it changes what students see.
+                  <StaffPublishToggle
+                    compact
+                    isPublished={published}
+                    disabled={busy}
+                    canPublish={form.scope === "SCHOOL_WIDE" || form.classIds.length > 0}
+                    entityLabel={label}
+                    onPublish={() => saveChecked(true)}
+                    onUnpublish={hideChecked}
+                    onBlockedAttempt={() => {
+                      goTo("classes");
+                      toast.error("Chọn lớp được xem (hoặc toàn trường) trước khi xuất bản.");
+                    }}
+                  />
+                ) : (
+                  <LocalReviewBadge item={item} />
+                ))}
             </div>
             <p className="flex items-center gap-1.5 truncate text-xs text-content-muted">
               {form.scope === "SCHOOL_WIDE" ? <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
