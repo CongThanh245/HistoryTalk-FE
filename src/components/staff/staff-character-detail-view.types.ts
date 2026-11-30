@@ -38,6 +38,8 @@ export type CharacterDraft = {
   pendingImageFile?: File | null;
   pendingModelFile?: File | null;
   pendingVideoFile?: File | null;
+  /** Create mode: contexts picked before the character existed, linked right after it is created. */
+  pendingContextIds?: string[];
 };
 
 export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {

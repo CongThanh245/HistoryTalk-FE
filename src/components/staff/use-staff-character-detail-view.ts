@@ -671,17 +671,35 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
       pendingImageFile,
       pendingModelFile,
       pendingVideoFile,
+      ...(!characterId && { pendingContextIds: pendingLinksRef.current.map((c) => c.contextId) }),
     });
   };
 
+  /*
+   * Contexts picked while the character is not created yet: kept in the list and linked right after
+   * "Tạo nhân vật" (linking needs the character's id), so the author does not have to come back for it.
+   */
+  const pendingLinksRef = React.useRef<{ contextId: string; name: string }[]>([]);
+
   /* Handle context mapping */
   const handleMapContext = () => {
+    if (!selectedContextId) return;
+    const selectedEvent = eventOptions.find(ev => ev.id === selectedContextId);
+    if (!characterId) {
+      if (!selectedEvent) return;
+      if (!pendingLinksRef.current.some((c) => c.contextId === selectedContextId)) {
+        pendingLinksRef.current = [...pendingLinksRef.current, { contextId: selectedContextId, name: selectedEvent.title }];
+      }
+      setMappedContexts((prev) =>
+        prev.some((c) => c.contextId === selectedContextId) ? prev : [...prev, { contextId: selectedContextId, name: selectedEvent.title }],
+      );
+      setSelectedContextId("");
+      return;
+    }
     if (hasDraftErrors) {
       showValidationErrors(draftValidationErrors);
       return;
     }
-    if (!selectedContextId || !characterId) return;
-    const selectedEvent = eventOptions.find(ev => ev.id === selectedContextId);
 
     if (draft.isPublished && selectedEvent && !selectedEvent.isPublished) {
       toast.error(`Không thể liên kết bối cảnh chưa xuất bản "${selectedEvent.title}" với nhân vật đã xuất bản.`);
@@ -706,7 +724,13 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   };
 
   const handleRemoveContext = (contextIdToRemove: string) => {
-    if (!characterId || !onUnmapContext) return;
+    if (!characterId) {
+      // Not linked on the server yet: just drop it from the list.
+      pendingLinksRef.current = pendingLinksRef.current.filter((c) => c.contextId !== contextIdToRemove);
+      setMappedContexts((prev) => prev.filter((c) => c.contextId !== contextIdToRemove));
+      return;
+    }
+    if (!onUnmapContext) return;
     onUnmapContext(characterId, contextIdToRemove, {
       onSuccess: () => {
         setMappedContexts(prev => prev.filter(c => c.contextId !== contextIdToRemove));

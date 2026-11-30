@@ -954,7 +954,12 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
               </StaffFormSection>
 
               <StaffFormSection id="context" index={5} title="Bối cảnh" hasError={tabHasError("context")}>
-                {isCreated ? (
+                {!isCreated && (
+                  <p className="rounded-sm border border-dashed border-[var(--card-light-border)] px-3 py-2 text-xs text-[var(--content-muted)]">
+                    Chọn bối cảnh ngay bây giờ — hệ thống tự liên kết khi bạn bấm <b>Tạo nhân vật</b>.
+                  </p>
+                )}
+                {(
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
                       <LinkIcon className="w-4 h-4 text-[var(--accent-blue)]" />
@@ -1037,7 +1042,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         onClick={handleMapContext}
                         disabled={
                           !selectedContextId ||
-                          hasDraftErrors ||
+                          // Before creation the pick is only queued, so unfinished fields must not block it.
+                          (isCreated && hasDraftErrors) ||
                           isMapContextPending ||
                           mappedContexts.some(c => c.contextId === selectedContextId)
                         }
@@ -1327,15 +1333,6 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         </div>
                       </SheetContent>
                     </Sheet>
-                  </div>
-                ) : (
-                  <div
-                    className="px-4 py-8 text-center border border-dashed rounded-sm border-[var(--card-light-border)]"
-                  >
-                    <LinkIcon className="w-5 h-5 mx-auto mb-2 text-[var(--content-muted)]" />
-                    <p className="text-sm text-[var(--content-muted)]">
-                      Tạo nhân vật trước để liên kết với bối cảnh lịch sử.
-                    </p>
                   </div>
                 )}
               </StaffFormSection>

@@ -98,6 +98,15 @@ export default function CreateCharacterPage() {
         }
       }
 
+      // Contexts picked while creating: link them before leaving this page.
+      for (const contextId of draft.pendingContextIds ?? []) {
+        try {
+          await mapContextToCharacter.mutateAsync({ characterId: newChar.id, contextId, contextName: eventOptions.find((e) => e.id === contextId)?.title });
+        } catch {
+          toast.warning("Nhân vật đã tạo, nhưng liên kết bối cảnh chưa thành công");
+        }
+      }
+
       // Redirection with ID allows persistence on reload
       router.push(`/staff/characters/${newChar.id}`);
     } catch {
