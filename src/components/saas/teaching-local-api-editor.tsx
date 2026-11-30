@@ -160,7 +160,8 @@ function validateContent(kind: LocalKind, f: FormState): Errors {
 const FIELD_TAB: Record<string, Tab> = {
   name: "basic", era: "basic", year: "basic", location: "basic", description: "basic", coords: "basic",
   title: "basic", bornDay: "basic", bornMonth: "basic", bornYear: "basic", deathDay: "basic", deathMonth: "basic", deathYear: "basic",
-  imageUrl: "media", videoUrl: "media", image: "media", modelUrl: "media",
+  // Media is uploaded from the preview column, shown next to "Cơ bản".
+  imageUrl: "basic", videoUrl: "basic", image: "basic", modelUrl: "basic",
   background: "content", personality: "content", selfPronoun: "content", addressPronoun: "content",
   classes: "classes",
 };
@@ -216,7 +217,7 @@ function characterPayload(f: FormState, item?: LocalItem, isPublished?: boolean)
 }
 
 
-type Tab = "basic" | "classes" | "media" | "content" | "rag" | "context" | "battle" | "map" | "quiz" | "story";
+type Tab = "basic" | "classes" | "content" | "rag" | "context" | "battle" | "map" | "quiz" | "story";
 
 /** Tabs that need the whole width (maps, lists): the preview column steps aside. */
 const WIDE_TABS: Tab[] = ["map", "battle", "story", "quiz", "rag"];
@@ -224,7 +225,6 @@ const WIDE_TABS: Tab[] = ["map", "battle", "story", "quiz", "rag"];
 const TAB_LABEL: Record<Tab, string> = {
   basic: "Cơ bản",
   classes: "Người xem",
-  media: "Media",
   content: "Nội dung",
   rag: "Tài liệu",
   context: "Liên kết bối cảnh",
@@ -264,8 +264,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const busy = saving || mutations.setStatus.isPending;
 
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "classes", "media", ...(item ? (["map", "battle", "story", "quiz", "rag"] as Tab[]) : [])]
-    : ["basic", "classes", "media", "content", "context", ...(item ? (["rag"] as Tab[]) : [])];
+    ? ["basic", "classes", ...(item ? (["map", "battle", "story", "quiz", "rag"] as Tab[]) : [])]
+    : ["basic", "classes", "content", "context", ...(item ? (["rag"] as Tab[]) : [])];
 
   const patchCtx = (p: Partial<CtxForm>) => setForm((f) => ({ ...f, ctx: { ...f.ctx, ...p } }));
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
@@ -450,25 +450,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                 />
               </TabsContent>
 
-              {/* Kept mounted (hidden when inactive) so an image/model upload in progress survives switching tabs. */}
-              <TabsContent value="media" forceMount className="mt-0 data-[state=inactive]:hidden">
-                {kind === "CONTEXT" ? (
-                  <MediaFields
-                    err={err}
-                    image={{ value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh bối cảnh" }}
-                    video={{ value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" }}
-                    contextId={item?.id}
-                  />
-                ) : (
-                  <MediaFields
-                    err={err}
-                    image={{ value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }}
-                    model={{ value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" }}
-                    characterId={item?.id}
-                  />
-                )}
-              </TabsContent>
-
               {kind === "CHARACTER" && (
                 <>
                   <TabsContent value="content" className="mt-0">
@@ -517,7 +498,20 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           {/* ── Preview ── */}
           {!wide && (
             <aside className="min-w-0 flex-1 border-t border-[var(--border-default)] bg-[var(--bg-content)] p-4 md:p-6 lg:border-t-0">
-              <EditorPreview kind={kind} form={form} audience={audience} />
+              <EditorPreview
+                kind={kind}
+                form={form}
+                audience={audience}
+                err={err}
+                image={
+                  kind === "CONTEXT"
+                    ? { value: form.ctx.imageUrl, onChange: (imageUrl) => patchCtx({ imageUrl }), errKey: "imageUrl", label: "Ảnh bối cảnh" }
+                    : { value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }
+                }
+                video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" } : undefined}
+                model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
+                itemId={item?.id}
+              />
             </aside>
           )}
         </div>
@@ -705,59 +699,218 @@ function SharingPanel({
   );
 }
 
-/** Right column: what students will see (cover, video / portrait) and who sees it. */
-function EditorPreview({ kind, form, audience }: { kind: LocalKind; form: FormState; audience: string }) {
-  const img = (kind === "CONTEXT" ? form.ctx.imageUrl : form.chr.imageUrl).trim();
+/**
+ * Right column: what students will see (cover, video / portrait) and who sees it. The media is uploaded right
+ * here, under its own preview (there is no separate "Media" tab).
+ */
+function EditorPreview({
+  kind,
+  form,
+  audience,
+  err,
+  image,
+  video,
+  model,
+  itemId,
+}: {
+  kind: LocalKind;
+  form: FormState;
+  audience: string;
+  err: ErrFn;
+  image: UrlSlot;
+  video?: UrlSlot;
+  model?: UrlSlot;
+  /** Saved item: a context's video goes straight to it (old file replaced); a character needs it for a 3D model. */
+  itemId?: string;
+}) {
+  const img = image.value.trim();
   const hasImg = isValidUrl(img);
-  const video = form.ctx.videoUrl.trim();
-  const youtube = video ? getYouTubeEmbedUrl(video) : null;
+  const videoUrl = video?.value.trim() ?? "";
+  const youtube = videoUrl ? getYouTubeEmbedUrl(videoUrl) : null;
   const card = "overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]";
   const head = "border-b border-[var(--border-default)] px-3 py-2 text-xs font-semibold text-content-heading";
-  const empty = "flex h-full items-center justify-center px-4 text-center text-xs text-content-muted";
+  const empty = "flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-xs text-content-muted";
+  const foot = "space-y-2 border-t border-[var(--border-default)] px-3 py-2.5";
+  const [removingVideo, setRemovingVideo] = React.useState(false);
+
+  const removeVideo = async () => {
+    if (!video) return;
+    if (kind !== "CONTEXT" || !itemId) return video.onChange("");
+    setRemovingVideo(true);
+    try {
+      // Only the video: the cover image stays (mediaType=VIDEO).
+      await localContentService.deleteContextMedia(itemId, "VIDEO");
+      video.onChange("");
+      toast.success("Đã xóa video");
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Không xóa được video. Vui lòng thử lại."));
+    } finally {
+      setRemovingVideo(false);
+    }
+  };
+
+  const imageControls = (
+    <div className={foot}>
+      {/* Chi tai anh len (khong dan link ngoai): anh nam tren kho cua he thong. */}
+      <div className="flex flex-wrap gap-2">
+        <UploadButton
+          label={img ? "Đổi ảnh" : "Tải ảnh lên"}
+          accept="image/png,image/jpeg,image/webp"
+          maxMb={IMAGE_MAX_MB}
+          upload={(file, onProgress) => localContentService.uploadImage(file, onProgress)}
+          onUploaded={image.onChange}
+        />
+        {img && (
+          <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)]" onClick={() => image.onChange("")}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ
+          </button>
+        )}
+      </div>
+      <p className="text-[11px] text-content-muted">PNG, JPG, WEBP · tối đa {IMAGE_MAX_MB} MB</p>
+      {err(image.errKey) && (
+        <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
+          {err(image.errKey)}
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-4 lg:sticky lg:top-6">
       {kind === "CONTEXT" ? (
         <div className="grid gap-4 sm:grid-cols-2">
           <div className={card}>
-            <p className={head}>Xem trước ảnh</p>
+            <p className={head}>{image.label}</p>
             <div className="relative aspect-video bg-[var(--bg-deep)]">
               {hasImg ? (
-                // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
                 <img src={img} alt={form.ctx.name || "Ảnh bối cảnh"} className="h-full w-full object-contain" />
               ) : (
-                <div className={empty}>Tải ảnh lên ở mục Media để xem trước</div>
+                <div className={empty}>
+                  <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                  Chưa có ảnh
+                </div>
               )}
             </div>
+            {imageControls}
           </div>
-          <div className={card}>
-            <p className={head}>Xem trước video</p>
-            <div className="relative aspect-video bg-[var(--bg-deep)]">
-              {youtube ? (
-                <iframe src={youtube} title="Video bối cảnh" className="h-full w-full bg-black" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowFullScreen />
-              ) : isValidUrl(video) ? (
-                <video src={video} controls className="h-full w-full bg-black object-contain" />
-              ) : (
-                <div className={empty}>Tải video lên hoặc dán link ở tab Media để xem trước</div>
-              )}
+          {video && (
+            <div className={card}>
+              <p className={head}>{video.label}</p>
+              <div className="relative aspect-video bg-[var(--bg-deep)]">
+                {youtube ? (
+                  <iframe
+                    src={youtube}
+                    title="Video bối cảnh"
+                    className="h-full w-full bg-black"
+                    allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                    allowFullScreen
+                  />
+                ) : isValidUrl(videoUrl) ? (
+                  <video src={videoUrl} controls className="h-full w-full bg-black object-contain" />
+                ) : (
+                  <div className={empty}>
+                    <Upload className="h-5 w-5" aria-hidden="true" />
+                    Chưa có video
+                  </div>
+                )}
+              </div>
+              <div className={foot}>
+                <div className="flex flex-wrap gap-2">
+                  <UploadButton
+                    label={videoUrl ? "Đổi video" : "Tải video lên"}
+                    accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.ogg,.mov"
+                    maxMb={VIDEO_MAX_MB}
+                    upload={(file, onProgress) =>
+                      itemId ? localContentService.uploadContextVideo(itemId, file, onProgress) : localContentService.uploadVideo(file, onProgress)
+                    }
+                    onUploaded={video.onChange}
+                  />
+                  {videoUrl && (
+                    <button
+                      type="button"
+                      className="btn-line shrink-0 text-[var(--accent-danger)] disabled:opacity-60"
+                      onClick={removeVideo}
+                      disabled={removingVideo}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> {removingVideo ? "Đang xóa..." : "Xóa"}
+                    </button>
+                  )}
+                </div>
+                <StaffFormInput
+                  type="url"
+                  aria-label="Hoặc dán link YouTube"
+                  value={video.value}
+                  onChange={(e) => video.onChange(e.target.value)}
+                  maxLength={500}
+                  placeholder="Hoặc dán link YouTube"
+                  className="h-8 text-xs"
+                />
+                <p className="text-[11px] text-content-muted">MP4, WEBM, OGG, MOV · tối đa {VIDEO_MAX_MB} MB</p>
+                {err(video.errKey) && (
+                  <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
+                    {err(video.errKey)}
+                  </p>
+                )}
+              </div>
             </div>
-          </div>
+          )}
         </div>
       ) : (
-        <div className={cn(card, "mx-auto max-w-[220px]")}>
-          <p className={head}>Thẻ nhân vật</p>
-          <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
-            {hasImg ? (
-              // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
-              <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
-            ) : (
-              <div className={empty}>Tải ảnh lên ở mục Media để xem trước</div>
-            )}
+        <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+          <div className={card}>
+            <p className={head}>Thẻ nhân vật</p>
+            <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
+              {hasImg ? (
+                // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
+                <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
+              ) : (
+                <div className={empty}>
+                  <ImageIcon className="h-5 w-5" aria-hidden="true" />
+                  Chưa có ảnh
+                </div>
+              )}
+            </div>
+            <div className="px-3 py-2.5">
+              <p className="truncate font-semibold text-content-heading">{form.chr.name.trim() || "Tên nhân vật"}</p>
+              <p className="truncate text-sm text-[var(--text-secondary)]">{form.chr.title.trim() || "Chức vị"}</p>
+            </div>
+            {imageControls}
           </div>
-          <div className="px-3 py-2.5">
-            <p className="truncate font-semibold text-content-heading">{form.chr.name.trim() || "Tên nhân vật"}</p>
-            <p className="truncate text-sm text-[var(--text-secondary)]">{form.chr.title.trim() || "Chức vị"}</p>
-          </div>
+          {model && (
+            <div className={cn(card, "self-start")}>
+              <p className={head}>
+                {model.label} <span className="font-normal text-content-muted">(tùy chọn)</span>
+              </p>
+              <div className="space-y-2 px-3 py-2.5">
+                <StaffFormInput
+                  type="url"
+                  aria-label="Đường dẫn tệp .glb"
+                  value={model.value}
+                  onChange={(e) => model.onChange(e.target.value)}
+                  maxLength={500}
+                  placeholder="https://.../model.glb"
+                  className="h-8 text-xs"
+                />
+                <UploadButton
+                  label="Tải mô hình lên"
+                  accept=".glb,model/gltf-binary"
+                  maxMb={MODEL_MAX_MB}
+                  disabled={!itemId}
+                  upload={(file, onProgress) => localContentService.uploadCharacterModel(itemId!, file, onProgress)}
+                  onUploaded={model.onChange}
+                />
+                <p className="text-[11px] text-content-muted">
+                  {itemId ? `Tệp .glb · tối đa ${MODEL_MAX_MB} MB` : "Lưu nhân vật trước để tải tệp lên."}
+                </p>
+                {err(model.errKey) && (
+                  <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
+                    {err(model.errKey)}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       )}
 
@@ -1022,120 +1175,6 @@ function UploadButton({
 }
 
 /** Upload or paste a URL, with a live preview. */
-function MediaFields({
-  image,
-  video,
-  model,
-  characterId,
-  contextId,
-  err,
-}: {
-  image: UrlSlot;
-  video?: UrlSlot;
-  model?: UrlSlot;
-  /** Saved character, required to upload a 3D model. */
-  characterId?: string;
-  /** Saved context: its video goes straight to the context (old file replaced); before that it is uploaded on its own. */
-  contextId?: string;
-  err: ErrFn;
-}) {
-  const embed = video ? getYouTubeEmbedUrl(video.value) : null;
-  const [removingVideo, setRemovingVideo] = React.useState(false);
-  const removeVideo = async () => {
-    if (!video) return;
-    if (!contextId) return video.onChange("");
-    setRemovingVideo(true);
-    try {
-      // Only the video: the cover image stays (mediaType=VIDEO).
-      await localContentService.deleteContextMedia(contextId, "VIDEO");
-      video.onChange("");
-      toast.success("Đã xóa video");
-    } catch (error) {
-      toast.error(apiErrorMessage(error, "Không xóa được video. Vui lòng thử lại."));
-    } finally {
-      setRemovingVideo(false);
-    }
-  };
-  return (
-    <div className="space-y-5">
-      {/* Chi tai anh len (khong dan link ngoai): anh nam tren kho cua he thong, khong phu thuoc trang khac. */}
-      <Field label={image.label} error={err(image.errKey)} hint={`Tải ảnh PNG, JPG, WEBP (tối đa ${IMAGE_MAX_MB} MB).`}>
-        <div className="flex flex-wrap gap-2">
-          <UploadButton
-            label={image.value.trim() ? "Đổi ảnh" : "Tải ảnh lên"}
-            accept="image/png,image/jpeg,image/webp"
-            maxMb={IMAGE_MAX_MB}
-            upload={(file, onProgress) => localContentService.uploadImage(file, onProgress)}
-            onUploaded={image.onChange}
-          />
-          {image.value.trim() && (
-            <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)]" onClick={() => image.onChange("")}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ ảnh
-            </button>
-          )}
-        </div>
-      </Field>
-      {isValidUrl(image.value.trim()) && (
-        // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
-        <img src={image.value.trim()} alt="Xem trước ảnh" className="max-h-56 rounded-sm border border-[var(--border-default)] object-cover" />
-      )}
-      {video && (
-        <>
-          <Field label={video.label} error={err(video.errKey)} hint={`Tải video MP4, WEBM, OGG, MOV (tối đa ${VIDEO_MAX_MB} MB) hoặc dán link YouTube / video trực tiếp.`}>
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <StaffFormInput type="url" value={video.value} onChange={(e) => video.onChange(e.target.value)} maxLength={500} placeholder="https://.../video.mp4" />
-              <UploadButton
-                label="Tải video lên"
-                accept="video/mp4,video/webm,video/ogg,video/quicktime,.mp4,.webm,.ogg,.mov"
-                maxMb={VIDEO_MAX_MB}
-                upload={(file, onProgress) =>
-                  contextId ? localContentService.uploadContextVideo(contextId, file, onProgress) : localContentService.uploadVideo(file, onProgress)
-                }
-                onUploaded={video.onChange}
-              />
-              {video.value.trim() && (
-                <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)] disabled:opacity-60" onClick={removeVideo} disabled={removingVideo}>
-                  <Trash2 className="h-4 w-4" aria-hidden="true" /> {removingVideo ? "Đang xóa..." : "Xóa video"}
-                </button>
-              )}
-            </div>
-          </Field>
-          {embed ? (
-            <iframe src={embed} title="Xem trước video" className="aspect-video w-full max-w-xl rounded-sm border border-[var(--border-default)]" allowFullScreen />
-          ) : (
-            isValidUrl(video.value.trim()) && (
-              <video src={video.value.trim()} controls className="w-full max-w-xl rounded-sm border border-[var(--border-default)]" />
-            )
-          )}
-        </>
-      )}
-      {model && (
-        <Field
-          label={model.label}
-          error={err(model.errKey)}
-          hint={
-            characterId
-              ? `Tải tệp .glb (tối đa ${MODEL_MAX_MB} MB) hoặc dán đường dẫn.`
-              : "Dán đường dẫn tệp .glb. Lưu nhân vật trước để tải tệp lên."
-          }
-        >
-          <div className="flex flex-col gap-2 sm:flex-row">
-            <StaffFormInput type="url" value={model.value} onChange={(e) => model.onChange(e.target.value)} maxLength={500} placeholder="https://.../model.glb" />
-            <UploadButton
-              label="Tải mô hình lên"
-              accept=".glb,model/gltf-binary"
-              maxMb={MODEL_MAX_MB}
-              disabled={!characterId}
-              upload={(file, onProgress) => localContentService.uploadCharacterModel(characterId!, file, onProgress)}
-              onUploaded={model.onChange}
-            />
-          </div>
-        </Field>
-      )}
-    </div>
-  );
-}
-
 /* ───────────────────────── Documents (RAG) ───────────────────────── */
 
 const PDF_MAX_MB = 20;
