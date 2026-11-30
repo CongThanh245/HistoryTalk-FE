@@ -414,7 +414,7 @@ export function NewDocumentPanel({
               <div>
                 <span className="font-medium text-content-heading">Lưu ảnh tư liệu từ PDF</span>
                 <p className="text-[11px] text-content-muted">
-                  Trích xuất hình ảnh từ PDF lưu lên hệ thống và mở tab xem trước Markdown
+                  Giữ lại hình trong PDF và chèn vào nội dung tài liệu. Tắt: chỉ lấy chữ.
                 </p>
               </div>
             </div>
@@ -432,7 +432,7 @@ export function NewDocumentPanel({
               <div>
                 <span className="font-medium text-content-heading">Phân tích lược đồ & ảnh bằng AI</span>
                 <p className="text-[11px] text-content-muted">
-                  Tự động nhận diện bản đồ, trận đánh và chèn ảnh tư liệu vào bài viết (tự bật lưu ảnh)
+                  AI đọc từng hình (lược đồ, bản đồ trận đánh…) và viết mô tả, để khi được hỏi AI hiểu cả hình. Chậm hơn, tốn thêm token.
                 </p>
               </div>
             </div>
