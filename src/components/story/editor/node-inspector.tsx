@@ -367,23 +367,6 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
           <Field label="Tổng kết" hint="Ý chính học sinh cần nhớ sau câu chuyện.">
             <Textarea value={d.summary} onChange={(e) => set({ summary: e.target.value }, "summary")} rows={4} />
           </Field>
-          <Field label="Điểm kinh nghiệm">
-            <div className="flex gap-1.5">
-              {[10, 30, 50, 100].map((n) => (
-                <button
-                  key={n}
-                  type="button"
-                  onClick={() => set({ xp: n })}
-                  className={cn(
-                    "h-8 flex-1 cursor-pointer rounded-sm border text-[13px] font-semibold",
-                    d.xp === n ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
-                  )}
-                >
-                  +{n}
-                </button>
-              ))}
-            </div>
-          </Field>
           <label className="flex cursor-pointer items-start justify-between gap-3 rounded-sm border border-[var(--border-strong)] p-3">
             <span>
               <span className="block text-[13px] font-semibold">Mở trò chuyện với nhân vật</span>

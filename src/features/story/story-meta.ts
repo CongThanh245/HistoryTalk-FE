@@ -44,7 +44,7 @@ export const KIND_META: Record<StoryNodeKind, KindMeta> = {
   },
   end: {
     label: "Kết thúc",
-    hint: "Tổng kết, cộng XP, mở khóa nhân vật",
+    hint: "Tổng kết, mở trò chuyện với nhân vật",
     icon: Trophy,
     color: "var(--story-end)",
     shortcut: "4",

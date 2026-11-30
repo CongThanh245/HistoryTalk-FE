@@ -409,18 +409,14 @@ export function StoryPlayer({
             <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">Hoàn thành câu chuyện</p>
             <h2 className="mt-1 font-display text-[28px] font-extrabold leading-tight">{d.title}</h2>
             {d.summary && <p className="mt-3 text-[14.5px] leading-relaxed text-white/80">{d.summary}</p>}
-            <div className="mt-5 grid grid-cols-2 gap-2">
-              <div className="rounded-sm border border-white/10 py-2.5">
-                <p className="font-display text-[22px] font-bold text-[#D9B25C]">+{d.xp}</p>
-                <p className="text-[11px] uppercase tracking-wider text-white/50">XP</p>
-              </div>
-              <div className="rounded-sm border border-white/10 py-2.5">
-                <p className="font-display text-[22px] font-bold">
-                  {engine.score.total ? `${engine.score.correct}/${engine.score.total}` : "–"}
+            {engine.score.total > 0 && (
+              <div className="mx-auto mt-5 w-40 rounded-sm border border-white/10 py-2.5">
+                <p className="font-display text-[22px] font-bold text-[#D9B25C]">
+                  {engine.score.correct}/{engine.score.total}
                 </p>
                 <p className="text-[11px] uppercase tracking-wider text-white/50">Câu đúng</p>
               </div>
-            </div>
+            )}
             <div className="mt-5 flex flex-wrap gap-2">
               <button type="button" onClick={engine.restart} className="flex-1 cursor-pointer rounded-sm border border-white/30 py-2.5 text-[14px] font-semibold hover:border-white">
                 Xem lại

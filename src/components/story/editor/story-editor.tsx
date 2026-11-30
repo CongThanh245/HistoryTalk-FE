@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent, type MouseEvent as ReactMouseEvent } from "react";
 import Link from "next/link";
+import { createPortal } from "react-dom";
 import {
   Background,
   BackgroundVariant,
@@ -707,7 +708,9 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
         between full screen and docked keeps the learner's progress.
         Docked: the canvas stays usable and the live step lights up on it.
       */}
-      {preview && (
+      {preview &&
+        typeof document !== "undefined" &&
+        createPortal(
         <div
           className={cn(
             "fixed flex flex-col",
@@ -751,8 +754,9 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
               <StoryPlayer nodes={nodes} edges={edges} title={meta?.title ?? ""} startAt={preview.from} onClose={closePreview} onNodeChange={setLiveId} />
             </ScaledStage>
           </div>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </EditorContext.Provider>
   );
 }

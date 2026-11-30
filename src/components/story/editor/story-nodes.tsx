@@ -222,7 +222,6 @@ const EndNode = memo(function EndNode({ id, data, selected }: Props) {
       <p className="mb-1 font-display text-[15px] font-bold leading-tight">{data.title || "Kết thúc"}</p>
       <Text value={data.summary} empty="Chưa có lời tổng kết" lines={2} />
       <div className="mt-2 flex flex-wrap gap-1 text-[10.5px] font-semibold">
-        <span className="rounded-sm bg-[var(--accent-brass-soft)] px-1.5 py-0.5 text-[var(--accent-brass)]">+{data.xp} XP</span>
         {data.unlockCharacters && (
           <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--bg-deep)] px-1.5 py-0.5 text-[var(--text-tertiary)]">
             <Unlock className="size-3" /> Mở trò chuyện
