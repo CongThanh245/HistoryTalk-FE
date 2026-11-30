@@ -9,6 +9,7 @@ import {
   CircleAlert,
   Copy,
   Crosshair,
+  ImagePlus,
   Play,
   Plus,
   Trash2,
@@ -20,7 +21,9 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { option, storyStats } from "@/features/story/graph-utils";
-import { STORY_BACKGROUNDS, storyCharacters } from "@/features/story/story-assets";
+import { STORY_BACKGROUNDS, findBackground, isUploadedBackground, storyCharacters } from "@/features/story/story-assets";
+import { battleMapImageService } from "@/services/media.service";
+import { toast } from "sonner";
 import { EXPRESSIONS, KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryIssue, StoryNodeData, StoryOption } from "@/features/story/types";
 import { CharacterAvatar } from "../character-avatar";
@@ -100,6 +103,48 @@ function IssueList({ issues, onFocus }: { issues: StoryIssue[]; onFocus?: (id: s
         );
       })}
     </ul>
+  );
+}
+
+const BG_MAX_MB = 2;
+
+/** Uploads an image as a background (same public image store as the battle-map backgrounds). */
+function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void }) {
+  const [busy, setBusy] = useState(false);
+  return (
+    <label
+      className={cn(
+        "grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
+        busy && "pointer-events-none opacity-60",
+      )}
+      title="Tải ảnh của bạn làm cảnh nền"
+    >
+      <span className="flex flex-col items-center gap-0.5">
+        <ImagePlus className="size-4" aria-hidden="true" />
+        {busy ? "Đang tải..." : "Tải ảnh lên"}
+      </span>
+      <input
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        className="hidden"
+        disabled={busy}
+        onChange={async (e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (!file) return;
+          if (!/^image\/(png|jpeg|webp)$/.test(file.type)) return void toast.error("Chỉ nhận ảnh PNG, JPG hoặc WebP.");
+          if (file.size > BG_MAX_MB * 1024 * 1024) return void toast.error(`Ảnh quá lớn: tối đa ${BG_MAX_MB} MB.`);
+          setBusy(true);
+          try {
+            onUploaded(await battleMapImageService.upload(file));
+          } catch {
+            toast.error("Không tải được ảnh lên. Vui lòng thử lại.");
+          } finally {
+            setBusy(false);
+          }
+        }}
+      />
+    </label>
   );
 }
 
@@ -238,6 +283,11 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
   const updateData = useStoryEditor((s) => s.updateData);
   const d = node.data;
   const set = (patch: Partial<StoryNodeData>, key?: string) => updateData(node.id, patch, key);
+  const allNodes = useStoryEditor((s) => s.nodes);
+  // Images already uploaded in this story: offered again on every step.
+  const uploaded = [
+    ...new Set(allNodes.map((n) => (n.data.kind === "line" ? n.data.background : null)).filter((b): b is string => isUploadedBackground(b))),
+  ];
 
   switch (d.kind) {
     case "start":
@@ -285,7 +335,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               </div>
             </Field>
           )}
-          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước.">
+          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 2 MB.">
             <div className="grid grid-cols-3 gap-1.5">
               <button
                 type="button"
@@ -297,7 +347,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               >
                 Giữ cảnh trước
               </button>
-              {STORY_BACKGROUNDS.map((bg) => (
+              {[...STORY_BACKGROUNDS, ...uploaded.map(findBackground)].map((bg) => (
                 <button
                   key={bg.id}
                   type="button"
@@ -312,6 +362,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[9.5px] text-white">{bg.name}</span>
                 </button>
               ))}
+              <BackgroundUpload onUploaded={(url) => set({ background: url })} />
             </div>
           </Field>
         </>

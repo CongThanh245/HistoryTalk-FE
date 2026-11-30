@@ -16,7 +16,8 @@ import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/services/ai-authoring.service";
 import type { StoryRepo } from "@/features/story/story-repo";
 import { useStoryEditor } from "@/features/story/editor-store";
-import { draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
+import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
+import { EXPRESSIONS } from "@/features/story/story-meta";
 import { STORY_BACKGROUNDS, registerCharacters } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -153,7 +154,8 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
   const finish = (draft: AiStoryDraft, applied: string) => {
     registerCharacters(characters);
-    if (draft.warnings.length) toast.warning(`${applied}, còn ${draft.warnings.length} lỗi cần xem lại.`, { description: draft.warnings.slice(0, 3).join(" · ") });
+    const warnings = aiWarningsVi(draft.warnings);
+    if (warnings.length) toast.warning(`${applied}, còn ${warnings.length} chỗ cần xem lại.`, { description: warnings.slice(0, 3).join(" · ") });
     else toast.success(`${applied}. Ctrl Z để hoàn tác.`);
     onOpenChange(false);
   };
@@ -200,7 +202,8 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         const draft = await aiAuthoringService.generateStoryPart({ ...base, mode, step: nodeToStep(selected), instruction });
         const step = draft.steps[0];
         if (step?.type !== "line") { setError("AI không trả về lời thoại."); return; }
-        editor.updateData(selected.id, { text: step.text, expression: step.expression });
+        const expression = EXPRESSIONS.some((e) => e.id === step.expression) ? step.expression : "neutral";
+        editor.updateData(selected.id, { text: step.text, expression });
         finish(draft, "Đã viết lại lời thoại");
         return;
       }

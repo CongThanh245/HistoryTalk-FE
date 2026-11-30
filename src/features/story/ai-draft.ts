@@ -20,11 +20,62 @@ export type AiStoryDraft = { title: string; startId: string; steps: AiStep[]; wa
 
 const speakerOf = (speaker: string) => (speaker === "narrator" ? null : speaker);
 
+const EXPRESSION_IDS: Expression[] = ["neutral", "happy", "serious", "sad", "angry", "surprised"];
+/** The AI sometimes invents a mood ("worried", "proud"…): anything outside the six becomes "neutral". */
+const expressionOf = (value: unknown): Expression => (EXPRESSION_IDS.includes(value as Expression) ? (value as Expression) : "neutral");
+
+const FIELD_LABEL: Record<string, string> = {
+  text: "lời thoại",
+  expression: "biểu cảm",
+  prompt: "câu dẫn",
+  options: "các lựa chọn",
+  label: "lựa chọn",
+  question: "câu hỏi",
+  answers: "các đáp án",
+  explanation: "lời giải thích",
+  title: "tiêu đề",
+  summary: "lời tổng kết",
+  speaker: "người nói",
+  next: "bước tiếp theo",
+};
+
+/**
+ * The AI service reports what it could not fix as "steps.3.line.text: String should have at most 220 characters"
+ * (its checker's English). Turned into Vietnamese for the author; a wrong mood is dropped, it is fixed on import.
+ */
+export function aiWarningsVi(warnings: string[]): string[] {
+  const out: string[] = [];
+  for (const w of warnings) {
+    const m = /^([\w.\[\]]+):\s*(.*)$/.exec(w);
+    if (!m || !/[a-z]/i.test(m[2]) || /[À-ỹ]/.test(w)) {
+      out.push(w);
+      continue;
+    }
+    const path = m[1].split(".");
+    if (path.includes("expression")) continue;
+    const stepNo = path[0] === "steps" && /^\d+$/.test(path[1] ?? "") ? Number(path[1]) + 1 : null;
+    const field = [...path].reverse().find((p) => FIELD_LABEL[p]);
+    const where = [stepNo ? `Bước ${stepNo}` : null, field ? FIELD_LABEL[field] : null].filter(Boolean).join(", ");
+    const msg = m[2];
+    const max = /at most (\d+)/.exec(msg)?.[1];
+    const min = /at least (\d+)/.exec(msg)?.[1];
+    const text = /required/i.test(msg)
+      ? "bị thiếu"
+      : max
+        ? `quá dài hoặc quá nhiều (tối đa ${max})`
+        : min
+          ? `quá ngắn hoặc quá ít (tối thiểu ${min})`
+          : "chưa hợp lệ";
+    out.push(`${where || "Kịch bản"}: ${text}`);
+  }
+  return [...new Set(out)];
+}
+
 function dataOf(step: AiStep): { data: StoryNodeData; links: { handle: string; target: string | null }[] } {
   switch (step.type) {
     case "line":
       return {
-        data: { kind: "line", speakerId: speakerOf(step.speaker), text: step.text, expression: step.expression, background: step.background },
+        data: { kind: "line", speakerId: speakerOf(step.speaker), text: step.text, expression: expressionOf(step.expression), background: step.background },
         links: [{ handle: "next", target: step.next }],
       };
     case "choice": {
