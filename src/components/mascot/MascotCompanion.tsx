@@ -1,12 +1,10 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { ChevronsRight, X } from "lucide-react";
 import { Mascot, type MascotAccessory, type MascotMood } from "./Mascot";
 import { QuizConfetti } from "@/components/quiz/QuizFx";
-import { formatDayMonth, getOnThisDay } from "@/data/on-this-day";
 import { getSeason, SEASON_GREETING, type Season } from "@/lib/season";
 import { onCelebrate } from "@/lib/celebrate";
 import { cn } from "@/lib/utils/cn";
@@ -38,7 +36,7 @@ const TEACHER_TIPS: { match: RegExp; text: string }[] = [
   { match: /^\/teaching\/local/, text: "Tư liệu riêng của bạn chỉ học sinh trường mình thấy; xuất bản rồi mới giao được cho lớp." },
   { match: /^\/classes/, text: "Mở một lớp để xem tiến độ từng học sinh và cấp thêm token khi các em cần." },
 ];
-const TEACHER_DEFAULT_TIP = "Mẩu “ngày này năm xưa” ở trên có thể dùng làm câu mở đầu cho tiết học hôm nay.";
+const TEACHER_DEFAULT_TIP = "Vào mục Lớp học để theo dõi tiến độ học sinh và giao bài tập mới.";
 
 const SEEN_KEY = "ht-companion-seen";
 const TUCKED_KEY = "ht-companion-tucked";
@@ -61,7 +59,7 @@ function writeStorage(store: "local" | "session", key: string, value: string) {
 
 const subscribeNoop = () => () => {};
 
-/** Floating hourglass guide: "Ngày này năm xưa", page tips, holiday greetings and celebrations. */
+/** Floating hourglass guide: page tips, holiday greetings and celebrations. */
 export function MascotCompanion() {
   const mounted = useSyncExternalStore(subscribeNoop, () => true, () => false);
   const pathname = usePathname() ?? "";
@@ -74,7 +72,6 @@ export function MascotCompanion() {
   const cheerTimer = useRef<number | undefined>(undefined);
 
   const season = useMemo(() => (mounted ? getSeason() : null), [mounted]);
-  const onThisDay = useMemo(() => getOnThisDay(), []);
   const isTeacher = useAuthStore((s) => s.user?.role) === Role.TEACHER;
   const tip = isTeacher
     ? (TEACHER_TIPS.find((t) => t.match.test(pathname))?.text ?? TEACHER_DEFAULT_TIP)
@@ -119,7 +116,6 @@ export function MascotCompanion() {
 
   const mood: MascotMood = cheer || hover ? "happy" : "idle";
   const showBubble = !offPage && (open || !!cheer);
-  const [first] = onThisDay.entries;
 
   return (
     <>
@@ -153,27 +149,7 @@ export function MascotCompanion() {
 
                 {season && <p className="mb-3 pr-7 font-semibold text-content-heading">{SEASON_GREETING[season]}</p>}
 
-                {first && (
-                  <div className={cn(!season && "pr-7")}>
-                    <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[var(--gold-on-light)]">
-                      {onThisDay.daysAway === 0
-                        ? `Ngày này năm xưa · ${formatDayMonth(first.date)}`
-                        : `Sắp tới · ${formatDayMonth(first.date)} (còn ${onThisDay.daysAway} ngày)`}
-                    </p>
-                    {onThisDay.entries.map((e) => (
-                      <p key={e.text} className="mt-1.5 leading-relaxed text-content-text">
-                        <b className="tabular-nums text-content-heading">{e.year}</b> — {e.text}
-                      </p>
-                    ))}
-                    {first.href && (
-                      <Link href={first.href} onClick={() => setOpen(false)} className="mt-1.5 inline-block text-[13px] font-semibold text-[var(--accent-gold)] hover:underline">
-                        Tìm hiểu thêm →
-                      </Link>
-                    )}
-                  </div>
-                )}
-
-                <p className="mt-3 border-t border-[var(--border-default)] pt-3 text-[13px] leading-relaxed text-content-muted">
+                <p className={cn("text-[13px] leading-relaxed text-content-muted", season ? "mt-3 border-t border-[var(--border-default)] pt-3" : "pr-7")}>
                   <span className="font-semibold text-content-text">Mẹo: </span>
                   {tip}
                 </p>
@@ -196,7 +172,7 @@ export function MascotCompanion() {
 
         <button
           type="button"
-          aria-label={peeking ? "Hiện trợ lý" : open ? "Đóng lời nhắn" : "Mở trợ lý: ngày này năm xưa"}
+          aria-label={peeking ? "Hiện trợ lý" : open ? "Đóng lời nhắn" : "Mở trợ lý"}
           title={peeking ? "Hiện trợ lý" : undefined}
           aria-expanded={peeking ? undefined : open}
           onClick={() => {
