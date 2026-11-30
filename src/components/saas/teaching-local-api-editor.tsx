@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Box, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -248,6 +248,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
   /** Create mode: publish straight away (default, as before) or keep it as a draft students do not see yet. */
   const [publishOnCreate, setPublishOnCreate] = React.useState(true);
+  /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
+  const [pendingModel, setPendingModel] = React.useState<File | null>(null);
   /** Create mode: documents to upload right after the item is created. */
   const [pendingDocs, setPendingDocs] = React.useState<PendingDoc[]>([]);
   const [showErrors, setShowErrors] = React.useState(false);
@@ -311,6 +313,14 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         });
       else if (publish) toast.success(`Đã xuất bản “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này." });
       else toast.success("Đã lưu thay đổi");
+      if (!item && kind === "CHARACTER" && pendingModel) {
+        try {
+          const modelUrl = await localContentService.uploadCharacterModel(saved.id, pendingModel);
+          await localContentService.updateCharacter(saved.id, { modelUrl });
+        } catch {
+          toast.warning("Đã tạo nhân vật, nhưng mô hình 3D chưa tải lên được", { description: "Tải lại ở mục Media." });
+        }
+      }
       if (!item && pendingDocs.length) {
         let failed = 0;
         for (const d of pendingDocs) {
@@ -527,6 +537,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video bối cảnh" } : undefined}
               model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
               itemId={item?.id}
+              pendingModel={pendingModel}
+              onPickModel={setPendingModel}
             />
           </StaffFormSection>
 
@@ -825,6 +837,8 @@ function EditorPreview({
   video,
   model,
   itemId,
+  pendingModel,
+  onPickModel,
 }: {
   kind: LocalKind;
   form: FormState;
@@ -834,6 +848,9 @@ function EditorPreview({
   model?: UrlSlot;
   /** Saved item: a context's video goes straight to it (old file replaced); a character needs it for a 3D model. */
   itemId?: string;
+  /** Create mode: the .glb picked before the character exists (uploaded right after "Tạo"). */
+  pendingModel?: File | null;
+  onPickModel?: (file: File | null) => void;
 }) {
   const img = image.value.trim();
   const hasImg = isValidUrl(img);
@@ -961,7 +978,7 @@ function EditorPreview({
         </div>
       ) : (
         <>
-        <div className="grid gap-4 sm:grid-cols-[220px_minmax(0,1fr)]">
+        <div className="grid gap-4 sm:grid-cols-[220px_220px]">
           <div className={card}>
             <p className={head}>Thẻ nhân vật</p>
             <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
@@ -982,22 +999,68 @@ function EditorPreview({
             {imageControls}
           </div>
           {model && (
-            <div className={cn(card, "self-start")}>
+            // Same frame as the character card: preview area on top, actions and the file rule under it.
+            <div className={card}>
               <p className={head}>
                 {model.label} <span className="font-normal text-content-muted">(tùy chọn)</span>
               </p>
-              <div className="space-y-2 px-3 py-2.5">
-                <UploadButton
-                  label="Tải mô hình lên"
-                  accept=".glb,model/gltf-binary"
-                  maxMb={MODEL_MAX_MB}
-                  disabled={!itemId}
-                  upload={(file, onProgress) => localContentService.uploadCharacterModel(itemId!, file, onProgress)}
-                  onUploaded={model.onChange}
-                />
-                <p className="text-[11px] text-content-muted">
-                  {itemId ? `Tệp .glb · tối đa ${MODEL_MAX_MB} MB` : "Lưu nhân vật trước để tải tệp lên."}
-                </p>
+              <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
+                <div className={empty}>
+                  <Box className="h-6 w-6" aria-hidden="true" />
+                  {model.value.trim() ? (
+                    <span className="font-semibold text-content-heading">Đã có mô hình 3D</span>
+                  ) : pendingModel ? (
+                    <>
+                      <span className="font-semibold text-content-heading">Sẽ tải lên khi tạo</span>
+                      <span className="max-w-full truncate px-2">{pendingModel.name}</span>
+                    </>
+                  ) : (
+                    "Chưa có mô hình"
+                  )}
+                </div>
+              </div>
+              <div className="px-3 py-2.5">
+                <p className="text-sm text-[var(--text-secondary)]">Dùng khi gọi video ở chế độ 3D.</p>
+              </div>
+              <div className={foot}>
+                <div className="flex flex-wrap gap-2">
+                  {itemId ? (
+                    <UploadButton
+                      label={model.value.trim() ? "Đổi mô hình" : "Tải mô hình lên"}
+                      accept=".glb,model/gltf-binary"
+                      maxMb={MODEL_MAX_MB}
+                      upload={(file, onProgress) => localContentService.uploadCharacterModel(itemId, file, onProgress)}
+                      onUploaded={model.onChange}
+                    />
+                  ) : (
+                    <label className="btn-line cursor-pointer">
+                      <Upload className="h-4 w-4" aria-hidden="true" /> {pendingModel ? "Đổi tệp" : "Chọn tệp .glb"}
+                      <input
+                        type="file"
+                        accept=".glb,model/gltf-binary"
+                        className="hidden"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          e.target.value = "";
+                          if (!file) return;
+                          if (!/\.glb$/i.test(file.name)) return void toast.error("Chỉ nhận tệp .glb.");
+                          if (file.size > MODEL_MAX_MB * 1024 * 1024) return void toast.error(`Tệp quá lớn: tối đa ${MODEL_MAX_MB} MB.`);
+                          onPickModel?.(file);
+                        }}
+                      />
+                    </label>
+                  )}
+                  {(model.value.trim() || pendingModel) && (
+                    <button
+                      type="button"
+                      className="btn-line shrink-0 text-[var(--accent-danger)]"
+                      onClick={() => (itemId ? model.onChange("") : onPickModel?.(null))}
+                    >
+                      <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ
+                    </button>
+                  )}
+                </div>
+                <p className="text-[11px] text-content-muted">Tệp .glb (GLB) · tối đa {MODEL_MAX_MB} MB</p>
                 {err(model.errKey) && (
                   <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
                     {err(model.errKey)}
