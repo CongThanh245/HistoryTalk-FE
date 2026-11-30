@@ -242,6 +242,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const { classes } = useMyApiClassrooms("TEACHER");
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
+  /** Create mode: documents to upload right after the item is created. */
+  const [pendingDocs, setPendingDocs] = React.useState<PendingDoc[]>([]);
   const [showErrors, setShowErrors] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   // A character used in a published story: hiding / deleting / narrowing it moves the story back to draft.
@@ -264,8 +266,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
   // Required parts first (documents are what the AI answers from), optional extras (map pin, battle map, story) last.
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "media", "classes", ...(item ? (["rag", "map", "battle", "story"] as Tab[]) : [])]
-    : ["basic", "content", "media", "context", "classes", ...(item ? (["rag"] as Tab[]) : [])];
+    ? ["basic", "media", "classes", "rag", ...(item ? (["map", "battle", "story"] as Tab[]) : [])]
+    : ["basic", "content", "media", "context", "classes", "rag"];
 
   // One long form: the tab bar scrolls to a section and follows the section in view (shared with the Content Admin).
   const { goTo } = useScrollSections(tabs, topRef, tab, setTab, stickyRef);
@@ -298,6 +300,18 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       if (!item) toast.success(`Đã tạo “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này. Có thể bổ sung bản đồ, câu đố, tài liệu ngay bên dưới." });
       else if (publish) toast.success(`Đã xuất bản “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này." });
       else toast.success("Đã lưu thay đổi");
+      if (!item && pendingDocs.length) {
+        let failed = 0;
+        for (const d of pendingDocs) {
+          try {
+            if (d.type === "PDF") await localContentService.uploadDocumentPdf(kind, saved.id, d.file, d.title);
+            else await localContentService.addDocument(kind, saved.id, { title: d.title, content: d.content, type: "TEXT" });
+          } catch {
+            failed += 1;
+          }
+        }
+        if (failed) toast.warning(`Đã tạo nội dung, nhưng ${failed} tài liệu chưa tải lên được`, { description: "Thêm lại ở mục Tài liệu." });
+      }
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
       else setShowErrors(false);
     } catch (error) {
@@ -504,9 +518,13 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             />
           </StaffFormSection>
 
-          {item && (
+          {(
             <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
-              <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+              {item ? (
+                <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+              ) : (
+                <PendingDocumentsPanel docs={pendingDocs} onChange={setPendingDocs} />
+              )}
             </StaffFormSection>
           )}
 
@@ -567,8 +585,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       </div>
 
       {/* ── Save bar, pinned at the bottom like the Content Admin's ── */}
-      <div className="sticky bottom-0 z-20 border-t border-[var(--border-default)] bg-[var(--bg-main)]">
-        <div className="flex items-center justify-between gap-3 px-1 py-3 md:px-2">
+      {/* A floating bar (rounded, lifted off the bottom) instead of a full-bleed band: inside this page's padded
+          column a flat band left a mismatched strip and a gap under it. */}
+      <div className="sticky bottom-3 z-20 mt-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-soft)]">
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <p className="truncate text-xs text-content-muted">{statusText}</p>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
             {item && (
@@ -1169,6 +1189,119 @@ const DOC_TYPE_OPTIONS: { value: LocalDocumentType; label: string }[] = [
   { value: "TEXT", label: "Văn bản" },
   { value: "URL", label: "Liên kết" },
 ];
+
+/* ───────────────────────── Documents picked before the item exists ───────────────────────── */
+
+/** A document added while creating: uploaded right after "Tạo" (documents hang off the saved item). */
+export type PendingDoc = { key: string; title: string } & ({ type: "TEXT"; content: string } | { type: "PDF"; file: File });
+
+/**
+ * Create mode: the AI answers from these documents, so the teacher adds them with the content itself instead of
+ * coming back after creating it. Nothing is sent until "Tạo".
+ */
+function PendingDocumentsPanel({ docs, onChange }: { docs: PendingDoc[]; onChange: (docs: PendingDoc[]) => void }) {
+  const [adding, setAdding] = React.useState(false);
+  const [title, setTitle] = React.useState("");
+  const [content, setContent] = React.useState("");
+  const [showErrors, setShowErrors] = React.useState(false);
+  const pdfInputRef = React.useRef<HTMLInputElement>(null);
+  const titleErr = showErrors && (title.trim().length < 3 || title.trim().length > 255) ? "Tiêu đề từ 3 đến 255 ký tự" : null;
+  const contentErr = showErrors && content.trim().length < 10 ? "Nội dung ít nhất 10 ký tự" : null;
+  const key = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
+
+  const addText = () => {
+    setShowErrors(true);
+    if (title.trim().length < 3 || title.trim().length > 255 || content.trim().length < 10) return;
+    onChange([...docs, { key: key(), type: "TEXT", title: title.trim(), content: content.trim() }]);
+    setTitle("");
+    setContent("");
+    setShowErrors(false);
+    setAdding(false);
+  };
+
+  const addPdf = (file: File | undefined) => {
+    if (!file) return;
+    if (file.type && file.type !== "application/pdf") {
+      toast.error("Chỉ nhận tệp PDF.");
+      return;
+    }
+    if (file.size > PDF_MAX_MB * 1024 * 1024) {
+      toast.error(`Tệp quá lớn: tối đa ${PDF_MAX_MB} MB.`);
+      return;
+    }
+    onChange([...docs, { key: key(), type: "PDF", title: file.name.replace(/\.pdf$/i, ""), file }]);
+  };
+
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-content-muted">
+        AI trả lời dựa trên tài liệu này, nên hãy thêm ngay khi tạo. Tài liệu được tải lên cùng lúc bấm <b>Tạo</b>.
+      </p>
+
+      {docs.length > 0 ? (
+        <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)]">
+          {docs.map((d) => (
+            <li key={d.key} className="flex items-center gap-3 px-3 py-2.5 text-sm">
+              <FileText className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
+              <span className="min-w-0 flex-1 truncate font-medium text-content-heading">{d.title}</span>
+              <span className="shrink-0 text-xs text-content-muted">
+                {d.type === "PDF" ? `PDF · ${(d.file.size / 1024 / 1024).toFixed(1)} MB` : `${d.content.length.toLocaleString("vi-VN")} ký tự`}
+              </span>
+              <button
+                type="button"
+                aria-label={`Bỏ ${d.title}`}
+                onClick={() => onChange(docs.filter((x) => x.key !== d.key))}
+                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-content-muted hover:text-[var(--accent-danger)]"
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rounded-lg border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-content-muted">Chưa có tài liệu nào.</p>
+      )}
+
+      {adding ? (
+        <div className="space-y-3 rounded-lg border border-[var(--border-default)] p-3">
+          <Field label="Tiêu đề" required error={titleErr} count={{ value: title.length, max: 255 }}>
+            <StaffFormInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} />
+          </Field>
+          <Field label="Nội dung" required error={contentErr} hint="Dán toàn văn tài liệu; AI đọc phần nội dung này.">
+            <StaffFormTextarea value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[160px] resize-y" />
+          </Field>
+          <div className="flex justify-end gap-2">
+            <button type="button" className="btn-line" onClick={() => { setAdding(false); setShowErrors(false); }}>
+              Hủy
+            </button>
+            <button type="button" className="btn-crimson" onClick={addText}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm vào danh sách
+            </button>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap gap-2">
+          <input
+            ref={pdfInputRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            className="hidden"
+            onChange={(e) => {
+              addPdf(e.target.files?.[0]);
+              e.target.value = "";
+            }}
+          />
+          <button type="button" className="btn-line" onClick={() => pdfInputRef.current?.click()}>
+            <Upload className="h-4 w-4" aria-hidden="true" /> Chọn tệp PDF
+          </button>
+          <button type="button" className="btn-ink" onClick={() => setAdding(true)}>
+            <Plus className="h-4 w-4" aria-hidden="true" /> Nhập văn bản
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; itemId: string; canEdit: boolean; myUid?: string }) {
   const docs = useLocalDocuments(kind, itemId);
