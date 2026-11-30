@@ -15,10 +15,10 @@ import { MapFocusPicker, VIETNAM_VIEW } from "@/components/staff/map-focus-picke
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "@/components/staff/staff-form-section";
-import { useScrollSections } from "@/components/staff/use-scroll-sections";
+import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
-import { ContextQuizzesPanel, LinkedContextsPanel, LocalBattleMapPanel, LocalMapPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
+import { LinkedContextsPanel, LocalBattleMapPanel, LocalMapPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import {
@@ -218,7 +218,7 @@ function characterPayload(f: FormState, item?: LocalItem, isPublished?: boolean)
 }
 
 
-type Tab = "basic" | "media" | "classes" | "content" | "rag" | "context" | "battle" | "map" | "quiz" | "story";
+type Tab = "basic" | "media" | "classes" | "content" | "rag" | "context" | "battle" | "map" | "story";
 
 const TAB_LABEL: Record<Tab, string> = {
   basic: "Cơ bản",
@@ -230,7 +230,6 @@ const TAB_LABEL: Record<Tab, string> = {
   battle: "Lược đồ trận đánh",
   story: "Kịch bản kể chuyện",
   map: "Bản đồ",
-  quiz: "Câu đố",
 };
 
 /* ───────────────────────── Editor ───────────────────────── */
@@ -264,13 +263,14 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const published = state === "PUBLISHED";
   const busy = saving || mutations.setStatus.isPending;
 
-  // Same order as the Content Admin form (Cơ bản → Media → … → Tài liệu); the teacher-only parts slot in between.
+  // Required parts first (documents are what the AI answers from), optional extras (map pin, battle map, story) last.
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "media", "classes", ...(item ? (["map", "battle", "story", "quiz", "rag"] as Tab[]) : [])]
+    ? ["basic", "media", "classes", ...(item ? (["rag", "map", "battle", "story"] as Tab[]) : [])]
     : ["basic", "content", "media", "context", "classes", ...(item ? (["rag"] as Tab[]) : [])];
 
   // One long form: the tab bar scrolls to a section and follows the section in view (shared with the Content Admin).
   const { goTo } = useScrollSections(tabs, topRef, tab, setTab, stickyRef);
+  useInitialSection(tabs, goTo);
   const documents = useLocalDocuments(kind, item?.id);
 
   const patchCtx = (p: Partial<CtxForm>) => setForm((f) => ({ ...f, ctx: { ...f.ctx, ...p } }));
@@ -373,6 +373,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   );
 
   const sectionNo = (t: Tab) => tabs.indexOf(t) + 1;
+  /** Unsaved form changes: links to the full-screen story editor ask before leaving them behind. */
+  const formDirty = JSON.stringify(form) !== JSON.stringify(initialForm(item));
   const docCount = documents.data?.length ?? 0;
   const ctxForm = form.ctx;
   // "Tình trạng nội dung", like the Content Admin's: what is still missing, each line jumps to its section.
@@ -504,6 +506,13 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             />
           </StaffFormSection>
 
+          {item && (
+            <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
+              <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+            </StaffFormSection>
+          )}
+
+          {/* Optional extras, last. */}
           {item && kind === "CONTEXT" && (
             <>
               <StaffFormSection id="map" index={sectionNo("map")} title={TAB_LABEL.map}>
@@ -513,18 +522,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                 <LocalBattleMapPanel item={item} canEdit={isMine} />
               </StaffFormSection>
               <StaffFormSection id="story" index={sectionNo("story")} title={TAB_LABEL.story}>
-                <LocalStoryPanel item={item} canEdit={isMine} />
-              </StaffFormSection>
-              <StaffFormSection id="quiz" index={sectionNo("quiz")} title={TAB_LABEL.quiz}>
-                <ContextQuizzesPanel contextId={item.id} canEdit={isMine} />
+                <LocalStoryPanel item={item} canEdit={isMine} dirty={formDirty} />
               </StaffFormSection>
             </>
-          )}
-
-          {item && (
-            <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
-              <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
-            </StaffFormSection>
           )}
         </div>
 
@@ -603,8 +603,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
 /* ───────────────────────── Read-only (colleague's content) ───────────────────────── */
 
-type ReadTab = "overview" | "quiz" | "context" | "rag";
-const READ_TAB_LABEL: Record<ReadTab, string> = { overview: "Nội dung", quiz: "Câu đố", context: "Bối cảnh liên kết", rag: "Tài liệu" };
+type ReadTab = "overview" | "context" | "rag";
+const READ_TAB_LABEL: Record<ReadTab, string> = { overview: "Nội dung", context: "Bối cảnh liên kết", rag: "Tài liệu" };
 
 /**
  * A colleague's school-wide item: shown like the published page (article + the parts worth browsing), with no form
@@ -612,7 +612,7 @@ const READ_TAB_LABEL: Record<ReadTab, string> = { overview: "Nội dung", quiz: 
  */
 function LocalReadOnlyView({ kind, item, myUid }: { kind: LocalKind; item: LocalItem; myUid?: string }) {
   const [tab, setTab] = React.useState<ReadTab>("overview");
-  const tabs: ReadTab[] = kind === "CONTEXT" ? ["overview", "quiz", "rag"] : ["overview", "context", "rag"];
+  const tabs: ReadTab[] = kind === "CONTEXT" ? ["overview", "rag"] : ["overview", "context", "rag"];
   const author = item.createdBy?.fullName ?? "đồng nghiệp";
 
   return (
@@ -652,11 +652,7 @@ function LocalReadOnlyView({ kind, item, myUid }: { kind: LocalKind; item: Local
             <LocalItemPreview item={item} />
           </Panel>
         </TabsContent>
-        {kind === "CONTEXT" ? (
-          <TabsContent value="quiz" className="mt-0">
-            <ContextQuizzesPanel contextId={item.id} canEdit={false} />
-          </TabsContent>
-        ) : (
+        {kind === "CHARACTER" && (
           <TabsContent value="context" className="mt-0">
             <LinkedContextsPanel characterId={item.id} canEdit={false} />
           </TabsContent>

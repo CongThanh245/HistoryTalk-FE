@@ -9,6 +9,7 @@ import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { useStoryCascadeGuard } from "@/components/saas/story-cascade-warning";
 import { BattleMapEditor } from "@/components/historical-map/BattleMapEditor";
 import { ContextMapFocusManager } from "@/components/staff/context-map-focus-manager";
+import { GuardedEditorLink } from "@/components/staff/guarded-editor-link";
 import { emptyBattleMap, isBattleMap } from "@/components/historical-map/battle-map.types";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
@@ -238,7 +239,7 @@ export function LocalBattleMapPanel({ item, canEdit }: { item: LocalItem; canEdi
  * The context's visual-novel story, written in the same node editor as HistoryTalk's contexts (own page).
  * Students see it on the context once its status is "Đã xuất bản".
  */
-export function LocalStoryPanel({ item, canEdit }: { item: LocalItem; canEdit: boolean }) {
+export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalItem; canEdit: boolean; /** Unsaved form changes on the page. */ dirty?: boolean }) {
   const { updateContext } = useLocalContentMutations();
   const [clearOpen, setClearOpen] = React.useState(false);
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
@@ -266,9 +267,9 @@ export function LocalStoryPanel({ item, canEdit }: { item: LocalItem; canEdit: b
       )}
       {canEdit && (
         <div className="flex flex-wrap gap-2">
-          <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} className="btn-crimson">
+          <GuardedEditorLink href={ROUTES.TEACHING.LOCAL_STORY(item.id)} dirty={dirty} className="btn-crimson">
             <BookOpen className="h-4 w-4" aria-hidden="true" /> {script ? "Sửa kịch bản" : "Soạn kịch bản"}
-          </Link>
+          </GuardedEditorLink>
           {script && (
             <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setClearOpen(true)}>
               <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa kịch bản
