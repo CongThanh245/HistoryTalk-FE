@@ -569,6 +569,9 @@ function BattleChat({
   const loadError = sessions.isError || history.isError;
   const sessionList = sessions.data ?? [];
   const [historyOpen, setHistoryOpen] = useState(false);
+  const suggestedQuestions = history.data?.suggestedQuestions ?? [];
+  const lastMessage = history.data?.messages.at(-1);
+  const showSuggestions = suggestedQuestions.length > 0 && lastMessage?.role === "ASSISTANT" && !pendingText && !busy;
 
   useEffect(() => {
     onBusyChange(busy);
@@ -582,9 +585,13 @@ function BattleChat({
     if (open) bottomRef.current?.scrollIntoView({ block: "end" });
   }, [history.data, pendingText, open]);
 
-  const send = async (e: FormEvent) => {
+  const send = (e: FormEvent) => {
     e.preventDefault();
-    const content = draft.trim();
+    void sendText(draft);
+  };
+
+  const sendText = async (text: string) => {
+    const content = text.trim();
     if (!content || sendingRef.current || loading || loadError) return;
     sendingRef.current = true;
     setError("");
@@ -847,6 +854,21 @@ function BattleChat({
             </div>
           );
         })}
+        {/* Cau hoi goi y tu API (giong trang chat): chi hien duoi cau tra loi moi nhat cua nhan vat. */}
+        {showSuggestions && (
+          <div className="flex flex-wrap gap-2">
+            {suggestedQuestions.map((q) => (
+              <button
+                key={q}
+                type="button"
+                onClick={() => void sendText(q)}
+                className="rounded-sm border border-[var(--border-strong)] bg-transparent px-3 py-1.5 text-left text-xs text-[var(--text-secondary)] transition-colors hover:border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
+              >
+                {q}
+              </button>
+            ))}
+          </div>
+        )}
         {pendingText && (
           <>
             <div className="flex justify-end">
