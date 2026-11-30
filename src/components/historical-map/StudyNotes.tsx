@@ -84,7 +84,7 @@ export function StudyNotesSection(props: StudyNotesSectionProps) {
       ) : notes.length === 0 ? (
         <div className="rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-3">
           <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
-            Đánh dấu một địa điểm của trận đánh kèm lời ghi chú để ôn lại sau. Chỉ mình bạn thấy.
+            Chưa có ghi chú nào.
           </p>
           <button type="button" onClick={onAdd} disabled={busy} className="btn-ink mt-2.5 h-9 min-h-0 px-3 text-xs disabled:opacity-45">
             <LocateFixed size={15} /> Thêm ghi chú
