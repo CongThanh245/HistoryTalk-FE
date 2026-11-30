@@ -115,14 +115,15 @@ export interface StaffContextDetailViewProps {
   isUnmapCharacterPending?: boolean;
 }
 
-export type FormTabKey = "basic" | "media" | "rag" | "characters" | "battle" | "story";
+export type FormTabKey = "basic" | "media" | "rag" | "characters" | "map" | "battle" | "story";
 
 export const FORM_TABS: { key: FormTabKey; label: string }[] = [
   { key: "basic", label: "Cơ bản" },
   { key: "media", label: "Media" },
   { key: "rag", label: "Tài liệu" },
   { key: "characters", label: "Nhân vật" },
-  // Optional extras last.
+  // Optional extras last (same order as the teacher's form).
+  { key: "map", label: "Bản đồ" },
   { key: "battle", label: "Lược đồ" },
   { key: "story", label: "Kịch bản" },
 ];
@@ -132,6 +133,7 @@ export const TAB_ERROR_FIELDS: Record<FormTabKey, ContextValidationField[]> = {
   media: ["imageUrl", "videoUrl"],
   story: [],
   battle: [],
+  map: [],
   rag: [],
   characters: [],
 };

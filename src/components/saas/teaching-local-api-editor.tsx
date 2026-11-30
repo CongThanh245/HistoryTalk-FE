@@ -4,14 +4,13 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, MapPin, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, EyeOff, FileText, Globe, ImageIcon, Loader2, Lock, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { StoryCascadeNotice, useStoryCascadeGuard, useStoryUsages } from "@/components/saas/story-cascade-warning";
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 import { CharacterVoiceFields } from "@/components/staff/character-voice-fields";
-import { MapFocusPicker, VIETNAM_VIEW } from "@/components/staff/map-focus-picker";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "@/components/staff/staff-form-section";
@@ -384,7 +383,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           { label: "Mô tả", done: ctxForm.description.trim().length > 0, tab: "basic" as Tab },
           { label: "Ảnh bìa", done: isValidUrl(ctxForm.imageUrl.trim()), tab: "media" as Tab },
           { label: "Video", done: !!ctxForm.videoUrl.trim(), tab: "media" as Tab },
-          { label: "Vị trí trên bản đồ", done: !!ctxForm.latitude.trim() && !!ctxForm.longitude.trim(), tab: "basic" as Tab },
         ]
       : [
           { label: "Tiểu sử", done: form.chr.background.trim().length > 0, tab: "content" as Tab },
@@ -1026,54 +1024,7 @@ function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxFor
       <Field label="Địa điểm" required error={err("location")} count={{ value: f.location.length, max: 255 }}>
         <StaffFormInput value={f.location} onChange={(e) => patch({ location: e.target.value })} maxLength={255} placeholder="VD: Sông Bạch Đằng, Quảng Ninh" />
       </Field>
-      <CoordinatePicker latitude={f.latitude} longitude={f.longitude} error={err("coords") ?? undefined} onChange={(latitude, longitude) => patch({ latitude, longitude })} />
     </div>
-  );
-}
-
-/**
- * Vi tri ghim tren ban do lop: chon bang cach keo ban do (giong Content Admin), khong go toa do tay.
- * Khong bat buoc — chua mo ban do thi bo canh khong co ghim.
- */
-function CoordinatePicker({
-  latitude,
-  longitude,
-  error,
-  onChange,
-}: {
-  latitude: string;
-  longitude: string;
-  error?: string;
-  onChange: (latitude: string, longitude: string) => void;
-}) {
-  const has = latitude.trim() !== "" && longitude.trim() !== "";
-  const [open, setOpen] = React.useState(has);
-  const initial = has ? { latitude: Number(latitude), longitude: Number(longitude), zoom: 8 } : VIETNAM_VIEW;
-  return (
-    <Field label="Vị trí trên bản đồ" error={error} hint="Không bắt buộc. Kéo bản đồ để đặt tâm ngắm vào đúng địa điểm, hoặc bấm vào vị trí đó.">
-      {open ? (
-        <div className="space-y-2">
-          <MapFocusPicker initial={initial} onChange={(v) => onChange(String(v.latitude), String(v.longitude))} />
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-content-muted">
-            <span className="tabular-nums">{has ? `Đã ghim: ${latitude}, ${longitude}` : "Đang chọn vị trí…"}</span>
-            <button
-              type="button"
-              className="font-semibold text-[var(--accent-danger)] hover:underline"
-              onClick={() => {
-                setOpen(false);
-                onChange("", "");
-              }}
-            >
-              Bỏ ghim
-            </button>
-          </div>
-        </div>
-      ) : (
-        <button type="button" className="btn-line" onClick={() => setOpen(true)}>
-          <MapPin className="h-4 w-4" aria-hidden="true" /> Ghim lên bản đồ
-        </button>
-      )}
-    </Field>
   );
 }
 
