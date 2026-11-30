@@ -115,16 +115,14 @@ export interface StaffContextDetailViewProps {
   isUnmapCharacterPending?: boolean;
 }
 
-export type FormTabKey = "basic" | "media" | "rag" | "characters" | "map" | "battle" | "story";
+export type FormTabKey = "basic" | "media" | "rag" | "characters" | "story";
 
 export const FORM_TABS: { key: FormTabKey; label: string }[] = [
   { key: "basic", label: "Cơ bản" },
   { key: "media", label: "Media" },
   { key: "rag", label: "Tài liệu" },
   { key: "characters", label: "Nhân vật" },
-  // Optional extras last (same order as the teacher's form).
-  { key: "map", label: "Bản đồ" },
-  { key: "battle", label: "Lược đồ" },
+  // Optional extra last (same as the teacher's form). Map pin and battle map are edited on the Bản đồ page.
   { key: "story", label: "Kịch bản" },
 ];
 
@@ -132,8 +130,6 @@ export const TAB_ERROR_FIELDS: Record<FormTabKey, ContextValidationField[]> = {
   basic: ["name", "era", "year", "description", "location"],
   media: ["imageUrl", "videoUrl"],
   story: [],
-  battle: [],
-  map: [],
   rag: [],
   characters: [],
 };

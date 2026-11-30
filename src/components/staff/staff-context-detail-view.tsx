@@ -30,8 +30,6 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "./staff-form-section";
 import { StaffContextStorySection } from "./staff-context-story-section";
-import { StaffContextBattleSection } from "./staff-context-battle-section";
-import { StaffContextMapSection } from "./staff-context-map-section";
 import { useInitialSection, useScrollSections } from "./use-scroll-sections";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
@@ -252,7 +250,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
   const stickyRef = React.useRef<HTMLDivElement>(null);
   const visibleTabs = React.useMemo(
     // Story and characters need a saved context (its id).
-    () => FORM_TABS.filter((tab) => !["characters", "map", "battle", "story"].includes(tab.key) || mode === "edit"),
+    () => FORM_TABS.filter((tab) => !["characters", "story"].includes(tab.key) || mode === "edit"),
     [mode],
   );
   const sectionKeys = React.useMemo(() => visibleTabs.map((tab) => tab.key), [visibleTabs]);
@@ -918,12 +916,6 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
               {/* Optional extras, last: each opens its own full-screen editor and comes back to its section. */}
               {mode === "edit" && draft.id && (
                 <>
-                  <StaffFormSection id="map" index={sectionNo("map")} title="Bản đồ">
-                    <StaffContextMapSection contextId={draft.id} contextName={draft.name} dirty={isEditing && isDirty} />
-                  </StaffFormSection>
-                  <StaffFormSection id="battle" index={sectionNo("battle")} title="Lược đồ trận đánh">
-                    <StaffContextBattleSection contextId={draft.id} dirty={isEditing && isDirty} />
-                  </StaffFormSection>
                   <StaffFormSection id="story" index={sectionNo("story")} title="Kịch bản kể chuyện">
                     <StaffContextStorySection contextId={draft.id} contextPublished={draft.isPublished} dirty={isEditing && isDirty} />
                   </StaffFormSection>

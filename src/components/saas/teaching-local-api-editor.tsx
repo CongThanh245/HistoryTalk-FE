@@ -22,7 +22,7 @@ import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-edi
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
-import { LinkedContextsPanel, LocalBattleMapPanel, LocalMapPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
+import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import {
@@ -287,7 +287,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
   // Required parts first (documents are what the AI answers from), optional extras (map pin, battle map, story) last.
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "media", "classes", "rag", ...(item ? (["map", "battle", "story"] as Tab[]) : [])]
+    ? ["basic", "media", "classes", "rag", ...(item ? (["story"] as Tab[]) : [])]
     : ["basic", "content", "media", "context", "classes", "rag"];
 
   // One long form: the tab bar scrolls to a section and follows the section in view (shared with the Content Admin).
@@ -595,12 +595,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           {/* Optional extras, last. */}
           {item && kind === "CONTEXT" && (
             <>
-              <StaffFormSection id="map" index={sectionNo("map")} title={TAB_LABEL.map}>
-                <LocalMapPanel item={item} />
-              </StaffFormSection>
-              <StaffFormSection id="battle" index={sectionNo("battle")} title={TAB_LABEL.battle}>
-                <LocalBattleMapPanel item={item} canEdit={isMine} />
-              </StaffFormSection>
               <StaffFormSection id="story" index={sectionNo("story")} title={TAB_LABEL.story}>
                 <LocalStoryPanel item={item} canEdit={isMine} dirty={formDirty} />
               </StaffFormSection>

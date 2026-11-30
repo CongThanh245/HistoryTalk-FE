@@ -2,15 +2,12 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Link2, Loader2, Map as MapIcon, Plus, Trash2, Unlink } from "lucide-react";
+import { ArrowRight, BookOpen, Link2, Loader2, Plus, Trash2, Unlink } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { useStoryCascadeGuard } from "@/components/saas/story-cascade-warning";
-import { BattleMapEditor } from "@/components/historical-map/BattleMapEditor";
-import { ContextMapFocusManager } from "@/components/staff/context-map-focus-manager";
 import { GuardedEditorLink } from "@/components/staff/guarded-editor-link";
-import { emptyBattleMap, isBattleMap } from "@/components/historical-map/battle-map.types";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
@@ -123,117 +120,6 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
 }
 
 /* ───────────────────────── Map: pins & camera focuses ───────────────────────── */
-
-/**
- * Same as the Content Admin context "Bản đồ" tab: camera focuses of the context (/historical-contexts/{id}/map-focuses,
- * open to teachers of the school). Pins are placed on the Kho tư liệu map, like Content Admins do on the battle map.
- */
-export function LocalMapPanel({ item }: { item: LocalItem }) {
-  return (
-    <div className="space-y-4">
-      <Panel className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="space-y-1">
-          <p className="text-sm font-semibold text-content-heading">Ghim trên bản đồ</p>
-          <p className="text-xs text-content-muted">
-            Bản đồ Kho tư liệu mở sẵn “{item.name}”: đặt ghim, kể diễn biến và soạn lược đồ giống bản đồ trận đánh của HistoryTalk. Học sinh
-            của trường thấy ghim khi bối cảnh đã xuất bản.
-          </p>
-        </div>
-        <Link href={`${ROUTES.CLASS_MAP}?battle=${item.id}`} className="btn-crimson shrink-0">
-          <MapIcon className="h-4 w-4" aria-hidden="true" /> Mở bản đồ
-        </Link>
-      </Panel>
-      <Panel>
-        <ContextMapFocusManager contextId={item.id} />
-      </Panel>
-    </div>
-  );
-}
-
-/* ───────────────────────── Battle map ───────────────────────── */
-
-/** Battle map of a local context, edited with the same editor Content Admin uses for official events. */
-export function LocalBattleMapPanel({ item, canEdit }: { item: LocalItem; canEdit: boolean }) {
-  const { updateContext } = useLocalContentMutations();
-  const [editing, setEditing] = React.useState(false);
-  const [clearOpen, setClearOpen] = React.useState(false);
-  const map = isBattleMap(item.battleMap) ? item.battleMap : null;
-  const hasMap = !!map?.imageUrl;
-
-  const save = async (value: NonNullable<LocalItem["battleMap"]> | null) => {
-    await updateContext.mutateAsync({ id: item.id, payload: { battleMap: value } });
-  };
-
-  return (
-    <Panel>
-      <SectionHeading
-        title="Lược đồ trận đánh"
-        description="Ảnh lược đồ kèm phe, ký hiệu và các giai đoạn diễn biến, giống lược đồ trận đánh của HistoryTalk. Học sinh xem diễn biến ngay trong bối cảnh."
-      />
-      {hasMap ? (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-          {/* eslint-disable-next-line @next/next/no-img-element -- uploaded battle map image */}
-          <img src={map!.imageUrl} alt="Lược đồ trận đánh" className="max-h-40 w-full max-w-xs rounded-sm border border-[var(--border-default)] object-cover" />
-          <p className="text-sm text-content-muted">
-            {map!.factions.length} phe · {map!.symbols.length} ký hiệu{map!.phases?.length ? ` · ${map!.phases.length} giai đoạn` : ""}
-          </p>
-        </div>
-      ) : (
-        <p className="text-sm text-content-muted">Bối cảnh chưa có lược đồ trận đánh.</p>
-      )}
-      {canEdit && (
-        <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-crimson" onClick={() => setEditing(true)}>
-            <MapIcon className="h-4 w-4" aria-hidden="true" /> {hasMap ? "Sửa lược đồ" : "Soạn lược đồ"}
-          </button>
-          {hasMap && (
-            <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setClearOpen(true)}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa lược đồ
-            </button>
-          )}
-        </div>
-      )}
-
-      {editing && (
-        <div className="fixed inset-0 z-[60] overflow-auto bg-[var(--bg-main)]">
-          <BattleMapEditor
-            initialValue={map ?? emptyBattleMap()}
-            title={item.name}
-            draftId={`local:${item.id}`}
-            aiContextId={item.id}
-            onClose={() => setEditing(false)}
-            onSave={async (value) => {
-              try {
-                await save(value);
-                toast.success("Đã lưu lược đồ trận đánh");
-              } catch (e) {
-                toast.error(apiErrorMessage(e, "Không lưu được lược đồ."));
-                throw e;
-              }
-            }}
-          />
-        </div>
-      )}
-
-      <ConfirmDialog
-        open={clearOpen}
-        onOpenChange={setClearOpen}
-        variant="danger"
-        title="Xóa lược đồ trận đánh?"
-        description="Ảnh lược đồ, phe, ký hiệu và các giai đoạn của bối cảnh này sẽ bị xóa."
-        confirmLabel="Xóa lược đồ"
-        onConfirm={() =>
-          void save(null).then(
-            () => toast.success("Đã xóa lược đồ"),
-            (e) => toast.error(apiErrorMessage(e, "Không xóa được lược đồ.")),
-          )
-        }
-      />
-    </Panel>
-  );
-}
-
-/* ───────────────────────── Story (visual novel) ───────────────────────── */
 
 /**
  * The context's visual-novel story, written in the same node editor as HistoryTalk's contexts (own page).

@@ -50,7 +50,7 @@ export function LocalTestChat({ item, onClose }: { item: LocalItem; onClose: () 
   if (typeof document === "undefined") return null;
   return createPortal(
     <aside
-      className="fixed inset-y-0 right-0 z-40 flex w-full max-w-[480px] flex-col border-l border-[var(--border-strong)] bg-[var(--bg-app)] shadow-[var(--shadow-strong)]"
+      className="fixed bottom-0 right-0 top-14 z-40 flex w-full max-w-[480px] flex-col border-l border-[var(--border-strong)] bg-[var(--bg-app)] shadow-[var(--shadow-strong)]"
       aria-label="Thử trò chuyện"
     >
       <div className="flex shrink-0 items-center gap-2 border-b border-[var(--border-default)] bg-[var(--bg-main)] px-4 py-2.5">
