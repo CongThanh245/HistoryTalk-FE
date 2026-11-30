@@ -14,6 +14,8 @@ import { CharacterVoiceFields } from "@/components/staff/character-voice-fields"
 import { Checkbox } from "@/components/ui/checkbox";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "@/components/staff/staff-form-section";
+import { NewDocumentPanel } from "@/components/staff/new-document-panel";
+import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
@@ -305,8 +307,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         let failed = 0;
         for (const d of pendingDocs) {
           try {
-            if (d.type === "PDF") await localContentService.uploadDocumentPdf(kind, saved.id, d.file, d.title);
-            else await localContentService.addDocument(kind, saved.id, { title: d.title, content: d.content, type: "TEXT" });
+            await localContentService.addDocument(kind, saved.id, { title: d.title, content: d.content, type: d.type });
           } catch {
             failed += 1;
           }
@@ -539,7 +540,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               {item ? (
                 <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
               ) : (
-                <PendingDocumentsPanel docs={pendingDocs} onChange={setPendingDocs} />
+                <PendingDocumentsPanel kind={kind} docs={pendingDocs} onChange={setPendingDocs} />
               )}
             </StaffFormSection>
           )}
@@ -1199,7 +1200,6 @@ function UploadButton({
 /** Upload or paste a URL, with a live preview. */
 /* ───────────────────────── Documents (RAG) ───────────────────────── */
 
-const PDF_MAX_MB = 20;
 
 const DOC_TYPE_OPTIONS: { value: LocalDocumentType; label: string }[] = [
   { value: "TEXT", label: "Văn bản" },
@@ -1209,51 +1209,22 @@ const DOC_TYPE_OPTIONS: { value: LocalDocumentType; label: string }[] = [
 /* ───────────────────────── Documents picked before the item exists ───────────────────────── */
 
 /** A document added while creating: uploaded right after "Tạo" (documents hang off the saved item). */
-export type PendingDoc = { key: string; title: string } & ({ type: "TEXT"; content: string } | { type: "PDF"; file: File });
+export type PendingDoc = { key: string; title: string; content: string; type: "TEXT" | "PDF" };
 
 /**
  * Create mode: the AI answers from these documents, so the teacher adds them with the content itself instead of
- * coming back after creating it. Nothing is sent until "Tạo".
+ * coming back after creating it. Same panel as the Content Admin's; a PDF is read right away, and nothing is sent
+ * until "Tạo".
  */
-function PendingDocumentsPanel({ docs, onChange }: { docs: PendingDoc[]; onChange: (docs: PendingDoc[]) => void }) {
-  const [adding, setAdding] = React.useState(false);
-  const [title, setTitle] = React.useState("");
-  const [content, setContent] = React.useState("");
-  const [showErrors, setShowErrors] = React.useState(false);
-  const pdfInputRef = React.useRef<HTMLInputElement>(null);
-  const titleErr = showErrors && (title.trim().length < 3 || title.trim().length > 255) ? "Tiêu đề từ 3 đến 255 ký tự" : null;
-  const contentErr = showErrors && content.trim().length < 10 ? "Nội dung ít nhất 10 ký tự" : null;
-  const key = () => `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
-
-  const addText = () => {
-    setShowErrors(true);
-    if (title.trim().length < 3 || title.trim().length > 255 || content.trim().length < 10) return;
-    onChange([...docs, { key: key(), type: "TEXT", title: title.trim(), content: content.trim() }]);
-    setTitle("");
-    setContent("");
-    setShowErrors(false);
-    setAdding(false);
+function PendingDocumentsPanel({ kind, docs, onChange }: { kind: LocalKind; docs: PendingDoc[]; onChange: (docs: PendingDoc[]) => void }) {
+  const push = (type: PendingDoc["type"]) => async (d: { title: string; content: string }) => {
+    onChange([...docs, { key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title: d.title, content: d.content }]);
   };
-
-  const addPdf = (file: File | undefined) => {
-    if (!file) return;
-    if (file.type && file.type !== "application/pdf") {
-      toast.error("Chỉ nhận tệp PDF.");
-      return;
-    }
-    if (file.size > PDF_MAX_MB * 1024 * 1024) {
-      toast.error(`Tệp quá lớn: tối đa ${PDF_MAX_MB} MB.`);
-      return;
-    }
-    onChange([...docs, { key: key(), type: "PDF", title: file.name.replace(/\.pdf$/i, ""), file }]);
-  };
-
   return (
     <div className="space-y-3">
       <p className="text-sm text-content-muted">
-        AI trả lời dựa trên tài liệu này, nên hãy thêm ngay khi tạo. Tài liệu được tải lên cùng lúc bấm <b>Tạo</b>.
+        AI trả lời dựa trên tài liệu này, nên hãy thêm ngay khi tạo. Tài liệu được lưu cùng lúc bấm <b>Tạo</b>.
       </p>
-
       {docs.length > 0 ? (
         <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)]">
           {docs.map((d) => (
@@ -1261,7 +1232,8 @@ function PendingDocumentsPanel({ docs, onChange }: { docs: PendingDoc[]; onChang
               <FileText className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate font-medium text-content-heading">{d.title}</span>
               <span className="shrink-0 text-xs text-content-muted">
-                {d.type === "PDF" ? `PDF · ${(d.file.size / 1024 / 1024).toFixed(1)} MB` : `${d.content.length.toLocaleString("vi-VN")} ký tự`}
+                {d.type === "PDF" ? "PDF · " : ""}
+                {d.content.length.toLocaleString("vi-VN")} ký tự
               </span>
               <button
                 type="button"
@@ -1277,74 +1249,52 @@ function PendingDocumentsPanel({ docs, onChange }: { docs: PendingDoc[]; onChang
       ) : (
         <p className="rounded-lg border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-content-muted">Chưa có tài liệu nào.</p>
       )}
-
-      {adding ? (
-        <div className="space-y-3 rounded-lg border border-[var(--border-default)] p-3">
-          <Field label="Tiêu đề" required error={titleErr} count={{ value: title.length, max: 255 }}>
-            <StaffFormInput value={title} onChange={(e) => setTitle(e.target.value)} maxLength={255} />
-          </Field>
-          <Field label="Nội dung" required error={contentErr} hint="Dán toàn văn tài liệu; AI đọc phần nội dung này.">
-            <StaffFormTextarea value={content} onChange={(e) => setContent(e.target.value)} className="min-h-[160px] resize-y" />
-          </Field>
-          <div className="flex justify-end gap-2">
-            <button type="button" className="btn-line" onClick={() => { setAdding(false); setShowErrors(false); }}>
-              Hủy
-            </button>
-            <button type="button" className="btn-crimson" onClick={addText}>
-              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm vào danh sách
-            </button>
-          </div>
-        </div>
-      ) : (
-        <div className="flex flex-wrap gap-2">
-          <input
-            ref={pdfInputRef}
-            type="file"
-            accept="application/pdf,.pdf"
-            className="hidden"
-            onChange={(e) => {
-              addPdf(e.target.files?.[0]);
-              e.target.value = "";
-            }}
-          />
-          <button type="button" className="btn-line" onClick={() => pdfInputRef.current?.click()}>
-            <Upload className="h-4 w-4" aria-hidden="true" /> Chọn tệp PDF
-          </button>
-          <button type="button" className="btn-ink" onClick={() => setAdding(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> Nhập văn bản
-          </button>
-        </div>
-      )}
+      <NewDocumentPanel
+        key={`pending-${docs.length}`}
+        onCreateText={push("TEXT")}
+        onExtractPdf={extractLocalPdf(kind, undefined)}
+        onCreatePdf={push("PDF")}
+      />
     </div>
   );
 }
 
+/**
+ * PDF → text through the same streamed extraction as the Content Admin (page progress, "Hủy", AI vision and image
+ * options). It returns the text only: the original file is not stored for a school's document, so no link is kept.
+ */
+function extractLocalPdf(kind: LocalKind, itemId: string | undefined) {
+  return async (
+    file: File,
+    onProgress?: (page: number, total: number) => void,
+    signal?: AbortSignal,
+    enableAiVision?: boolean,
+    extractImages?: boolean,
+  ) => {
+    try {
+      return await documentService.uploadAndExtractPdfStream(
+        file,
+        kind === "CONTEXT" ? "context" : "character",
+        itemId,
+        onProgress,
+        signal,
+        enableAiVision,
+        extractImages,
+      );
+    } catch (error) {
+      if ((error as Error)?.name !== "AbortError") toast.error(apiErrorMessage(error, "Không đọc được PDF. Vui lòng thử lại."));
+      throw error;
+    }
+  };
+}
+
 function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; itemId: string; canEdit: boolean; myUid?: string }) {
   const docs = useLocalDocuments(kind, itemId);
-  const { add, update, remove, uploadPdf } = useLocalDocumentMutations(kind, itemId);
+  const { add, update, remove } = useLocalDocumentMutations(kind, itemId);
   /** Document being edited in the form; null = the form adds a new one. */
   const [editingId, setEditingId] = React.useState<string | null>(null);
-  const pdfInputRef = React.useRef<HTMLInputElement>(null);
 
   /** PDF → the backend extracts the text and sends it to the AI (title defaults to the file name). */
-  const onPdf = (file: File | undefined) => {
-    if (!file) return;
-    if (file.type && file.type !== "application/pdf") {
-      toast.error("Chỉ nhận tệp PDF.");
-      return;
-    }
-    if (file.size > PDF_MAX_MB * 1024 * 1024) {
-      toast.error(`Tệp quá lớn: tối đa ${PDF_MAX_MB} MB.`);
-      return;
-    }
-    uploadPdf.mutate(
-      { file, title: file.name.replace(/\.pdf$/i, "") },
-      {
-        onSuccess: () => toast.success("Đã tải PDF lên", { description: "Hệ thống trích văn bản để AI dùng khi trả lời." }),
-        onError: (error) => toast.error(apiErrorMessage(error, "Không tải được PDF. Vui lòng thử lại.")),
-      },
-    );
-  };
   const [open, setOpen] = React.useState(false);
   const [title, setTitle] = React.useState("");
   const [content, setContent] = React.useState("");
@@ -1387,42 +1337,34 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
       <SectionHeading
         title={`Tài liệu cho AI (${list.length})`}
         description="Tư liệu tham khảo giúp AI trả lời chính xác hơn khi học sinh hỏi về nội dung này."
-        actions={
-          canEdit &&
-          !open && (
-            <div className="flex flex-wrap gap-2">
-              <input
-                ref={pdfInputRef}
-                type="file"
-                accept="application/pdf,.pdf"
-                className="hidden"
-                onChange={(e) => {
-                  onPdf(e.target.files?.[0]);
-                  e.target.value = "";
-                }}
-              />
-              <button type="button" className="btn-line disabled:opacity-60" disabled={uploadPdf.isPending} onClick={() => pdfInputRef.current?.click()}>
-                {uploadPdf.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Upload className="h-4 w-4" aria-hidden="true" />}
-                {uploadPdf.isPending ? "Đang tải PDF..." : "Tải PDF"}
-              </button>
-              <button
-                type="button"
-                className="btn-ink"
-                onClick={() => {
-                  setEditingId(null);
-                  setTitle("");
-                  setContent("");
-                  setFileUrl("");
-                  setType("TEXT");
-                  setOpen(true);
-                }}
-              >
-                <Plus className="h-4 w-4" aria-hidden="true" /> Thêm tài liệu
-              </button>
-            </div>
-          )
-        }
       />
+
+      {canEdit && !open && (
+        <NewDocumentPanel
+          key={`doc-panel-${list.length}`}
+          onCreateText={async (d) => {
+            try {
+              await add.mutateAsync({ title: d.title, content: d.content, type: "TEXT" });
+              toast.success("Đã thêm tài liệu", { description: "AI sẽ dùng tài liệu này khi trả lời về nội dung." });
+            } catch (error) {
+              toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
+              throw error;
+            }
+          }}
+          isCreateTextPending={add.isPending}
+          onExtractPdf={extractLocalPdf(kind, itemId)}
+          onCreatePdf={async (d) => {
+            try {
+              await add.mutateAsync({ title: d.title, content: d.content, type: "PDF" });
+              toast.success("Đã thêm tài liệu PDF", { description: "AI sẽ dùng nội dung đã đọc từ PDF khi trả lời." });
+            } catch (error) {
+              toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
+              throw error;
+            }
+          }}
+          isCreatePdfPending={add.isPending}
+        />
+      )}
 
       {open && (
         <Panel className="space-y-4">
