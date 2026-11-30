@@ -27,8 +27,9 @@ import {
   StaffFormTextarea,
   StaffFormSelect,
 } from "@/components/staff/staff-form";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { StaffTabStepper } from "./staff-tab-stepper";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StaffFormSection } from "./staff-form-section";
+import { useScrollSections } from "./use-scroll-sections";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
@@ -245,15 +246,18 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
   const videoPreviewSrc = pendingVideoPreviewUrl ?? (draft.videoUrl || null);
 
   const topRef = React.useRef<HTMLDivElement>(null);
-  const visibleTabs = FORM_TABS.filter(
-    (tab) => tab.key !== "characters" || mode === "edit",
+  const stickyRef = React.useRef<HTMLDivElement>(null);
+  const visibleTabs = React.useMemo(
+    () => FORM_TABS.filter((tab) => tab.key !== "characters" || mode === "edit"),
+    [mode],
   );
+  const sectionKeys = React.useMemo(() => visibleTabs.map((tab) => tab.key), [visibleTabs]);
 
   const eraLabel = ERA_OPTIONS.find((option) => option.value === draft.era)?.label;
   const yearLabel = draft.year ? `${draft.year}${draft.isBC ? " TCN" : ""}` : "";
   const subtitle =
     mode === "create" && !isCreated
-      ? "Điền thông tin cơ bản, thêm ảnh/video ở tab Media"
+      ? "Điền thông tin cơ bản, thêm ảnh/video ở mục Media"
       : [draft.location, eraLabel, yearLabel].filter(Boolean).join(" · ") || "—";
 
   // Counts on the tabs let staff see how complete a context is without opening each tab.
@@ -277,21 +281,18 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       : []),
   ];
 
-  // Back / Next: switch tab and bring the new tab's top into view (the page itself is the scroller).
-  const goToTab = (key: FormTabKey) => {
-    setActiveTab(key);
-    topRef.current?.scrollIntoView({ block: "start" });
-  };
+  // One long form (the page itself scrolls): the tab bar scrolls to a section and follows the section in view.
+  const { goTo: goToTab } = useScrollSections(sectionKeys, topRef, activeTab, setActiveTab, stickyRef);
 
   return (
     <Tabs
       value={activeTab}
-      onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+      onValueChange={(v) => goToTab(v as FormTabKey)}
       className="flex min-h-full flex-col gap-0 bg-[var(--bg-main)]"
     >
       <div ref={topRef} aria-hidden="true" />
       {/* ═══════ Header + tabs — pinned while the page itself scrolls (one scrollbar, no nested panes) ═══════ */}
-      <div className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
+      <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
       <div className="flex items-center justify-between gap-4 px-6 pt-4 pb-2">
         <div className="flex min-w-0 items-center gap-4">
           <Button
@@ -337,7 +338,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     onPublish={() => set("isPublished")(true)}
                     onUnpublish={() => set("isPublished")(false)}
                     onBlockedAttempt={() => {
-                      setActiveTab("basic");
+                      goToTab("basic");
                       toast.error("Vui lòng hoàn tất bối cảnh trước khi xuất bản.");
                     }}
                   />
@@ -353,7 +354,12 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
           drawing a stray ▲●▼ scrollbar at the right edge. */}
       <TabsList className="flex h-11 w-full justify-start gap-6 overflow-x-auto overflow-y-hidden px-6 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         {visibleTabs.map((tab, i) => (
-          <TabsTrigger key={tab.key} value={tab.key} className="relative shrink-0 px-0.5 text-sm">
+          <TabsTrigger
+            key={tab.key}
+            value={tab.key}
+            onClick={() => tab.key === activeTab && goToTab(tab.key)}
+            className="relative shrink-0 px-0.5 text-sm"
+          >
             {i + 1}. {tab.label}
             {tabCounts[tab.key] != null && (
               <span className="ml-1 text-xs font-normal text-[var(--content-muted)]">({tabCounts[tab.key]})</span>
@@ -396,8 +402,8 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
       {/* ═══════ Body — content on the left, a pinned summary on the right ═══════ */}
       <div className="mx-auto grid w-full max-w-[1280px] flex-1 items-start gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
-            <div className="min-w-0 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
-              <TabsContent value="basic" className="mt-0">
+            <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
+              <StaffFormSection id="basic" index={1} title="Cơ bản" hasError={tabHasError("basic")}>
                 {!isEditing ? (
                   // View mode reads as plain text — disabled inputs looked broken and were hard to read.
                   <dl className="space-y-6">
@@ -490,9 +496,9 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 </div>
               </div>
                 )}
-              </TabsContent>
+              </StaffFormSection>
 
-              <TabsContent value="media" className="space-y-4 mt-0">
+              <StaffFormSection id="media" index={2} title="Media" hasError={tabHasError("media")} className="space-y-4">
                 <MediaSlotField
                   label="Ảnh bối cảnh"
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
@@ -619,11 +625,11 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     </div>
                   </div>
                 </div>
-              </TabsContent>
+              </StaffFormSection>
 
               {/* Kept mounted (hidden when inactive): a PDF picked and extracted here but not yet added must survive
                   switching tabs, e.g. to fix a duplicate name after a failed create. */}
-              <TabsContent value="rag" forceMount className="data-[state=inactive]:hidden space-y-3 mt-0">
+              <StaffFormSection id="rag" index={3} title="Tài liệu" hasError={tabHasError("rag")} className="space-y-3">
                 <div className="flex items-center gap-2">
                   <ScrollIcon className="h-4 w-4 text-[var(--accent-blue)]" />
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
@@ -775,10 +781,10 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     </p>
                   )}
                 </div>
-              </TabsContent>
+              </StaffFormSection>
 
 
-              <TabsContent value="characters" className="space-y-4 mt-0">
+              <StaffFormSection id="characters" index={4} title="Nhân vật" hasError={tabHasError("characters")} className="space-y-4">
                 <div>
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
                     Nhân vật đã gắn với bối cảnh này
@@ -901,7 +907,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     </p>
                   )}
                 </div>
-              </TabsContent>
+              </StaffFormSection>
             </div>
 
         {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
@@ -920,7 +926,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
             ) : (
               <button
                 type="button"
-                onClick={() => setActiveTab("media")}
+                onClick={() => goToTab("media")}
                 className="flex h-full w-full items-center justify-center gap-1.5 text-xs text-[var(--content-muted)]"
               >
                 <ImageIcon className="h-4 w-4" /> Chưa có ảnh bìa
@@ -937,7 +943,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 <li key={item.label + item.tab}>
                   <button
                     type="button"
-                    onClick={() => setActiveTab(item.tab)}
+                    onClick={() => goToTab(item.tab)}
                     className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
                   >
                     {item.done ? (
@@ -960,12 +966,9 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {isEditing && (
         <div className="sticky bottom-0 z-20 border-t border-[var(--border-default)] bg-[var(--bg-main)]">
           <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-6 py-3">
-            <StaffTabStepper
-              tabs={visibleTabs}
-              active={activeTab}
-              onChange={goToTab}
-              hint={isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo bối cảnh"}
-            />
+            <p className="truncate text-xs text-[var(--content-muted)]">
+              {isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo bối cảnh"}
+            </p>
             <div className="flex items-center gap-2">
               {isCreated && (
                 <Button
@@ -1000,7 +1003,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {isCreated && !isEditing && (
         <div className="sticky bottom-0 z-20 border-t border-[var(--border-default)] bg-[var(--bg-main)]">
           <div className="mx-auto flex w-full max-w-[1280px] items-center justify-between gap-3 px-6 py-3">
-            <StaffTabStepper tabs={visibleTabs} active={activeTab} onChange={goToTab} hint="Đang xem, chưa chỉnh sửa" />
+            <p className="truncate text-xs text-[var(--content-muted)]">Đang xem, chưa chỉnh sửa</p>
             <Button
               size="sm"
               onClick={() => setIsEditing(true)}

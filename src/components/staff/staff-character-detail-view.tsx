@@ -53,8 +53,9 @@ import {
   SelectValue,
   useSelectSearch,
 } from "@/components/ui/select";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { StaffTabStepper } from "./staff-tab-stepper";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { StaffFormSection } from "./staff-form-section";
+import { useScrollSections } from "./use-scroll-sections";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { ChatMain } from "@/components/chat/chat-main";
 import { ExamStartDialog } from "@/components/chat/exam-start-dialog";
@@ -78,6 +79,8 @@ import { FORM_TABS, type FormTabKey, type StaffCharacterDetailViewProps } from "
 import { useStaffCharacterDetailView } from "./use-staff-character-detail-view";
 
 export type { CharacterDraft } from "./staff-character-detail-view.types";
+
+const SECTION_KEYS = FORM_TABS.map((t) => t.key);
 export { EMPTY_CHARACTER_DRAFT } from "./staff-character-detail-view.types";
 
 // Mirrors config.storage.mediaMaxUploadMb on the backend — Supabase's
@@ -347,11 +350,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     },
   ];
 
-  // Back / Next: switch tab and start the new tab from its top.
-  const goToTab = (key: FormTabKey) => {
-    setActiveTab(key);
-    formScrollRef.current?.scrollTo({ top: 0 });
-  };
+  // One long form: the tab bar scrolls to a section and follows the section in view.
+  const { goTo: goToTab } = useScrollSections(SECTION_KEYS, formScrollRef, activeTab, setActiveTab);
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-[var(--bg-main)]">
@@ -409,10 +409,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       if (hasPublishErrors) {
                         showValidationErrors(publishValidationErrors);
                       } else if (mappedContexts.length === 0) {
-                        setActiveTab("context");
+                        goToTab("context");
                         toast.error("Vui lòng liên kết bối cảnh lịch sử trước khi xuất bản.");
                       } else if (hasUnpublishedLinkedContext) {
-                        setActiveTab("context");
+                        goToTab("context");
                         toast.error("Vui lòng xuất bản tất cả bối cảnh lịch sử liên kết trước khi xuất bản nhân vật.");
                       }
                     }}
@@ -467,7 +467,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
         >
           <Tabs
             value={activeTab}
-            onValueChange={(v) => setActiveTab(v as typeof activeTab)}
+            onValueChange={(v) => goToTab(v as FormTabKey)}
             className="flex flex-col h-full min-h-0 gap-0"
           >
             <div className="px-6 border-b shrink-0 border-[var(--card-light-border)]">
@@ -478,6 +478,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   <TabsTrigger
                     key={tab.key}
                     value={tab.key}
+                    onClick={() => tab.key === activeTab && goToTab(tab.key)}
                     className="relative shrink-0 px-0.5 text-sm"
                   >
                     {i + 1}. {tab.label}
@@ -494,8 +495,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
               </TabsList>
             </div>
 
-            <div ref={formScrollRef} className="flex-1 px-6 py-6 space-y-5 overflow-y-auto">
-              <TabsContent value="basic" className="mt-0 space-y-5">
+            <div ref={formScrollRef} className="flex-1 space-y-8 overflow-y-auto px-6 pb-[40vh] pt-6">
+              <StaffFormSection id="basic" index={1} title="Cơ bản" hasError={tabHasError("basic")}>
                 {!isEditing ? (
                   // View mode reads as plain text — disabled inputs looked broken and were hard to read.
                   <dl className="grid gap-5 sm:grid-cols-2">
@@ -646,7 +647,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       <li key={item.label + item.tab}>
                         <button
                           type="button"
-                          onClick={() => setActiveTab(item.tab)}
+                          onClick={() => goToTab(item.tab)}
                           className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
                         >
                           {item.done ? (
@@ -662,9 +663,9 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     ))}
                   </ul>
                 </div>
-              </TabsContent>
+              </StaffFormSection>
 
-              <TabsContent value="media" className="mt-0 space-y-5">
+              <StaffFormSection id="media" index={2} title="Media" hasError={tabHasError("media")}>
                 <MediaSlotField
                   label="Ảnh nhân vật"
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
@@ -736,9 +737,9 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   modelUrl={draft.modelUrl}
                   alt={draft.name || "Ảnh nhân vật"}
                 />
-              </TabsContent>
+              </StaffFormSection>
 
-              <TabsContent value="content" className="mt-0 space-y-5">
+              <StaffFormSection id="content" index={3} title="Nội dung" hasError={tabHasError("content")}>
                 {!isEditing ? (
                   <dl className="space-y-6">
                     {[
@@ -794,11 +795,11 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                 />
               </div>
                 )}
-              </TabsContent>
+              </StaffFormSection>
 
               {/* Kept mounted (hidden when inactive): a PDF picked and extracted here but not yet added must survive
                   switching tabs, e.g. to fix a duplicate name after a failed create. */}
-              <TabsContent value="rag" forceMount className="data-[state=inactive]:hidden mt-0 space-y-3">
+              <StaffFormSection id="rag" index={4} title="Tài liệu" hasError={tabHasError("rag")} className="space-y-3">
                 <div className="space-y-3">
                   <div className="flex items-center gap-2">
                     <ScrollIcon className="w-4 h-4 text-[var(--accent-blue)]" />
@@ -950,9 +951,9 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     )}
                   </div>
                 </div>
-              </TabsContent>
+              </StaffFormSection>
 
-              <TabsContent value="context" className="mt-0 space-y-5">
+              <StaffFormSection id="context" index={5} title="Bối cảnh" hasError={tabHasError("context")}>
                 {isCreated ? (
                   <div className="space-y-4">
                     <div className="flex items-center gap-2">
@@ -1347,18 +1348,15 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     </p>
                   </div>
                 )}
-              </TabsContent>
+              </StaffFormSection>
             </div>
 
             {/* Save bar — pinned to the bottom of the form column, so Save is always in reach while editing. */}
             {isEditing && (
               <div className="flex shrink-0 items-center justify-between gap-3 border-t px-6 py-3 border-[var(--border-default)] bg-[var(--bg-main)]">
-                <StaffTabStepper
-                  tabs={FORM_TABS}
-                  active={activeTab}
-                  onChange={goToTab}
-                  hint={isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo nhân vật"}
-                />
+                <p className="truncate text-xs text-[var(--content-muted)]">
+                  {isDirty ? "Có thay đổi chưa lưu" : isCreated ? "Đang chỉnh sửa" : "Điền thông tin để tạo nhân vật"}
+                </p>
                 <div className="flex items-center gap-2">
                   {isCreated && (
                     <Button
@@ -1391,7 +1389,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
             {/* Edit bar — same spot as the save bar, so the entry point is where Save will appear. */}
             {isCreated && !isEditing && (
               <div className="flex shrink-0 items-center justify-between gap-3 border-t px-6 py-3 border-[var(--border-default)] bg-[var(--bg-main)]">
-                <StaffTabStepper tabs={FORM_TABS} active={activeTab} onChange={goToTab} hint="Đang xem, chưa chỉnh sửa" />
+                <p className="truncate text-xs text-[var(--content-muted)]">Đang xem, chưa chỉnh sửa</p>
                 <Button
                   size="sm"
                   onClick={() => setIsEditing(true)}
