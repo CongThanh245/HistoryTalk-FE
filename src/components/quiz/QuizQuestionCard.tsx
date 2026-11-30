@@ -1,22 +1,10 @@
 "use client";
 
 import React from "react";
-import {
-  Bookmark,
-  Check,
-  CheckCircle2,
-  Link2,
-  ListChecks,
-  PenLine,
-  X,
-  XCircle,
-} from "lucide-react";
+import { CircleHelp, Link2, ListChecks, PenLine } from "lucide-react";
 import type { QuizQuestion } from "@/services/quiz.service";
 import {
   QUESTION_TYPE_LABELS,
-  describeCorrectAnswer,
-  gradeAnswer,
-  hasAnswerKey,
   isAnswerComplete,
   optionLabel,
   type AnswerData,
@@ -30,231 +18,136 @@ const TYPE_ICON = {
   MATCHING: Link2,
 } as const;
 
-
 interface QuizQuestionCardProps {
   question: QuizQuestion;
   index: number;
+  total: number;
   answer: AnswerData | undefined;
   onAnswer: (questionId: string, answer: AnswerData) => void;
-  flagged?: boolean;
-  onToggleFlag?: (questionId: string) => void;
-  /**
-   * Che do luyen tap: lo dap an ngay khi da tra loi xong, khoa lai khong cho sua.
-   * Chi co tac dung khi questionData co dap an — BE hien luoc dap an luc bat dau
-   * lam bai, khi do dap an se hien o man ket qua sau khi nop.
-   */
-  practiceMode?: boolean;
+  /** "Phan van": nguoi hoc chua chac — dung de xem lai truoc khi nop va de phan tich o man ket qua. */
+  unsure?: boolean;
+  onToggleUnsure?: (questionId: string) => void;
 }
 
+/**
+ * Mot cau hoi o che do tap trung (tung cau mot). Dap an chi lo sau khi nop bai — BE luoc dap an luc bat dau.
+ */
 export function QuizQuestionCard({
   question,
   index,
+  total,
   answer,
   onAnswer,
-  flagged = false,
-  onToggleFlag,
-  practiceMode = false,
+  unsure = false,
+  onToggleUnsure,
 }: QuizQuestionCardProps) {
   const complete = isAnswerComplete(question, answer);
-  const revealed =
-    practiceMode &&
-    complete &&
-    question.questionType !== "FILL_IN_BLANK" &&
-    hasAnswerKey(question);
-  const isCorrect = revealed && gradeAnswer(question, answer);
   const TypeIcon = TYPE_ICON[question.questionType];
 
   return (
-    <div
+    <article
+      aria-labelledby={`q-${question.questionId}`}
       className={cn(
-        "relative rounded-xl border bg-[var(--bg-surface)] transition-[border-color,box-shadow] duration-300",
-        revealed
-          ? isCorrect
-            ? "border-[var(--status-success)]"
-            : "quiz-shake border-[var(--accent-danger)]"
-          : complete
-            ? "border-[var(--jade)]"
-            : "border-border-card hover:shadow-[var(--shadow-soft)]",
+        "quiz-enter relative overflow-hidden rounded-2xl border bg-[var(--bg-surface)] shadow-[var(--shadow-soft)] transition-[border-color] duration-300",
+        unsure ? "border-[var(--accent-gold)]" : complete ? "border-[var(--jade)]" : "border-border-card",
       )}
     >
-      <div className="px-5 pb-4 pt-5">
-        <div className="flex items-start gap-4">
-          <div
+      <header className="flex items-center gap-3 border-b border-[var(--border-default)] px-5 py-3 md:px-7">
+        <p className="font-display text-[13px] font-extrabold uppercase tracking-[0.14em] text-content-muted tabular-nums">
+          Câu <span className="text-[20px] text-content-heading">{index + 1}</span>
+          <span className="text-content-subtle"> / {total}</span>
+        </p>
+        <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-elevated)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-content-muted">
+          <TypeIcon size={11} aria-hidden="true" />
+          {QUESTION_TYPE_LABELS[question.questionType]}
+        </span>
+        {onToggleUnsure && (
+          <button
+            type="button"
+            onClick={() => onToggleUnsure(question.questionId)}
+            aria-pressed={unsure}
+            title="Đánh dấu câu còn phân vân để xem lại (phím F)"
             className={cn(
-              "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-full text-sm font-semibold tabular-nums transition-colors duration-300",
-              complete
-                ? "bg-[var(--jade)] text-[#FFFFFF]"
-                : "bg-[var(--status-neutral-bg)] text-content-heading",
+              "ml-auto inline-flex h-8 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold transition-colors",
+              unsure
+                ? "quiz-pop border-[var(--accent-gold)] bg-[var(--accent-gold)] text-[#FFFFFF]"
+                : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--accent-gold)] hover:text-content-heading",
             )}
           >
-            {complete ? (
-              <Check size={18} strokeWidth={3} aria-label={`Câu ${index + 1}, đã trả lời`} />
-            ) : (
-              <span aria-label={`Câu ${index + 1}`}>{index + 1}</span>
-            )}
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="mb-1.5 flex flex-wrap items-center gap-2">
-              {complete && (
-                <span className="text-[11px] font-bold tabular-nums text-[var(--jade)]">
-                  Câu {index + 1}
-                </span>
-              )}
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-content-muted">
-                <TypeIcon size={11} aria-hidden="true" />
-                {QUESTION_TYPE_LABELS[question.questionType]}
-              </span>
-            </div>
-            <p className="text-[17px] font-semibold leading-relaxed text-content-heading">
-              {question.content}
-            </p>
-          </div>
-          {onToggleFlag && (
-            <button
-              onClick={() => onToggleFlag(question.questionId)}
-              className={cn(
-                "flex-shrink-0 rounded-full p-2 transition-colors",
-                flagged
-                  ? "quiz-pop bg-[var(--accent-gold)] text-[#FFFFFF]"
-                  : "text-content-subtle hover:bg-[var(--bg-elevated)] hover:text-content-heading",
-              )}
-              title={flagged ? "Bỏ đánh dấu" : "Đánh dấu để xem lại"}
-            >
-              <Bookmark size={16} fill={flagged ? "currentColor" : "none"} />
-            </button>
-          )}
-        </div>
+            <CircleHelp size={14} aria-hidden="true" />
+            Phân vân
+          </button>
+        )}
+      </header>
+
+      <div className="px-5 pb-2 pt-6 md:px-7">
+        <h2 id={`q-${question.questionId}`} className="text-[19px] font-semibold leading-relaxed text-content-heading md:text-[22px]">
+          {question.content}
+        </h2>
       </div>
 
-      {revealed && (
-        <div
-          className={cn(
-            "mx-5 mb-3 flex items-center gap-2 rounded-[4px] px-4 py-2.5 text-[14px] font-bold text-[#FFFFFF]",
-            isCorrect
-              ? "quiz-pop bg-[var(--status-success)]"
-              : "bg-[var(--accent-danger)]",
-          )}
-        >
-          {isCorrect ? <CheckCircle2 size={18} /> : <XCircle size={18} />}
-          {isCorrect
-            ? "Chính xác! 🎉"
-            : `Sai rồi — đáp án đúng là ${describeCorrectAnswer(question)}`}
-        </div>
-      )}
-
-      {question.questionType === "FILL_IN_BLANK" ? (
-        <FillInBlankInput
-          question={question}
-          answer={answer}
-          onAnswer={onAnswer}
-        />
-      ) : question.questionType === "MATCHING" ? (
-        <MatchingInput
-          question={question}
-          answer={answer}
-          onAnswer={onAnswer}
-          locked={revealed}
-        />
-      ) : (
-        <MultipleChoiceInput
-          question={question}
-          answer={answer}
-          onAnswer={onAnswer}
-          revealed={revealed}
-        />
-      )}
-
-      {revealed && question.explanation && (
-        <div className="mx-5 mb-5 rounded-[4px] border-l-4 border-[var(--accent-brass)] bg-[var(--bg-elevated)] px-4 py-3 text-xs leading-5 text-content-muted">
-          <span className="text-[10px] font-bold uppercase tracking-[0.1em] text-content-heading">
-            Giải thích:{" "}
-          </span>
-          {question.explanation}
-        </div>
-      )}
-    </div>
+      <div className="pt-4">
+        {question.questionType === "FILL_IN_BLANK" ? (
+          <FillInBlankInput question={question} answer={answer} onAnswer={onAnswer} />
+        ) : question.questionType === "MATCHING" ? (
+          <MatchingInput question={question} answer={answer} onAnswer={onAnswer} locked={false} />
+        ) : (
+          <MultipleChoiceInput question={question} answer={answer} onAnswer={onAnswer} />
+        )}
+      </div>
+    </article>
   );
 }
 
 // ── Multiple choice ────────────────────────────────────────
 
-type TileState = "idle" | "dimmed" | "selected" | "correct" | "wrong" | "muted";
-
 function MultipleChoiceInput({
   question,
   answer,
   onAnswer,
-  revealed,
 }: {
   question: QuizQuestion;
   answer: AnswerData | undefined;
   onAnswer: QuizQuestionCardProps["onAnswer"];
-  revealed: boolean;
 }) {
   const options = question.questionData.options ?? [];
-  const correctIds = question.questionData.correctOptionIds ?? [];
   const selectedIds = answer?.selectedOptionIds ?? [];
   const hasSelection = selectedIds.length > 0;
 
   return (
-    <div className="grid gap-3 px-5 pb-5 sm:grid-cols-2">
+    <div className="grid gap-3 px-5 pb-6 sm:grid-cols-2 md:px-7" role="radiogroup" aria-label="Các phương án">
       {options.map((option, optIndex) => {
         const selected = selectedIds.includes(option.id);
-        const state: TileState = revealed
-          ? correctIds.includes(option.id)
-            ? "correct"
-            : selected
-              ? "wrong"
-              : "muted"
-          : selected
-            ? "selected"
-            : hasSelection
-              ? "dimmed"
-              : "idle";
         return (
           <button
             key={option.id}
-            onClick={() =>
-              !revealed &&
-              onAnswer(question.questionId, { selectedOptionIds: [option.id] })
-            }
-            disabled={revealed}
-            aria-pressed={selected}
+            type="button"
+            role="radio"
+            aria-checked={selected}
+            onClick={() => onAnswer(question.questionId, { selectedOptionIds: [option.id] })}
             className={cn(
-              "relative flex min-h-[56px] w-full items-center gap-3 rounded-lg border px-3 py-2.5 text-left text-content-heading transition-colors duration-150",
-              (state === "idle" || state === "dimmed") &&
-                "border-[var(--border-default)] bg-[var(--bg-elevated)] hover:border-[var(--border-strong)] hover:bg-[var(--bg-surface)]",
-              state === "selected" &&
-                "border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)] font-semibold",
-              state === "correct" &&
-                "cursor-default border-[var(--status-success)] bg-[var(--status-success-bg)] font-semibold",
-              state === "wrong" &&
-                "cursor-default border-[var(--accent-danger)] bg-[var(--status-danger-bg)] font-semibold",
-              state === "muted" &&
-                "cursor-default border-[var(--border-default)] bg-[var(--bg-surface)] text-content-muted opacity-60",
+              "group relative flex min-h-[64px] w-full items-center gap-3 rounded-xl border-2 px-4 py-3 text-left text-content-heading transition-[border-color,background-color,transform,opacity] duration-150 active:scale-[0.99]",
+              selected
+                ? "quiz-pop border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)] font-semibold"
+                : "border-[var(--border-default)] bg-[var(--bg-elevated)] hover:-translate-y-0.5 hover:border-[var(--text-primary)]",
+              hasSelection && !selected && "opacity-70 hover:opacity-100",
             )}
           >
             <span
               className={cn(
-                "flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border text-sm font-semibold",
-                state === "selected"
+                "flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg border-2 font-display text-[15px] font-extrabold transition-colors",
+                selected
                   ? "border-[var(--accent-gold)] bg-[var(--accent-gold)] text-[#FFFFFF]"
-                  : state === "correct"
-                    ? "border-[var(--status-success)] bg-[var(--status-success)] text-[#FFFFFF]"
-                    : state === "wrong"
-                      ? "border-[var(--accent-danger)] bg-[var(--accent-danger)] text-[#FFFFFF]"
-                      : "border-[var(--border-strong)] text-[var(--text-secondary)]",
+                  : "border-[var(--border-strong)] text-[var(--text-secondary)] group-hover:border-[var(--text-primary)] group-hover:text-content-heading",
               )}
               aria-hidden="true"
             >
               {optionLabel(optIndex)}
             </span>
-            <span className="flex-1 text-[15px] leading-snug">
+            <span className="flex-1 text-[15px] leading-snug md:text-[16px]">
               <span className="sr-only">{optionLabel(optIndex)}. </span>
               {option.text}
             </span>
-            {state === "correct" && <Check size={18} strokeWidth={3} className="flex-shrink-0 text-[var(--status-success)]" aria-label="Đáp án đúng" />}
-            {state === "wrong" && <X size={18} strokeWidth={3} className="flex-shrink-0 text-[var(--accent-danger)]" aria-label="Bạn chọn sai" />}
           </button>
         );
       })}

@@ -59,11 +59,11 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   const [submitResult, setSubmitResult] = useState<SubmitQuizResponse | null>(null);
   const [initialAnswers, setInitialAnswers] = useState<Record<string, AnswerData>>({});
   const [initialFlagged, setInitialFlagged] = useState<string[]>([]);
-  const [practiceMode, setPracticeMode] = useState(false);
+  /** Cau nguoi hoc danh dau "Phan van" — man ket qua dung de phan tich muc do hieu bai. */
+  const [unsure, setUnsure] = useState<string[]>([]);
   const [resumeState, setResumeState] = useState<{
     saved: SavedQuizProgress;
     limitedTime?: number;
-    practiceMode?: boolean;
   } | null>(null);
 
   const startQuizMutation = useStartQuiz();
@@ -76,12 +76,11 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   }, [router]);
 
   const startQuiz = useCallback(
-    async (nextLimitedTime?: number, nextPracticeMode?: boolean) => {
+    async (nextLimitedTime?: number) => {
       try {
         clearQuizProgress(currentQuiz.quizId);
         setInitialAnswers({});
         setInitialFlagged([]);
-        setPracticeMode(nextPracticeMode ?? false);
         const session = await startQuizMutation.mutateAsync({
           quizId: currentQuiz.quizId,
           limitedTime: nextLimitedTime,
@@ -101,14 +100,14 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   // Neu co tien trinh da luu (localStorage) cho cung quiz nay, hoi nguoi dung
   // muon tiep tuc hay lam lai tu dau thay vi vao thang phien moi.
   const handleStart = useCallback(
-    (nextLimitedTime?: number, nextPracticeMode?: boolean) => {
+    (nextLimitedTime?: number) => {
       runWithAuth(() => {
         const saved = loadQuizProgress(currentQuiz.quizId);
         if (saved) {
-          setResumeState({ saved, limitedTime: nextLimitedTime, practiceMode: nextPracticeMode });
+          setResumeState({ saved, limitedTime: nextLimitedTime });
           return;
         }
-        void startQuiz(nextLimitedTime, nextPracticeMode);
+        void startQuiz(nextLimitedTime);
       });
     },
     [runWithAuth, startQuiz, currentQuiz.quizId],
@@ -123,14 +122,14 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
     setInitialFlagged(saved.flagged);
     setStartTime(Date.now() - saved.elapsedSeconds * 1000);
     setLimitedTime(saved.limitedTime);
-    setPracticeMode(saved.practiceMode ?? false);
     setPhase("session");
     setResumeState(null);
   }, [resumeState]);
 
   const handleSubmit = useCallback(
-    async (finalAnswers: Record<string, AnswerData>, elapsedSeconds: number) => {
+    async (finalAnswers: Record<string, AnswerData>, elapsedSeconds: number, unsureIds: string[]) => {
       setAnswers(finalAnswers);
+      setUnsure(unsureIds);
       try {
         const payload: SubmitQuizPayload = {
           sessionId,
@@ -179,8 +178,8 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
   const retrySameQuiz = useCallback(() => {
     setAnswers({});
     setSubmitResult(null);
-    void startQuiz(limitedTime, practiceMode);
-  }, [startQuiz, limitedTime, practiceMode]);
+    void startQuiz(limitedTime);
+  }, [startQuiz, limitedTime]);
 
   const handleSwitchQuiz = useCallback(
     (quizId: string) => {
@@ -212,9 +211,8 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
         onConfirm={resumeSaved}
         onCancel={() => {
           const limitedTimeToUse = resumeState?.limitedTime;
-          const practiceModeToUse = resumeState?.practiceMode;
           setResumeState(null);
-          void startQuiz(limitedTimeToUse, practiceModeToUse);
+          void startQuiz(limitedTimeToUse);
         }}
       />
 
@@ -287,13 +285,13 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
               limitedTime={limitedTime}
               initialAnswers={initialAnswers}
               initialFlagged={initialFlagged}
-              practiceMode={practiceMode}
             />
           ) : (
             <QuizResultPage
               quiz={currentQuiz}
               questions={questions}
               answers={answers}
+              unsure={unsure}
               submitResult={submitResult}
               onRetry={retrySameQuiz}
               sessionId={sessionId}

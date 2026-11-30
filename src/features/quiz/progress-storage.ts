@@ -13,8 +13,8 @@ export interface SavedQuizProgress {
   answers: Record<string, AnswerData>;
   limitedTime?: number;
   elapsedSeconds: number;
+  /** Cau danh dau "Phan van". */
   flagged: string[];
-  practiceMode: boolean;
   savedAt: number;
 }
 

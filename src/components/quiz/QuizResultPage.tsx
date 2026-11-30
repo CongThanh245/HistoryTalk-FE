@@ -4,7 +4,7 @@ import React, { useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
-import { Minus, TrendingDown, TrendingUp } from "lucide-react";
+import { AlertTriangle, CircleHelp, Minus, ShieldCheck, Sprout, TrendingDown, TrendingUp, type LucideIcon } from "lucide-react";
 import type { QuizSet, QuizQuestion } from "@/services/quiz.service";
 import type { AnswerData } from "@/features/quiz/question-data";
 import { characterService } from "@/services/character.service";
@@ -30,6 +30,8 @@ interface QuizResultPageProps {
   quiz: QuizSet;
   questions: QuizQuestion[];
   answers: Record<string, AnswerData>;
+  /** Cau nguoi hoc danh dau "Phan van" luc lam bai. */
+  unsure?: string[];
   submitResult: SubmitResult | null;
   onRetry: () => void;
   /** Session vua nop — dung de lay previousAttempt (so voi lan truoc). */
@@ -48,6 +50,18 @@ function normalizeQuestionCount(value: number, totalQuestions: number) {
   if (!Number.isFinite(value)) return 0;
   return Math.min(Math.max(Math.round(value), 0), totalQuestions);
 }
+
+/**
+ * Ban do hieu biet: ghep do tu tin (nut "Phan van") voi ket qua dung/sai.
+ * "Sai ma tuong dung" la cho hieu nham — can on truoc nhat.
+ */
+type Bucket = "mastered" | "lucky" | "misconception" | "gap";
+const BUCKETS: { key: Bucket; label: string; hint: string; icon: LucideIcon; cls: string }[] = [
+  { key: "misconception", label: "Sai mà tưởng đúng", hint: "Hiểu nhầm — ôn trước nhất", icon: AlertTriangle, cls: "border-[var(--accent-danger)] text-accent-danger" },
+  { key: "gap", label: "Chưa nắm", hint: "Sai hoặc bỏ trống khi còn phân vân", icon: Sprout, cls: "border-[var(--men-lam)] text-[var(--men-lam)]" },
+  { key: "lucky", label: "Đúng nhưng phân vân", hint: "Cần củng cố cho chắc", icon: CircleHelp, cls: "border-[var(--accent-gold)] text-[var(--gold-on-light)]" },
+  { key: "mastered", label: "Nắm vững", hint: "Đúng và tự tin", icon: ShieldCheck, cls: "border-[var(--status-success)] text-[var(--status-success)]" },
+];
 
 // So sanh % lan nay voi lan gan nhat truoc do cua cung quiz.
 function ComparisonBadge({
@@ -85,6 +99,7 @@ export function QuizResultPage({
   quiz,
   questions,
   answers,
+  unsure = [],
   submitResult,
   onRetry,
   sessionId,
@@ -94,7 +109,7 @@ export function QuizResultPage({
     title: "Bạn cần đăng nhập để chat",
     description: "Đăng nhập để trò chuyện và ôn lại kiến thức với nhân vật lịch sử.",
   });
-  const [reviewFilter, setReviewFilter] = useState<"all" | "wrong">("all");
+  const [reviewFilter, setReviewFilter] = useState<"all" | "wrong" | Bucket>("all");
   // previousAttempt + questionData day du (co dap an) de hien phan xem lai.
   const { data: sessionDetail } = useQuizSessionDetail(sessionId ?? null);
   const previousAttempt = sessionDetail?.previousAttempt;
@@ -144,6 +159,27 @@ export function QuizResultPage({
     if (detail) return detail.correct;
     return submitResult?.correctAnswers.includes(idx) ?? false;
   }
+
+  const unsureSet = new Set(unsure);
+  const bucketOf = (q: QuizQuestion, idx: number): Bucket => {
+    const correct = isCorrect(q, idx);
+    const doubted = unsureSet.has(q.questionId);
+    const answered = (reviewQuestions.get(q.questionId)?.submittedAnswer ?? answers[q.questionId]) !== undefined;
+    if (correct) return doubted ? "lucky" : "mastered";
+    return answered && !doubted ? "misconception" : "gap";
+  };
+  const bucketCounts = questions.reduce<Record<Bucket, number>>(
+    (acc, q, idx) => ({ ...acc, [bucketOf(q, idx)]: acc[bucketOf(q, idx)] + 1 }),
+    { mastered: 0, lucky: 0, misconception: 0, gap: 0 },
+  );
+  const advice =
+    bucketCounts.misconception > 0
+      ? `Ưu tiên xem lại ${bucketCounts.misconception} câu bạn tự tin nhưng sai — đó là chỗ đang hiểu nhầm.`
+      : bucketCounts.lucky > 0
+        ? `${bucketCounts.lucky} câu đúng nhưng còn phân vân — ôn lại để lần sau trả lời chắc chắn.`
+        : bucketCounts.gap > 0
+          ? `Còn ${bucketCounts.gap} câu chưa nắm — xem giải thích rồi làm lại nhé.`
+          : "Bạn đúng hết và đều tự tin. Thử đề khó hơn hoặc đặt giới hạn thời gian!";
 
   return (
     <main className="min-h-full px-5 pb-7 pt-14 md:px-8 bg-[var(--bg-content)]">
@@ -211,6 +247,46 @@ export function QuizResultPage({
           )}
         </section>
 
+        <section className="mb-6 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5">
+          <h2 className="archive-title mb-1 mt-1 text-[22px]">Bản đồ hiểu biết</h2>
+          <p className="mb-4 text-sm text-content-muted">{advice}</p>
+          <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+            {BUCKETS.map(({ key, label, hint, icon: Icon, cls }) => {
+              const count = bucketCounts[key];
+              const active = reviewFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  disabled={count === 0}
+                  aria-pressed={active}
+                  onClick={() => {
+                    setReviewFilter(active ? "all" : key);
+                    document.getElementById("quiz-review")?.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }}
+                  className={cn(
+                    "rounded-lg border-2 p-3 text-left transition-[transform,background-color] enabled:hover:-translate-y-0.5 disabled:opacity-45",
+                    cls,
+                    active ? "bg-[var(--bg-elevated)] shadow-[var(--shadow-soft)]" : "bg-transparent",
+                  )}
+                >
+                  <span className="flex items-center justify-between">
+                    <Icon size={18} aria-hidden="true" />
+                    <span className="font-display text-[28px] font-extrabold leading-none tabular-nums">{count}</span>
+                  </span>
+                  <span className="mt-2 block text-[13px] font-bold text-content-heading">{label}</span>
+                  <span className="block text-[11px] text-content-muted">{hint}</span>
+                </button>
+              );
+            })}
+          </div>
+          {unsure.length === 0 && (
+            <p className="mt-3 text-xs text-content-subtle">
+              Mẹo: lần sau bấm <b>Phân vân</b> ở những câu chưa chắc để bản đồ này chính xác hơn.
+            </p>
+          )}
+        </section>
+
         {showReviewSection && reviewCharacters.length > 0 && (
           <section className="mb-6 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5">
             <h2 className="archive-title mb-1 mt-1 text-[22px]">
@@ -250,7 +326,7 @@ export function QuizResultPage({
           </section>
         )}
 
-        <section>
+        <section id="quiz-review" className="scroll-mt-6">
           <div className="archive-heading flex-wrap !mb-0">
             <div>
               <h2 className="archive-title">
@@ -294,6 +370,7 @@ export function QuizResultPage({
               const notAnswered = selected === undefined;
 
               if (reviewFilter === "wrong" && correct) return null;
+              if (reviewFilter !== "all" && reviewFilter !== "wrong" && bucketOf(q, idx) !== reviewFilter) return null;
 
               return (
                 <article

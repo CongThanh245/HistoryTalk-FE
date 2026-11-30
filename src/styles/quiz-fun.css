@@ -35,9 +35,29 @@
   50% { transform: scale(1.18) rotate(4deg); }
 }
 
+@keyframes quiz-enter {
+  0% { opacity: 0; transform: translateY(14px) scale(0.99); }
+  100% { opacity: 1; transform: none; }
+}
+
 @keyframes quiz-burst {
   0% { opacity: 0.7; transform: scale(0.4); }
   100% { opacity: 0; transform: scale(1.8); }
+}
+
+/* Phim tat hien duoi cau hoi (che do tap trung). */
+.quiz-kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--border-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  font: 700 10px/1 var(--font-sans, inherit);
+  color: var(--text-secondary);
+  background: var(--bg-surface);
 }
 
 .quiz-confetti-piece {
@@ -59,6 +79,7 @@
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .quiz-enter { animation: quiz-enter 0.32s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
   .quiz-pop { animation: quiz-pop 0.38s cubic-bezier(0.34, 1.4, 0.64, 1); }
   .quiz-shake { animation: quiz-shake 0.45s ease-in-out; }
   .quiz-flame { animation: quiz-flame 0.9s ease-in-out infinite; }
