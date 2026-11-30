@@ -4,7 +4,7 @@
 import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { ArrowRight, BookOpen, ClipboardList, FilePenLine } from "lucide-react";
+import { BookOpen, ClipboardList, FilePenLine } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/saas/local-content-ui";
@@ -177,18 +177,6 @@ function Materials() {
             </ul>
           )}
 
-          <p className="flex flex-wrap items-center gap-x-4 gap-y-2 pt-2 text-sm text-content-muted">
-            <span>Muốn tìm hiểu thêm? Thư viện HistoryTalk có sẵn:</span>
-            <Link href={ROUTES.EVENTS} className="archive-link">
-              Sự kiện <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            <Link href={ROUTES.CHARACTERS} className="archive-link">
-              Nhân vật <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-            <Link href={ROUTES.QUIZ} className="archive-link">
-              Câu đố <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
-          </p>
         </div>
       )}
     </QueryState>
