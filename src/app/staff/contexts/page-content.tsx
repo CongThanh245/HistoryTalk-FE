@@ -19,6 +19,9 @@ import {
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { useEvents, useUpdateEvent, useDeleteEvent } from "@/features/events/hooks";
+import Link from "next/link";
+import { ROUTES } from "@/constants/routes";
+import { isStoryScript } from "@/features/story/story-script";
 import {
   useTrashList,
   useTrashContextDetails,
@@ -62,11 +65,19 @@ function getCreatorName(value: HistoricalEvent["createdBy"]) {
   return value.userName ?? value.uid ?? "—";
 }
 
+
+/** Story of a context (one per context): none yet, a draft, or published for learners. */
+type StoryState = "none" | "draft" | "published";
+const STORY_STATE_LABEL: Record<StoryState, string> = { none: "Chưa có kịch bản", draft: "Kịch bản nháp", published: "Kịch bản đã xuất bản" };
+const storyStateOf = (item: HistoricalEvent): StoryState =>
+  !isStoryScript(item.storyScript) ? "none" : item.storyScript.status === "published" ? "published" : "draft";
+
 export default function StaffContextsPage() {
   const router = useRouter();
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<"all" | "published" | "draft">("all");
   const [eraFilter, setEraFilter] = React.useState<"all" | EventEraBackend>("all");
+  const [storyFilter, setStoryFilter] = React.useState<"all" | StoryState>("all");
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   const [deleteTarget, setDeleteTarget] =
     React.useState<HistoricalEvent | null>(null);
@@ -109,9 +120,10 @@ export default function StaffContextsPage() {
           statusFilter === "all" ||
           (statusFilter === "published" ? item.isPublished : !item.isPublished);
         const matchesEra = eraFilter === "all" || item.era === eraFilter;
-        return matchesStatus && matchesEra;
+        const matchesStory = storyFilter === "all" || storyStateOf(item) === storyFilter;
+        return matchesStatus && matchesEra && matchesStory;
       }),
-    [eraFilter, items, statusFilter],
+    [eraFilter, items, statusFilter, storyFilter],
   );
 
   const columns = React.useMemo<ColumnDef<HistoricalEvent>[]>(
@@ -177,6 +189,28 @@ export default function StaffContextsPage() {
               <Eye className="h-3 w-3" />
               {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
             </div>
+          );
+        },
+      },
+      {
+        id: "story",
+        header: "Kịch bản",
+        accessorFn: (row) => storyStateOf(row),
+        cell: ({ row }) => {
+          const state = storyStateOf(row.original);
+          return (
+            <Link
+              href={ROUTES.STAFF.STORY_EDITOR(row.original.id)}
+              title={state === "none" ? "Soạn kịch bản kể chuyện" : "Mở trình soạn kịch bản"}
+              className={cn(
+                "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-[var(--text-primary)]",
+                state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
+                state === "draft" && "border-[var(--border-strong)] text-[var(--content-heading)]",
+                state === "none" && "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
+              )}
+            >
+              {STORY_STATE_LABEL[state]}
+            </Link>
           );
         },
       },
@@ -442,6 +476,17 @@ export default function StaffContextsPage() {
                 { value: "draft", label: "Chưa xuất bản" },
               ]}
               className="w-full rounded-sm sm:w-[150px]"
+            />
+            <StaffFormSelect
+              value={storyFilter}
+              onValueChange={(value) => setStoryFilter(value as typeof storyFilter)}
+              options={[
+                { value: "all", label: "Mọi kịch bản" },
+                { value: "published", label: STORY_STATE_LABEL.published },
+                { value: "draft", label: STORY_STATE_LABEL.draft },
+                { value: "none", label: STORY_STATE_LABEL.none },
+              ]}
+              className="w-full rounded-sm sm:w-[170px]"
             />
             <StaffFormSelect
               value={eraFilter}

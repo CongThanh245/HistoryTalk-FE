@@ -29,6 +29,7 @@ import {
 } from "@/components/staff/staff-form";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSection } from "./staff-form-section";
+import { StaffContextStorySection } from "./staff-context-story-section";
 import { useScrollSections } from "./use-scroll-sections";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
@@ -248,10 +249,12 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
   const topRef = React.useRef<HTMLDivElement>(null);
   const stickyRef = React.useRef<HTMLDivElement>(null);
   const visibleTabs = React.useMemo(
-    () => FORM_TABS.filter((tab) => tab.key !== "characters" || mode === "edit"),
+    // Story and characters need a saved context (its id).
+    () => FORM_TABS.filter((tab) => (tab.key !== "characters" && tab.key !== "story") || mode === "edit"),
     [mode],
   );
   const sectionKeys = React.useMemo(() => visibleTabs.map((tab) => tab.key), [visibleTabs]);
+  const sectionNo = (key: FormTabKey) => visibleTabs.findIndex((tab) => tab.key === key) + 1;
 
   const eraLabel = ERA_OPTIONS.find((option) => option.value === draft.era)?.label;
   const yearLabel = draft.year ? `${draft.year}${draft.isBC ? " TCN" : ""}` : "";
@@ -403,7 +406,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {/* ═══════ Body — content on the left, a pinned summary on the right ═══════ */}
       <div className="mx-auto grid w-full max-w-[1280px] flex-1 items-start gap-6 px-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
             <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
-              <StaffFormSection id="basic" index={1} title="Cơ bản" hasError={tabHasError("basic")}>
+              <StaffFormSection id="basic" index={sectionNo("basic")} title="Cơ bản" hasError={tabHasError("basic")}>
                 {!isEditing ? (
                   // View mode reads as plain text — disabled inputs looked broken and were hard to read.
                   <dl className="space-y-6">
@@ -498,7 +501,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 )}
               </StaffFormSection>
 
-              <StaffFormSection id="media" index={2} title="Media" hasError={tabHasError("media")} className="space-y-4">
+              <StaffFormSection id="media" index={sectionNo("media")} title="Media" hasError={tabHasError("media")} className="space-y-4">
                 <MediaSlotField
                   label="Ảnh bối cảnh"
                   icon={<ImageIcon className="h-3.5 w-3.5" />}
@@ -629,7 +632,13 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
               {/* Kept mounted (hidden when inactive): a PDF picked and extracted here but not yet added must survive
                   switching tabs, e.g. to fix a duplicate name after a failed create. */}
-              <StaffFormSection id="rag" index={3} title="Tài liệu" hasError={tabHasError("rag")} className="space-y-3">
+              {mode === "edit" && draft.id && (
+                <StaffFormSection id="story" index={sectionNo("story")} title="Kịch bản kể chuyện">
+                  <StaffContextStorySection contextId={draft.id} contextPublished={draft.isPublished} />
+                </StaffFormSection>
+              )}
+
+              <StaffFormSection id="rag" index={sectionNo("rag")} title="Tài liệu" hasError={tabHasError("rag")} className="space-y-3">
                 <div className="flex items-center gap-2">
                   <ScrollIcon className="h-4 w-4 text-[var(--accent-blue)]" />
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
@@ -784,7 +793,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
               </StaffFormSection>
 
 
-              <StaffFormSection id="characters" index={4} title="Nhân vật" hasError={tabHasError("characters")} className="space-y-4">
+              <StaffFormSection id="characters" index={sectionNo("characters")} title="Nhân vật" hasError={tabHasError("characters")} className="space-y-4">
                 <div>
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
                     Nhân vật đã gắn với bối cảnh này

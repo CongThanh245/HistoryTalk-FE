@@ -71,8 +71,8 @@ export type StoryRepo = {
 };
 
 export const storyRepo = {
-  backHref: ROUTES.STAFF.STORIES,
-  backLabel: "Về danh sách kịch bản",
+  backHref: ROUTES.STAFF.CONTEXTS,
+  backLabel: "Về danh sách bối cảnh",
 
   async listContexts() {
     const res = await eventService.getAllClient({ page: 1, limit: 200 });

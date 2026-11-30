@@ -2,6 +2,7 @@
 
 // Bối cảnh & nhân vật: API Sprint 6 (local-contents). BE chưa có API câu đố do giáo viên soạn nên màn này không có mục câu đố.
 import * as React from "react";
+import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { toast } from "sonner";
 import { ArrowUpRight, BookMarked, Globe, Image as ImageIcon, Lock, Map as MapIcon, MoreHorizontal, NotebookPen, Pencil, Plus, Trash2, UserRound } from "lucide-react";
@@ -161,6 +162,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
               <th className={TH}>Trạng thái</th>
+              {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
               <th className={TH}>Thao tác</th>
               <th className={TH}>Lớp</th>
               {kind === "CONTEXT" ? (
@@ -224,6 +226,11 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     </td>
                   )}
                   <td className={TD}>{owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}</td>
+                  {kind === "CONTEXT" && (
+                    <td className={TD}>
+                      <LocalStoryBadge item={c} editable={owner === "MINE"} />
+                    </td>
+                  )}
                   <td className={TD}>
                     <div className="flex items-center gap-1.5">
                       <Link
@@ -528,5 +535,25 @@ function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
     </DropdownMenu>
     {cascade.dialog}
     </>
+  );
+}
+
+/** Story of a local context (one per context): links to the story editor for the teacher's own contexts. */
+function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolean }) {
+  const script = isStoryScript(item.storyScript) ? item.storyScript : null;
+  const state = !script ? "none" : script.status === "published" ? "published" : "draft";
+  const label = state === "published" ? "Đã xuất bản" : state === "draft" ? "Nháp" : "Chưa có";
+  const cls = cn(
+    "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
+    state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
+    state === "draft" && "border-[var(--border-strong)] text-content-heading",
+    state === "none" && "border-dashed border-[var(--border-strong)] text-content-muted",
+  );
+  return editable ? (
+    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={script ? "Mở trình soạn kịch bản" : "Soạn kịch bản kể chuyện"} className={cn(cls, "transition-colors hover:border-[var(--text-primary)]")}>
+      {label}
+    </Link>
+  ) : (
+    <span className={cls}>{label}</span>
   );
 }
