@@ -98,7 +98,7 @@ function Portrait({ character, talking }: { character: StoryCharacter | null; ta
           <img
             src={character.portraitUrl}
             alt={character.name}
-            className="story-portrait-img h-full w-auto object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.55)]"
+            className="story-portrait-img story-portrait-photo h-full w-auto object-contain object-bottom"
           />
         ) : (
           <div
