@@ -892,15 +892,6 @@ function EditorPreview({
                     </button>
                   )}
                 </div>
-                <StaffFormInput
-                  type="url"
-                  aria-label="Hoặc dán link YouTube"
-                  value={video.value}
-                  onChange={(e) => video.onChange(e.target.value)}
-                  maxLength={500}
-                  placeholder="Hoặc dán link YouTube"
-                  className="h-8 text-xs"
-                />
                 <p className="text-[11px] text-content-muted">MP4, WEBM, OGG, MOV · tối đa {VIDEO_MAX_MB} MB</p>
                 {err(video.errKey) && (
                   <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
@@ -938,15 +929,6 @@ function EditorPreview({
                 {model.label} <span className="font-normal text-content-muted">(tùy chọn)</span>
               </p>
               <div className="space-y-2 px-3 py-2.5">
-                <StaffFormInput
-                  type="url"
-                  aria-label="Đường dẫn tệp .glb"
-                  value={model.value}
-                  onChange={(e) => model.onChange(e.target.value)}
-                  maxLength={500}
-                  placeholder="https://.../model.glb"
-                  className="h-8 text-xs"
-                />
                 <UploadButton
                   label="Tải mô hình lên"
                   accept=".glb,model/gltf-binary"

@@ -15,7 +15,6 @@ import {
   Trash2 as TrashIcon,
   MapPin as MapPinIcon,
   Image as ImageIcon,
-  Video as VideoIcon,
   Box as CubeIcon,
   CircleCheck as CheckIcon,
   CircleAlert as AlertIcon,
@@ -1234,23 +1233,9 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
 
                             <p className="flex items-center gap-1.5 text-xs text-[var(--content-muted)]">
                               <ImageIcon className="h-3.5 w-3.5" />
-                              Ảnh bìa: tải lên trong trang bối cảnh sau khi tạo.
+                              Ảnh bìa và video: tải lên trong trang bối cảnh sau khi tạo.
                             </p>
 
-                            <div className="grid gap-1.5">
-                              <Label className="text-xs font-medium flex items-center gap-1.5 text-[var(--content-heading)]">
-                                <VideoIcon className="h-3.5 w-3.5" />
-                                URL video (tuỳ chọn — có thể tải file video lên sau khi tạo)
-                              </Label>
-                              <Input
-                                id="qc-videoUrl"
-                                value={quickCtx.videoUrl}
-                                onChange={(e) => setQuickContextField("videoUrl")(e.target.value)}
-                                placeholder="https://.../video.mp4"
-                                className="text-sm h-9"
-                              />
-                              <ValidationErrorText message={quickErrors.videoUrl} />
-                            </div>
                           </div>
 
                           {/* Divider */}
