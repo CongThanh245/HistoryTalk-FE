@@ -23,14 +23,12 @@ import {
   CircleHelp,
   CloudCheck,
   CloudOff,
-  EyeOff,
   HardDrive,
   Loader2,
   Maximize2,
   Minimize2,
   Play,
   Redo2,
-  Rocket,
   Sparkles,
   Undo2,
   Wand2,
@@ -46,6 +44,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { StoryAiDialog } from "./story-ai-dialog";
 import { StoryGuide, useStoryGuideFirstRun } from "./story-guide";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
+import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { sampleStory } from "@/features/story/story-sample";
 import { findCharacter } from "@/features/story/story-assets";
 import { ADDABLE_KINDS, KIND_META } from "@/features/story/story-meta";
@@ -518,16 +517,18 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
                 aria-label="Tên kịch bản"
                 className="field-sizing-content min-w-[120px] max-w-[420px] truncate rounded-sm border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold outline-none hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] focus:bg-[var(--bg-elevated)]"
               />
-              <span
-                className={cn(
-                  "shrink-0 rounded-sm px-1.5 py-0.5 text-[10.5px] font-bold uppercase tracking-wider",
-                  meta?.status === "published"
-                    ? "bg-[var(--accent-teal)]/15 text-[var(--accent-teal)]"
-                    : "bg-[var(--bg-deep)] text-[var(--text-tertiary)]",
-                )}
-              >
-                {meta?.status === "published" ? "Đã xuất bản" : "Nháp"}
-              </span>
+              {/* Same publish switch (with confirm) as the context and character forms. */}
+              <StaffPublishToggle
+                compact
+                className="shrink-0"
+                isPublished={meta?.status === "published"}
+                disabled={!meta || saving}
+                canPublish={errorCount === 0}
+                onBlockedAttempt={publish}
+                entityLabel="kịch bản"
+                onPublish={publish}
+                onUnpublish={unpublish}
+              />
             </div>
             <div className="flex items-center gap-3 px-1.5">
               <span className="truncate text-[12px] text-[var(--text-muted)]">{meta?.contextName}</span>
@@ -586,24 +587,6 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
           >
             <Play className="size-4" /> Xem thử
           </button>
-          {meta?.status === "published" ? (
-            <button
-              type="button"
-              onClick={unpublish}
-              title="Học sinh sẽ không thấy kịch bản nữa. Lưu ý: khi đang xuất bản, mọi chỉnh sửa được lưu thẳng cho học sinh."
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-3 text-[13px] font-semibold hover:border-[var(--accent-gold)] hover:text-[var(--accent-gold)]"
-            >
-              <EyeOff className="size-4" /> Gỡ xuất bản
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={publish}
-              className="flex h-9 cursor-pointer items-center gap-1.5 rounded-sm bg-[var(--accent-gold)] px-3 text-[13px] font-semibold text-[var(--text-inverse)] hover:bg-[var(--accent-bronze)]"
-            >
-              <Rocket className="size-4" /> Xuất bản
-            </button>
-          )}
         </header>
         {canUseAi && <StoryAiDialog open={aiOpen} onOpenChange={setAiOpen} repo={repo} />}
         <StoryGuide open={guideOpen} onOpenChange={setGuideOpen} onUseSample={nodes.length <= 3 ? useSample : undefined} />

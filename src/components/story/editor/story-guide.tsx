@@ -217,7 +217,7 @@ function StepPublish() {
       <ul className="max-w-md space-y-1.5 text-sm text-[var(--text-secondary)]">
         <li>• Bạn không cần bấm lưu: mọi thay đổi <b>tự lưu</b>.</li>
         <li>• Bấm <b>Xem thử</b> để chơi kịch bản giống học sinh.</li>
-        <li>• Bấm <b>Xuất bản</b> khi đã xong. Học sinh xem kịch bản này thay cho video giới thiệu (bối cảnh cũng phải đang xuất bản).</li>
+        <li>• Bật nút gạt <b>Xuất bản</b> cạnh tên kịch bản khi đã xong. Học sinh xem kịch bản này thay cho video giới thiệu (bối cảnh cũng phải đang xuất bản).</li>
       </ul>
     </div>
   );
