@@ -63,6 +63,8 @@ export const ROUTES = {
     LOCAL_STORY: (contextId: string) => `/teaching/local/${contextId}/story`,
     /** Teacher's trash of local contexts / characters. */
     LOCAL_TRASH: "/teaching/local/trash",
+    /** The trash of one kind: opened from that list, it shows only that kind. */
+    LOCAL_TRASH_OF: (kind: "CONTEXT" | "CHARACTER") => `/teaching/local/trash?kind=${kind}`,
     /** Question editor of a teacher-authored quiz of a local context. */
     LOCAL_QUIZ: (quizId: string) => `/teaching/local/quizzes/${quizId}`,
     /** Soan bo de moi (cau hoi soan truoc, tao 1 lan). `returnTo`: trang giao bai, se them &targetId=. */

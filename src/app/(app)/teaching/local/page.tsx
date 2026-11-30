@@ -7,12 +7,13 @@ import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, ChevronDown, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
 
 import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -75,7 +76,7 @@ function LocalHistory({ kind }: { kind: LocalKind }) {
           <span className="text-sm font-normal tabular-nums text-content-subtle">{counts[kind]}</span>
         </h2>
         <div className="flex gap-2">
-          <Link href={ROUTES.TEACHING.LOCAL_TRASH} className="btn-line" aria-label="Thùng rác" title="Thùng rác">
+          <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line" aria-label="Thùng rác" title="Thùng rác">
             <Trash2 className="h-4 w-4" aria-hidden="true" /> <span className="hidden lg:inline">Thùng rác</span>
           </Link>
           <Link href={ROUTES.TEACHING.LOCAL_NEW(kind)} className="btn-crimson flex-1 sm:flex-none">
@@ -235,7 +236,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                       >
                         {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
                       </Link>
-                      {owner === "MINE" && <DeleteButton item={c} kind={kind} />}
+                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
                     </div>
                   </td>
                   <td className={TD}>
@@ -637,8 +638,8 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
   );
 }
 
-/** Moves one of the teacher's items to the trash from the list (same confirmation as in the editor). */
-function DeleteButton({ item, kind }: { item: LocalItem; kind: LocalKind }) {
+/** The row's "…" menu, as on the content admin's lists: move the item to the trash (same confirmation as the editor). */
+function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
   const m = useLocalContentMutations();
   const [open, setOpen] = React.useState(false);
   // Deleting a character used in a published story puts that story back to draft: say so in the dialog.
@@ -646,16 +647,23 @@ function DeleteButton({ item, kind }: { item: LocalItem; kind: LocalKind }) {
   const label = LOCAL_KIND_LABELS[kind].toLowerCase();
   return (
     <>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        disabled={m.remove.isPending}
-        aria-label={`Xóa ${item.name}`}
-        title={`Xóa ${label}`}
-        className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--border-default)] text-[var(--accent-danger)] transition-colors hover:border-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
-      >
-        <Trash2 className="h-4 w-4" aria-hidden="true" />
-      </button>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={m.remove.isPending}
+            aria-label={`Thao tác với ${item.name}`}
+            className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-sm text-content-muted hover:bg-[var(--bg-elevated)] hover:text-content-heading disabled:opacity-50"
+          >
+            <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem className="text-[var(--accent-danger)] focus:text-[var(--accent-danger)]" onSelect={() => setOpen(true)}>
+            <Trash2 className="h-4 w-4" aria-hidden="true" /> Chuyển vào thùng rác
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       <ConfirmDialog
         open={open}
         onOpenChange={setOpen}

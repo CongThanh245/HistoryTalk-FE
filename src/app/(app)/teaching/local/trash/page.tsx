@@ -1,43 +1,41 @@
 "use client";
 
 import * as React from "react";
+import { useSearchParams } from "next/navigation";
 import { RotateCcw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { QueryState, localMeta } from "@/components/saas/local-content-ui";
 import { SaasShell, formatDate } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
-import { LOCAL_KINDS, useLocalTrash, useLocalTrashMutations } from "@/features/saas/hooks-local-content";
+import { useLocalTrash, useLocalTrashMutations } from "@/features/saas/hooks-local-content";
 import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 
-/** Teacher: deleted contexts / characters of the school; restore or delete for good (Sprint 7). */
+/** Teacher: deleted contexts or characters of the school (the kind of the list it was opened from). */
 export default function LocalTrashPage() {
-  const [kind, setKind] = React.useState<LocalKind>("CONTEXT");
+  return (
+    <React.Suspense fallback={null}>
+      <LocalTrash />
+    </React.Suspense>
+  );
+}
+
+function LocalTrash() {
+  const kind: LocalKind = useSearchParams().get("kind") === "CHARACTER" ? "CHARACTER" : "CONTEXT";
+  const label = LOCAL_KIND_LABELS[kind];
   return (
     <SaasShell
       variant="app"
-      title="Thùng rác"
-      description="Bối cảnh và nhân vật đã xóa khỏi Kho tư liệu. Khôi phục để dùng lại, hoặc xóa vĩnh viễn."
-      backHref={ROUTES.TEACHING.LOCAL}
-      backLabel="Về Soạn tư liệu"
+      title={`Thùng rác · ${label}`}
+      description={`${label} đã xóa khỏi Kho tư liệu. Khôi phục để dùng lại, hoặc xóa vĩnh viễn.`}
+      backHref={`${ROUTES.TEACHING.LOCAL}?kind=${kind}`}
+      backLabel={`Về danh sách ${label.toLowerCase()}`}
     >
-      <div className="space-y-5">
-        <Tabs value={kind} onValueChange={(v) => setKind(v as LocalKind)}>
-          <TabsList className="h-10 w-full sm:w-fit">
-            {LOCAL_KINDS.map((k) => (
-              <TabsTrigger key={k} value={k} className="px-4">
-                {LOCAL_KIND_LABELS[k]}
-              </TabsTrigger>
-            ))}
-          </TabsList>
-        </Tabs>
-        <TrashList key={kind} kind={kind} />
-      </div>
+      <TrashList key={kind} kind={kind} />
     </SaasShell>
   );
 }
