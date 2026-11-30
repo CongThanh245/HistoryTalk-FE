@@ -29,7 +29,7 @@ import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { localYears, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
-import { useStoryCascadeGuard } from "@/components/saas/story-cascade-warning";
+import { StoryCascadeNotice, useStoryCascadeGuard, useStoryUsages } from "@/components/saas/story-cascade-warning";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
 import { useAuthStore } from "@/store/auth.store";
 import { useEvents } from "@/features/events/hooks";
@@ -235,6 +235,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                       >
                         {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
                       </Link>
+                      {owner === "MINE" && <DeleteButton item={c} kind={kind} />}
                     </div>
                   </td>
                   <td className={TD}>
@@ -633,5 +634,47 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
     </Link>
   ) : (
     <span className={cls}>{label}</span>
+  );
+}
+
+/** Moves one of the teacher's items to the trash from the list (same confirmation as in the editor). */
+function DeleteButton({ item, kind }: { item: LocalItem; kind: LocalKind }) {
+  const m = useLocalContentMutations();
+  const [open, setOpen] = React.useState(false);
+  // Deleting a character used in a published story puts that story back to draft: say so in the dialog.
+  const usages = useStoryUsages(kind === "CHARACTER" ? [item.id] : [], "teacher", open);
+  const label = LOCAL_KIND_LABELS[kind].toLowerCase();
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        disabled={m.remove.isPending}
+        aria-label={`Xóa ${item.name}`}
+        title={`Xóa ${label}`}
+        className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-lg border border-[var(--border-default)] text-[var(--accent-danger)] transition-colors hover:border-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-50"
+      >
+        <Trash2 className="h-4 w-4" aria-hidden="true" />
+      </button>
+      <ConfirmDialog
+        open={open}
+        onOpenChange={setOpen}
+        variant="danger"
+        title={`Xóa ${label}?`}
+        description={`“${item.name}” được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác.`}
+        confirmLabel="Xóa"
+        onConfirm={() =>
+          m.remove.mutate(
+            { kind, id: item.id },
+            {
+              onSuccess: () => toast.success(`Đã chuyển “${item.name}” vào thùng rác`),
+              onError: (error) => toast.error(apiErrorMessage(error, "Không xóa được. Vui lòng thử lại.")),
+            },
+          )
+        }
+      >
+        <StoryCascadeNotice usages={usages} />
+      </ConfirmDialog>
+    </>
   );
 }
