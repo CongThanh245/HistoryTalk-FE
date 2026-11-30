@@ -251,7 +251,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
   const [pendingModel, setPendingModel] = React.useState<File | null>(null);
   /** Create mode: documents to upload right after the item is created. */
-  const [pendingDocs, setPendingDocs] = React.useState<PendingDoc[]>([]);
+  const [pendingDoc, setPendingDoc] = React.useState<PendingDoc | null>(null);
   const [showErrors, setShowErrors] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   // A character used in a published story: hiding / deleting / narrowing it moves the story back to draft.
@@ -321,16 +321,12 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           toast.warning("Đã tạo nhân vật, nhưng mô hình 3D chưa tải lên được", { description: "Tải lại ở mục Media." });
         }
       }
-      if (!item && pendingDocs.length) {
-        let failed = 0;
-        for (const d of pendingDocs) {
-          try {
-            await localContentService.addDocument(kind, saved.id, { title: d.title, content: d.content, type: d.type });
-          } catch {
-            failed += 1;
-          }
+      if (!item && pendingDoc) {
+        try {
+          await localContentService.addDocument(kind, saved.id, pendingDoc);
+        } catch {
+          toast.warning(`Đã tạo ${label}, nhưng tài liệu chưa lưu được`, { description: "Thêm lại ở mục Tài liệu." });
         }
-        if (failed) toast.warning(`Đã tạo nội dung, nhưng ${failed} tài liệu chưa tải lên được`, { description: "Thêm lại ở mục Tài liệu." });
       }
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
       else setShowErrors(false);
@@ -572,7 +568,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               {item ? (
                 <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
               ) : (
-                <PendingDocumentsPanel kind={kind} docs={pendingDocs} onChange={setPendingDocs} />
+                <PendingDocumentsPanel kind={kind} onChange={setPendingDoc} />
               )}
             </StaffFormSection>
           )}
@@ -1307,52 +1303,33 @@ const DOC_TYPE_OPTIONS: { value: LocalDocumentType; label: string }[] = [
 
 /* ───────────────────────── Documents picked before the item exists ───────────────────────── */
 
-/** A document added while creating: uploaded right after "Tạo" (documents hang off the saved item). */
-export type PendingDoc = { key: string; title: string; content: string; type: "TEXT" | "PDF" };
+/** The document written or read from a PDF while creating: saved right after "Tạo" (documents hang off the item). */
+export type PendingDoc = { title: string; content: string; type: "TEXT" | "PDF" };
 
 /**
- * Create mode: the AI answers from these documents, so the teacher adds them with the content itself instead of
- * coming back after creating it. Same panel as the Content Admin's; a PDF is read right away, and nothing is sent
- * until "Tạo".
+ * Create mode, same as the Content Admin's create page: the panel has no button of its own. Whatever is written, or
+ * read from a PDF, is saved with the page's "Tạo" button (a PDF without a title takes the file name).
  */
-function PendingDocumentsPanel({ kind, docs, onChange }: { kind: LocalKind; docs: PendingDoc[]; onChange: (docs: PendingDoc[]) => void }) {
-  const push = (type: PendingDoc["type"]) => async (d: { title: string; content: string }) => {
-    onChange([...docs, { key: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`, type, title: d.title, content: d.content }]);
-  };
+function PendingDocumentsPanel({ kind, onChange }: { kind: LocalKind; onChange: (doc: PendingDoc | null) => void }) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-content-muted">
-        AI trả lời dựa trên tài liệu này.
-      </p>
-      {docs.length > 0 ? (
-        <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)]">
-          {docs.map((d) => (
-            <li key={d.key} className="flex items-center gap-3 px-3 py-2.5 text-sm">
-              <FileText className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
-              <span className="min-w-0 flex-1 truncate font-medium text-content-heading">{d.title}</span>
-              <span className="shrink-0 text-xs text-content-muted">
-                {d.type === "PDF" ? "PDF · " : ""}
-                {d.content.length.toLocaleString("vi-VN")} ký tự
-              </span>
-              <button
-                type="button"
-                aria-label={`Bỏ ${d.title}`}
-                onClick={() => onChange(docs.filter((x) => x.key !== d.key))}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-content-muted hover:text-[var(--accent-danger)]"
-              >
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="rounded-lg border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-content-muted">Chưa có tài liệu nào.</p>
-      )}
+      <p className="text-sm text-content-muted">AI trả lời dựa trên tài liệu này.</p>
       <NewDocumentPanel
-        key={`pending-${docs.length}`}
-        onCreateText={push("TEXT")}
+        deferred
+        onDraftChange={(d) =>
+          onChange(
+            d
+              ? {
+                  title: d.title || d.file?.name.replace(/\.pdf$/i, "") || "Tài liệu",
+                  content: d.content,
+                  type: d.file ? "PDF" : "TEXT",
+                }
+              : null,
+          )
+        }
+        onCreateText={async () => {}}
         onExtractPdf={extractLocalPdf(kind, undefined)}
-        onCreatePdf={push("PDF")}
+        onCreatePdf={async () => {}}
       />
     </div>
   );
