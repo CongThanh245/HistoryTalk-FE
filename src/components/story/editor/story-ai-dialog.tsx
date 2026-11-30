@@ -19,6 +19,7 @@ import { useStoryEditor } from "@/features/story/editor-store";
 import { draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
 import { STORY_BACKGROUNDS, registerCharacters } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
+import { useConfirm } from "@/components/commons/use-confirm";
 
 type Mode = "full" | "continue" | "quiz" | "rewrite";
 type Option = { id: string; name: string };
@@ -80,6 +81,7 @@ const backgrounds = STORY_BACKGROUNDS.map((b) => ({ id: b.id, name: b.name }));
  * `repo` lists the contexts and characters it may write from: HistoryTalk's, or the teacher's local ones.
  */
 export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onOpenChange: (open: boolean) => void; repo: StoryRepo }) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const meta = useStoryEditor((s) => s.meta);
   const nodes = useStoryEditor((s) => s.nodes);
   const selected = nodes.find((n) => n.selected) ?? null;
@@ -158,13 +160,24 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
   const run = async () => {
     if (!contextId) { setError("Chọn bối cảnh có tài liệu để AI viết theo."); return; }
+    if (
+      mode === "full" &&
+      useStoryEditor.getState().nodes.length > 1 &&
+      !(await confirm({
+        title: "Thay kịch bản hiện tại bằng bản AI viết?",
+        description: "Toàn bộ các bước đang có trên khung vẽ sẽ được thay bằng kịch bản AI viết. Bạn có thể hoàn tác bằng Ctrl Z.",
+        confirmLabel: "Thay bằng bản AI",
+        cancelLabel: "Giữ kịch bản hiện tại",
+        variant: "warning",
+      }))
+    )
+      return;
     setBusy(true);
     setError("");
     setJob(null);
     const editor = useStoryEditor.getState();
     try {
       if (mode === "full") {
-        if (editor.nodes.length > 1 && !window.confirm("Thay toàn bộ kịch bản hiện tại bằng bản AI viết? Có thể hoàn tác bằng Ctrl Z.")) return;
         const controller = new AbortController();
         abortRef.current = controller;
         const jobId = await aiAuthoringService.startStory({
@@ -216,6 +229,8 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   const select = "h-9 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[13px]";
 
   return (
+    <>
+    {confirmDialog}
     <Dialog open={open} onOpenChange={close}>
       {/* Taller than many screens: capped to the viewport, the body scrolls and the buttons stay in view. */}
       <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
@@ -335,5 +350,6 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         </DialogFooter>
       </DialogContent>
     </Dialog>
+    </>
   );
 }

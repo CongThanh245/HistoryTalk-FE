@@ -4,6 +4,7 @@ import React from "react";
 import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatTime } from "./QuizProgressBar";
+import { useConfirm } from "@/components/commons/use-confirm";
 
 interface QuizNavPanelProps {
   totalQuestions: number;
@@ -47,6 +48,7 @@ export function QuizNavPanel({
   onRetry,
   scrollToQuestion,
 }: QuizNavPanelProps) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const hasTimeLimit = typeof limitedTime === "number" && limitedTime > 0;
   const remainingSeconds = hasTimeLimit
     ? Math.max((limitedTime ?? 0) - elapsedSeconds, 0)
@@ -55,17 +57,14 @@ export function QuizNavPanel({
   const allAnswered = answeredCount === totalQuestions;
   const pct = Math.round((answeredCount / Math.max(totalQuestions, 1)) * 100);
 
-  const handleRetry = () => {
-    if (
-      answeredCount > 0 &&
-      !window.confirm("Làm lại từ đầu? Các câu đã trả lời sẽ bị xóa.")
-    )
-      return;
+  const handleRetry = async () => {
+    if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
     onRetry();
   };
 
   return (
     <div className="overflow-hidden rounded-[4px] border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--text-primary)]">
+      {confirmDialog}
       <div
         className={cn(
           "flex items-center justify-between gap-3 border-b px-4 py-3",

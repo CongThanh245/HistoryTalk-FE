@@ -4,6 +4,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { ArrowLeft, House, LayoutGrid, RotateCcw, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Mascot } from "@/components/mascot/Mascot";
+import { useConfirm } from "@/components/commons/use-confirm";
 
 interface QuizProgressBarProps {
   quizTitle: string;
@@ -45,6 +46,7 @@ export function QuizProgressBar({
   scrollToQuestion,
   inset = true,
 }: QuizProgressBarProps) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const [panelOpen, setPanelOpen] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const hasTimeLimit = typeof limitedTime === "number" && limitedTime > 0;
@@ -70,6 +72,7 @@ export function QuizProgressBar({
       ref={panelRef}
       className="sticky top-0 z-20 flex-shrink-0 bg-[var(--bg-surface)] border-b border-[var(--text-primary)]"
     >
+      {confirmDialog}
       <div className="flex h-14 items-center gap-2 px-3 sm:px-4">
         <button
           onClick={onBack}
@@ -147,8 +150,8 @@ export function QuizProgressBar({
         )}
 
         <button
-          onClick={() => {
-            if (answeredCount > 0 && !window.confirm("Làm lại từ đầu? Các câu đã trả lời sẽ bị xóa.")) return;
+          onClick={async () => {
+            if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
             onRetry();
           }}
           aria-label="Làm lại"

@@ -17,6 +17,7 @@ import { LINE_WEIGHT_MAX, LINE_WEIGHT_MIN } from "./battle-path";
 import { sceneDurationMs, splitSentences } from "./useBattlePlayback";
 import styles from "./battle-map-editor.module.css";
 import { SpotlightTour, type TourStep } from "@/components/commons/spotlight-tour";
+import { useConfirm } from "@/components/commons/use-confirm";
 
 type Tab = "image" | "factions" | "symbols" | "phases";
 const TABS: { id: Tab; label: string; icon: typeof ImageIcon }[] = [
@@ -93,6 +94,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   /** Historical context the map belongs to: authors can then draft the map with AI from its documents. */
   aiContextId?: string;
 }) {
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const practice = mode === "practice";
   const sketch = mode === "sketch";
   /** A learner's own sheet (practice or sketch): browser-only, restored without asking. */
@@ -212,10 +214,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     const symbol = id ? value.symbols.find(s => s.id === id) : undefined;
     if (symbol && phases.length && !sorting) setPhaseId(phaseIndexOf(symbol) === -1 ? null : symbol.phaseId!);
   };
-  const close = () => {
+  const close = async () => {
     // A learner's drawing stays in the browser draft, so leaving loses nothing.
     if (learner) { onClose(); return; }
-    if (dirty && !window.confirm("Bỏ các thay đổi chưa lưu trên lược đồ?")) return;
+    if (dirty && !(await confirm({ title: "Bỏ các thay đổi chưa lưu?", description: "Các thay đổi trên lược đồ chưa được lưu sẽ mất.", confirmLabel: "Bỏ thay đổi", cancelLabel: "Ở lại", variant: "warning" }))) return;
     try { if (draftKey && dirty) localStorage.removeItem(draftKey); } catch { /* storage unavailable */ }
     onClose();
   };
@@ -317,9 +319,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     const next = [...phases]; [next[i], next[j]] = [next[j], next[i]];
     update({ phases: next });
   };
-  const removePhase = (phase: BattlePhase) => {
+  const removePhase = async (phase: BattlePhase) => {
     const count = value.symbols.filter(s => s.phaseId === phase.id).length;
-    if (count > 0 && !window.confirm(`Xóa giai đoạn «${phase.title}» và ${count} ký hiệu thuộc giai đoạn này?`)) return;
+    if (count > 0 && !(await confirm({ title: `Xóa giai đoạn «${phase.title}»?`, description: `${count} ký hiệu thuộc giai đoạn này cũng bị xóa.`, confirmLabel: "Xóa giai đoạn", variant: "danger" }))) return;
     const i = phases.indexOf(phase);
     const next = phases.filter(p => p !== phase);
     update({ phases: next, symbols: value.symbols.filter(s => s.phaseId !== phase.id) });
@@ -537,6 +539,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
 
   const drawnCount = value.symbols.filter(s => s.type !== "label" && s.type !== "step").length;
   return <section className={styles.editor} aria-label={practice ? "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Tự vẽ lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
+    {confirmDialog}
     <header className={styles.header}>
       <button type="button" autoFocus onClick={close} aria-label="Quay lại" title="Quay lại"><ArrowLeft size={18} /></button>
       <div className={styles.headerTitle}>
@@ -661,8 +664,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
                   <input type="color" aria-label={`Màu của ${f.name}`} value={f.color} onChange={e => update({ factions: value.factions.map(item => item.id === f.id ? { ...item, color: e.target.value } : item) })} />
                   <input aria-label={`Tên phe ${f.name}`} value={f.name} maxLength={80} placeholder="Tên phe" onChange={e => update({ factions: value.factions.map(item => item.id === f.id ? { ...item, name: e.target.value } : item) })} />
                   <small title="Số ký hiệu của phe này">{count}</small>
-                  <button type="button" className={styles.iconButton} aria-label={`Xóa phe ${f.name}`} title="Xóa phe" onClick={() => {
-                    if (count > 0 && !window.confirm(`Xóa ${f.name} và ${count} ký hiệu thuộc phe này?`)) return;
+                  <button type="button" className={styles.iconButton} aria-label={`Xóa phe ${f.name}`} title="Xóa phe" onClick={async () => {
+                    if (count > 0 && !(await confirm({ title: `Xóa phe ${f.name}?`, description: `${count} ký hiệu thuộc phe này cũng bị xóa.`, confirmLabel: "Xóa phe", variant: "danger" }))) return;
                     const factions = value.factions.filter(item => item.id !== f.id);
                     update({ factions, symbols: value.symbols.filter(s => s.factionId !== f.id) });
                     if (factionId === f.id) setFactionId(factions[0]?.id ?? "");
