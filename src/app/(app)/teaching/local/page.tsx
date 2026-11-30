@@ -7,12 +7,14 @@ import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, Globe, Image as ImageIcon, Lock, MoreHorizontal, NotebookPen, Pencil, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, ChevronDown, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
 
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -233,10 +235,12 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                       >
                         {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
                       </Link>
-                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
                     </div>
                   </td>
                   <td className={TD}>
+                    {owner === "MINE" ? (
+                      <ClassPicker item={c} classes={classes} />
+                    ) : (
                     <span
                       className="inline-flex max-w-[140px] items-center gap-1.5 text-[13px] text-content-text"
                       title={wide ? "Học sinh và giáo viên cả trường đều thấy" : "Chỉ học sinh các lớp được gán thấy"}
@@ -244,6 +248,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                       {wide ? <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--men-lam)]" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 shrink-0 text-content-muted" aria-hidden="true" />}
                       <span className="truncate">{wide ? "Toàn trường" : cls.length ? cls.join(", ") : c.classIds?.length ? "Riêng lớp" : "Chưa gán lớp"}</span>
                     </span>
+                    )}
                   </td>
                   {kind === "CONTEXT" ? (
                     <>
@@ -498,50 +503,107 @@ function PublishToggle({ item, kind }: { item: LocalItem; kind: LocalKind }) {
   );
 }
 
-/** Thao tac phu cua mot dong (chia se toan truong / thoi chia se) gom vao menu "…". */
-function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
+/**
+ * Who sees the item, changed right from the list: the whole school, or the ticked classes. Replaces the "…" menu
+ * (its "Chỉnh sửa" repeated the button next to it, and "Chia sẻ toàn trường" is the first choice here).
+ */
+function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string; className: string }[] }) {
   const m = useLocalContentMutations();
   const update = item.type === "CONTEXT" ? m.updateContext : m.updateCharacter;
-  const wide = item.contentScope === "SCHOOL_WIDE";
   const cascade = useStoryCascadeGuard();
+  const savedWide = item.contentScope === "SCHOOL_WIDE";
+  const savedIds = React.useMemo(() => item.classIds ?? [], [item.classIds]);
+  const [open, setOpen] = React.useState(false);
+  const [wide, setWide] = React.useState(savedWide);
+  const [ids, setIds] = React.useState<string[]>(savedIds);
 
-  const share = () =>
+  const names = savedIds.map((id) => classes.find((c) => c.id === id)?.className).filter(Boolean);
+  const label = savedWide ? "Toàn trường" : names.length ? names.join(", ") : savedIds.length ? "Riêng lớp" : "Chưa gán lớp";
+
+  const onOpenChange = (next: boolean) => {
+    if (next) {
+      setWide(savedWide);
+      setIds(savedIds);
+    }
+    setOpen(next);
+  };
+
+  const run = () =>
     update.mutate(
-      { id: item.id, payload: { contentScope: wide ? "CLASS_ONLY" : "SCHOOL_WIDE" } },
+      { id: item.id, payload: { contentScope: wide ? "SCHOOL_WIDE" : "CLASS_ONLY", classIds: ids } },
       {
-        onSuccess: () => toast.success(wide ? `Đã thôi chia sẻ “${item.name}”` : `Đã chia sẻ “${item.name}” toàn trường`),
-        onError: (error) => toast.error(apiErrorMessage(error, "Không đổi được phạm vi chia sẻ. Vui lòng thử lại.")),
+        onSuccess: () => {
+          toast.success(`Đã đổi lớp được xem “${item.name}”`);
+          setOpen(false);
+        },
+        onError: (error) => toast.error(apiErrorMessage(error, "Không đổi được lớp được xem. Vui lòng thử lại.")),
       },
     );
-  // Narrowing a shared character to its own classes can hide it from a published story's students.
-  const toggle = () => (wide && item.type === "CHARACTER" ? void cascade.guard([item.id], "thôi chia sẻ", share) : share());
+
+  const save = () => {
+    if (!wide && ids.length === 0) {
+      toast.error("Chọn ít nhất một lớp, hoặc chọn Toàn trường.");
+      return;
+    }
+    // Narrowing who sees a character can hide it from a published story's students: warn first.
+    const narrowing = (savedWide && !wide) || savedIds.some((id) => !ids.includes(id));
+    if (narrowing && item.type === "CHARACTER") void cascade.guard([item.id], "đổi lớp được xem", run);
+    else run();
+  };
 
   return (
     <>
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <button
-          type="button"
-          className="relative z-10 grid h-8 w-8 shrink-0 place-items-center rounded-sm text-content-muted hover:bg-[var(--bg-elevated)] hover:text-content-heading"
-          aria-label={`Thao tác với ${item.name}`}
-          disabled={update.isPending}
-        >
-          <MoreHorizontal className="h-4 w-4" aria-hidden="true" />
-        </button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
-        <DropdownMenuItem asChild>
-          <Link href={ROUTES.TEACHING.LOCAL_EDIT(item.id, kind)}>
-            <Pencil className="h-4 w-4" aria-hidden="true" /> Chỉnh sửa
-          </Link>
-        </DropdownMenuItem>
-        <DropdownMenuItem onSelect={toggle}>
-          {wide ? <Lock className="h-4 w-4" aria-hidden="true" /> : <Globe className="h-4 w-4" aria-hidden="true" />}
-          {wide ? "Thôi chia sẻ toàn trường" : "Chia sẻ toàn trường"}
-        </DropdownMenuItem>
-      </DropdownMenuContent>
-    </DropdownMenu>
-    {cascade.dialog}
+      <DropdownMenu open={open} onOpenChange={onOpenChange}>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            disabled={update.isPending}
+            title="Đổi lớp được xem"
+            className="relative z-10 inline-flex max-w-[170px] items-center gap-1.5 rounded-md border border-transparent px-1.5 py-1 text-[13px] text-content-text transition-colors hover:border-[var(--border-strong)] hover:bg-[var(--bg-elevated)]"
+          >
+            {savedWide ? (
+              <Globe className="h-3.5 w-3.5 shrink-0 text-[var(--men-lam)]" aria-hidden="true" />
+            ) : (
+              <Lock className="h-3.5 w-3.5 shrink-0 text-content-muted" aria-hidden="true" />
+            )}
+            <span className="truncate">{label}</span>
+            <ChevronDown className="h-3.5 w-3.5 shrink-0 text-content-muted" aria-hidden="true" />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="start" className="w-60">
+          <DropdownMenuLabel>Ai được xem</DropdownMenuLabel>
+          <DropdownMenuCheckboxItem checked={wide} onCheckedChange={(v) => setWide(!!v)} onSelect={(e) => e.preventDefault()}>
+            <Globe className="h-4 w-4" aria-hidden="true" /> Toàn trường
+          </DropdownMenuCheckboxItem>
+          <DropdownMenuSeparator />
+          {classes.length === 0 ? (
+            <p className="px-2 py-1.5 text-xs text-content-muted">Bạn chưa có lớp nào.</p>
+          ) : (
+            classes.map((c) => (
+              <DropdownMenuCheckboxItem
+                key={c.id}
+                checked={wide || ids.includes(c.id)}
+                disabled={wide}
+                onCheckedChange={(v) => setIds((prev) => (v ? [...prev, c.id] : prev.filter((x) => x !== c.id)))}
+                onSelect={(e) => e.preventDefault()}
+              >
+                Lớp {c.className}
+              </DropdownMenuCheckboxItem>
+            ))
+          )}
+          {wide && <p className="px-2 pb-1 text-[11px] text-content-muted">Toàn trường: mọi lớp của trường đều thấy.</p>}
+          <DropdownMenuSeparator />
+          <div className="flex justify-end gap-2 p-1.5">
+            <button type="button" className="btn-line h-8 px-3 text-xs" onClick={() => setOpen(false)}>
+              Hủy
+            </button>
+            <button type="button" className="btn-crimson h-8 px-3 text-xs disabled:opacity-60" onClick={save} disabled={update.isPending}>
+              {update.isPending ? "Đang lưu..." : "Lưu"}
+            </button>
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+      {cascade.dialog}
     </>
   );
 }
@@ -551,7 +613,14 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
   // An empty one invites the action itself, so it reads as a button rather than a status.
-  const label = state === "published" ? "Đã xuất bản" : state === "draft" ? "Nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
+  const label =
+    state === "published" ? "Học sinh đang xem" : state === "draft" ? "Đang soạn · HS chưa thấy" : editable ? "+ Soạn kịch bản" : "Chưa có";
+  const hint =
+    state === "published"
+      ? "Học sinh xem kịch bản này thay cho video giới thiệu."
+      : state === "draft"
+        ? "Kịch bản chưa xuất bản nên học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong."
+        : "Soạn kịch bản kể chuyện cho bối cảnh này.";
   const cls = cn(
     "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
     state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
@@ -559,7 +628,7 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
     state === "none" && "border-dashed border-[var(--border-strong)] text-content-muted",
   );
   return editable ? (
-    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={script ? "Mở trình soạn kịch bản" : "Soạn kịch bản kể chuyện"} className={cn(cls, "transition-colors hover:border-[var(--text-primary)]")}>
+    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "transition-colors hover:border-[var(--text-primary)]")}>
       {label}
     </Link>
   ) : (
