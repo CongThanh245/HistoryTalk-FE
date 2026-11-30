@@ -247,7 +247,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
   /** Create mode: publish straight away (default, as before) or keep it as a draft students do not see yet. */
-  const [publishOnCreate, setPublishOnCreate] = React.useState(true);
+  const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
   const [pendingModel, setPendingModel] = React.useState<File | null>(null);
   /** Create mode: documents to upload right after the item is created. */
@@ -1322,7 +1322,7 @@ function PendingDocumentsPanel({ kind, docs, onChange }: { kind: LocalKind; docs
   return (
     <div className="space-y-3">
       <p className="text-sm text-content-muted">
-        AI trả lời dựa trên tài liệu này, nên hãy thêm ngay khi tạo. Tài liệu được lưu cùng lúc bấm <b>Tạo</b>.
+        AI trả lời dựa trên tài liệu này.
       </p>
       {docs.length > 0 ? (
         <ul className="divide-y divide-[var(--border-default)] rounded-lg border border-[var(--border-default)]">
