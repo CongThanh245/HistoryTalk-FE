@@ -4,14 +4,14 @@ import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowUpRight, ChevronLeft, ChevronRight, ClipboardList, Landmark, MessagesSquare, UserRound } from "lucide-react";
+import { chatModeTargetOf, useChatModePicker } from "@/components/chat/chat-mode-dialog";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCharacters } from "@/features/characters/hooks";
+import { isValidUrl } from "@/lib/utils/url";
 
-const heroes = [
-  { src: "/ly_thuong_kiet_2D.jpg", name: "Lý Thường Kiệt" },
-  { src: "/ngo_quyen_2D.jpg", name: "Ngô Quyền" },
-  { src: "/quang_trung_2D.jpg", name: "Quang Trung" },
-  { src: "/le_loi_2D.jpg", name: "Lê Lợi" },
-  { src: "/vo_nguyen_giap_2D.jpg", name: "Võ Nguyên Giáp" },
-];
+/** So nhan vat noi bat lay tu GET /characters cho carousel trang chu. */
+const HERO_LIMIT = 5;
+const FALLBACK_IMAGE = "/card.jpg";
 
 const features = [
   { href: "/characters", icon: UserRound, title: "Chọn nhân vật", description: "Gặp gỡ nhân vật lịch sử và bắt đầu cuộc trò chuyện của riêng bạn." },
@@ -22,11 +22,19 @@ const features = [
 const pad = (n: number) => String(n).padStart(2, "0");
 
 export function HomeBanner() {
-  const [activeIndex, setActiveIndex] = useState(2);
+  const { data, isLoading } = useCharacters({ page: 1, limit: HERO_LIMIT });
+  const heroes = (data?.content ?? []).map((character) => ({
+    character,
+    src: isValidUrl(character.imageUrl) ? character.imageUrl! : FALLBACK_IMAGE,
+  }));
+  const { openChatModes, chatModeDialog } = useChatModePicker();
+  const [selectedIndex, setSelectedIndex] = useState(0);
+  const activeIndex = heroes.length ? selectedIndex % heroes.length : 0;
   const activeHero = heroes[activeIndex];
 
   function moveHero(direction: -1 | 1) {
-    setActiveIndex((index) => (index + direction + heroes.length) % heroes.length);
+    if (!heroes.length) return;
+    setSelectedIndex((activeIndex + direction + heroes.length) % heroes.length);
   }
 
   return (
@@ -56,34 +64,64 @@ export function HomeBanner() {
               ))}
             </ol>
 
-            <div className="home-banner-picker" aria-label="Chọn nhân vật nổi bật">
-              <button type="button" className="home-banner-arrow" aria-label="Nhân vật trước" onClick={() => moveHero(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
-              <div className="home-banner-heroes">
-                {heroes.map((hero, index) => (
-                  <button type="button" key={hero.src} className={`home-banner-hero ${index === activeIndex ? "is-active" : ""}`} aria-label={`Chọn ${hero.name}`} aria-pressed={index === activeIndex} onClick={() => setActiveIndex(index)}>
-                    <span className="home-banner-hero-image"><Image src={hero.src} alt="" width={120} height={141} sizes="(max-width: 640px) 90px, 120px" loading="eager" className="home-banner-hero-thumbnail archive-photo" /></span>
-                    <span className="home-banner-hero-name">{hero.name}</span>
-                  </button>
-                ))}
+            {heroes.length > 0 ? (
+              <div className="home-banner-picker" aria-label="Chọn nhân vật nổi bật">
+                <button type="button" className="home-banner-arrow" aria-label="Nhân vật trước" onClick={() => moveHero(-1)}><ChevronLeft size={18} aria-hidden="true" /></button>
+                <div className="home-banner-heroes">
+                  {heroes.map((hero, index) => (
+                    <button type="button" key={hero.character.id} className={`home-banner-hero ${index === activeIndex ? "is-active" : ""}`} aria-label={`Chọn ${hero.character.name}`} aria-pressed={index === activeIndex} onClick={() => setSelectedIndex(index)}>
+                      <span className="home-banner-hero-image"><Image src={hero.src} alt="" width={120} height={141} sizes="(max-width: 640px) 90px, 120px" loading="eager" className="home-banner-hero-thumbnail archive-photo" /></span>
+                      <span className="home-banner-hero-name">{hero.character.name}</span>
+                    </button>
+                  ))}
+                </div>
+                <button type="button" className="home-banner-arrow" aria-label="Nhân vật tiếp theo" onClick={() => moveHero(1)}><ChevronRight size={18} aria-hidden="true" /></button>
               </div>
-              <button type="button" className="home-banner-arrow" aria-label="Nhân vật tiếp theo" onClick={() => moveHero(1)}><ChevronRight size={18} aria-hidden="true" /></button>
-            </div>
+            ) : isLoading ? (
+              // Cung khung voi picker that (2 mui ten + 5 o anh + ten) de luc tai xong khong bi nhay bo cuc.
+              <div className="home-banner-picker" aria-busy="true" aria-label="Đang tải nhân vật">
+                <span className="home-banner-arrow" aria-hidden="true"><ChevronLeft size={18} /></span>
+                <div className="home-banner-heroes">
+                  {Array.from({ length: HERO_LIMIT }).map((_, i) => (
+                    <span key={i} className="home-banner-hero" aria-hidden="true">
+                      <Skeleton className="home-banner-hero-image" />
+                      <Skeleton variant="text" className="mx-auto mt-1.5 h-3 w-3/4" />
+                    </span>
+                  ))}
+                </div>
+                <span className="home-banner-arrow" aria-hidden="true"><ChevronRight size={18} /></span>
+              </div>
+            ) : null}
           </div>
 
-          <div className="home-banner-spotlight">
-            <div className="home-banner-portrait-frame">
-              <div className="home-banner-portrait">
-                <Image src={activeHero.src} alt={`Chân dung ${activeHero.name}`} fill priority sizes="(max-width: 768px) 290px, 350px" className="object-cover object-top" />
+          {activeHero ? (
+            <div className="home-banner-spotlight">
+              <div className="home-banner-portrait-frame">
+                <div className="home-banner-portrait">
+                  <Image src={activeHero.src} alt={`Chân dung ${activeHero.character.name}`} fill priority sizes="(max-width: 768px) 290px, 350px" className="object-cover object-top" />
+                </div>
               </div>
+              <div className="home-banner-caption">
+                <p className="archive-title is-plain home-banner-spotlight-name">{activeHero.character.name}</p>
+                <span className="archive-label">{pad(activeIndex + 1)} / {pad(heroes.length)}</span>
+              </div>
+              <button type="button" onClick={() => openChatModes(chatModeTargetOf(activeHero.character))} className="btn-crimson home-banner-cta">Bắt đầu trò chuyện<MessagesSquare size={17} aria-hidden="true" /></button>
             </div>
-            <div className="home-banner-caption">
-              <p className="archive-title is-plain home-banner-spotlight-name">{activeHero.name}</p>
-              <span className="archive-label">{pad(activeIndex + 1)} / {pad(heroes.length)}</span>
+          ) : isLoading ? (
+            <div className="home-banner-spotlight" aria-hidden="true">
+              <div className="home-banner-portrait-frame">
+                <Skeleton className="home-banner-portrait" />
+              </div>
+              <div className="home-banner-caption">
+                <Skeleton variant="text" className="h-7 w-1/2" />
+                <Skeleton variant="text" className="h-3 w-12" />
+              </div>
+              <Skeleton className="home-banner-cta h-11" />
             </div>
-            <Link href="/characters" className="btn-crimson home-banner-cta">Bắt đầu trò chuyện<MessagesSquare size={17} aria-hidden="true" /></Link>
-          </div>
+          ) : null}
         </div>
       </div>
+      {chatModeDialog}
     </section>
   );
 }
