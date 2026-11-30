@@ -355,13 +355,7 @@ export function ChatRightPanel({
             </p>
           </div>
         </div>
-        {activeCharacter.description && (
-          <p
-            className="px-4 pb-3 text-[11px] leading-relaxed text-content-text"
-          >
-            {activeCharacter.description}
-          </p>
-        )}
+        {activeCharacter.description && <CollapsibleBio text={activeCharacter.description} />}
       </div>
 
       {/* Menu list */}
@@ -816,5 +810,26 @@ export function ChatRightPanel({
         />
       )}
     </>
+  );
+}
+
+/** Long biographies pushed the menu out of view: show 4 lines, the rest on demand. */
+function CollapsibleBio({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const long = text.length > 220;
+  return (
+    <div className="px-4 pb-3">
+      <p className={cn("text-[11px] leading-relaxed text-content-text", long && !open && "line-clamp-4")}>{text}</p>
+      {long && (
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          aria-expanded={open}
+          className="mt-1 text-[11px] font-semibold text-[var(--accent-gold)] hover:underline"
+        >
+          {open ? "Thu gọn" : "Xem thêm"}
+        </button>
+      )}
+    </div>
   );
 }

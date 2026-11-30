@@ -1889,10 +1889,14 @@ div[style*="--palladian"] input::placeholder {
   background: transparent;
 }
 
-/* ── Firefox ── */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--border-strong) transparent;
+/* ── Firefox ──
+   Only where ::-webkit-scrollbar is not supported: since Chrome 121 the standard scrollbar-width/-color win
+   over the ::-webkit-scrollbar styles above, which brought back the native Windows bars with ▲▼ arrows. */
+@supports not selector(::-webkit-scrollbar) {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
 }
 
 /* ── Scrollbar mỏng hơn cho các panel nhỏ (sidebar, modal) ── */
