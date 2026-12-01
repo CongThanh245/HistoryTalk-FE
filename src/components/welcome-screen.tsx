@@ -17,7 +17,6 @@ export function WelcomeScreen() {
   const isPublicPage = ["/", "/features", "/pricing", "/characters", "/events"].includes(pathname);
   const [isVisible, setIsVisible] = useState(true);
   const [isLeaving, setIsLeaving] = useState(false);
-  const [progress, setProgress] = useState(0);
 
   useEffect(() => {
     if (isPublicPage) return;
@@ -41,25 +40,7 @@ export function WelcomeScreen() {
     document.documentElement.dataset.welcomeScreenSeen = "false";
     document.body.style.overflow = "hidden";
 
-    const startedAt = performance.now();
-    let animationFrame = 0;
-
-    const updateProgress = (now: number) => {
-      const elapsed = now - startedAt;
-      const ratio = Math.min(elapsed / WELCOME_DURATION, 1);
-      const easedProgress = 1 - Math.pow(1 - ratio, 3);
-
-      setProgress(Math.min(Math.round(easedProgress * 100), 100));
-
-      if (ratio < 1) {
-        animationFrame = requestAnimationFrame(updateProgress);
-      }
-    };
-
-    animationFrame = requestAnimationFrame(updateProgress);
-
     const leaveTimer = window.setTimeout(() => {
-      setProgress(100);
       setIsLeaving(true);
     }, WELCOME_DURATION);
 
@@ -71,7 +52,6 @@ export function WelcomeScreen() {
     }, WELCOME_DURATION + FADE_DURATION);
 
     return () => {
-      cancelAnimationFrame(animationFrame);
       window.clearTimeout(leaveTimer);
       window.clearTimeout(hideTimer);
       document.body.style.overflow = "";
@@ -87,7 +67,7 @@ export function WelcomeScreen() {
       className={`welcome-screen ${isLeaving ? "welcome-screen--leaving" : ""} fixed inset-0 z-[9999] grid place-items-center overflow-hidden bg-[var(--bg-main)]`}
       role="status"
       aria-live="polite"
-      aria-label={`Đang chuẩn bị trải nghiệm HistoryTalk, ${progress}%`}
+      aria-label="Đang chuẩn bị trải nghiệm HistoryTalk"
     >
       <div className="welcome-screen__glow" aria-hidden="true" />
 
@@ -101,28 +81,6 @@ export function WelcomeScreen() {
           priority
           unoptimized
         />
-
-        <div className="welcome-screen__loading">
-          <div className="welcome-screen__heading">
-            <span>Đang mở dòng lịch sử</span>
-            <span>{progress}%</span>
-          </div>
-
-          <div
-            className="welcome-screen__track"
-            role="progressbar"
-            aria-valuemin={0}
-            aria-valuemax={100}
-            aria-valuenow={progress}
-          >
-            <div
-              className="welcome-screen__progress"
-              style={{ width: `${progress}%` }}
-            />
-          </div>
-
-          <p>Chào mừng bạn đến với HistoryTalk</p>
-        </div>
       </div>
     </div>
   );

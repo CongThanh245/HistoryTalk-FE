@@ -1502,58 +1502,6 @@ body {
   object-position: center;
 }
 
-.welcome-screen__loading {
-  position: absolute;
-  bottom: clamp(2rem, 8vh, 5rem);
-  z-index: 1;
-  width: min(82vw, 25rem);
-  padding: 1rem 1.25rem;
-  border: 1px solid var(--text-primary);
-  border-radius: var(--radius-sm);
-  background: var(--bg-surface);
-}
-
-.welcome-screen__heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 0.7rem;
-  color: var(--text-primary);
-  font-size: 0.6875rem;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-}
-
-.welcome-screen__heading span:last-child {
-  font-family: var(--font-display);
-  font-size: 1rem;
-  font-weight: 800;
-  color: var(--accent-gold);
-}
-
-.welcome-screen__track {
-  height: 0.25rem;
-  overflow: hidden;
-  border-radius: 0;
-  background: var(--border-default);
-}
-
-.welcome-screen__progress {
-  height: 100%;
-  border-radius: inherit;
-  background: var(--accent-gold);
-  transition: width 0.12s linear;
-}
-
-.welcome-screen__loading p {
-  margin-top: 1rem;
-  color: var(--text-tertiary);
-  font-size: 0.8rem;
-  letter-spacing: 0.04em;
-  text-align: center;
-}
-
 @keyframes welcomeGlow {
   0%,
   100% {
@@ -1568,8 +1516,7 @@ body {
 
 @media (prefers-reduced-motion: reduce) {
   .welcome-screen,
-  .welcome-screen__glow,
-  .welcome-screen__progress {
+  .welcome-screen__glow {
     animation: none;
     transition: none;
   }
