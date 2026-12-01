@@ -2,6 +2,7 @@
 "use client";
 
 import * as React from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { formatVietnamDateTime } from "@/lib/utils/datetime";
 import {
@@ -16,6 +17,7 @@ import {
   ServerIcon,
   CheckCircle2Icon,
   XCircleIcon,
+  XIcon,
   AlertCircleIcon,
   RefreshCwIcon,
   CalendarIcon,
@@ -55,6 +57,9 @@ import {
   useAdminQuizAnalytics,
 } from "@/features/admin/dashboard.hooks";
 import { useAdminTokenAnalytics } from "@/features/admin/hooks";
+import { useApiSchools } from "@/features/saas/hooks-api";
+import { StaffFormSelect } from "@/components/staff/staff-form";
+import { ROUTES } from "@/constants/routes";
 
 // ─── Scope ───────────────────────────────────────────────────────────────────
 
@@ -65,6 +70,9 @@ const SCOPE_OPTIONS: { value: ScopeOption; label: string; hint: string }[] = [
   { value: "B2C", label: "B2C · Khách lẻ", hint: "Khách hàng cá nhân, nội dung HistoryTalk" },
   { value: "B2B", label: "B2B · Trường học", hint: "Quản trị trường, giáo viên, học sinh, nội dung riêng của trường" },
 ];
+
+/** Giá trị nội bộ của "Tất cả trường học" (Radix Select không nhận value rỗng). */
+const ALL_SCHOOLS = "__all__";
 
 const ROLE_LABELS: Record<string, string> = {
   CUSTOMER: "Khách hàng",
@@ -297,13 +305,31 @@ export default function AdminDashboardPage() {
   const [scope, setScope] = React.useState<ScopeOption>("ALL");
   const isB2B = scope === "B2B";
   const isB2C = scope === "B2C";
+  // Sprint 11: trong B2B có thể lọc riêng một trường. "" = tất cả trường → không gửi schoolId
+  // (BE trả 400 với schoolId rỗng hoặc đi kèm B2C), nên chỉ lấy giá trị khi đang ở B2B.
+  const [selectedSchoolId, setSelectedSchoolId] = React.useState(ALL_SCHOOLS);
+  const activeSchoolId = isB2B && selectedSchoolId !== ALL_SCHOOLS ? selectedSchoolId : undefined;
+  const isSchoolFiltered = !!activeSchoolId;
+  const schoolParam = activeSchoolId ? { schoolId: activeSchoolId } : {};
+  const changeScope = (next: ScopeOption) => {
+    setScope(next);
+    if (next !== "B2B") setSelectedSchoolId(ALL_SCHOOLS);
+  };
+  const { data: schoolPage, isLoading: schoolsLoading } = useApiSchools(
+    { page: 0, size: 100, sortBy: "name", sortDirection: "asc" },
+    isB2B,
+  );
+  const schoolOptions = [
+    { value: ALL_SCHOOLS, label: "Tất cả trường học" },
+    ...(schoolPage?.items ?? []).map((s) => ({ value: s.id, label: `${s.name} · ${s.schoolCode}` })),
+  ];
   // Tab Global/Local cho card "Nhân vật Hot nhất" khi xem scope ALL.
   const [charTab, setCharTab] = React.useState<"global" | "local">("global");
 
-  const rangeParams = { from, to, granularity, scope };
-  const { data: overview, isLoading: ovLoading } = useAdminOverview({ scope });
+  const rangeParams = { from, to, granularity, scope, ...schoolParam };
+  const { data: overview, isLoading: ovLoading } = useAdminOverview({ scope, ...schoolParam });
   const { data: users, isLoading: usersLoading } = useAdminUserAnalytics(rangeParams);
-  const { data: content, isLoading: contentLoading } = useAdminContentSummary({ scope });
+  const { data: content, isLoading: contentLoading } = useAdminContentSummary({ scope, ...schoolParam });
   const { data: chat, isLoading: chatLoading } = useAdminChatActivity(rangeParams);
   const { data: payments, isLoading: paymentsLoading } = useAdminPaymentAnalytics(rangeParams);
   const { data: health, isLoading: healthLoading, refetch: refetchHealth } = useAdminSystemHealth();
@@ -320,6 +346,8 @@ export default function AdminDashboardPage() {
   const tokenSummary = comprehensive?.tokenSummary;
   const jvm = comprehensive?.jvmHealth;
   const platform = comprehensive?.platformOverview;
+  // Khi lọc một trường: quỹ & token của riêng trường (GET /admin/dashboard luôn là số liệu toàn nền tảng).
+  const school = isSchoolFiltered ? overview?.schoolTokenOverview ?? null : null;
 
   const anyLoading =
     ovLoading ||
@@ -394,7 +422,7 @@ export default function AdminDashboardPage() {
                 key={opt.value}
                 type="button"
                 title={opt.hint}
-                onClick={() => setScope(opt.value)}
+                onClick={() => changeScope(opt.value)}
                 className={cn(
                   "rounded-sm px-3 py-1 text-[11px] font-bold transition-all duration-200",
                   scope === opt.value
@@ -406,15 +434,85 @@ export default function AdminDashboardPage() {
               </button>
             ))}
           </div>
-          <span className="text-[11px] text-[var(--content-muted)]">
-            {SCOPE_OPTIONS.find((o) => o.value === scope)?.hint}
-          </span>
+          {isB2B ? (
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs font-semibold text-[var(--content-muted)]">Trường:</span>
+              <StaffFormSelect
+                value={selectedSchoolId}
+                onValueChange={setSelectedSchoolId}
+                options={schoolOptions}
+                placeholder={schoolsLoading ? "Đang tải trường…" : "Tất cả trường học"}
+                searchable
+                className="h-8 w-[18rem] text-xs"
+              />
+              {isSchoolFiltered && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedSchoolId(ALL_SCHOOLS)}
+                  className="inline-flex items-center gap-1 rounded-sm px-2 py-1 text-[11px] font-semibold text-[var(--content-muted)] hover:text-[var(--text-primary)]"
+                >
+                  <XIcon className="h-3 w-3" /> Bỏ lọc
+                </button>
+              )}
+            </div>
+          ) : (
+            <span className="text-[11px] text-[var(--content-muted)]">
+              {SCOPE_OPTIONS.find((o) => o.value === scope)?.hint}
+            </span>
+          )}
         </div>
+
+        {/* ── Trường đang lọc (Sprint 11) ── */}
+        {isSchoolFiltered && (
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-sm border border-[var(--accent-blue)]/40 bg-[var(--accent-blue)]/5 px-4 py-3 text-xs">
+            {ovLoading ? (
+              <Skeleton className="h-5 w-64" />
+            ) : !school ? (
+              <span className="text-[var(--content-muted)]">Không tải được thông tin trường này.</span>
+            ) : (
+              <>
+                <div className="flex items-center gap-2">
+                  <SchoolIcon className="h-4 w-4 text-[var(--accent-blue)]" />
+                  <span className="text-sm font-bold text-[var(--content-heading)]">{school.schoolName}</span>
+                  <span className="text-[var(--content-muted)]">{school.schoolCode}</span>
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                      school.status === "ACTIVE"
+                        ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
+                        : "bg-[var(--accent-danger)]/15 text-[var(--accent-danger)]",
+                    )}
+                  >
+                    {school.status === "ACTIVE" ? "Đang hoạt động" : school.status}
+                  </span>
+                </div>
+                <span className="text-[var(--content-muted)]">
+                  Gói <strong className="text-[var(--content-heading)]">{school.packageType ?? "—"}</strong>
+                  {school.subscriptionEndDate && <> · hết hạn <strong className="text-[var(--content-heading)]">{school.subscriptionEndDate}</strong></>}
+                </span>
+                <span className="text-[var(--content-muted)]">
+                  <strong className="text-[var(--content-heading)]">{school.totalClassrooms}</strong> lớp ·{" "}
+                  <strong className="text-[var(--content-heading)]">{school.totalTeachers}</strong> giáo viên ·{" "}
+                  <strong className="text-[var(--content-heading)]">{school.totalStudents}</strong> học sinh
+                </span>
+                {school.pendingTokenBoostRequests > 0 && (
+                  <span className="font-semibold text-[var(--status-warning)]">{school.pendingTokenBoostRequests} yêu cầu token đang chờ</span>
+                )}
+                <Link
+                  href={ROUTES.STAFF.ADMIN.SCHOOL_DETAIL(school.schoolId)}
+                  className="ml-auto inline-flex items-center gap-1 font-semibold text-[var(--accent-blue)] hover:underline"
+                >
+                  Chi tiết trường <ArrowRightIcon className="h-3 w-3" />
+                </Link>
+              </>
+            )}
+          </div>
+        )}
 
         {/* ── Row 1: KPI cards ── */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
           <KpiCard
-            title="Doanh thu hệ thống"
+            title={isSchoolFiltered ? "Doanh thu trường" : "Doanh thu hệ thống"}
             value={formatVND(revenue?.summary.totalRevenue ?? 0)}
             icon={TrendingUpIcon}
             color="var(--accent-gold)"
@@ -489,6 +587,26 @@ export default function AdminDashboardPage() {
 
         {/* ── Row 1b: Token & JVM (GET /admin/dashboard) ── */}
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          {isSchoolFiltered ? (
+          <KpiCard
+            title="Quỹ token trường"
+            value={formatTokenAmount(school?.totalSchoolTokenQuota ?? 0)}
+            icon={SchoolIcon}
+            color="var(--accent-blue)"
+            loading={ovLoading}
+            sub={
+              <span className="flex flex-col gap-0.5">
+                <span>
+                  Đã dùng <strong>{(school?.tokensUsedTotal ?? 0).toLocaleString()}</strong> · còn{" "}
+                  <strong>{(school?.unallocatedTokenQuota ?? 0).toLocaleString()}</strong>
+                </span>
+                <span>
+                  Gói <strong>{school?.packageType ?? "—"}</strong> · <strong>{school?.totalClassrooms ?? 0}</strong> lớp
+                </span>
+              </span>
+            }
+          />
+          ) : (
           <KpiCard
             title="Quỹ token B2B"
             value={formatTokenAmount(tokenSummary?.totalTokensB2bAllocated ?? 0)}
@@ -509,24 +627,53 @@ export default function AdminDashboardPage() {
               </span>
             }
           />
+          )}
+          {isSchoolFiltered ? (
+            <KpiCard
+              title="Token trường đã dùng"
+              value={(school?.tokensUsedTotal ?? 0).toLocaleString()}
+              icon={CoinsIcon}
+              color="var(--accent-gold)"
+              loading={ovLoading}
+              sub={
+                <span className="flex flex-col gap-0.5">
+                  <span>
+                    Học sinh <strong>{(school?.tokensUsedByStudents ?? 0).toLocaleString()}</strong> ({(school?.studentTokenUsagePercentage ?? 0).toFixed(1)}%)
+                  </span>
+                  <span>
+                    Giáo viên <strong>{(school?.tokensUsedByTeachers ?? 0).toLocaleString()}</strong> ({(school?.teacherTokenUsagePercentage ?? 0).toFixed(1)}%)
+                  </span>
+                </span>
+              }
+            />
+          ) : (
+            <KpiCard
+              title="Token B2C đã dùng"
+              value={(tokenSummary?.totalTokensB2cConsumed ?? 0).toLocaleString()}
+              icon={CoinsIcon}
+              color="var(--accent-gold)"
+              loading={comprehensiveLoading}
+            />
+          )}
           <KpiCard
-            title="Token B2C đã dùng"
-            value={(tokenSummary?.totalTokensB2cConsumed ?? 0).toLocaleString()}
-            icon={CoinsIcon}
-            color="var(--accent-gold)"
-            loading={comprehensiveLoading}
-          />
-          <KpiCard
-            title={isB2B ? "Token B2B trong khoảng" : isB2C ? "Token B2C trong khoảng" : "Token dùng trong khoảng"}
+            title={isSchoolFiltered ? "Token trường trong khoảng" : isB2B ? "Token B2B trong khoảng" : isB2C ? "Token B2C trong khoảng" : "Token dùng trong khoảng"}
             value={(tokenAnalytics?.summary?.totalTokens ?? 0).toLocaleString()}
             icon={FlameIcon}
             color="var(--accent-danger)"
             loading={tokenAnalyticsLoading}
             sub={
+              isSchoolFiltered ? (
+                <span>
+                  Prompt <strong>{(tokenAnalytics?.summary?.promptTokens ?? 0).toLocaleString()}</strong> · trả lời{" "}
+                  <strong>{(tokenAnalytics?.summary?.completionTokens ?? 0).toLocaleString()}</strong> · Quiz:{" "}
+                  <strong>{(quiz?.summary.totalQuizzes ?? 0).toLocaleString()}</strong>
+                </span>
+              ) : (
               <span>
                 Toàn hệ thống từ trước tới nay: <strong>{(tokenSummary?.totalTokensSystemConsumed ?? 0).toLocaleString()}</strong> · Quiz:{" "}
                 <strong>{(platform?.totalQuizzes ?? 0).toLocaleString()}</strong>
               </span>
+              )
             }
           />
           <KpiCard
@@ -733,7 +880,7 @@ export default function AdminDashboardPage() {
                       );
                     })}
                     <div className="pt-2 border-t border-[var(--border-default)]">
-                      <StatRow label="Tổng tài khoản B2B" value={b2bRoleTotal} highlight />
+                      <StatRow label={isSchoolFiltered ? "Tổng tài khoản của trường" : "Tổng tài khoản B2B"} value={b2bRoleTotal} highlight />
                       <StatRow label="Doanh thu nạp token" value={formatVND(revenue?.summary.totalRevenue ?? 0)} />
                       <StatRow label="Giá trị đơn trung bình" value={formatVND(revenue?.summary.averageOrderValue ?? 0)} />
                     </div>
@@ -918,6 +1065,91 @@ export default function AdminDashboardPage() {
           </Card>
 
         </div>
+
+        {/* ── Row 4b: Token theo vai trò & lớp — chỉ khi lọc một trường (GET /tokens?schoolId) ── */}
+        {isSchoolFiltered && (
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
+            <Card className="rounded-xl bg-[var(--bg-surface)] border-border-card shadow-none">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <CoinsIcon className="h-4 w-4 text-[var(--accent-gold)]" />
+                  <CardTitle className="text-base font-semibold text-[var(--content-heading)]">Token theo vai trò</CardTitle>
+                </div>
+                <CardDescription className="text-xs">Trong khoảng thời gian đang lọc</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3.5 border-t border-[var(--border-default)] pt-4">
+                {tokenAnalyticsLoading ? (
+                  Array.from({ length: 2 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)
+                ) : (tokenAnalytics?.tokenUsageByRole ?? []).length === 0 ? (
+                  <div className="text-xs text-[var(--content-muted)]">Chưa dùng token trong khoảng này</div>
+                ) : (
+                  (tokenAnalytics?.tokenUsageByRole ?? []).map((r) => {
+                    const pct = Math.round(r.usagePercentage ?? 0);
+                    return (
+                      <div key={r.role}>
+                        <div className="mb-1 flex justify-between text-xs font-semibold">
+                          <span className="text-[var(--content-muted)]">
+                            {ROLE_LABELS[r.role] ?? r.role} · {r.users.toLocaleString()} người
+                          </span>
+                          <span className="text-[var(--content-heading)]">
+                            {r.totalTokens.toLocaleString()} <span className="text-[10px] font-normal text-[var(--content-muted)]">({pct}%)</span>
+                          </span>
+                        </div>
+                        <div className="h-2 overflow-hidden bg-[var(--card-light-border)]">
+                          <div
+                            className="h-full transition-all duration-700"
+                            style={{ width: `${pct}%`, background: r.role === "TEACHER" ? "var(--quest-quiz)" : "var(--accent-blue)" }}
+                          />
+                        </div>
+                        <div className="mt-0.5 text-[10px] text-[var(--content-muted)]">Định mức ngày: {r.defaultDailyQuota.toLocaleString()}</div>
+                      </div>
+                    );
+                  })
+                )}
+              </CardContent>
+            </Card>
+
+            <Card className="rounded-xl bg-[var(--bg-surface)] border-border-card shadow-none lg:col-span-2">
+              <CardHeader>
+                <div className="flex items-center gap-2">
+                  <SchoolIcon className="h-4 w-4 text-accent-blue" />
+                  <CardTitle className="text-base font-semibold text-[var(--content-heading)]">Lớp dùng nhiều token nhất</CardTitle>
+                </div>
+                <CardDescription className="text-xs">Top 5 lớp của trường</CardDescription>
+              </CardHeader>
+              <CardContent className="border-t border-[var(--border-default)] pt-2">
+                {tokenAnalyticsLoading ? (
+                  Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="my-2 h-9 w-full" />)
+                ) : (tokenAnalytics?.topClassroomsByTokenUsage ?? []).length === 0 ? (
+                  <div className="py-4 text-xs text-[var(--content-muted)]">Chưa có lớp nào dùng token</div>
+                ) : (
+                  <ul className="divide-y divide-[var(--border-default)]">
+                    {(tokenAnalytics?.topClassroomsByTokenUsage ?? []).map((c, i) => (
+                      <li key={c.classroomId} className="flex items-center gap-3 py-2.5 text-xs">
+                        <span className="w-4 shrink-0 text-center font-bold text-[var(--content-muted)]">{i + 1}</span>
+                        <div className="min-w-0 flex-1">
+                          <p className="truncate font-semibold text-[var(--content-heading)]">
+                            {c.className}
+                            {c.gradeLevel != null && <span className="font-normal text-[var(--content-muted)]"> · Khối {c.gradeLevel}</span>}
+                          </p>
+                          <p className="truncate text-[10.5px] text-[var(--content-muted)]">
+                            {c.teacherName ?? "Chưa có giáo viên"} · {c.studentCount} học sinh
+                          </p>
+                        </div>
+                        <div className="shrink-0 text-right">
+                          <p className="font-bold text-[var(--content-heading)]">{c.tokensUsedTotal.toLocaleString()}</p>
+                          <p className="text-[10px] text-[var(--content-muted)]">
+                            {(c.percentageOfSchoolUsage ?? 0).toFixed(1)}% trường · hôm nay {c.tokensUsedToday.toLocaleString()}
+                          </p>
+                        </div>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        )}
 
         {/* ── Row 5: Nhân vật hot + Quiz analytics (stacked) & Content summary ── */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">

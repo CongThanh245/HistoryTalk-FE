@@ -104,7 +104,7 @@ export interface TopUserByTokenUsage {
   uid: string;
   userName: string;
   email: string;
-  tierId: string;
+  tierId: string | null;
   tierTitle: string;
   promptTokens: number;
   completionTokens: number;
@@ -112,11 +112,39 @@ export interface TopUserByTokenUsage {
   remainingTokens: number;
 }
 
+export interface TokenUsageByRole {
+  role: string;
+  users: number;
+  promptTokens: number;
+  completionTokens: number;
+  totalTokens: number;
+  usagePercentage: number;
+  defaultDailyQuota: number;
+}
+
+export interface TopClassroomByTokenUsage {
+  classroomId: string;
+  className: string;
+  classCode: string;
+  gradeLevel: number | null;
+  academicYear: number | null;
+  status: string;
+  teacherName: string | null;
+  teacherUid: string | null;
+  studentCount: number;
+  tokensUsedTotal: number;
+  tokensUsedToday: number;
+  percentageOfSchoolUsage: number;
+}
+
 export interface TokenAnalyticsData {
   summary: TokenSummary;
   trend: TokenTrendPoint[];
   tokenBalanceByTier: TokenBalanceByTier[];
   topUsersByTokenUsage: TopUserByTokenUsage[];
+  /** Các trường dưới chỉ có khi lọc `schoolId` (Sprint 11). */
+  tokenUsageByRole?: TokenUsageByRole[] | null;
+  topClassroomsByTokenUsage?: TopClassroomByTokenUsage[] | null;
 }
 
 export interface TokenAnalyticsParams {
@@ -125,6 +153,8 @@ export interface TokenAnalyticsParams {
   granularity?: "day" | "week" | "month" | "year";
   /** ALL | B2C (CUSTOMER) | B2B (user trường học). */
   scope?: "ALL" | "B2C" | "B2B" | "GLOBAL" | "LOCAL";
+  /** Sprint 11: lọc B2B theo một trường (bỏ hẳn khi không lọc). */
+  schoolId?: string;
 }
 
 // ─── Service ────────────────────────────────────────────────────────────────

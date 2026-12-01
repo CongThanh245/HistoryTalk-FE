@@ -12,6 +12,48 @@ export type DashboardScope = "ALL" | "B2C" | "B2B" | "GLOBAL" | "LOCAL";
 
 export interface DashboardScopeParams {
   scope?: DashboardScope;
+  /**
+   * Sprint 11: lọc B2B theo một trường. Bỏ hẳn (undefined) khi xem tất cả trường hoặc scope B2C:
+   * BE trả 400 với `schoolId=""` hoặc khi đi kèm B2C.
+   */
+  schoolId?: string;
+}
+
+/** Quỹ token & vận hành của một trường, có trong overview khi lọc `schoolId` (null khi không lọc). */
+export interface DashboardSchoolTokenOverview {
+  schoolId: string;
+  schoolName: string;
+  schoolCode: string;
+  packageType: string | null;
+  status: string;
+  subscriptionStartDate: string | null;
+  subscriptionEndDate: string | null;
+  renewedForNextYear: boolean;
+  nextPackageType: string | null;
+  totalClassrooms: number;
+  totalTeachers: number;
+  totalStudents: number;
+  totalSchoolTokenQuota: number;
+  unallocatedTokenQuota: number;
+  allocatedTokens: number;
+  quotaUsagePercentage: number;
+  tokensUsedByStudents: number;
+  tokensUsedByTeachers: number;
+  tokensUsedTotal: number;
+  studentTokenUsagePercentage: number;
+  teacherTokenUsagePercentage: number;
+  defaultDailyStudentQuota: number;
+  defaultDailyTeacherQuota: number;
+  pendingTokenBoostRequests: number;
+  topupPaidOrders: number;
+  topupTokensPurchased: number;
+  topupAmountPaid: number;
+  assignmentStats?: {
+    totalSubmissions: number;
+    completedRate: number;
+    lateSubmittedRate: number;
+    notStartedRate: number;
+  } | null;
 }
 
 // ─── Overview ────────────────────────────────────────────────────────────────
@@ -65,6 +107,8 @@ export interface DashboardOverviewData {
     status: string;
     lastCheckedAt: string;
   };
+  /** Chỉ có khi lọc `schoolId`. */
+  schoolTokenOverview?: DashboardSchoolTokenOverview | null;
 }
 
 // ─── Users ───────────────────────────────────────────────────────────────────
