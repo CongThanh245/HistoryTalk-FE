@@ -96,6 +96,8 @@ export type StoryBackground = {
   name: string;
   /** CSS background value: a gradient, or a url(). */
   css: string;
+  /** Kept for stories that already use it, not offered any more. */
+  hidden?: boolean;
 };
 
 export type StoryIssue = {

@@ -7,27 +7,27 @@ import type { StoryBackground, StoryCharacter } from "./types";
 export const STORY_BACKGROUNDS: StoryBackground[] = [
   {
     id: "river-dawn",
-    name: "Sông lúc bình minh",
+    name: "Hoàng hôn",
     css: "linear-gradient(180deg,#F7C98B 0%,#E58B5A 34%,#9B5A4A 50%,#2F4A5C 64%,#14232E 100%)",
   },
   {
     id: "river-night",
-    name: "Sông về đêm",
+    name: "Xanh đêm",
     css: "radial-gradient(ellipse at 70% 20%,#3B5670 0%,transparent 45%),linear-gradient(180deg,#0E1824 0%,#1B2C3D 55%,#0A121A 100%)",
   },
   {
     id: "camp",
-    name: "Doanh trại",
+    name: "Ánh lửa",
     css: "radial-gradient(ellipse at 50% 85%,#E0844A 0%,#7A3A1E 30%,transparent 62%),linear-gradient(180deg,#1E1612 0%,#3A2418 60%,#140E0B 100%)",
   },
   {
     id: "battle",
-    name: "Trận chiến",
+    name: "Đỏ thẫm",
     css: "radial-gradient(ellipse at 30% 70%,#C2482F 0%,transparent 50%),radial-gradient(ellipse at 80% 30%,#5A2A1E 0%,transparent 55%),linear-gradient(180deg,#2A1410 0%,#16090A 100%)",
   },
   {
     id: "palace",
-    name: "Cung điện",
+    name: "Đỏ son",
     css: "radial-gradient(ellipse at 50% 30%,#E8C26A 0%,transparent 55%),linear-gradient(180deg,#7A1F12 0%,#4A120B 70%,#2A0A06 100%)",
   },
   {
@@ -35,9 +35,13 @@ export const STORY_BACKGROUNDS: StoryBackground[] = [
     name: "Giấy dó",
     css: "radial-gradient(ellipse at 50% 50%,#F5F2EA 0%,#E2DCCF 70%,#C9BFA8 100%)",
   },
-  { id: "banner", name: "Ảnh: Anh hùng dân tộc", css: "url(/banner.png) center/cover no-repeat" },
-  { id: "war", name: "Ảnh: Chiến trận", css: "url(/war.jpg) center/cover no-repeat" },
+  // The site's own banner images, not of any event: no longer offered.
+  { id: "banner", name: "Ảnh banner", css: "url(/banner.png) center/cover no-repeat", hidden: true },
+  { id: "war", name: "Ảnh banner 2", css: "url(/war.jpg) center/cover no-repeat", hidden: true },
 ];
+
+/** Plain colour backgrounds offered in the editor and to the AI (real pictures come from documents or search). */
+export const COLOR_BACKGROUNDS = STORY_BACKGROUNDS.filter((b) => !b.hidden);
 
 export const DEFAULT_BACKGROUND = "scroll";
 

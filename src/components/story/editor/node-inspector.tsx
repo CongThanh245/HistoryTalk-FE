@@ -22,7 +22,7 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { option, storyStats } from "@/features/story/graph-utils";
-import { STORY_BACKGROUNDS, findBackground, isUploadedBackground, storyCharacters } from "@/features/story/story-assets";
+import { COLOR_BACKGROUNDS, STORY_BACKGROUNDS, findBackground, isUploadedBackground, storyCharacters } from "@/features/story/story-assets";
 import { battleMapImageService } from "@/services/media.service";
 import { toast } from "sonner";
 import { KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
@@ -134,7 +134,7 @@ function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void })
   return (
     <label
       className={cn(
-        "grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
+        "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
         busy && "pointer-events-none opacity-60",
       )}
       title="Tải ảnh của bạn làm cảnh nền"
@@ -312,6 +312,9 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
   const uploaded = [
     ...new Set(allNodes.map((n) => (n.data.kind === "line" ? n.data.background : null)).filter((b): b is string => isUploadedBackground(b))),
   ].filter((url) => !docUrls.has(url));
+  // Uploaded or found images, plus an old banner preset when this step still uses one.
+  const current = STORY_BACKGROUNDS.find((bg) => bg.hidden && d.kind === "line" && bg.id === d.background);
+  const used = [...uploaded.map(findBackground), ...(current ? [current] : [])];
 
   switch (d.kind) {
     case "start":
@@ -344,21 +347,18 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   type="button"
                   onClick={() => set({ background: null })}
                   className={cn(
-                    "grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight text-[var(--text-tertiary)]",
+                    "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight text-[var(--text-tertiary)]",
                     d.background === null ? "border-[var(--accent-gold)] text-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
                   )}
                 >
                   Giữ cảnh trước
                 </button>
-                {[...STORY_BACKGROUNDS, ...uploaded.map(findBackground)].map((bg) => (
-                  <BackgroundTile key={bg.id} css={bg.css} name={bg.name} active={d.background === bg.id} onClick={() => set({ background: bg.id })} />
-                ))}
                 <BackgroundUpload onUploaded={(url) => set({ background: url })} />
                 <button
                   type="button"
                   onClick={() => setSearchOpen(true)}
                   title="Tìm ảnh tự do trên Wikimedia Commons"
-                  className="grid aspect-video cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                  className="grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight border-[var(--border-strong)] text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                 >
                   <span className="flex flex-col items-center gap-0.5">
                     <Search className="size-4" aria-hidden="true" />
@@ -366,6 +366,16 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   </span>
                 </button>
               </div>
+              {used.length > 0 && (
+                <div>
+                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh đã dùng trong kịch bản</p>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {used.map((bg) => (
+                      <BackgroundTile key={bg.id} css={bg.css} name={bg.name} active={d.background === bg.id} onClick={() => set({ background: bg.id })} />
+                    ))}
+                  </div>
+                </div>
+              )}
               {docImages.length > 0 && (
                 <div>
                   <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của sự kiện lịch sử</p>
@@ -382,6 +392,25 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   </div>
                 </div>
               )}
+              <div>
+                <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Nền màu</p>
+                <div className="grid grid-cols-6 gap-1.5">
+                  {COLOR_BACKGROUNDS.map((bg) => (
+                    <button
+                      key={bg.id}
+                      type="button"
+                      title={bg.name}
+                      aria-label={`Nền màu ${bg.name}`}
+                      onClick={() => set({ background: bg.id })}
+                      className={cn(
+                        "aspect-square cursor-pointer rounded-sm border-2 transition-transform hover:scale-[1.06]",
+                        d.background === bg.id ? "border-[var(--accent-gold)]" : "border-[var(--border-default)]",
+                      )}
+                      style={{ background: bg.css }}
+                    />
+                  ))}
+                </div>
+              </div>
             </div>
             <BackgroundSearchDialog
               open={searchOpen}

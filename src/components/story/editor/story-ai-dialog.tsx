@@ -17,7 +17,7 @@ import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/s
 import type { StoryRepo } from "@/features/story/story-repo";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
-import { STORY_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
+import { COLOR_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
 import { useConfirm } from "@/components/commons/use-confirm";
 
@@ -33,7 +33,7 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
 const COUNTS = [0, 1, 2, 3];
 const SELECT_HINT = "Chọn một bước trên khung vẽ để dùng.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const PRESET_BACKGROUNDS = STORY_BACKGROUNDS.map((b) => ({ id: b.id, name: b.name }));
+const PRESET_BACKGROUNDS = COLOR_BACKGROUNDS.map((b) => ({ id: b.id, name: `Nền màu ${b.name.toLowerCase()} (không có hình)` }));
 
 /**
  * AI drafting for the story editor. The AI writes from the documents of a real historical context, so the story
