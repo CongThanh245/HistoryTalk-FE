@@ -1,17 +1,21 @@
 "use client";
 
 // Lam mot bai duoc giao: GET /student/assignments/{id}, POST .../start, POST .../submit (API that).
-// Bai kiem tra chay ngay trong trang nay (khong sang trang luyen tap /quiz) va tu nop bai khi em nop bo de.
+// - QUIZ_TEST: chay ngay trong trang + xem lai dap an chi tiet ngay sau khi nop.
+// - CONTEXT_READING: mo truc tiep EventDetailModal (ca Global lan Local Context) kem AssignmentWorkBar tien do & nop bai.
+// - AI_CHAT_ROLEPLAY: mo trang chat kem ?assignmentId= de co thanh tien do, tao phien moi sach va nop ngay tai cho.
 import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import {
   ArrowLeft,
+  BookOpen,
   CheckCircle2,
   ExternalLink,
   Info,
   Loader2,
+  MapPin,
   Play,
   Send,
   ShieldCheck,
@@ -19,7 +23,11 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
+import { EventDetailModal } from "@/components/event/event-detail-drawer";
+import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { Panel, SaasShell } from "@/components/saas/saas-ui";
+import { AssignmentWorkBar, useReadingElapsed } from "@/components/saas/assignment-work-bar";
+import { QuizResultPage } from "@/components/quiz/QuizResultPage";
 import { QuizSessionPage } from "@/components/quiz/QuizSessionPage";
 import {
   AssignmentListSkeleton,
@@ -38,6 +46,7 @@ import {
 import { ROUTES } from "@/constants/routes";
 import { AssignmentScenarioPicker } from "@/components/saas/assignment-scenario-picker";
 import { useChatScenarios } from "@/features/chat/hooks";
+import { useEventDetail } from "@/features/events/hooks";
 import { useRole } from "@/features/auth/usePermission";
 import {
   useQuizDetail,
@@ -56,16 +65,18 @@ import {
   useSubmitAssignment,
 } from "@/features/saas/hooks-assignment-api";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
-import { useStudentLocalItem } from "@/features/saas/hooks-local-content";
+import { useStudentLocalContent, useStudentLocalItem } from "@/features/saas/hooks-local-content";
 import type {
   StudentAssignment,
   SubmitAssignmentPayload,
 } from "@/services/assignment.service";
+import type { Character } from "@/services/character.service";
 import { chatService, type ChatScenario, type ChatSession } from "@/services/chat.service";
 import {
   quizService,
   type QuizQuestion,
   type QuizResult,
+  type SubmitQuizResponse,
 } from "@/services/quiz.service";
 
 /** Học sinh làm một bài được giao (Role Matrix row 17). */
@@ -74,6 +85,7 @@ export default function MyAssignmentDetailPage() {
   const role = useRole();
   // Dang lam bai kiem tra: an tieu de trang de cau hoi len sat dau trang.
   const [takingQuiz, setTakingQuiz] = React.useState(false);
+
   return (
     <SaasShell
       variant="app"
@@ -112,7 +124,52 @@ function AssignmentDetail({
   takingQuiz: boolean;
   setTakingQuiz: (v: boolean) => void;
 }) {
+  const router = useRouter();
   const { data: a, isLoading, isError, error, refetch } = useMyAssignment(id);
+  const submit = useSubmitAssignment();
+  const [readingModalOpen, setReadingModalOpen] = React.useState(false);
+
+  const isReading = a?.assignmentType === "CONTEXT_READING";
+  const done = a ? isDone(a.submissionStatus) : false;
+  const open = !!a && !done && a.submissionStatus !== "EXEMPTED";
+  const inProgressReading = isReading && open && a.submissionStatus !== "NOT_STARTED";
+
+  // Check school local context first; fall back to global event catalogue if not a local item.
+  const localContext = useStudentLocalItem(
+    isReading ? "CONTEXT" : null,
+    a?.targetId ?? "",
+  );
+  const isLocalContext = localContext.isSuccess && !!localContext.data;
+  const studentLocalPool = useStudentLocalContent(isReading && isLocalContext);
+  const shouldFetchGlobal =
+    isReading && !!a?.targetId && !localContext.isLoading && !isLocalContext;
+  const globalEvent = useEventDetail(shouldFetchGlobal ? a?.targetId : undefined);
+
+  const localCharacters: Character[] = React.useMemo(() => {
+    if (!isLocalContext || !localContext.data) return [];
+    return studentLocalPool.items
+      .filter((i) => i.type === "CHARACTER" && i.contextIds?.includes(localContext.data!.id))
+      .map((c) => ({
+        id: c.id,
+        name: c.name,
+        title: c.title ?? "",
+        imageUrl: c.imageUrl ?? null,
+        description: c.description,
+      }));
+  }, [isLocalContext, localContext.data, studentLocalPool.items]);
+
+  const modalEvent = React.useMemo(() => {
+    if (isLocalContext && localContext.data) return localContextAsEvent(localContext.data);
+    if (globalEvent.data) return globalEvent.data;
+    return null;
+  }, [isLocalContext, localContext.data, globalEvent.data]);
+
+  const requiredSeconds = a?.minRequirement ?? 60;
+  const elapsedSeconds = useReadingElapsed(a?.startedAt, inProgressReading);
+
+  React.useEffect(() => {
+    if (done) setReadingModalOpen(false);
+  }, [done]);
 
   if (isLoading) return <AssignmentListSkeleton count={1} />;
   if (isError) {
@@ -138,18 +195,73 @@ function AssignmentDetail({
   }
   if (!a) return null;
 
-  if (takingQuiz)
+  if (takingQuiz) {
     return (
       <AssignmentQuizRunner
         assignment={a}
         onExit={() => setTakingQuiz(false)}
       />
     );
+  }
+
+  const late = a.expired || a.submissionStatus === "MISSED";
+  const submitReading = () =>
+    submit.mutate(
+      { id: a.assignmentId, payload: {} },
+      {
+        onSuccess: (s) => {
+          setReadingModalOpen(false);
+          toast.success(
+            `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
+          );
+        },
+        onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài")),
+      },
+    );
+
+  const openReading = () => {
+    if (modalEvent) {
+      setReadingModalOpen(true);
+    } else {
+      window.open(
+        isLocalContext ? ROUTES.CLASS_MATERIAL_DETAIL("CONTEXT", a.targetId) : targetHref(a),
+        "_blank",
+        "noopener",
+      );
+    }
+  };
 
   const req = requirementText(a);
   return (
     <div className="space-y-5">
       {back}
+
+      {/* Live progress bar shown right on the assignment detail whenever a reading assignment is IN_PROGRESS */}
+      {inProgressReading && (
+        <AssignmentWorkBar
+          title={a.title}
+          className={a.className}
+          mode="CONTEXT_READING"
+          current={elapsedSeconds}
+          required={requiredSeconds}
+          isLate={late}
+          submitting={submit.isPending}
+          onSubmit={submitReading}
+          wrapperClassName="rounded-sm border border-[var(--border-strong)]"
+          extraActions={
+            <button
+              type="button"
+              className="btn-line !py-2 !text-xs"
+              disabled={localContext.isLoading || (shouldFetchGlobal && globalEvent.isLoading)}
+              onClick={openReading}
+            >
+              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              Đọc tiếp sự kiện lịch sử
+            </button>
+          }
+        />
+      )}
+
       <Panel>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
@@ -186,10 +298,53 @@ function AssignmentDetail({
         <div className="border-t border-[var(--border-default)] pt-4">
           <AssignmentActions
             assignment={a}
+            localContextLoading={localContext.isLoading}
+            localContextReady={isLocalContext}
+            globalEventLoading={shouldFetchGlobal && globalEvent.isLoading}
+            readingReady={!!modalEvent}
             onTakeQuiz={() => setTakingQuiz(true)}
+            onOpenReading={openReading}
           />
         </div>
       </Panel>
+
+      {/* Full-screen Context modal (unified for both Global & Local contexts) with embedded AssignmentWorkBar */}
+      {readingModalOpen && modalEvent && (
+        <EventDetailModal
+          event={modalEvent}
+          characters={isLocalContext ? localCharacters : undefined}
+          documents={isLocalContext ? [] : undefined}
+          onSelectCharacter={isLocalContext ? (charId) => router.push(ROUTES.CHAT(charId)) : undefined}
+          showQuiz={!isLocalContext}
+          onClose={() => setReadingModalOpen(false)}
+          topBar={
+            <AssignmentWorkBar
+              title={a.title}
+              className={a.className}
+              mode="CONTEXT_READING"
+              current={elapsedSeconds}
+              required={requiredSeconds}
+              isLate={late}
+              submitting={submit.isPending}
+              onSubmit={submitReading}
+              onBack={() => setReadingModalOpen(false)}
+              backLabel="Đóng để xem bài tập"
+              extraActions={
+                !isLocalContext ? (
+                  <Link
+                    href={`${ROUTES.HISTORICAL_MAP}?event=${encodeURIComponent(a.targetId)}`}
+                    target="_blank"
+                    className="btn-line !py-2 !text-xs"
+                  >
+                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span className="hidden md:inline">Bản đồ</span>
+                  </Link>
+                ) : undefined
+              }
+            />
+          }
+        />
+      )}
     </div>
   );
 }
@@ -208,7 +363,6 @@ async function latestQuizResult(quizId: string): Promise<QuizResult | null> {
   return mine[0] ?? null;
 }
 
-/** Phien chat gan nhat voi nhan vat cua bai (BE bo qua contextId). */
 /**
  * The chat to submit: the latest one with the character since the student started this assignment.
  * Older chats may already have been submitted for another assignment, which the server refuses to count twice,
@@ -236,17 +390,22 @@ async function latestChatSession(
   return { ...latest, replies: (messages ?? []).filter((m) => m.role === "ASSISTANT").length };
 }
 
-/**
- * Mot nut chinh theo trang thai:
- * - Bai kiem tra: "Bắt đầu làm bài" -> lam ngay tai day, nop bo de la nop bai.
- * - Tro chuyen / doc: "Bắt đầu" (bat dau tinh + mo noi dung), sau do "Nộp bài".
- */
 function AssignmentActions({
   assignment: a,
+  localContextLoading,
+  localContextReady,
+  globalEventLoading,
+  readingReady,
   onTakeQuiz,
+  onOpenReading,
 }: {
   assignment: StudentAssignment;
+  localContextLoading: boolean;
+  localContextReady: boolean;
+  globalEventLoading: boolean;
+  readingReady: boolean;
   onTakeQuiz: () => void;
+  onOpenReading: () => void;
 }) {
   const router = useRouter();
   const start = useStartAssignment();
@@ -256,13 +415,8 @@ function AssignmentActions({
   const open = !done && a.submissionStatus !== "EXEMPTED";
   const notStarted = a.submissionStatus === "NOT_STARTED";
 
-  // Boi canh do giao vien soan nam o kho tu lieu, khong o trang su kien HistoryTalk.
-  const localContext = useStudentLocalItem(
-    type === "CONTEXT_READING" ? "CONTEXT" : null,
-    a.targetId,
-  );
   const contentHref =
-    type === "CONTEXT_READING" && localContext.isSuccess
+    type === "CONTEXT_READING" && localContextReady
       ? ROUTES.CLASS_MATERIAL_DETAIL("CONTEXT", a.targetId)
       : targetHref(a);
 
@@ -289,19 +443,24 @@ function AssignmentActions({
   const scenarios = useChatScenarios(open && type === "AI_CHAT_ROLEPLAY");
   const characterScenarios = (scenarios.data ?? []).filter((s) => s.characterId === a.targetId);
   const [pickingScenario, setPickingScenario] = React.useState(false);
+
   const chatHref = (contextId?: string | null, sessionId?: string | null) => {
-    // The assignment counts interview messages, so skip the Phỏng vấn / Vấn đáp choice.
-    const query = new URLSearchParams({ mode: "chat" });
+    // Pass assignmentId so ChatClient displays the sticky progress/submit bar & creates a clean session if needed.
+    const query = new URLSearchParams({
+      mode: "chat",
+      assignmentId: a.assignmentId,
+    });
     if (contextId) query.set("contextId", contextId);
     if (sessionId) query.set("sessionId", sessionId);
-    const qs = query.toString();
-    return `${ROUTES.CHAT(a.targetId)}${qs ? `?${qs}` : ""}`;
+    return `${ROUTES.CHAT(a.targetId)}?${query.toString()}`;
   };
+
   const openChat = async (scenario?: ChatScenario) => {
     if (!(await ensureStarted())) return;
     setPickingScenario(false);
     router.push(chatHref(scenario?.contextId));
   };
+
   /** One context: go straight in. None found: let the chat page pick the context, as before. */
   const beginChat = () => {
     if (characterScenarios.length === 1) void openChat(characterScenarios[0]);
@@ -356,6 +515,7 @@ function AssignmentActions({
     );
 
   const busy = start.isPending || submit.isPending || submit.isSuccess;
+  const readingLoading = localContextLoading || globalEventLoading;
   const spinner = (
     <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
   );
@@ -386,7 +546,9 @@ function AssignmentActions({
           type="button"
           className="btn-line"
           disabled={busy}
-          onClick={() => submitWith({ quizSessionId: prev.sessionId })}
+          onClick={async () => {
+            if (await ensureStarted()) submitWith({ quizSessionId: prev.sessionId });
+          }}
         >
           <Send className="h-4 w-4" aria-hidden="true" /> Nộp lần làm trước (
           {prev.score}/{prev.totalQuestions} câu đúng)
@@ -394,7 +556,7 @@ function AssignmentActions({
       );
     }
     hint =
-      "Làm xong và bấm nộp là bài được nộp luôn. Điểm = số câu đúng / tổng số câu × 10.";
+      "Làm xong và bấm nộp là bài được nộp luôn, sau đó bạn có thể xem lại đáp án chi tiết. Điểm = số câu đúng / tổng số câu × 10.";
   } else if (type === "AI_CHAT_ROLEPLAY") {
     const chat = evidence.data?.chat;
     if (notStarted || !chat) {
@@ -422,42 +584,37 @@ function AssignmentActions({
       );
     } else {
       primary = (
+        <Link href={chatHref(chat.contextId, chat.id)} className="btn-crimson">
+          <Play className="h-4 w-4" aria-hidden="true" />
+          Tiếp tục trò chuyện ({chat.replies}/{a.minRequirement ?? 5} lượt)
+        </Link>
+      );
+      secondary = (
         <button
           type="button"
-          className="btn-crimson"
+          className="btn-line"
           disabled={busy || evidence.isFetching}
           onClick={() => submitWith({ chatSessionId: chat.id })}
         >
           {busy ? spinner : <Send className="h-4 w-4" aria-hidden="true" />} Nộp
-          bài ({chat.replies}/{a.minRequirement ?? 5} lượt trả lời)
+          bài ngay
         </button>
-      );
-      secondary = busy || evidence.isFetching ? (
-        <button type="button" className="btn-line" disabled>
-          Tiếp tục trò chuyện
-        </button>
-      ) : (
-        // Back into the same conversation and context the answers are counted from.
-        <Link href={chatHref(chat.contextId, chat.id)} className="btn-line">
-          Tiếp tục trò chuyện
-        </Link>
       );
     }
-    hint = `Trò chuyện với ${a.targetTitle ?? "nhân vật"} rồi quay lại nộp bài. Mỗi lần ${a.targetTitle ?? "nhân vật"} trả lời được tính 1 lượt; cần ${a.minRequirement ?? 5} lượt để được 10 điểm. Chỉ tính cuộc trò chuyện từ lúc bạn bắt đầu bài này, cuộc trò chuyện đã dùng để nộp bài khác không được tính lại.`;
+    hint = `Bạn có thể theo dõi tiến độ và bấm “Nộp bài” ngay trên thanh bài tập trong khung trò chuyện. Mỗi lần ${a.targetTitle ?? "nhân vật"} trả lời được tính 1 lượt; cần ${a.minRequirement ?? 5} lượt để đạt 10 điểm.`;
   } else {
     if (notStarted) {
       primary = (
         <button
           type="button"
           className="btn-crimson"
-          disabled={busy}
+          disabled={busy || readingLoading}
           onClick={async () => {
-            if (await ensureStarted())
-              window.open(contentHref, "_blank", "noopener");
+            if (await ensureStarted()) onOpenReading();
           }}
         >
-          {busy ? spinner : <Play className="h-4 w-4" aria-hidden="true" />} Bắt
-          đầu đọc
+          {busy || readingLoading ? spinner : <Play className="h-4 w-4" aria-hidden="true" />}
+          {readingLoading ? "Đang tải nội dung..." : "Bắt đầu đọc"}
         </button>
       );
     } else {
@@ -465,27 +622,24 @@ function AssignmentActions({
         <button
           type="button"
           className="btn-crimson"
-          disabled={busy}
-          onClick={() => submitWith({})}
+          disabled={busy || readingLoading}
+          onClick={onOpenReading}
         >
-          {busy ? spinner : <Send className="h-4 w-4" aria-hidden="true" />} Nộp
-          bài
+          {readingLoading ? spinner : <BookOpen className="h-4 w-4" aria-hidden="true" />}
+          Đọc tiếp sự kiện lịch sử
         </button>
       );
-      secondary = busy ? (
-        <button type="button" className="btn-line" disabled>
-          Mở lại sự kiện lịch sử <ExternalLink className="h-4 w-4" aria-hidden="true" />
-        </button>
-      ) : (
-        <Link href={contentHref} className="btn-line" target="_blank">
-          Mở lại sự kiện lịch sử{" "}
-          <ExternalLink className="h-4 w-4" aria-hidden="true" />
-        </Link>
-      );
+      if (readingReady) {
+        secondary = (
+          <Link href={contentHref} className="btn-line" target="_blank">
+            Mở ở tab riêng <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </Link>
+        );
+      }
     }
     hint = notStarted
-      ? `Sự kiện lịch sử mở ở tab mới. Thời gian đọc tính từ lúc bấm “Bắt đầu đọc” đến lúc nộp; cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"}.`
-      : `Bạn bắt đầu đọc lúc ${formatDateTime(a.startedAt)}. Đọc xong thì bấm “Nộp bài”.`;
+      ? `Sự kiện lịch sử mở trực tiếp tại đây kèm đồng hồ đếm thời gian và nút “Nộp bài”. Cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"} để đạt 10 điểm.`
+      : `Bạn bắt đầu đọc lúc ${formatDateTime(a.startedAt)}. Theo dõi đồng hồ trên thanh tiến độ và bấm “Nộp bài” ngay khi đọc xong.`;
   }
 
   return (
@@ -506,7 +660,7 @@ function AssignmentActions({
 
 // ─── Lam bai kiem tra ngay trong trang ─────────────────────────────────────
 
-/** Mo mot phien quiz cho bai (POST /quizzes/{id}/start), nop quiz roi nop bai bang sessionId do. */
+/** Mo mot phien quiz cho bai (POST /quizzes/{id}/start), nop quiz roi nop bai bang sessionId do va hien ket qua xem lai. */
 function AssignmentQuizRunner({
   assignment: a,
   onExit,
@@ -522,6 +676,14 @@ function AssignmentQuizRunner({
     id: string;
     questions: QuizQuestion[];
     startedAt: number;
+  } | null>(null);
+  const [completed, setCompleted] = React.useState<{
+    sessionId: string;
+    questions: QuizQuestion[];
+    answers: Record<string, AnswerData>;
+    quizResult: SubmitQuizResponse;
+    score10: number | null;
+    isLate: boolean;
   } | null>(null);
   const [failed, setFailed] = React.useState<string | null>(null);
   const startedRef = React.useRef(false);
@@ -550,10 +712,14 @@ function AssignmentQuizRunner({
     begin();
   }, [begin]);
 
-  const handleSubmit = async (answers: Record<string, AnswerData>) => {
+  const handleSubmit = async (
+    answers: Record<string, AnswerData>,
+    elapsedSeconds: number,
+  ) => {
     if (!session) return false;
+    let quizResult: SubmitQuizResponse;
     try {
-      await submitQuiz.mutateAsync({
+      quizResult = await submitQuiz.mutateAsync({
         sessionId: session.id,
         answers: session.questions.flatMap((q) => {
           const ans = answers[q.questionId];
@@ -582,6 +748,15 @@ function AssignmentQuizRunner({
       toast.success(
         `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
       );
+      setCompleted({
+        sessionId: session.id,
+        questions: session.questions,
+        answers,
+        quizResult: { ...quizResult, durationSeconds: elapsedSeconds },
+        score10: s.score,
+        isLate: s.status === "LATE_SUBMITTED",
+      });
+      return true;
     } catch (e) {
       // Quiz da luu: em co the bam "Nộp lần làm trước" o trang bai tap.
       toast.error(
@@ -590,10 +765,28 @@ function AssignmentQuizRunner({
           "Đã lưu bài làm nhưng chưa nộp được bài tập. Bấm “Nộp lần làm trước” để thử lại.",
         ),
       );
+      onExit();
+      return true;
     }
-    onExit();
-    return true;
   };
+
+  if (completed && quiz.data) {
+    return (
+      <QuizResultPage
+        quiz={quiz.data}
+        questions={completed.questions}
+        answers={completed.answers}
+        submitResult={completed.quizResult}
+        sessionId={completed.sessionId}
+        onRetry={onExit}
+        assignmentMode={{
+          score10: completed.score10,
+          isLate: completed.isLate,
+          onBackToAssignment: onExit,
+        }}
+      />
+    );
+  }
 
   if (failed) {
     return (
