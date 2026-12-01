@@ -101,7 +101,7 @@ function Portrait({ character }: { character: StoryCharacter }) {
       className="story-portrait-in pointer-events-none absolute bottom-4 left-4 h-[92px] w-[74px] overflow-hidden rounded-sm border-2 border-[#D9B25C]/70 bg-[#1C1714] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.9)] md:-top-[86px] md:bottom-5 md:left-5 md:h-auto md:w-[168px]"
     >
       {character.portraitUrl ? (
-        <img src={character.portraitUrl} alt={character.name} className="h-full w-full object-cover object-top" />
+        <img src={character.portraitUrl} alt={character.name} className="h-[165%] w-full object-cover object-[50%_8%]" />
       ) : (
         <div className="grid h-full w-full place-items-center text-[28px] font-bold text-[#F5F2EA] md:text-[44px]" style={{ background: character.accent }}>
           {initials}
