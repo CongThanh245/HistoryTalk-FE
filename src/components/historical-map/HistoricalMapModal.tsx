@@ -388,7 +388,10 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
     setDraftCoordinates(null);
     setSelectedNote(null);
     setPanelDismissed(false);
-    setNoteEditor({ contextId: activeContextId, pin: null, coordinates: null, placing: true });
+    // A note belongs to the battle: it starts at the battle's pin so the learner writes right away; placing it on
+    // another spot (the stakes, a camp…) is optional ("Chọn điểm khác"). Only a battle without a pin asks for a spot.
+    const at = mainPin ? { latitude: mainPin.latitude, longitude: mainPin.longitude } : null;
+    setNoteEditor({ contextId: activeContextId, pin: null, coordinates: at, placing: !at });
   };
 
   const editNote = (pin: BattlePin, move: boolean) => {
@@ -724,6 +727,11 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 year={activeYear}
                 initial={noteEditor.pin}
                 coordinates={noteEditor.coordinates}
+                atBattle={
+                  !!mainPin &&
+                  noteEditor.coordinates?.latitude === mainPin.latitude &&
+                  noteEditor.coordinates?.longitude === mainPin.longitude
+                }
                 placing={noteEditor.placing}
                 submitting={createNote.isPending || updateNote.isPending}
                 onPickOnMap={() => setNoteEditor({ ...noteEditor, placing: true })}

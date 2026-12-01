@@ -84,10 +84,10 @@ export function StudyNotesSection(props: StudyNotesSectionProps) {
       ) : notes.length === 0 ? (
         <div className="rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-3">
           <p className="text-[13px] leading-5 text-[var(--text-secondary)]">
-            Chưa có ghi chú nào.
+            Ghi lại điều bạn muốn ôn về trận này. Chỉ mình bạn thấy, và chỉ hiện ở trận này.
           </p>
           <button type="button" onClick={onAdd} disabled={busy} className="btn-ink mt-2.5 h-9 min-h-0 px-3 text-xs disabled:opacity-45">
-            <LocateFixed size={15} /> Thêm ghi chú
+            <Plus size={15} /> Thêm ghi chú
           </button>
         </div>
       ) : (
@@ -180,6 +180,7 @@ export function StudyNoteForm({
   year,
   initial,
   coordinates,
+  atBattle = false,
   placing,
   submitting,
   onPickOnMap,
@@ -190,6 +191,8 @@ export function StudyNoteForm({
   year: number;
   initial: MapPin | null;
   coordinates: { latitude: number; longitude: number } | null;
+  /** The note sits on the battle's own pin (the default), not on a spot the learner picked. */
+  atBattle?: boolean;
   placing: boolean;
   submitting: boolean;
   onPickOnMap: () => void;
@@ -233,11 +236,11 @@ export function StudyNoteForm({
           </div>
         ) : (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-main)] px-3 py-2 text-xs text-[var(--text-secondary)]">
-            <span className="tabular-nums">
-              {coordinates ? `${coordinates.latitude.toFixed(4)}, ${coordinates.longitude.toFixed(4)}` : "Chưa chọn vị trí"}
+            <span>
+              {!coordinates ? "Chưa chọn vị trí" : atBattle ? "Hiện tại vị trí trận đánh trên bản đồ" : "Hiện tại điểm bạn chọn trên bản đồ"}
             </span>
             <button type="button" onClick={onPickOnMap} className="inline-flex items-center gap-1 font-bold text-[var(--jade)] hover:underline">
-              <Move size={13} /> Chọn lại vị trí
+              <Move size={13} /> {atBattle ? "Đặt ở điểm khác" : "Chọn lại điểm"}
             </button>
           </div>
         )}
