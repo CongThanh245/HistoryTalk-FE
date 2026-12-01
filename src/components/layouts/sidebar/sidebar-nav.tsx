@@ -155,10 +155,10 @@ function SubItems({ items, onNavigate }: { items: SidebarSubItem[]; onNavigate: 
   );
 }
 
-/** A menu item with a drop-down: the row opens its first page, the chevron folds the list (open while active). */
+/** A menu item with a drop-down: the row opens its first page, the chevron folds the list (open by default). */
 function NavGroup(props: { item: SidebarMenuItem; isExpanded: boolean; isActive: boolean; href: string; onNavigate: () => void }) {
-  const [open, setOpen] = useState(props.isActive);
-  const shown = open || props.isActive;
+  const [open, setOpen] = useState(true);
+  const shown = open;
   if (!props.isExpanded || !props.item.children?.length) return <NavItem {...props} />;
   return (
     <div>
