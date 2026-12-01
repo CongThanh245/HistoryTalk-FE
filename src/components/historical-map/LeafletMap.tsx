@@ -180,7 +180,8 @@ export function LeafletMap({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
-    container.classList.toggle("cursor-crosshair", isAdding || placing);
+    // Pin-shaped cursor (historical-map.css): Tailwind's cursor-crosshair lost to Leaflet's .leaflet-grab hand.
+    container.classList.toggle("historical-map-pin-cursor", isAdding || placing);
     container.classList.toggle("historical-map-placing", placing);
   }, [isAdding, placing]);
 
