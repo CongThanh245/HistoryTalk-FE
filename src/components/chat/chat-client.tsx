@@ -8,7 +8,7 @@ import type { ChatCharacter } from "@/services/chat.service";
 import { chatService } from "@/services/chat.service";
 import { queryKeys } from "@/shared/query-key";
 import { ROUTES } from "@/constants/routes";
-import { AssignmentWorkBar } from "@/components/saas/assignment-work-bar";
+import { AssignmentWorkBar, countCompletedChatTurns } from "@/components/saas/assignment-work-bar";
 import { formatScore, isDone, parseLocal } from "@/components/saas/student-assignment-card";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
 import { useMyAssignment, useSubmitAssignment } from "@/features/saas/hooks-assignment-api";
@@ -88,7 +88,7 @@ export function ChatClient({
 
   const { data: activeMessagesData } = useChatMessages(isAssignmentActive ? activeSessionId : null);
   const assignmentReplies = useMemo(
-    () => (activeMessagesData?.messages ?? []).filter((m) => m.role === "ASSISTANT").length,
+    () => countCompletedChatTurns(activeMessagesData?.messages),
     [activeMessagesData],
   );
 

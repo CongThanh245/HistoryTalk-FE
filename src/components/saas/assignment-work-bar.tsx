@@ -6,6 +6,19 @@ import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { formatScore, formatSeconds, parseLocal } from "@/components/saas/student-assignment-card";
 import { cn } from "@/lib/utils/cn";
 
+/**
+ * Count completed AI replies that happened AFTER the student's first question.
+ * Excludes the character's automatic opening greeting so a fresh session starts at 0.
+ */
+export function countCompletedChatTurns(
+  messages: readonly { role: string }[] | null | undefined,
+): number {
+  if (!messages || messages.length === 0) return 0;
+  const firstUserIdx = messages.findIndex((m) => m.role === "USER");
+  if (firstUserIdx === -1) return 0;
+  return messages.slice(firstUserIdx + 1).filter((m) => m.role === "ASSISTANT").length;
+}
+
 /** Live elapsed seconds since an assignment's startedAt (UTC ISO/LocalDateTime). */
 export function useReadingElapsed(startedAt: string | null | undefined, active: boolean) {
   const startMs = React.useMemo(() => parseLocal(startedAt)?.getTime() ?? null, [startedAt]);

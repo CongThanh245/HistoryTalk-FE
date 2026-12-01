@@ -26,7 +26,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
 import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { Panel, SaasShell } from "@/components/saas/saas-ui";
-import { AssignmentWorkBar, useReadingElapsed } from "@/components/saas/assignment-work-bar";
+import {
+  AssignmentWorkBar,
+  countCompletedChatTurns,
+  useReadingElapsed,
+} from "@/components/saas/assignment-work-bar";
 import { QuizResultPage } from "@/components/quiz/QuizResultPage";
 import { QuizSessionPage } from "@/components/quiz/QuizSessionPage";
 import {
@@ -387,7 +391,7 @@ async function latestChatSession(
   const latest = mine[0];
   if (!latest) return null;
   const { messages } = await chatService.getMessages(latest.id);
-  return { ...latest, replies: (messages ?? []).filter((m) => m.role === "ASSISTANT").length };
+  return { ...latest, replies: countCompletedChatTurns(messages) };
 }
 
 function AssignmentActions({
@@ -589,7 +593,7 @@ function AssignmentActions({
           Tiếp tục trò chuyện ({chat.replies}/{a.minRequirement ?? 5} lượt)
         </Link>
       );
-      secondary = (
+      secondary = chat.replies > 0 ? (
         <button
           type="button"
           className="btn-line"
@@ -599,7 +603,7 @@ function AssignmentActions({
           {busy ? spinner : <Send className="h-4 w-4" aria-hidden="true" />} Nộp
           bài ngay
         </button>
-      );
+      ) : null;
     }
     hint = `Bạn có thể theo dõi tiến độ và bấm “Nộp bài” ngay trên thanh bài tập trong khung trò chuyện. Mỗi lần ${a.targetTitle ?? "nhân vật"} trả lời được tính 1 lượt; cần ${a.minRequirement ?? 5} lượt để đạt 10 điểm.`;
   } else {
