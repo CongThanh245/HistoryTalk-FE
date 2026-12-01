@@ -677,6 +677,8 @@ export type FBXCharacterViewerProps = {
   isRecording?: boolean;
   isProcessing?: boolean;
   statusText?: string;
+  /** The call status badge ("Chờ...", "Đang nói..."); off where the model is only previewed. */
+  showStatus?: boolean;
   /** AnalyserNode hoặc SimulatedAnalyserNode phân tích audio TTS */
   ttsAnalyserRef?: React.RefObject<AnalyserLike | null>;
   onDiagnostic?: (d: DiagnosticInfo) => void;
@@ -744,6 +746,7 @@ export function FBXCharacterViewer({
   onVoiceVolume,
   portraitUrl,
   portraitSettings,
+  showStatus = true,
 }: FBXCharacterViewerProps) {
   const testVolumeRef = useRef(0);
   // Keyed by URL so switching character starts over.
@@ -792,7 +795,7 @@ export function FBXCharacterViewer({
   const portraitUsable =
     !!portraitUrl && failedPortraitUrl !== portraitUrl && displayMode !== "MODEL_3D";
 
-  const statusBadge = (
+  const statusBadge = showStatus && (
     <div className="pointer-events-none absolute bottom-3 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1.5 whitespace-nowrap rounded-sm border border-[color-mix(in_srgb,_var(--accent-gold)_30%,_transparent)] bg-[rgba(0,0,0,0.6)] px-3.5 py-1 text-xs text-[var(--accent-gold-soft)]">
       <span
         className={cn(

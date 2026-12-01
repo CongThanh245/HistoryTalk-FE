@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
 import { ArrowLeft, Box, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
@@ -46,6 +47,16 @@ import {
   type LocalScope,
 } from "@/services/local-content.service";
 import { useAuthStore } from "@/store/auth.store";
+
+// The uploaded model itself in the "Mô hình 3D" card (three.js, so loaded only when there is one).
+const ModelViewer = dynamic(() => import("@/components/chat/FBXCharacterViewer").then((m) => m.FBXCharacterViewer), {
+  ssr: false,
+  loading: () => (
+    <div className="flex h-full items-center justify-center text-xs text-content-muted">
+      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải mô hình 3D...
+    </div>
+  ),
+});
 import { LocalContextStory } from "@/components/saas/local-context-story";
 
 /*
@@ -1021,12 +1032,13 @@ function EditorPreview({
               <p className={head}>
                 {model.label} <span className="font-normal text-content-muted">(tùy chọn)</span>
               </p>
-              <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
+              <div className="relative aspect-[3/4] overflow-hidden bg-[var(--bg-deep)]">
+                {isValidUrl(model.value.trim()) ? (
+                  <ModelViewer key={model.value.trim()} modelUrl={model.value.trim()} showStatus={false} />
+                ) : (
                 <div className={empty}>
                   <Box className="h-6 w-6" aria-hidden="true" />
-                  {model.value.trim() ? (
-                    <span className="font-semibold text-content-heading">Đã có mô hình 3D</span>
-                  ) : pendingModel ? (
+                  {pendingModel ? (
                     <>
                       <span className="font-semibold text-content-heading">Sẽ tải lên khi tạo</span>
                       <span className="max-w-full truncate px-2">{pendingModel.name}</span>
@@ -1035,6 +1047,7 @@ function EditorPreview({
                     "Chưa có mô hình"
                   )}
                 </div>
+                )}
               </div>
               <div className="px-3 py-2.5">
                 <p className="text-sm text-[var(--text-secondary)]">Dùng khi gọi video ở chế độ 3D.</p>
