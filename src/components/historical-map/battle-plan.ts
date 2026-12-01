@@ -37,8 +37,8 @@ export type AnchorPositions = Record<string, MapPoint>;
 
 const MOVEMENT = new Set(["arrow", "flank", "march", "retreat"]);
 const SIDE_COLORS: Record<PlanFaction["side"], string[]> = {
-  ally: ["#b91c1c", "#c2410c", "#a16207"],
-  enemy: ["#1d4ed8", "#4338ca", "#0f766e"],
+  ally: ["#1d4ed8", "#4338ca", "#0f766e"],
+  enemy: ["#b91c1c", "#c2410c", "#a16207"],
   neutral: ["#4b5563", "#6b21a8"],
 };
 /** Half-length of the short line drawn across a landmark for defence lines and stakes. */

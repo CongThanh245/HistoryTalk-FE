@@ -55,8 +55,8 @@ const fingerprint = (text: string) => {
 function withDefaultFactions(map: BattleMap): BattleMap {
   if (map.factions.length > 0) return map;
   return { ...map, factions: [
-    { id: crypto.randomUUID(), name: "Quân ta", color: "#b91c1c" },
-    { id: crypto.randomUUID(), name: "Quân địch", color: "#1d4ed8" },
+    { id: crypto.randomUUID(), name: "Quân ta", color: "#1d4ed8" },
+    { id: crypto.randomUUID(), name: "Quân địch", color: "#b91c1c" },
   ] };
 }
 
@@ -218,6 +218,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     // Picking a faded symbol of another phase switches to that phase (in sorting mode everything is shown).
     const symbol = id ? value.symbols.find(s => s.id === id) : undefined;
     if (symbol && phases.length && !sorting) setPhaseId(phaseIndexOf(symbol) === -1 ? null : symbol.phaseId!);
+    // A learner has one side picker (left): it follows the picked symbol, so changing it recolours that symbol.
+    if (symbol && learner) setFactionId(symbol.factionId);
   };
   const close = async () => {
     // A learner's drawing stays in the browser draft, so leaving loses nothing.
@@ -740,11 +742,14 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               <button type="button" onClick={() => update({ mode: "custom" })}>Chuyển sang tự vẽ</button>
             </div> : <>
               <div className={styles.group} data-tour="practice-factions">
-                <h2>Vẽ cho phe</h2>
+                <h2>{learner && selection.length ? "Phe của ký hiệu đang chọn" : "Vẽ cho phe"}</h2>
                 <div className={styles.chips} role="radiogroup" aria-label="Phe cho ký hiệu mới">
                   {value.factions.map(f => <button key={f.id} type="button" role="radio" aria-checked={factionId === f.id}
                     className={cn(styles.chip, factionId === f.id && styles.chipActive)} style={{ "--chip": f.color } as React.CSSProperties}
-                    onClick={() => setFactionId(f.id)}><i />{f.name || "Chưa đặt tên"}</button>)}
+                    onClick={() => {
+                      setFactionId(f.id);
+                      if (learner && selection.length) setValue(v => ({ ...v, symbols: v.symbols.map(s => selection.includes(s.id) ? { ...s, factionId: f.id } : s) }));
+                    }}><i />{f.name || "Chưa đặt tên"}</button>)}
                   {!practice && <button type="button" className={styles.chip} onClick={() => setTab("factions")}><Plus size={14} />Phe</button>}
                 </div>
               </div>
@@ -900,13 +905,13 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               Dùng ghi chú này cho {others.length} ký hiệu {SYMBOL_LABELS[selected.type].toLowerCase()} khác của phe này
             </button>;
           })()}
-          <div className={styles.field}>Thuộc phe
+          {!learner && <div className={styles.field}>Thuộc phe
             <div className={styles.chips} role="radiogroup" aria-label="Thuộc phe">
               {value.factions.map(f => <button key={f.id} type="button" role="radio" aria-checked={selected.factionId === f.id}
                 className={cn(styles.chip, selected.factionId === f.id && styles.chipActive)} style={{ "--chip": f.color } as React.CSSProperties}
                 onClick={() => changeSymbol(selected.id, { factionId: f.id })}><i />{f.name || "Chưa đặt tên"}</button>)}
             </div>
-          </div>
+          </div>}
           {phases.length > 0 && <>
             <label className={styles.field}>{practice ? "Thuộc bước" : "Xuất hiện ở"}
               <select value={phaseIndexOf(selected) === -1 ? "" : selected.phaseId} onChange={e => {

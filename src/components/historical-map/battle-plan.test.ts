@@ -15,7 +15,7 @@ const plan = (symbols: BattlePlan["phases"][number]["symbols"]): BattlePlan => (
 const positions = { nam: { x: 50, y: 70 }, bac: { x: 50, y: 30 }, kenh: { x: 85, y: 40 } };
 const base = (): BattleMap => ({
   ...emptyBattleMap(), imageUrl: "map.png",
-  factions: [{ id: "f1", name: "Quân Đại Việt", color: "#b91c1c" }],
+  factions: [{ id: "f1", name: "Quân Đại Việt", color: "#1d4ed8" }],
 });
 
 describe("compileBattlePlan", () => {
@@ -23,7 +23,7 @@ describe("compileBattlePlan", () => {
     const { map } = compileBattlePlan(plan([{ type: "camp", faction: "tong", at: "bac" }]), positions, base());
 
     expect(map.factions.map(f => f.name)).toEqual(["Quân Đại Việt", "Quân Tống"]);
-    expect(map.factions[1].color).toBe("#1d4ed8");
+    expect(map.factions[1].color).toBe("#b91c1c");
     expect(map.symbols[0].factionId).toBe(map.factions[1].id);
     expect(isBattleMap(map)).toBe(true);
   });
