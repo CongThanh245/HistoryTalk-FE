@@ -22,8 +22,11 @@ OUT = Path(sys.argv[2])
 
 # Detailed (OSM) window — coastline was downloaded for exactly this box.
 DETAIL = box(102.0, 8.0, 111.3, 23.6)
-# Whole map extent (MAP_BOUNDS + margin so panning never shows an edge).
+# Map extent (MAP_BOUNDS + margin so panning never shows an edge).
 WORLD = box(95.0, 3.5, 119.5, 26.5)
+# What a wide screen shows at the smallest zoom: land out here is drawn coarsely, only so the view has no
+# straight cut-off edge (Myanmar's west, Fujian, Borneo's south).
+OUTER = box(80.0, -5.0, 135.0, 35.0)
 # Hoàng Sa / Trường Sa are drawn by the app; no foreign-coloured land may be kept there.
 ARCHIPELAGO_ZONE = box(109.6, 6.8, 116.5, 17.6)
 
@@ -153,7 +156,11 @@ def main():
             borders.append(line)
     border_lines = linemerge(unary_union(borders))
 
-    write_levels(vn_land, neighbors, border_lines)
+    outer_land = unary_union([g.intersection(OUTER) for _, g in ne_shapes(OSM / "ne/land/ne_10m_land.shp")])
+    far_land = outer_land.difference(WORLD).buffer(0).simplify(0.03)
+    far_land = as_multi(unary_union([p for p in polygons(far_land) if p.area >= 0.01]))
+
+    write_levels(vn_land, neighbors, border_lines, far_land)
 
 
 def round_geom(geom, nd):
@@ -172,7 +179,7 @@ def feature(geom, nd, **props):
     return {"type": "Feature", "properties": props, "geometry": g}
 
 
-def write_levels(vn_land, neighbors, border_lines):
+def write_levels(vn_land, neighbors, border_lines, far_land):
     OUT.mkdir(parents=True, exist_ok=True)
     # Simplify Việt Nam and its neighbours as one coverage so the shared land border stays shared.
     for suffix, tol, nd, min_area in (("", 0.004, 3, 2e-5), ("-detail", 0.0004, 4, 2e-7)):
@@ -182,8 +189,12 @@ def write_levels(vn_land, neighbors, border_lines):
         print(suffix or "base", "vn pts", shapely.get_num_coordinates(vn_s), "nb pts", shapely.get_num_coordinates(nb_s))
         write(f"vietnam-land{suffix}.geojson", [feature(vn_s, nd, name="Việt Nam")])
         if suffix == "":
+            # Beyond WORLD: coarse land for the smallest zoom, merged in (slightly grown so the two meet) so no
+            # outline is drawn along WORLD's straight edge.
+            grown = far_land.buffer(0.02, quad_segs=1, join_style="mitre").simplify(0.01)
+            land = as_multi(unary_union([nb_s, grown]).buffer(0))
             write("neighbors.geojson", [
-                feature(nb_s, nd, kind="land"),
+                feature(land, nd, kind="land"),
                 feature(border_lines.simplify(0.01), 3, kind="border"),
             ])
 
