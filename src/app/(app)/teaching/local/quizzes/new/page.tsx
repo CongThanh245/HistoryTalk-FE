@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Check, Loader2, Plus } from "lucide-react";
+import { ArrowLeft, Check, Download, Loader2, Plus, Upload } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -17,6 +17,8 @@ import { ROUTES } from "@/constants/routes";
 import { useRole } from "@/features/auth/usePermission";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
 import { useLocalQuizMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
+import { useImportQuizzesFromCsv } from "@/features/staff/quiz/hooks";
+import { staffQuizService } from "@/services/staff.quiz.service";
 
 
 /**
@@ -80,6 +82,8 @@ function Composer({
   const router = useRouter();
   const qc = useQueryClient();
   const { create } = useLocalQuizMutations();
+  const importCsv = useImportQuizzesFromCsv();
+  const fileInputRef = React.useRef<HTMLInputElement>(null);
   const [title, setTitle] = React.useState("");
   const [contextId, setContextId] = React.useState(
     initialContextId && contexts.some((c) => c.value === initialContextId) ? initialContextId : contexts.length === 1 ? contexts[0].value : "",
@@ -87,6 +91,7 @@ function Composer({
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [formOpen, setFormOpen] = React.useState(false);
   const [leaveOpen, setLeaveOpen] = React.useState(false);
+  const [downloadingTemplate, setDownloadingTemplate] = React.useState(false);
 
   const back = returnTo ?? ROUTES.TEACHING.LOCAL;
   const dirty = !!title.trim() || questions.length > 0 || formOpen;
@@ -99,6 +104,59 @@ function Composer({
         : questions.length === 0
           ? "Thêm ít nhất 1 câu hỏi."
           : null;
+  const csvBlocker = !title.trim()
+    ? "Nhập tên bộ đề trước khi chọn file CSV."
+    : !contextId
+      ? "Chọn sự kiện lịch sử của trường trước khi chọn file CSV."
+      : formOpen
+        ? "Lưu hoặc hủy câu hỏi đang soạn trước khi nhập CSV."
+        : null;
+
+  const handleDownloadTemplate = async () => {
+    setDownloadingTemplate(true);
+    try {
+      const blob = await staffQuizService.downloadImportTemplate();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "quiz-import-template.csv";
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      toast.error(apiErrorMessage(err, "Không tải được file mẫu CSV."));
+    } finally {
+      setDownloadingTemplate(false);
+    }
+  };
+
+  const handleCsvFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || csvBlocker) return;
+    importCsv.mutate(
+      { file, contextId, title: title.trim() },
+      {
+        onSuccess: (quiz) => {
+          // Xoa cache danh sach bo de de trang giao bai / kho tu lieu tai du lieu moi.
+          qc.removeQueries({ queryKey: ["local-content", "quizzes"] });
+          const nextHref = returnTo
+            ? `${ROUTES.TEACHING.LOCAL_QUIZ(quiz.quizId)}?returnTo=${encodeURIComponent(`${returnTo}&targetId=${quiz.quizId}`)}`
+            : ROUTES.TEACHING.LOCAL_QUIZ(quiz.quizId);
+          router.push(nextHref);
+        },
+        onError: (err) => {
+          toast.error("Nhập CSV thất bại", {
+            description: (
+              <span className="whitespace-pre-line">
+                {apiErrorMessage(err, "Vui lòng kiểm tra lại file CSV.")}
+              </span>
+            ),
+            duration: 10000,
+          });
+        },
+      },
+    );
+  };
 
   // Khong co buoc nhap: tao la xuat ban luon.
   const save = () => {
@@ -135,6 +193,55 @@ function Composer({
         </div>
       </Panel>
 
+      <Panel className="py-4 sm:py-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-sm font-semibold text-content-heading">Nhập hàng loạt từ file CSV</p>
+            <p className="text-xs text-content-muted">
+              {csvBlocker ??
+                (questions.length > 0
+                  ? "Nhập CSV sẽ tạo bộ đề nháp mới từ file; các câu đang soạn bên dưới sẽ không được gộp."
+                  : "Tạo bộ đề nháp từ file CSV, sau đó kiểm tra và chỉnh sửa từng câu trước khi xuất bản.")}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
+            <button
+              type="button"
+              className="btn-line disabled:opacity-50"
+              disabled={downloadingTemplate || importCsv.isPending}
+              onClick={() => void handleDownloadTemplate()}
+            >
+              {downloadingTemplate ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Download className="h-4 w-4" aria-hidden="true" />
+              )}
+              Tải file mẫu
+            </button>
+            <button
+              type="button"
+              className="btn-ink disabled:opacity-50"
+              disabled={!!csvBlocker || importCsv.isPending || create.isPending}
+              onClick={() => fileInputRef.current?.click()}
+            >
+              {importCsv.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : (
+                <Upload className="h-4 w-4" aria-hidden="true" />
+              )}
+              {importCsv.isPending ? "Đang nhập CSV..." : "Chọn file CSV"}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".csv"
+              className="hidden"
+              onChange={handleCsvFileChange}
+            />
+          </div>
+        </div>
+      </Panel>
+
       <Panel>
         <QuizQuestionEditor
           questions={questions}
@@ -149,7 +256,7 @@ function Composer({
           {blocker ?? `${questions.length} câu hỏi · sẵn sàng lưu.`}
         </p>
         <div className="flex flex-wrap gap-2">
-          <button type="button" className="btn-crimson disabled:opacity-50" disabled={!!blocker || create.isPending} onClick={save}>
+          <button type="button" className="btn-crimson disabled:opacity-50" disabled={!!blocker || create.isPending || importCsv.isPending} onClick={save}>
             {create.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
             {returnTo ? "Tạo & dùng để giao" : "Tạo bộ đề"}
           </button>
