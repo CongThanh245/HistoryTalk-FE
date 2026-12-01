@@ -232,6 +232,10 @@ export function LeafletMap({
           zoom: VIETNAM_INITIAL_VIEW.zoom,
           zoomSnap: 0.25,
           zoomDelta: 0.5,
+          // Gentle wheel zoom: Leaflet's default (60px per level) turned one mouse-wheel notch (~100px) into
+          // ~1.75 levels, so a light scroll jumped far. ~0.5 level per notch; trackpads stay smooth.
+          wheelPxPerZoomLevel: 120,
+          wheelDebounceTime: 60,
           minZoom: 5.5,
           maxZoom: MAP_MAX_ZOOM,
           maxBounds: vietnamBounds,
@@ -266,6 +270,9 @@ export function LeafletMap({
         };
         map.on("zoom", updateMarkerScale);
         map.on("zoomend", updateMarkerScale);
+        // Names belong to one zoom level: hidden while the map zooms or flies, shown again once it settles.
+        map.on("zoomstart", () => containerRef.current?.classList.add("is-zooming"));
+        map.on("zoomend", () => containerRef.current?.classList.remove("is-zooming"));
         // Apply initial scale immediately
         updateMarkerScale();
 
@@ -483,7 +490,6 @@ export function LeafletMap({
     const map = mapRef.current;
     if (!mapReady || !map || !focusKey || typeof focusLatitude !== "number" || typeof focusLongitude !== "number") return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    map.stop();
     cameraOwnerRef.current = "overlay";
     map.flyTo([focusLatitude, focusLongitude], Math.max(map.getZoom(), 8), { duration: 0.9, animate: !reducedMotion });
   }, [focusKey, focusLatitude, focusLongitude, mapReady]);
@@ -508,7 +514,9 @@ export function LeafletMap({
     ? framePoints.map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`).join(";")
     : "";
 
-  // One camera effect prevents overview and selection animations competing.
+  // One camera effect prevents overview and selection animations competing. No map.stop() before a flight:
+  // flyTo already cancels the one in progress, and stop() snaps the zoom with an extra animation of its own,
+  // so a quick select-then-close left the map half-zoomed (stale tiles, names and outline).
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || isAdding) return;
@@ -518,19 +526,16 @@ export function LeafletMap({
       if (!panelDismissed && frameKey) {
         // A battle fought in several places (north, centre, south…): show them all at once.
         cameraOwnerRef.current = "battle";
-        map.stop();
         const bounds = frameKey.split(";").map((p) => p.split(",").map(Number) as [number, number]);
         map.flyToBounds(bounds, { padding: [70, 70], maxZoom: 9, duration: 1.2, animate: !reducedMotion });
       } else if (!panelDismissed && typeof targetLatitude === "number" && Number.isFinite(targetLatitude) && typeof targetLongitude === "number" && Number.isFinite(targetLongitude)) {
         cameraOwnerRef.current = "battle";
-        map.stop();
         map.flyTo([targetLatitude, targetLongitude], targetZoom, { duration: 1.2, animate: !reducedMotion });
       } else if (cameraOwnerRef.current === "overlay") {
         // A custom-layer pin (e.g. a deep link) owns the camera: keep it there.
         cameraOwnerRef.current = null;
       } else {
         cameraOwnerRef.current = null;
-        map.stop();
         map.flyTo(VIETNAM_INITIAL_VIEW.center, VIETNAM_INITIAL_VIEW.zoom, { duration: 1.2, animate: !reducedMotion });
       }
     });
@@ -709,13 +714,26 @@ async function drawVietnamBasemap(
     // Keep more of the surrounding imagery, so zooming out shows pictures instead of empty squares.
     keepBuffer: 4,
     attribution: SATELLITE_ATTRIBUTION,
+    zIndex: 2,
+  });
+  // The same imagery at a coarse level underneath: a handful of tiles always covers the whole view, so a quick
+  // zoom-out or flight shows (blurry) pictures while the sharp tiles load, instead of a lone square on a void.
+  const imageryBackdrop = L.tileLayer(SATELLITE_TILES_URL, {
+    maxNativeZoom: 5,
+    updateWhenZooming: false,
+    zIndex: 1,
   });
   const setMode = (next: BasemapMode) => {
     mode = next;
     if (next === "terrain") hillshade.addTo(map);
     else hillshade.remove();
-    if (next === "satellite") imagery.addTo(map);
-    else imagery.remove();
+    if (next === "satellite") {
+      imageryBackdrop.addTo(map);
+      imagery.addTo(map);
+    } else {
+      imagery.remove();
+      imageryBackdrop.remove();
+    }
     map.setMaxZoom(next === "satellite" ? SATELLITE_MAX_ZOOM : MAP_MAX_ZOOM);
     const classes = map.getContainer().classList;
     BASEMAP_MODES.forEach(({ id }) => classes.toggle(`basemap-${id}`, id === next));

@@ -605,3 +605,13 @@
 @media (prefers-reduced-motion: reduce) {
   .battle-site { transition: none; }
 }
+
+/* While the map zooms or flies, the names of the previous zoom level would hang over the moving map. */
+.historical-leaflet-map.is-zooming .historical-province-label-wrapper,
+.historical-leaflet-map.is-zooming .historical-island-label-wrapper,
+.historical-leaflet-map.is-zooming .historical-river-label-wrapper,
+.historical-leaflet-map.is-zooming .historical-relief-label-wrapper,
+.historical-leaflet-map.is-zooming .historical-range-label-wrapper {
+  opacity: 0 !important;
+  transition: none;
+}
