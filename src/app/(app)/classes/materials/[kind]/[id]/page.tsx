@@ -3,13 +3,13 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Character } from "@/services/character.service";
-import { ArrowLeft, MessageCircle, UserRound } from "lucide-react";
+import { ArrowLeft, Box, MessageCircle, Pencil, UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { ContentSourceTag } from "@/components/saas/content-source-tag";
 import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
-import { LocalItemPreview, LocalScopeTag, QueryState } from "@/components/saas/local-content-ui";
+import { LocalScopeTag, QueryState, lifeYears } from "@/components/saas/local-content-ui";
 import { NeutralBadge, Panel, SaasShell } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { useRole } from "@/features/auth/usePermission";
@@ -81,38 +81,75 @@ function MaterialView({ item, teacher }: { item: LocalItem; teacher?: boolean })
       {item.type === "CONTEXT" ? (
         <LocalContextDetail item={item} teacher={teacher} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
-          <Panel className="h-fit">
-            <div className="flex items-center gap-4">
-              <span className="grid h-20 w-20 shrink-0 place-items-center rounded-sm bg-[var(--accent-gold)] text-white" aria-hidden="true">
-                <UserRound className="h-9 w-9" />
-              </span>
-              <div className="min-w-0">
-                <h2 className="archive-title is-plain text-2xl">{item.name}</h2>
-                {item.title && <p className="text-[13px] text-content-muted">{item.title}</p>}
-              </div>
-            </div>
-            <LocalItemPreview item={{ ...item, title: null }} />
-          </Panel>
-          <Panel className="flex h-fit flex-col items-start gap-3">
-            <MessageCircle className="h-7 w-7 text-[var(--accent-gold)]" aria-hidden="true" />
-            <div className="space-y-1">
-              <h3 className="text-[16px] font-bold text-content-heading">Trò chuyện với {item.name}</h3>
-              <p className="text-[13px] leading-relaxed text-content-muted">
-                {teacher && !item.isPublished
-                  ? "Nhân vật chưa xuất bản nên chưa trò chuyện được. Xuất bản để thử trò chuyện và giao bài cho lớp."
-                  : "Hỏi nhân vật về cuộc đời và sự kiện lịch sử. AI nhập vai, nên đối chiếu với tư liệu chính thống."}
-              </p>
-            </div>
-            {(!teacher || item.isPublished) && (
-              <Link href={ROUTES.CHAT(item.id)} className="btn-crimson">
-                <MessageCircle className="h-4 w-4" aria-hidden="true" /> Bắt đầu trò chuyện
-              </Link>
-            )}
-          </Panel>
-        </div>
+        <LocalCharacterDetail item={item} teacher={teacher} />
       )}
     </div>
+  );
+}
+
+/**
+ * A school's character: portrait beside the name, life span and biography, with the chat right under it
+ * (no second card to look for). Teachers also see the AI personality notes and an edit link.
+ */
+function LocalCharacterDetail({ item, teacher }: { item: LocalItem; teacher?: boolean }) {
+  const years = lifeYears(item);
+  const canChat = !teacher || item.isPublished;
+  return (
+    <Panel className="p-0 sm:p-0">
+      <div className="grid gap-6 p-4 sm:p-6 md:grid-cols-[240px_minmax(0,1fr)]">
+        <div className="relative mx-auto aspect-[3/4] w-full max-w-[240px] overflow-hidden rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)]">
+          {item.imageUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
+            <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover object-top" />
+          ) : (
+            <span className="grid h-full w-full place-items-center text-content-subtle" aria-hidden="true">
+              <UserRound className="h-14 w-14" />
+            </span>
+          )}
+        </div>
+
+        <div className="min-w-0 space-y-5">
+          <div className="space-y-2">
+            <h2 className="archive-title is-plain text-3xl">{item.name}</h2>
+            <div className="flex flex-wrap items-center gap-2 text-[13px] text-content-muted">
+              {item.title && <span>{item.title}</span>}
+              {item.title && years && <span aria-hidden="true">·</span>}
+              {years && <span className="tabular-nums">{years}</span>}
+              {item.modelUrl && (
+                <NeutralBadge>
+                  <Box className="h-3 w-3" aria-hidden="true" /> Có mô hình 3D
+                </NeutralBadge>
+              )}
+            </div>
+          </div>
+
+          {item.description && <p className="whitespace-pre-line text-[15px] leading-relaxed text-content-text">{item.description}</p>}
+
+          {teacher && item.personality && (
+            <div className="space-y-1 border-l-2 border-[var(--border-strong)] pl-3">
+              <p className="text-[12px] font-semibold text-[var(--text-tertiary)]">Tính cách khi trò chuyện với AI</p>
+              <p className="whitespace-pre-line text-sm leading-relaxed text-content-text">{item.personality}</p>
+            </div>
+          )}
+
+          <div className="flex flex-wrap items-center gap-3 border-t border-[var(--border-default)] pt-5">
+            {canChat ? (
+              <Link href={ROUTES.CHAT(item.id)} className="btn-crimson">
+                <MessageCircle className="h-4 w-4" aria-hidden="true" /> Trò chuyện với {item.name}
+              </Link>
+            ) : (
+              <p className="text-[13px] text-content-muted">Nhân vật chưa xuất bản nên chưa trò chuyện được. Xuất bản để thử và giao bài cho lớp.</p>
+            )}
+            {teacher && (
+              <Link href={ROUTES.TEACHING.LOCAL_EDIT(item.id, "CHARACTER")} className="btn-line">
+                <Pencil className="h-4 w-4" aria-hidden="true" /> Chỉnh sửa
+              </Link>
+            )}
+          </div>
+          {canChat && <p className="text-xs text-content-subtle">AI nhập vai nhân vật, nên đối chiếu với sách giáo khoa và tư liệu chính thống.</p>}
+        </div>
+      </div>
+    </Panel>
   );
 }
 

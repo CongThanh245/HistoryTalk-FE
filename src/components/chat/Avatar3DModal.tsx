@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { createPortal } from "react-dom";
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X, FileText, AlertCircle, ExternalLink, Loader2, ChevronDown, ChevronUp } from "lucide-react";
@@ -718,7 +719,10 @@ export function Avatar3DModal({
   const portraitImage = character.imageUrl ?? null;
   const portraitReady = !!portraitImage && portraitReadyUrl === portraitImage;
 
-  return (
+  // Portalled to <body>: inside the app shell the call sat under the sidebar and the top bar (their stacking
+  // context wins over z-[1000]), which hid its status bar and close button.
+  if (typeof document === "undefined") return null;
+  return createPortal(
     <>
       {/* Keyframes */}
       <style>{`
@@ -1694,6 +1698,7 @@ export function Avatar3DModal({
           </p>
         </div>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }

@@ -151,15 +151,15 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 export function LocalItemPreview({ item }: { item: LocalItem }) {
   const link = (url: string | null | undefined) =>
     url ? (
-      <a href={url} target="_blank" rel="noreferrer" className="archive-link break-all">
-        {url}
+      <a href={url} target="_blank" rel="noreferrer" className="archive-link">
+        Mở tệp mô hình
       </a>
     ) : null;
   return (
     <div className="space-y-4">
       {item.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
-        <img src={item.imageUrl} alt="" className="max-h-64 w-full rounded-sm border border-[var(--border-default)] object-cover" />
+        <img src={item.imageUrl} alt="" className="max-h-72 w-full rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)] object-contain" />
       )}
       {item.type === "CONTEXT" ? (
         <>
