@@ -868,7 +868,8 @@ export default function StaffDocumentsPage() {
                   />
                 </div>
 
-                <div className="flex justify-end gap-2 pt-2">
+                {/* Pinned to the bottom of the dialog so a long text doesn't hide "Lưu" below the fold. */}
+                <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex justify-end gap-2 border-t border-card-light-border bg-bg-elevated px-6 py-3">
                   <Button
                     type="button"
                     variant="outline"
