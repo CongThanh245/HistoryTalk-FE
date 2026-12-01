@@ -166,6 +166,8 @@ export const TEACHER_SIDEBAR: SidebarSection[] = [
         children: [
           { label: "Sự kiện lịch sử", href: `${ROUTES.TEACHING.LOCAL}?kind=CONTEXT` },
           { label: "Nhân vật", href: `${ROUTES.TEACHING.LOCAL}?kind=CHARACTER` },
+          // Stories of the teacher's contexts in one list (each still lives on its context).
+          { label: "Kịch bản", href: ROUTES.TEACHING.LOCAL_STORIES },
           { label: "Bản đồ", href: ROUTES.CLASS_MAP },
         ],
       },

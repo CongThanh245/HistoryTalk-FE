@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
-import dynamic from "next/dynamic";
 import type { ReactNode } from "react";
 import { Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
@@ -13,23 +12,6 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-
-const FBXCharacterViewer = dynamic(
-  () =>
-    import("@/components/chat/FBXCharacterViewer").then(
-      (mod) => mod.FBXCharacterViewer,
-    ),
-  {
-    ssr: false,
-    loading: () => (
-      <div
-        className="flex h-full items-center justify-center text-xs text-content-muted"
-      >
-        Đang tải preview 3D...
-      </div>
-    ),
-  },
-);
 
 type StaffImageHoverPreviewProps = {
   src?: string | null;
@@ -107,13 +89,11 @@ export function StaffImageHoverPreview({
 
 type StaffCharacterMediaPreviewProps = {
   imageUrl?: string | null;
-  modelUrl?: string | null;
   alt: string;
 };
 
 export function StaffCharacterMediaPreview({
   imageUrl,
-  modelUrl,
   alt,
 }: StaffCharacterMediaPreviewProps) {
   const [imageBroken, setImageBroken] = useState(false);
@@ -124,10 +104,10 @@ export function StaffCharacterMediaPreview({
 
   return (
     <div
-      className="grid grid-cols-[160px_1fr] gap-3 rounded-sm border border-card-light-border bg-[var(--bg-elevated)] p-3"
+      className="w-fit rounded-sm border border-card-light-border bg-[var(--bg-elevated)] p-3"
     >
       <div
-        className="relative h-44 overflow-hidden rounded-sm border border-card-light-border bg-card-light-border"
+        className="relative h-44 w-[160px] overflow-hidden rounded-sm border border-card-light-border bg-card-light-border"
       >
         {isValidUrl(imageUrl) && !imageBroken ? (
           <Image
@@ -143,15 +123,6 @@ export function StaffCharacterMediaPreview({
             <ImageIcon className="h-8 w-8 text-content-subtle" />
           </div>
         )}
-      </div>
-
-      <div
-        className="relative h-44 overflow-hidden rounded-sm border border-card-light-border bg-[var(--bg-deep)]"
-      >
-        <FBXCharacterViewer
-          modelUrl={isValidUrl(modelUrl) ? modelUrl! : undefined}
-          statusText="Xem trước 3D"
-        />
       </div>
     </div>
   );

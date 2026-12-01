@@ -149,12 +149,6 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 
 /** Read-only body of a context / character (School Admin drawer, student view). */
 export function LocalItemPreview({ item }: { item: LocalItem }) {
-  const link = (url: string | null | undefined) =>
-    url ? (
-      <a href={url} target="_blank" rel="noreferrer" className="archive-link">
-        Mở tệp mô hình
-      </a>
-    ) : null;
   return (
     <div className="space-y-4">
       {item.imageUrl && (
@@ -178,7 +172,7 @@ export function LocalItemPreview({ item }: { item: LocalItem }) {
         </>
       ) : (
         <>
-          <Meta items={[["Danh hiệu", item.title], ["Năm sinh – năm mất", lifeYears(item)], ["Mô hình 3D", link(item.modelUrl)]]} />
+          <Meta items={[["Danh hiệu", item.title], ["Năm sinh – năm mất", lifeYears(item)]]} />
           <Block title="Tiểu sử">{item.description}</Block>
           {item.personality && <Block title="Tính cách khi trò chuyện với AI">{item.personality}</Block>}
         </>

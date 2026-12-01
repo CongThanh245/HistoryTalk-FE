@@ -134,7 +134,7 @@ function StoryCard({
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-[var(--text-tertiary)]">
                 <span className="flex items-center gap-1"><MessageSquareText className="size-3.5" /> {stats.lines} lời thoại</span>
                 <span className="flex items-center gap-1"><MousePointerClick className="size-3.5" /> {stats.interactions} tương tác</span>
-                <span className="flex items-center gap-1"><Clock className="size-3.5" /> ~{formatDuration(stats.seconds)}</span>
+                <span className="flex items-center gap-1"><Clock className="size-3.5" /> khoảng {formatDuration(stats.seconds)}</span>
               </div>
             )}
             {errors > 0 && (

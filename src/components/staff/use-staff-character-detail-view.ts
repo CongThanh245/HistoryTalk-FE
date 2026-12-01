@@ -183,7 +183,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
       }));
     }
     toast.info("Đã khôi phục bản nháp đang nhập dở", {
-      description: "Ảnh, video, mô hình 3D và file PDF đã chọn không được lưu trong nháp, cần chọn lại.",
+      description: "Ảnh, video và file PDF đã chọn không được lưu trong nháp, cần chọn lại.",
       action: { label: "Bỏ nháp", onClick: discardSavedDraft },
       duration: 8000,
     });

@@ -13,7 +13,7 @@ import { useVoiceChatWebSpeech } from "@/features/chat/useVoiceChatWebSpeech";
 import { queryKeys } from "@/shared/query-key";
 import { useAuthStore } from "@/store/auth.store";
 import { userService, type UserProfile } from "@/services/user.service";
-import { DEFAULT_PORTRAIT_SETTINGS, portraitSettingsService } from "@/services/media.service";
+import { portraitSettingsService } from "@/services/media.service";
 import {
   usePublicCharacterDocuments,
   usePublicContextDocuments,
@@ -24,19 +24,10 @@ import type { AnalyserLike } from "./FBXCharacterViewer";
 import { cn } from "@/lib/utils/cn";
 import { splitAssistantContent } from "@/lib/utils/helpers";
 
-// Dynamically import 3D viewer (no SSR)
-const FBXCharacterViewer = dynamic(
-  () => import("./FBXCharacterViewer").then((m) => ({ default: m.FBXCharacterViewer })),
-  { ssr: false, loading: () => <ModelLoadingPlaceholder /> },
-);
-
 const TalkingPortrait = dynamic(
   () => import("./talking-portrait").then((m) => ({ default: m.TalkingPortrait })),
   { ssr: false },
 );
-
-/** The 2D call shows the portrait in a small circle, so it frames the face closer than the full call view. */
-const PORTRAIT_2D_ZOOM = 1.4;
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -44,7 +35,7 @@ function ModelLoadingPlaceholder() {
   return (
     <div className="flex h-full w-full flex-col items-center justify-center gap-3 text-[color-mix(in_srgb,_var(--accent-gold-soft)_70%,_transparent)]">
       <div className="h-10 w-10 animate-spin rounded-full border-[3px] border-[color-mix(in_srgb,_var(--accent-gold)_30%,_transparent)] border-t-[var(--accent-gold)]" />
-      <p className="m-0 text-[13px] opacity-70">Đang tải mô hình 3D...</p>
+      <p className="m-0 text-[13px] opacity-70">Đang chuẩn bị chân dung...</p>
     </div>
   );
 }
@@ -705,19 +696,19 @@ export function Avatar3DModal({
   const micDisabled = (isBusy && status !== "speaking");
   const isListeningStatus = status === "listening";
   const is2D = variant === "2d";
-  // Waited for, so the call doesn't start on the 3D model and then swap to the portrait.
+  // Video call: the talking portrait's face points and tuning (set by content staff). Waited for, so the
+  // portrait doesn't start untuned and then jump. The voice call shows the still portrait and needs none.
   const portraitSettingsQuery = useQuery({
     queryKey: queryKeys.characters.portraitSettings(character.id),
     queryFn: () => portraitSettingsService.get(character.id),
     staleTime: 5 * 60 * 1000,
     retry: false,
+    enabled: !is2D,
   });
   const portraitSettings = portraitSettingsQuery.data ?? null;
-  // 2D call: the image talks once its face is found; it stays still when no face is found.
-  const [portraitReadyUrl, setPortraitReadyUrl] = useState<string | null>(null);
+  // Video call: the portrait talks once its face is found; it stays a still image when no face is found.
   const [portraitFailedUrl, setPortraitFailedUrl] = useState<string | null>(null);
   const portraitImage = character.imageUrl ?? null;
-  const portraitReady = !!portraitImage && portraitReadyUrl === portraitImage;
 
   // Portalled to <body>: inside the app shell the call sat under the sidebar and the top bar (their stacking
   // context wins over z-[1000]), which hid its status bar and close button.
@@ -1482,7 +1473,7 @@ export function Avatar3DModal({
           </div>
 
           <div className="avatar-call-body">
-          {/* ── 3D Viewport ── */}
+          {/* ── Viewport: still portrait (voice) / talking portrait (video) ── */}
           <div
             className={cn(
               "avatar-call-viewport",
@@ -1524,26 +1515,8 @@ export function Avatar3DModal({
                     : "border-2 border-[color-mix(in_srgb,_var(--accent-gold)_35%,_transparent)] shadow-[0_20px_70px_rgba(0,0,0,0.35)]",
                 )}>
                   {portraitImage ? (
-                    <>
-                      <img
-                        src={portraitImage}
-                        alt={character.name}
-                        className={cn("h-full w-full object-cover", portraitReady && "invisible")}
-                      />
-                      {!portraitSettingsQuery.isPending && portraitFailedUrl !== portraitImage && (
-                        <div className="absolute inset-0" aria-hidden="true">
-                          <TalkingPortrait
-                            imageUrl={portraitImage}
-                            isSpeaking={isSpeaking}
-                            isProcessing={status.startsWith("processing") || status === "thinking"}
-                            ttsAnalyserRef={ttsAnalyserRef}
-                            onReady={() => setPortraitReadyUrl(portraitImage)}
-                            onUnavailable={() => setPortraitFailedUrl(portraitImage)}
-                            settings={{ ...DEFAULT_PORTRAIT_SETTINGS, ...portraitSettings, zoom: (portraitSettings?.zoom ?? 1) * PORTRAIT_2D_ZOOM }}
-                          />
-                        </div>
-                      )}
-                    </>
+                    // eslint-disable-next-line @next/next/no-img-element -- character portrait of any host
+                    <img src={portraitImage} alt={character.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-[72px] font-bold text-[var(--accent-gold-soft)]">
                       {character.name[0]}
@@ -1553,21 +1526,27 @@ export function Avatar3DModal({
               </div>
             ) : (
               <div className="avatar-call-model-layer relative z-[1] h-full w-full">
-                {portraitSettingsQuery.isPending ? (
+                {portraitImage && portraitSettingsQuery.isPending ? (
                   <ModelLoadingPlaceholder />
+                ) : portraitImage && portraitFailedUrl !== portraitImage ? (
+                  <TalkingPortrait
+                    key={portraitImage}
+                    imageUrl={portraitImage}
+                    isSpeaking={isSpeaking}
+                    isProcessing={status.startsWith("processing") || status === "thinking"}
+                    ttsAnalyserRef={ttsAnalyserRef}
+                    onVoiceVolume={setVoiceVolume}
+                    onUnavailable={() => setPortraitFailedUrl(portraitImage)}
+                    settings={portraitSettings}
+                  />
+                ) : portraitImage ? (
+                  // No face found in the portrait: it stays a still image.
+                  // eslint-disable-next-line @next/next/no-img-element -- character portrait of any host
+                  <img src={portraitImage} alt={character.name} className="h-full w-full object-contain" />
                 ) : (
-                <FBXCharacterViewer
-                  modelUrl={character.modelUrl ?? "/models/character.glb"}
-                  portraitUrl={character.imageUrl}
-                  portraitSettings={portraitSettings}
-                  isSpeaking={status === "speaking"}
-                  isListening={status === "listening"}
-                  isRecording={status === "listening"}
-                  isProcessing={status.startsWith("processing") || status === "thinking"}
-                  statusText={dynamicStatusLabel}
-                  ttsAnalyserRef={ttsAnalyserRef}
-                  onVoiceVolume={setVoiceVolume}
-                />
+                  <div className="flex h-full w-full items-center justify-center text-[96px] font-bold text-[var(--accent-gold-soft)]">
+                    {character.name[0]}
+                  </div>
                 )}
               </div>
             )}
@@ -1587,7 +1566,7 @@ export function Avatar3DModal({
             </div>
           </div>
 
-          {/* ── Transcript (right of 3D on desktop) ── */}
+          {/* ── Transcript (right of the portrait on desktop) ── */}
           <div className="avatar-call-transcript">
             <ConversationDock
               character={character}

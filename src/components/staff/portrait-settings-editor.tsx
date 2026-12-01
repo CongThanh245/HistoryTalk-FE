@@ -11,7 +11,6 @@ import { cn } from "@/lib/utils/cn";
 import {
   DEFAULT_PORTRAIT_SETTINGS,
   portraitSettingsService,
-  type PortraitDisplayMode,
   type PortraitPoint,
   type PortraitPoints,
   type PortraitSettings,
@@ -32,12 +31,6 @@ const TalkingPortrait = dynamic(
 
 const NO_ANALYSER: React.RefObject<AnalyserLike | null> = { current: null };
 const TEST_SPEECH_MS = 4000;
-
-const MODES: { value: PortraitDisplayMode; label: string; hint: string }[] = [
-  { value: "AUTO", label: "Tự động", hint: "Có mô hình 3D thì dùng 3D, chưa có thì dùng chân dung" },
-  { value: "PORTRAIT", label: "Luôn chân dung", hint: "Luôn dùng ảnh nhân vật, kể cả khi có mô hình 3D" },
-  { value: "MODEL_3D", label: "Luôn 3D", hint: "Luôn dùng mô hình 3D" },
-];
 
 const MARKERS: { key: keyof PortraitPoints; label: string; color: string }[] = [
   { key: "eyeLeft", label: "Mắt trái", color: "#38bdf8" },
@@ -67,7 +60,7 @@ function sameSettings(a: PortraitSettings, b: PortraitSettings) {
 
 /**
  * Lets content staff check and tune how a character talks on the call screen:
- * display mode, face points when detection is off, mouth strength and framing.
+ * face points when detection is off, mouth strength and framing.
  * Stored separately from the character form, with its own save.
  */
 export function PortraitSettingsEditor({
@@ -158,7 +151,7 @@ export function PortraitSettingsEditor({
       ? "Đang dùng điểm đặt bằng tay."
       : detection?.points
         ? "Đã tự nhận diện khuôn mặt. Nếu miệng mở sai chỗ, hãy chỉnh điểm bằng tay."
-        : "Không nhận ra khuôn mặt trong ảnh. Hãy đặt điểm bằng tay, nếu không cuộc gọi sẽ dùng mô hình 3D.";
+        : "Không nhận ra khuôn mặt trong ảnh. Hãy đặt điểm bằng tay, nếu không khi gọi video ảnh sẽ đứng yên.";
 
   return (
     <div className="grid gap-3 rounded-sm border border-[var(--card-light-border)] p-3">
@@ -203,27 +196,6 @@ export function PortraitSettingsEditor({
         </div>
 
         <div className="grid content-start gap-4">
-          <div className="grid gap-1.5">
-            <span className="text-xs font-medium">Hiển thị khi gọi 3D</span>
-            <div className="flex flex-wrap gap-1.5">
-              {MODES.map((mode) => (
-                <Button
-                  key={mode.value}
-                  type="button"
-                  size="sm"
-                  variant={draft.mode === mode.value ? "default" : "outline"}
-                  disabled={locked}
-                  onClick={() => update({ mode: mode.value })}
-                >
-                  {mode.label}
-                </Button>
-              ))}
-            </div>
-            <p className="text-xs text-[var(--content-muted)]">
-              {MODES.find((m) => m.value === draft.mode)?.hint}
-            </p>
-          </div>
-
           <RangeField
             label="Độ mở miệng"
             min={0.4}

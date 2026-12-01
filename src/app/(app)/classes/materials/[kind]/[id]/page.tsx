@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Character } from "@/services/character.service";
-import { ArrowLeft, Box, MessageCircle, Pencil, UserRound } from "lucide-react";
+import { ArrowLeft, MessageCircle, Pencil, UserRound } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { ContentSourceTag } from "@/components/saas/content-source-tag";
@@ -115,11 +115,6 @@ function LocalCharacterDetail({ item, teacher }: { item: LocalItem; teacher?: bo
               {item.title && <span>{item.title}</span>}
               {item.title && years && <span aria-hidden="true">·</span>}
               {years && <span className="tabular-nums">{years}</span>}
-              {item.modelUrl && (
-                <NeutralBadge>
-                  <Box className="h-3 w-3" aria-hidden="true" /> Có mô hình 3D
-                </NeutralBadge>
-              )}
             </div>
           </div>
 

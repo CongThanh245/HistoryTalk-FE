@@ -1128,9 +1128,9 @@ export function ChatMain({
           disabled={isConversationInitializing || isExam || (canUseVideoCall && isTokenExhausted)}
           aria-label={
             canUseVideoCall
-              ? `Video call 3D với ${character.name}`
+              ? `Gọi video với ${character.name}`
               : isSchoolAccount
-                ? "Video call 3D chưa có trong gói của trường"
+                ? "Gọi video chưa có trong gói của trường"
                 : "Mở nâng cấp gói Pro"
           }
           title={
@@ -1138,14 +1138,14 @@ export function ChatMain({
               ? "Không gọi được trong buổi vấn đáp"
               : !canUseVideoCall
               ? isSchoolAccount
-                ? "Video call 3D chưa có trong gói của trường. Bấm để xem hướng dẫn."
+                ? "Gọi video chưa có trong gói của trường. Bấm để xem hướng dẫn."
                 : "Video call có trong gói Pro. Bấm để xem các gói nâng cấp."
               : isTokenExhausted
               ? isSchoolAccount
                 ? "Đã hết hạn mức hôm nay. Hạn mức làm mới lúc 00:00."
-                : "Bạn đã hết token. Vui lòng nâng cấp để gọi 3D."
+                : "Bạn đã hết token. Vui lòng nâng cấp để gọi video."
               : sessionId
-                ? `Video call 3D với ${character.name}`
+                ? `Gọi video với ${character.name}`
                 : "Đang khởi tạo..."
           }
           className={cn(

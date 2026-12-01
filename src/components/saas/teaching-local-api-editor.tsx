@@ -2,10 +2,9 @@
 
 import * as React from "react";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Box, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
 import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
@@ -48,15 +47,6 @@ import {
 } from "@/services/local-content.service";
 import { useAuthStore } from "@/store/auth.store";
 
-// The uploaded model itself in the "Mô hình 3D" card (three.js, so loaded only when there is one).
-const ModelViewer = dynamic(() => import("@/components/chat/FBXCharacterViewer").then((m) => m.FBXCharacterViewer), {
-  ssr: false,
-  loading: () => (
-    <div className="flex h-full items-center justify-center text-xs text-content-muted">
-      <Loader2 className="mr-1.5 h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải mô hình 3D...
-    </div>
-  ),
-});
 import { LocalContextStory } from "@/components/saas/local-context-story";
 
 /*
@@ -260,8 +250,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
   /** Create mode: starts hidden (draft) like the Content Admin; the toggle publishes on create. */
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
-  /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
-  const [pendingModel, setPendingModel] = React.useState<File | null>(null);
   /**
    * The test chat docked on the right (open by default on wide screens), like the Content Admin's create / edit
    * screen. Before the character exists it shows a placeholder, so creating and editing share one layout.
@@ -342,14 +330,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         });
       else if (publish) toast.success(`Đã xuất bản “${saved.name}”`, { description: "Học sinh các lớp bạn chọn đã thấy nội dung này." });
       else toast.success("Đã lưu thay đổi");
-      if (!item && kind === "CHARACTER" && pendingModel) {
-        try {
-          const modelUrl = await localContentService.uploadCharacterModel(saved.id, pendingModel);
-          await localContentService.updateCharacter(saved.id, { modelUrl });
-        } catch {
-          toast.warning("Đã tạo nhân vật, nhưng mô hình 3D chưa tải lên được", { description: "Tải lại ở mục Media." });
-        }
-      }
       if (!item && pendingDoc) {
         try {
           await localContentService.addDocument(kind, saved.id, pendingDoc);
@@ -558,10 +538,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                   : { value: form.chr.imageUrl, onChange: (imageUrl) => patchChr({ imageUrl }), errKey: "image", label: "Ảnh nhân vật" }
               }
               video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video sự kiện lịch sử" } : undefined}
-              model={kind === "CHARACTER" ? { value: form.chr.modelUrl, onChange: (modelUrl) => patchChr({ modelUrl }), errKey: "modelUrl", label: "Mô hình 3D" } : undefined}
               itemId={item?.id}
-              pendingModel={pendingModel}
-              onPickModel={setPendingModel}
             />
           </StaffFormSection>
 
@@ -920,29 +897,22 @@ function SharingPanel({
   );
 }
 
-/** The "Media" section: each file is uploaded right under its own preview (cover, video / portrait, 3D model). */
+/** The "Media" section: each file is uploaded right under its own preview (cover and video / portrait card). */
 function EditorPreview({
   kind,
   form,
   err,
   image,
   video,
-  model,
   itemId,
-  pendingModel,
-  onPickModel,
 }: {
   kind: LocalKind;
   form: FormState;
   err: ErrFn;
   image: UrlSlot;
   video?: UrlSlot;
-  model?: UrlSlot;
-  /** Saved item: a context's video goes straight to it (old file replaced); a character needs it for a 3D model. */
+  /** Saved item: a context's video goes straight to it (old file replaced); a character's call portrait needs it. */
   itemId?: string;
-  /** Create mode: the .glb picked before the character exists (uploaded right after "Tạo"). */
-  pendingModel?: File | null;
-  onPickModel?: (file: File | null) => void;
 }) {
   const img = image.value.trim();
   const hasImg = isValidUrl(img);
@@ -1070,7 +1040,7 @@ function EditorPreview({
         </div>
       ) : (
         <>
-        <div className="grid gap-4 sm:grid-cols-[220px_220px]">
+        <div className="grid gap-4 sm:grid-cols-[220px]">
           <div className={card}>
             <p className={head}>Thẻ nhân vật</p>
             <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
@@ -1090,79 +1060,6 @@ function EditorPreview({
             </div>
             {imageControls}
           </div>
-          {model && (
-            // Same frame as the character card: preview area on top, actions and the file rule under it.
-            <div className={card}>
-              <p className={head}>
-                {model.label} <span className="font-normal text-content-muted">(tùy chọn)</span>
-              </p>
-              <div className="relative aspect-[3/4] overflow-hidden bg-[var(--bg-deep)]">
-                {isValidUrl(model.value.trim()) ? (
-                  <ModelViewer key={model.value.trim()} modelUrl={model.value.trim()} showStatus={false} />
-                ) : (
-                <div className={empty}>
-                  <Box className="h-6 w-6" aria-hidden="true" />
-                  {pendingModel ? (
-                    <>
-                      <span className="font-semibold text-content-heading">Sẽ tải lên khi tạo</span>
-                      <span className="max-w-full truncate px-2">{pendingModel.name}</span>
-                    </>
-                  ) : (
-                    "Chưa có mô hình"
-                  )}
-                </div>
-                )}
-              </div>
-              <div className="px-3 py-2.5">
-                <p className="text-sm text-[var(--text-secondary)]">Dùng khi gọi video ở chế độ 3D.</p>
-              </div>
-              <div className={foot}>
-                <div className="flex flex-wrap gap-2">
-                  {itemId ? (
-                    <UploadButton
-                      label={model.value.trim() ? "Đổi mô hình" : "Tải mô hình lên"}
-                      accept=".glb,model/gltf-binary"
-                      maxMb={MODEL_MAX_MB}
-                      upload={(file, onProgress) => localContentService.uploadCharacterModel(itemId, file, onProgress)}
-                      onUploaded={model.onChange}
-                    />
-                  ) : (
-                    <label className="btn-line cursor-pointer">
-                      <Upload className="h-4 w-4" aria-hidden="true" /> {pendingModel ? "Đổi tệp" : "Chọn tệp .glb"}
-                      <input
-                        type="file"
-                        accept=".glb,model/gltf-binary"
-                        className="hidden"
-                        onChange={(e) => {
-                          const file = e.target.files?.[0];
-                          e.target.value = "";
-                          if (!file) return;
-                          if (!/\.glb$/i.test(file.name)) return void toast.error("Chỉ nhận tệp .glb.");
-                          if (file.size > MODEL_MAX_MB * 1024 * 1024) return void toast.error(`Tệp quá lớn: tối đa ${MODEL_MAX_MB} MB.`);
-                          onPickModel?.(file);
-                        }}
-                      />
-                    </label>
-                  )}
-                  {(model.value.trim() || pendingModel) && (
-                    <button
-                      type="button"
-                      className="btn-line shrink-0 text-[var(--accent-danger)]"
-                      onClick={() => (itemId ? model.onChange("") : onPickModel?.(null))}
-                    >
-                      <Trash2 className="h-4 w-4" aria-hidden="true" /> Bỏ
-                    </button>
-                  )}
-                </div>
-                <p className="text-[11px] text-content-muted">Tệp .glb (GLB) · tối đa {MODEL_MAX_MB} MB</p>
-                {err(model.errKey) && (
-                  <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
-                    {err(model.errKey)}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
         </div>
         {/* Same animated call portrait as the Content Admin's: school characters are characters too, so the same
             settings API applies. It needs the saved character and its uploaded image. */}
@@ -1170,11 +1067,11 @@ function EditorPreview({
           <PortraitSettingsEditor characterId={itemId} imageUrl={hasImg ? img : undefined} />
         ) : (
           <div className="rounded-lg border border-dashed border-[var(--border-strong)] p-4">
-            <p className="text-sm font-semibold text-content-heading">Chân dung động khi gọi</p>
+            <p className="text-sm font-semibold text-content-heading">Chân dung động khi gọi video</p>
             <p className="mt-1 text-xs leading-5 text-content-muted">
-              Ảnh nhân vật sẽ cử động miệng, mắt và đầu theo giọng nói trong cuộc gọi. Sau khi bấm <b>Tạo nhân vật</b>, hệ thống tự
-              nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (hiển thị tự động, độ mở miệng và khung hình 100%). Bạn tinh chỉnh
-              và bấm <b>Thử nói</b> ngay tại đây sau khi tạo.
+              Khi gọi video, ảnh nhân vật sẽ nhép miệng, chớp mắt và cử động đầu theo giọng nói. Sau khi bấm <b>Tạo nhân vật</b>, hệ
+              thống tự nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (độ mở miệng và khung hình 100%). Bạn tinh chỉnh và bấm
+              <b> Thử nói</b> ngay tại đây sau khi tạo.
             </p>
           </div>
         )}
@@ -1321,8 +1218,6 @@ function CharacterContent({ f, patch, err }: { f: ChrForm; patch: (p: Partial<Ch
 type UrlSlot = { value: string; onChange: (v: string) => void; errKey: string; label: string };
 
 const IMAGE_MAX_MB = 2;
-/** The contract says 100 MB, but the backend multipart limit is 50 MB. */
-const MODEL_MAX_MB = 50;
 const VIDEO_MAX_MB = 50;
 
 /**

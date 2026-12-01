@@ -12,7 +12,6 @@ import {
   Trash2 as TrashIcon,
   MapPin as MapPinIcon,
   Image as ImageIcon,
-  Box as CubeIcon,
   CircleCheck as CheckIcon,
   CircleAlert as AlertIcon,
   Columns2 as ColumnsIcon,
@@ -189,8 +188,6 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     setPendingPdfFile,
     pendingImageFile,
     setPendingImageFile,
-    pendingModelFile,
-    setPendingModelFile,
     pendingVideoFile,
     setPendingVideoFile,
     pendingImagePreviewUrl,
@@ -333,7 +330,6 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
   const documentCount = mode === "edit" ? documents.length : draft.documentContent?.trim() ? 1 : 0;
   const checklist: { label: string; done: boolean; tab: FormTabKey }[] = [
     { label: "Ảnh nhân vật", done: !!draft.image || !!pendingImageFile, tab: "media" },
-    { label: "Mô hình 3D", done: !!draft.modelUrl || !!pendingModelFile, tab: "media" },
     { label: "Tiểu sử", done: !!draft.background.trim(), tab: "content" },
     { label: "Tính cách", done: !!draft.personality.trim(), tab: "content" },
     { label: documentCount ? `${documentCount} tài liệu` : "Chưa có tài liệu", done: documentCount > 0, tab: "rag" },
@@ -698,26 +694,6 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   )}
                 </MediaSlotField>
 
-                <MediaSlotField
-                  label="Mô hình 3D (.glb)"
-                  icon={<CubeIcon className="h-3.5 w-3.5" />}
-                  accept=".glb,model/gltf-binary"
-                  maxMb={MEDIA_MAX_UPLOAD_MB}
-                  disabled={!isEditing}
-                  isBusy={isUploadMediaPending || isDeleteMediaPending}
-                  hasValue={!!draft.modelUrl || !!pendingModelFile}
-                  hint={`GLB · ${MEDIA_SIZE_HINT}`}
-                  caption={
-                    pendingModelFile
-                      ? `Đã chọn: ${pendingModelFile.name} (sẽ tải lên sau khi lưu)`
-                      : draft.modelUrl
-                        ? "Đã có mô hình 3D"
-                        : "Chưa có mô hình 3D"
-                  }
-                  onPick={(file) => handleMediaPick(file, "MODEL_3D", setPendingModelFile)}
-                  onClear={() => handleMediaClear("MODEL_3D", pendingModelFile, setPendingModelFile)}
-                />
-
                 {isCreated && canTunePortrait && (
                   <PortraitSettingsEditor
                     characterId={characterId}
@@ -729,18 +705,17 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     editor needs both; until then say what the character will get instead of hiding the feature. */}
                 {!isCreated && canTunePortrait && (
                   <div className="rounded-sm border border-dashed border-[var(--card-light-border)] p-4">
-                    <p className="text-sm font-semibold text-[var(--content-heading)]">Chân dung động khi gọi</p>
+                    <p className="text-sm font-semibold text-[var(--content-heading)]">Chân dung động khi gọi video</p>
                     <p className="mt-1 text-xs leading-5 text-[var(--content-muted)]">
-                      Ảnh nhân vật sẽ cử động miệng, mắt và đầu theo giọng nói trong cuộc gọi. Sau khi bấm <b>Tạo nhân vật</b>, hệ
-                      thống tự nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (hiển thị tự động, độ mở miệng và khung hình
-                      100%). Bạn tinh chỉnh và bấm <b>Thử nói</b> ngay tại đây sau khi tạo.
+                      Khi gọi video, ảnh nhân vật sẽ nhép miệng, chớp mắt và cử động đầu theo giọng nói. Sau khi bấm <b>Tạo nhân vật</b>,
+                      hệ thống tự nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (độ mở miệng và khung hình 100%). Bạn tinh
+                      chỉnh và bấm <b>Thử nói</b> ngay tại đây sau khi tạo.
                     </p>
                   </div>
                 )}
 
                 <StaffCharacterMediaPreview
                   imageUrl={draft.image}
-                  modelUrl={draft.modelUrl}
                   alt={draft.name || "Ảnh nhân vật"}
                 />
               </StaffFormSection>
