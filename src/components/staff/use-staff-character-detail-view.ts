@@ -557,7 +557,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
       })
       .catch(() => undefined);
   };
-  const testSessionMode = sessions?.find((s) => s.id === sessionId)?.mode === "EXAM" ? "EXAM" : "CHAT";
+  const testSessionMode = sessions?.find((s) => s.id === sessionId)?.mode === "EXAM" ? ("EXAM" as const) : ("CHAT" as const);
 
   /**
    * "Phien moi": luon tao phien phong van moi (lich su trong). Khong bat buoc de AI thay tai lieu vua them —

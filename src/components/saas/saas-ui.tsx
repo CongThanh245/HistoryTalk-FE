@@ -60,7 +60,8 @@ export function SaasShell({
     <div
       className={cn(
         "space-y-6 text-content-text",
-        variant === "staff" ? "max-w-[1600px] px-4 pb-8 pt-4 sm:px-6 lg:px-10" : "py-6",
+        // A full-height split screen inside (the character editor with its docked test chat) brings its own frame.
+        variant === "staff" ? "max-w-[1600px] px-4 pb-8 pt-4 sm:px-6 lg:px-10" : "py-6 has-[.chat-page]:py-0",
       )}
     >
       {hideHeading ? (

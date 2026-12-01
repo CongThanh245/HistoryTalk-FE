@@ -262,8 +262,11 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /** Create mode: a 3D model picked before the character exists, uploaded right after "Tạo". */
   const [pendingModel, setPendingModel] = React.useState<File | null>(null);
-  /** A saved character can be tried out in the chat panel on the right (open by default on wide screens). */
-  const canTestChat = kind === "CHARACTER" && !!item;
+  /**
+   * The test chat docked on the right (open by default on wide screens), like the Content Admin's create / edit
+   * screen. Before the character exists it shows a placeholder, so creating and editing share one layout.
+   */
+  const canTestChat = kind === "CHARACTER";
   const [chatOpen, setChatOpen] = React.useState<boolean | null>(null);
   const [wide, setWide] = React.useState(false);
   React.useEffect(() => {
@@ -274,6 +277,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     return () => mq.removeEventListener("change", sync);
   }, []);
   const showChat = canTestChat && (chatOpen ?? wide);
+  /** Wide screen with the chat open: the Content Admin's split layout (form column + chat). */
+  const docked = showChat && wide;
   /** Create mode: documents to upload right after the item is created. */
   const [pendingDoc, setPendingDoc] = React.useState<PendingDoc | null>(null);
   const [showErrors, setShowErrors] = React.useState(false);
@@ -450,16 +455,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         ? "Đang ẩn với học sinh"
         : "Chưa xuất bản";
 
-  return (
-    // Same frame as the Content Admin's create / edit screen: sticky header with numbered section tabs, one long
-    // form on the left, cover + content checklist on the right, and the save bar pinned at the bottom.
-    // With the test chat docked on the right, the editor drops the page's centred max width (app layout, via
-    // `editor-with-docked-chat`) and fills the space left of the panel, instead of a narrow column beside a gap.
-    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className={cn("flex min-h-full flex-col gap-0", showChat && "editor-with-docked-chat xl:pr-[480px]")}>
-      {showChat && item && <LocalTestChat item={item} onClose={() => setChatOpen(false)} />}
-      <div ref={topRef} aria-hidden="true" />
-      <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
-        <div className="flex items-center gap-3 px-1 pb-2 pt-1 md:px-2">
+  // Pieces shared by the two layouts below.
+  const headerRow = (
+    <>
           <Link
             href={ROUTES.TEACHING.LOCAL}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-content-muted transition-colors hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
@@ -522,8 +520,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               <MessagesSquare className="h-4 w-4" aria-hidden="true" /> Thử trò chuyện
             </button>
           )}
-        </div>
-        <TabsList className="flex h-11 w-full justify-start gap-6 overflow-x-auto overflow-y-hidden px-1 py-0 md:px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            </>
+  );
+  const tabItems = (
+    <>
           {tabs.map((t, i) => (
             <TabsTrigger key={t} value={t} onClick={() => t === tab && goTo(t)} className="relative shrink-0 px-0.5 text-sm">
               {i + 1}. {TAB_LABEL[t]}
@@ -531,25 +531,18 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               {tabHasError(t) && <span className="absolute -right-1.5 top-1 h-1.5 w-1.5 rounded-full bg-[var(--accent-danger)]" aria-label="Có lỗi" />}
             </TabsTrigger>
           ))}
-        </TabsList>
-      </div>
-
-      {item?.reviewNote && (
-        <div className="pt-4">
-          <ReviewNote item={item} />
-        </div>
-      )}
-
-      {/* Beside the docked chat the form keeps one column until the screen is wide enough for the side column too. */}
-      <div
-        className={cn(
-          "grid w-full flex-1 items-start gap-6 py-6",
-          showChat ? "min-[1720px]:grid-cols-[minmax(0,1fr)_300px]" : "lg:grid-cols-[minmax(0,1fr)_300px]",
-        )}
-      >
-        <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
+    </>
+  );
+  const reviewNote = item?.reviewNote ? <ReviewNote item={item} /> : null;
+  const formSections = (
+    <>
           <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
+            {docked && (
+              <div className="mt-6 border-t border-[var(--border-default)] pt-5">
+                <ContentChecklist items={checklist} onGo={goTo} columns />
+              </div>
+            )}
           </StaffFormSection>
 
           {/* Same order as the Content Admin's form (Cơ bản · Media · Nội dung · Tài liệu · Sự kiện lịch sử), then
@@ -621,10 +614,87 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               </StaffFormSection>
             </>
           )}
+    </>
+  );
+  const saveBar = (
+        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
+          <p className="truncate text-xs text-content-muted">{statusText}</p>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+            {item && (
+              <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setDeleteOpen(true)} aria-label={`Xóa ${label}`} title={`Xóa ${label}`}>
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            )}
+            {actions}
+          </div>
         </div>
+  );
+  const dialogs = (
+    <>
+      {item && (
+        <ConfirmDialog
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
+          variant="danger"
+          title={`Xóa ${LOCAL_KIND_LABELS[kind].toLowerCase()}?`}
+          description={`“${item.name}” được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác của Kho tư liệu.`}
+          confirmLabel="Xóa"
+          onConfirm={remove}
+        >
+          <StoryCascadeNotice usages={deleteUsages} />
+        </ConfirmDialog>
+      )}
+      {cascade.dialog}
+    </>
+  );
 
+  // Wide screens, character: the Content Admin's split screen — header on top, a 600px form column (tabs, the form
+  // scrolling on its own, save bar at its foot) on the left, and the test chat filling the rest.
+  if (docked) {
+    return (
+      <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="chat-page flex h-[calc(100dvh-3.5rem)] flex-col gap-0 overflow-hidden bg-[var(--bg-main)]">
+        <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-default)] px-6 py-4">{headerRow}</div>
+        <div className="flex min-h-0 flex-1">
+          <div className="flex w-[600px] shrink-0 flex-col overflow-hidden border-r border-[var(--card-light-border)]">
+            <div className="shrink-0 border-b border-[var(--card-light-border)] px-6">
+              <TabsList className="flex h-11 w-full justify-start gap-4 overflow-x-auto overflow-y-hidden px-0 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:text-[13px]">
+                {tabItems}
+              </TabsList>
+            </div>
+            {/* The section tabs follow this box's scroll (its own scroll container, like the Content Admin's). */}
+            <div ref={topRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 pb-[40vh] pt-6">
+              {reviewNote}
+              {formSections}
+            </div>
+            <div className="shrink-0 border-t border-[var(--border-default)] bg-[var(--bg-surface)]">{saveBar}</div>
+          </div>
+          <LocalTestChat item={item ?? null} docked onClose={() => setChatOpen(false)} />
+        </div>
+        {dialogs}
+      </Tabs>
+    );
+  }
+
+  return (
+    // Narrow screens, or the chat closed: one page-scrolling column with a sticky header and numbered section tabs,
+    // cover + content checklist on the right, and the save bar pinned at the bottom. The test chat (when opened)
+    // slides over the right edge.
+    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="flex min-h-full flex-col gap-0">
+      {showChat && <LocalTestChat item={item ?? null} onClose={() => setChatOpen(false)} />}
+      <div ref={topRef} aria-hidden="true" />
+      <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
+        <div className="flex items-center gap-3 px-1 pb-2 pt-1 md:px-2">{headerRow}</div>
+        <TabsList className="flex h-11 w-full justify-start gap-6 overflow-x-auto overflow-y-hidden px-1 py-0 md:px-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          {tabItems}
+        </TabsList>
+      </div>
+
+      {reviewNote && <div className="pt-4">{reviewNote}</div>}
+
+      <div className="grid w-full flex-1 items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+        <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">{formSections}</div>
         {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
-        <aside className={cn("space-y-4", showChat ? "min-[1720px]:sticky min-[1720px]:top-[124px]" : "lg:sticky lg:top-[124px]")}>
+        <aside className="space-y-4 lg:sticky lg:top-[124px]">
           <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
             {isValidUrl(imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
@@ -640,61 +710,53 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             )}
           </div>
           <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">Tình trạng nội dung</p>
-            <ul className="mt-3 space-y-1">
-              {checklist.map((c) => (
-                <li key={c.label}>
-                  <button
-                    type="button"
-                    onClick={() => goTo(c.tab)}
-                    className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
-                  >
-                    {c.done ? (
-                      <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
-                    ) : (
-                      <CircleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-label="Còn thiếu" />
-                    )}
-                    <span className={c.done ? "text-content-heading" : "text-content-text"}>{c.label}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
+            <ContentChecklist items={checklist} onGo={goTo} />
           </div>
         </aside>
       </div>
 
       {/* ── Save bar, pinned at the bottom like the Content Admin's ── */}
-      {/* A tray docked on the bottom edge, as wide as the form column (rounded on top only): lifted off the edge,
-          the form scrolled by visibly in the gap under it. */}
       <div className="sticky bottom-0 z-20 mt-4 rounded-t-lg border border-b-0 border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[0_-6px_18px_-12px_rgba(17,17,17,0.35)]">
-        <div className="flex items-center justify-between gap-3 px-4 py-2.5">
-          <p className="truncate text-xs text-content-muted">{statusText}</p>
-          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-            {item && (
-              <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setDeleteOpen(true)} aria-label={`Xóa ${label}`} title={`Xóa ${label}`}>
-                <Trash2 className="h-4 w-4" aria-hidden="true" />
-              </button>
-            )}
-            {actions}
-          </div>
-        </div>
+        {saveBar}
       </div>
-
-      {item && (
-        <ConfirmDialog
-          open={deleteOpen}
-          onOpenChange={setDeleteOpen}
-          variant="danger"
-          title={`Xóa ${LOCAL_KIND_LABELS[kind].toLowerCase()}?`}
-          description={`“${item.name}” được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác của Kho tư liệu.`}
-          confirmLabel="Xóa"
-          onConfirm={remove}
-        >
-          <StoryCascadeNotice usages={deleteUsages} />
-        </ConfirmDialog>
-      )}
-      {cascade.dialog}
+      {dialogs}
     </Tabs>
+  );
+}
+
+/** "Tình trạng nội dung": what is still missing, each line jumps to its section. */
+function ContentChecklist({
+  items,
+  onGo,
+  columns = false,
+}: {
+  items: { label: string; done: boolean; tab: Tab }[];
+  onGo: (tab: Tab) => void;
+  /** Two columns, inside the form (beside the docked chat), like the Content Admin's. */
+  columns?: boolean;
+}) {
+  return (
+    <>
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">Tình trạng nội dung</p>
+      <ul className={cn("mt-3", columns ? "grid gap-x-6 gap-y-1 sm:grid-cols-2" : "space-y-1")}>
+        {items.map((c) => (
+          <li key={c.label}>
+            <button
+              type="button"
+              onClick={() => onGo(c.tab)}
+              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
+            >
+              {c.done ? (
+                <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
+              ) : (
+                <CircleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-label="Còn thiếu" />
+              )}
+              <span className={c.done ? "text-content-heading" : "text-content-text"}>{c.label}</span>
+            </button>
+          </li>
+        ))}
+      </ul>
+    </>
   );
 }
 
