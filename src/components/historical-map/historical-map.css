@@ -99,11 +99,10 @@
   text-shadow: 0 1px 0 rgba(245, 242, 234, 0.72);
 }
 .historical-province-label {
-  color: rgba(17, 17, 17, 0.72);
+  color: rgba(17, 17, 17, 0.62);
   font-family: inherit;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0;
   line-height: 1.05;
   max-width: 92px;
   text-align: center;
@@ -114,12 +113,163 @@
     -1px 0 0 rgba(245, 242, 234, 0.72);
   white-space: normal;
 }
-.historical-province-label-wrapper {
+.historical-island-label {
+  color: rgba(17, 17, 17, 0.7);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  text-shadow: 0 1px 0 rgba(245, 242, 234, 0.9), 0 0 4px rgba(245, 242, 234, 0.8);
+}
+.historical-province-label-wrapper,
+.historical-island-label-wrapper {
   opacity: 0;
   transition: opacity 180ms ease;
 }
-.historical-leaflet-map.show-province-labels .historical-province-label-wrapper {
+.historical-island-label--left {
+  text-align: right;
+}
+.historical-map-label-wrapper:has(.historical-map-label--country),
+.historical-map-label-wrapper:has(.historical-map-region-label) {
+  transition: opacity 180ms ease;
+}
+.historical-leaflet-map.hide-overview-labels .historical-map-label-wrapper:has(.historical-map-label--country),
+.historical-leaflet-map.hide-overview-labels .historical-map-label-wrapper:has(.historical-map-region-label) {
+  opacity: 0;
+}
+.historical-leaflet-map.show-province-labels .historical-province-label-wrapper,
+.historical-leaflet-map.show-island-labels .historical-island-label-wrapper {
   opacity: 1;
+}
+
+/* ── Rivers, peaks, passes, ranges: only the names for the current zoom and view are on the map
+   (createFeatureLabels in LeafletMap.tsx), and those that would overlap are hidden. ── */
+/* Would overlap a name already placed (see layoutFeatureLabels). */
+.historical-leaflet-map .is-collided {
+  opacity: 0 !important;
+  visibility: hidden !important;
+}
+.historical-river-label {
+  position: absolute;
+  color: #3E6A84;
+  font-size: 10.5px;
+  font-style: italic;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  text-shadow: 0 0 3px rgba(245, 242, 234, 0.95), 0 0 1px rgba(245, 242, 234, 1);
+}
+.historical-river-label-wrapper--1 .historical-river-label {
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+}
+.historical-relief-label {
+  position: absolute;
+  display: flex;
+  align-items: flex-start;
+  gap: 3px;
+  transform: translate(-5px, -7px);
+  color: #6B4A2B;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.15;
+  white-space: nowrap;
+  text-shadow: 0 0 3px rgba(245, 242, 234, 0.95), 0 0 1px rgba(245, 242, 234, 1);
+}
+.historical-relief-glyph {
+  font-size: 9px;
+  line-height: 14px;
+}
+.historical-relief-label--pass .historical-relief-glyph {
+  font-weight: 800;
+  letter-spacing: -0.12em;
+}
+.historical-relief-ele {
+  display: block;
+  font-size: 9px;
+  font-weight: 500;
+  opacity: 0.8;
+}
+.historical-range-label {
+  position: absolute;
+  color: rgba(107, 74, 43, 0.62);
+  font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
+  font-size: 11px;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  white-space: nowrap;
+  /* Paper halo: borders and rivers under the name no longer cut through it. */
+  text-shadow: 0 0 3px rgba(245, 242, 234, 1), 0 0 2px rgba(245, 242, 234, 1), 0 0 1px rgba(245, 242, 234, 1);
+}
+
+/* ── Basemap switcher (Bản đồ / Địa hình / Vệ tinh), above the zoom buttons ── */
+.historical-basemap-switcher {
+  display: flex;
+  border: 1px solid var(--text-primary);
+  border-radius: 2px;
+  background: var(--bg-surface);
+  overflow: hidden;
+}
+.historical-basemap-option {
+  padding: 5px 9px;
+  border: 0;
+  border-left: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-primary);
+  font: 600 11px/1.3 var(--font-body), system-ui, sans-serif;
+  cursor: pointer;
+}
+.historical-basemap-option:first-child {
+  border-left: 0;
+}
+.historical-basemap-option:hover {
+  background: var(--bg-muted, rgba(17, 17, 17, 0.06));
+}
+.historical-basemap-option[aria-pressed="true"] {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+}
+.historical-basemap-option:focus-visible {
+  outline: 2px solid var(--accent-gold);
+  outline-offset: -2px;
+}
+
+/* Terrain: the grey hillshade is multiplied into the paper colours (sea stays flat). */
+.historical-leaflet-map .leaflet-historicalRelief-pane {
+  mix-blend-mode: multiply;
+  opacity: 0.55;
+}
+
+/* Satellite: real colours, and every label turns light with a dark halo to read on the imagery. */
+.historical-leaflet-map.basemap-satellite .leaflet-tile-pane {
+  filter: none;
+  opacity: 1;
+}
+/* Imagery still loading (or scaled from the previous zoom) sits on a dark ground, not the pale sea. */
+.historical-leaflet-map.basemap-satellite.leaflet-container {
+  background: #14232C;
+}
+.historical-leaflet-map.basemap-satellite .historical-map-label,
+.historical-leaflet-map.basemap-satellite .historical-map-sea-label,
+.historical-leaflet-map.basemap-satellite .historical-map-region-label,
+.historical-leaflet-map.basemap-satellite .historical-map-neighbor-label,
+.historical-leaflet-map.basemap-satellite .historical-province-label,
+.historical-leaflet-map.basemap-satellite .historical-island-label,
+.historical-leaflet-map.basemap-satellite .historical-river-label,
+.historical-leaflet-map.basemap-satellite .historical-relief-label,
+.historical-leaflet-map.basemap-satellite .historical-range-label {
+  color: #FFFFFF;
+  text-shadow: 0 0 3px rgba(0, 0, 0, 0.95), 0 1px 2px rgba(0, 0, 0, 0.9);
+}
+.historical-leaflet-map.basemap-satellite .historical-map-label--country {
+  color: #FFD9CF;
+}
+.historical-leaflet-map.basemap-satellite .historical-river-label {
+  color: #CFE8F7;
+}
+.historical-leaflet-map.basemap-satellite .historical-relief-label {
+  color: #F3E3C8;
 }
 .historical-map-compass {
   position: absolute;
@@ -379,4 +529,79 @@
 
 .historical-leaflet-map .leaflet-control-attribution a {
   color: var(--text-secondary);
+}
+
+/* ── Places of a battle fought in several places (LeafletMap `sites`) ── */
+/* Place 1 is the battle's photo marker: a small number on its rim. */
+.battle-pin-site {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: #111111;
+  color: #FFFFFF;
+  font: 800 11px/1 var(--font-body), system-ui, sans-serif;
+}
+.battle-site-marker {
+  /* The name may run past the 26px icon box. */
+  overflow: visible;
+}
+.battle-site {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: max-content;
+  /* Never as small as the zoomed-out photo markers: the place names must stay readable. */
+  transform: scale(max(var(--marker-scale, 0.8), 0.9));
+  transform-origin: 13px 13px;
+  transition: transform 250ms ease;
+}
+.battle-site-number {
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid #FFFFFF;
+  border-radius: 50%;
+  background: var(--accent-gold);
+  box-shadow: 0 1px 4px rgba(17, 17, 17, 0.35);
+  color: #FFFFFF;
+  font: 800 12px/1 var(--font-body), system-ui, sans-serif;
+}
+.battle-site-name {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  padding: 2px 7px;
+  border: 1px solid var(--text-primary);
+  border-radius: 2px;
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 16px;
+}
+.battle-site-marker.leaflet-interactive:hover .battle-site-name,
+.battle-site--selected .battle-site-name {
+  background: var(--text-primary);
+  color: var(--text-inverse);
+}
+.battle-site--selected .battle-site-number {
+  outline: 3px solid var(--accent-gold);
+  outline-offset: 2px;
+}
+/* While another place is being added, the existing ones are faded context. */
+.battle-site--context {
+  opacity: 0.7;
+}
+@media (prefers-reduced-motion: reduce) {
+  .battle-site { transition: none; }
 }

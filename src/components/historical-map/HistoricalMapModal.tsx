@@ -40,6 +40,7 @@ import type { CreateMapPinRequest, MapPin as BattlePin } from "@/services/map-pi
 import type { Character } from "@/services/character.service";
 import type { HistoricalEvent } from "@/services/event.service";
 import { BattleDetailView } from "./BattleDetailView";
+import type { BattleSite } from "./LeafletMap";
 import type { BattleOverviewItem, MapOverlay, OverlayPin, StudyNoteSummary } from "./map-overlay.types";
 import {
   STUDY_NOTE_COLOR,
@@ -102,6 +103,16 @@ function formatYear(year: number) {
   return year < 0 ? `${Math.abs(year)} TCN` : `${year}`;
 }
 
+/**
+ * The places of a battle (its ADMIN pins) in the order they were added: a campaign fought in the north,
+ * centre and south has one pin per place. The first is the battle's own marker on the country map.
+ */
+function battlePlaces(pins?: BattlePin[]) {
+  return (pins ?? [])
+    .filter((pin) => pin.pinOwnerType === "ADMIN")
+    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.pinId.localeCompare(b.pinId));
+}
+
 export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, onRouteChange, overlay }: HistoricalMapModalProps) {
   const user = useAuthStore((state) => state.user);
   // "Xem như người học": a Content Admin sees the learner screen, without any editing control.
@@ -123,6 +134,8 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   const [panelDismissed, setPanelDismissed] = useState(!route.battle);
   const [draftCoordinates, setDraftCoordinates] = useState<Coordinates | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  /** Place being moved while `isAdding`; null = a new place of the battle. */
+  const [editingPin, setEditingPin] = useState<BattlePin | null>(null);
   const [detailCharacterId, setDetailCharacterId] = useState<string | undefined>();
   /** Screen the editor returns to when closed (only meaningful without browser history). */
   const [editorOrigin, setEditorOrigin] = useState<"map" | "detail">("map");
@@ -170,10 +183,8 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   const updateNote = useUpdateMapPin(activeContextId, activeYear, STUDY_NOTE_MESSAGES);
   const deleteNote = useDeleteMapPin(activeContextId, activeYear, STUDY_NOTE_MESSAGES);
 
-  const mainPin = useMemo(
-    () => pins.find((pin) => pin.pinOwnerType === "ADMIN") ?? null,
-    [pins],
-  );
+  const places = useMemo(() => battlePlaces(pins), [pins]);
+  const mainPin = places[0] ?? null;
   const liveSelectedPin = selectedPin && pins.some((pin) => pin.pinId === selectedPin.pinId) ? selectedPin : null;
   const focusedPin = panelDismissed ? null : liveSelectedPin ?? mainPin;
 
@@ -212,9 +223,20 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   const visiblePins = overviewQueries.flatMap((query, index) => {
     const eventId = events[index]?.id;
     if (isAdding && eventId === activeContextId) return [];
-    const pin = query.data?.find((item) => item.pinOwnerType === "ADMIN");
+    // One photo marker per battle on the country map: its first place.
+    const pin = battlePlaces(query.data)[0];
     return pin ? [pin] : [];
   });
+
+  // Places 2, 3… of the selected battle as numbered dots; while placing, every place of it as faded context
+  // (its photo marker is hidden then, so clicks reach the map).
+  const sites = useMemo<BattleSite[]>(() => {
+    if (panelDismissed || !activeContextId || (places.length < 2 && !isAdding)) return [];
+    return places
+      .map((pin, i) => ({ id: pin.pinId, index: i + 1, label: pin.label, latitude: pin.latitude, longitude: pin.longitude, interactive: !isAdding }))
+      .filter((site) => (isAdding ? site.id !== editingPin?.pinId : site.index > 1));
+  }, [panelDismissed, activeContextId, places, isAdding, editingPin]);
+  const severalPlaces = !panelDismissed && places.length > 1;
 
   // For regular users, only show events that have an admin-pinned location.
   // Admins always see all events so they can manage pins.
@@ -260,7 +282,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   // Summary of every selectable battle for the overlay search box and the admin overview list.
   const battleOverview: BattleOverviewItem[] = selectableEvents.map((event) => {
     const query = overviewQueries[events.indexOf(event)];
-    const pin = query?.data?.find((item) => item.pinOwnerType === "ADMIN");
+    const pin = battlePlaces(query?.data)[0];
     const battleMap = event.battleMap;
     return {
       id: event.id,
@@ -336,11 +358,13 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
     navigate({ battle: activeEvent.id, view }, "push");
   };
 
-  const startAdding = () => {
+  /** Places a new place of the battle, or moves `pin` (one of its places). */
+  const startAdding = (pin: BattlePin | null = null) => {
     if (!isAdmin || !activeContextId) return;
     setPanelDismissed(false);
     setSelectedPin(null);
     setDraftCoordinates(null);
+    setEditingPin(pin);
     setIsAdding(true);
     setNoteEditor(null);
   };
@@ -417,15 +441,17 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
 
   const handleCreate = async (payload: CreateMapPinRequest) => {
     try {
-      // Moving an existing pin edits it in place (PUT keeps its pinId; falls back to create-then-delete on 405).
-      if (mainPin) {
-        // No description: narration now lives in the battle map phases; the stored text is left as is.
-        await updatePin.mutateAsync({ pin: mainPin, changes: payload });
-        toast.success("Đã cập nhật vị trí ghim");
-      }
-      else await createPin.mutateAsync(payload);
+      // Moving a place edits it in place (PUT keeps its pinId; falls back to create-then-delete on 405).
+      // No description: narration now lives in the battle map phases; the stored text is left as is.
+      const saved = editingPin
+        ? await updatePin.mutateAsync({ pin: editingPin, changes: payload })
+        : await createPin.mutateAsync(payload);
+      if (editingPin) toast.success("Đã cập nhật vị trí");
       setDraftCoordinates(null);
       setIsAdding(false);
+      setEditingPin(null);
+      // A further place: show it (the battle's first place is the battle itself).
+      if (mainPin && saved.pinId !== mainPin.pinId) setSelectedPin(saved);
     } catch {
       // Mutations surface their own toast; keep the draft for retry.
     }
@@ -507,12 +533,13 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
           {isAdmin && !overlay?.hideBattlePicker && (
             <button
               type="button"
-              onClick={startAdding}
+              onClick={() => startAdding()}
               disabled={!activeContextId || isAdding}
+              title={mainPin ? "Thêm một nơi diễn ra trận đánh (miền Bắc, Trung, Nam…)" : undefined}
               className="btn-ink h-10 min-h-0 px-3 text-xs disabled:cursor-not-allowed disabled:opacity-45 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-gold)]"
             >
               <Plus size={17} />
-              <span className="hidden sm:inline">{mainPin ? "Đổi vị trí ghim" : "Ghim vị trí"}</span>
+              <span className="hidden sm:inline">{mainPin ? "Thêm địa điểm" : "Ghim vị trí"}</span>
             </button>
           )}
 
@@ -565,6 +592,14 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
             selectedPinId={focusedPin?.pinId ?? null}
             panelDismissed={panelDismissed}
             isAdding={isAdding}
+            sites={overlay?.hideBattlePins ? undefined : sites}
+            onSelectSite={(id) => {
+              const pin = places.find((place) => place.pinId === id);
+              if (pin) setSelectedPin(pin);
+            }}
+            numberedPinId={severalPlaces && !isAdding ? mainPin?.pinId : null}
+            // The battle as a whole (no place picked yet): frame all its places.
+            framePoints={severalPlaces && !isAdding && !liveSelectedPin ? places : undefined}
             onSelectPin={(pin) => {
               navigate({ battle: pin.contextId, view: "map" }, "replace");
               setSelectedPin(pin);
@@ -635,14 +670,16 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
           {isAdding && (
             <div className="absolute z-[530] max-lg:inset-x-3 max-lg:bottom-3 lg:right-4 lg:top-4 lg:w-[340px]">
               <CreatePinPanel
-                key={activeContextId}
+                key={`${activeContextId}:${editingPin?.pinId ?? "new"}`}
                 battleTitle={activeEvent?.title ?? ""}
-                initialPin={mainPin}
+                initialPin={editingPin}
+                placeNumber={editingPin ? places.findIndex((place) => place.pinId === editingPin.pinId) + 1 : places.length + 1}
                 coordinates={draftCoordinates}
                 year={activeYear}
                 isSubmitting={createPin.isPending || deletePin.isPending || updatePin.isPending}
                 onCancel={() => {
                   setIsAdding(false);
+                  setEditingPin(null);
                   setDraftCoordinates(null);
                 }}
                 onSubmit={handleCreate}
@@ -670,7 +707,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
               <MapPin className="shrink-0 text-[var(--accent-gold)]" size={18} aria-hidden="true" />
               <span className="font-semibold">Chưa có vị trí trên bản đồ</span>
               {isAdmin && (
-                <button type="button" onClick={startAdding} className="btn-ink h-8 min-h-0 px-3 text-xs">
+                <button type="button" onClick={() => startAdding()} className="btn-ink h-8 min-h-0 px-3 text-xs">
                   <LocateFixed size={14} /> Ghim vị trí
                 </button>
               )}
@@ -704,7 +741,11 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 canDelete={canDeleteSelected}
                 isDeleting={deletePin.isPending}
                 onDelete={handleDelete}
-                onStartAdding={startAdding}
+                onStartAdding={() => startAdding()}
+                onMovePin={() => startAdding(focusedPin)}
+                places={places}
+                pickedPlaceId={liveSelectedPin?.pinId ?? null}
+                onSelectPlace={setSelectedPin}
                 onOpenDetail={() => openScreen("detail")}
                 onOpenEditor={() => openScreen("edit")}
                 onOpenCharacter={(id) => openScreen("detail", id)}
@@ -768,6 +809,10 @@ function BattleContextPanel({
   isDeleting,
   onDelete,
   onStartAdding,
+  onMovePin,
+  places,
+  pickedPlaceId,
+  onSelectPlace,
   onOpenDetail,
   onOpenEditor,
   onOpenCharacter,
@@ -775,6 +820,7 @@ function BattleContextPanel({
   notesSlot,
 }: {
   event?: HistoricalEvent;
+  /** The place shown: the one picked in "Địa điểm diễn ra", else the battle's first place. */
   pin: BattlePin | null;
   characters: Character[];
   charactersLoading: boolean;
@@ -782,7 +828,15 @@ function BattleContextPanel({
   canDelete: boolean;
   isDeleting: boolean;
   onDelete: () => Promise<void>;
+  /** Pins the battle (first place) or adds a further place. */
   onStartAdding: () => void;
+  /** Moves the place shown (`pin`). */
+  onMovePin: () => void;
+  /** Every place of the battle, in order (place 1 = the battle's marker). */
+  places: BattlePin[];
+  /** Place picked in the list or on the map (none = the battle as a whole). */
+  pickedPlaceId: string | null;
+  onSelectPlace: (pin: BattlePin) => void;
   onOpenDetail: () => void;
   onOpenEditor: () => void;
   onOpenCharacter: (id: string) => void;
@@ -792,6 +846,8 @@ function BattleContextPanel({
 }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const phases = event?.battleMap?.phases ?? [];
+  const placeNumber = pin ? places.findIndex((place) => place.pinId === pin.pinId) + 1 : 0;
+  const several = places.length > 1;
   const linkHref = event ? characterLinkHref ?? `/staff/contexts/${event.id}?tab=characters` : "";
   return (
     <div className={cn("flex min-h-full flex-col lg:h-full", styles.contextPanel)}>
@@ -843,7 +899,7 @@ function BattleContextPanel({
       </div>
       {isAdmin && pin && (
         <p className="shrink-0 border-b border-[var(--border-default)] px-4 py-1.5 text-[11px] tabular-nums text-[var(--text-muted)]">
-          Ghim: {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)} · năm {formatYear(pin.pinYear)}
+          {places.length > 1 ? `Địa điểm ${placeNumber}` : "Ghim"}: {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)} · năm {formatYear(pin.pinYear)}
         </p>
       )}
 
@@ -862,6 +918,55 @@ function BattleContextPanel({
               >
                 {summaryOpen ? "Thu gọn" : "Đọc thêm"}
               </button>
+            )}
+          </section>
+        )}
+
+        {/* A battle fought in several places (north, centre, south…): each one, in order; a click flies there. */}
+        {event && (several || (isAdmin && places.length > 0)) && (
+          <section>
+            <div className="flex items-baseline justify-between gap-2">
+              <p className={PANEL_LABEL}>Địa điểm diễn ra{several ? ` (${places.length})` : ""}</p>
+              {isAdmin && (
+                <button
+                  type="button"
+                  onClick={onStartAdding}
+                  className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--gold-on-light)] hover:underline"
+                >
+                  <Plus size={13} /> Thêm địa điểm
+                </button>
+              )}
+            </div>
+            <ol className="space-y-1">
+              {places.map((place, i) => {
+                const active = place.pinId === pickedPlaceId;
+                return (
+                  <li key={place.pinId}>
+                    <button
+                      type="button"
+                      onClick={() => onSelectPlace(place)}
+                      aria-current={active ? "true" : undefined}
+                      className={cn(
+                        "flex w-full items-center gap-2.5 rounded-sm border px-2 py-1.5 text-left text-[13px] transition-colors",
+                        active
+                          ? "border-[var(--text-primary)] bg-[var(--bg-main)]"
+                          : "border-transparent hover:border-[var(--border-strong)]",
+                      )}
+                    >
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-gold)] text-[11px] font-extrabold text-white">
+                        {i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">{place.label}</span>
+                      <LocateFixed size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
+                    </button>
+                  </li>
+                );
+              })}
+            </ol>
+            {isAdmin && !several && (
+              <p className="mt-1.5 text-[12px] leading-5 text-[var(--text-tertiary)]">
+                Trận đánh diễn ra ở nhiều nơi? Thêm từng địa điểm (miền Bắc, Trung, Nam…), học sinh sẽ thấy đủ các nơi khi chọn trận.
+              </p>
             )}
           </section>
         )}
@@ -967,16 +1072,23 @@ function BattleContextPanel({
               </button>
               {pin ? (
                 <>
-                  <button type="button" onClick={onStartAdding} className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--text-primary)] text-xs font-bold transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]">
-                    <LocateFixed size={15} /> Đổi ghim
+                  {/* With several places these act on the one picked in "Địa điểm diễn ra". */}
+                  <button
+                    type="button"
+                    onClick={onMovePin}
+                    title={several ? `Đổi vị trí địa điểm ${placeNumber}: ${pin.label}` : undefined}
+                    className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--text-primary)] text-xs font-bold transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
+                  >
+                    <LocateFixed size={15} /> {several ? `Đổi vị trí ${placeNumber}` : "Đổi ghim"}
                   </button>
                   <button
                     type="button"
                     onClick={() => void onDelete()}
                     disabled={!canDelete || isDeleting}
+                    title={several ? `Xóa địa điểm ${placeNumber}: ${pin.label}` : undefined}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--accent-danger)] text-xs font-bold text-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-45"
                   >
-                    {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} Xóa ghim
+                    {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} {several ? `Xóa ${placeNumber}` : "Xóa ghim"}
                   </button>
                 </>
               ) : (
@@ -1004,7 +1116,10 @@ function BattleContextPanel({
 
 interface CreatePinPanelProps {
   battleTitle: string;
+  /** Place being moved; null = a new place. */
   initialPin: BattlePin | null;
+  /** Number of the place in the battle (1 = the battle's own marker). */
+  placeNumber: number;
   coordinates: Coordinates | null;
   year: number;
   isSubmitting: boolean;
@@ -1012,8 +1127,12 @@ interface CreatePinPanelProps {
   onSubmit: (payload: CreateMapPinRequest) => Promise<void>;
 }
 
-function CreatePinPanel({ battleTitle, initialPin, coordinates, year, isSubmitting, onCancel, onSubmit }: CreatePinPanelProps) {
-  const [label, setLabel] = useState(initialPin?.label ?? battleTitle);
+function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, year, isSubmitting, onCancel, onSubmit }: CreatePinPanelProps) {
+  // Place 1 is named after the battle; a further place gets its own name (e.g. "Mặt trận Huế").
+  const [label, setLabel] = useState(initialPin?.label ?? (placeNumber === 1 ? battleTitle : ""));
+  const heading = initialPin
+    ? placeNumber > 1 ? `Đổi vị trí địa điểm ${placeNumber}` : "Đổi vị trí"
+    : placeNumber > 1 ? `Thêm địa điểm ${placeNumber}` : "Ghim vị trí";
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -1035,7 +1154,7 @@ function CreatePinPanel({ battleTitle, initialPin, coordinates, year, isSubmitti
       <div className="flex items-start justify-between gap-3 px-4 pt-3">
         <div className="min-w-0">
           <h2 className="truncate text-[15px] font-semibold">
-            {initialPin ? "Đổi vị trí" : "Ghim vị trí"}: {battleTitle}
+            {heading}: {battleTitle}
           </h2>
           <p className={cn("mt-0.5 flex items-center gap-1.5 text-xs", coordinates ? "text-[var(--text-tertiary)]" : "font-semibold text-[var(--accent-gold)]")}>
             <LocateFixed size={13} className="shrink-0" aria-hidden="true" />
@@ -1050,13 +1169,14 @@ function CreatePinPanel({ battleTitle, initialPin, coordinates, year, isSubmitti
       </div>
 
       <label className="block px-4 pt-3">
-        <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">Tên hiển thị</span>
+        <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">{placeNumber > 1 ? "Tên địa điểm" : "Tên hiển thị"}</span>
         <input
           value={label}
           onChange={(event) => setLabel(event.target.value)}
           maxLength={200}
           required
-          placeholder="Ví dụ: Trung tâm trận Bạch Đằng"
+          autoFocus={placeNumber > 1 && !initialPin}
+          placeholder={placeNumber > 1 ? "Ví dụ: Mặt trận Huế" : "Ví dụ: Trung tâm trận Bạch Đằng"}
           className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-sm outline-none focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]"
         />
       </label>

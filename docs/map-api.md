@@ -18,7 +18,9 @@ Tài liệu này liệt kê **các API và field mà FE đang dùng** ở màn h
 | Thuyết minh audio | `MapPin.description`, đọc bằng Web Speech API của trình duyệt | Không cần API riêng |
 | Lược đồ trận đánh (`battleMap`) | API `PUT /historical-contexts/{id}` (BE đã làm, FE đã nối) | Còn thiếu: xóa hẳn lược đồ (mục 5) |
 | Upload ảnh lược đồ | API `POST /media/map-image` (BE đã làm, FE đã nối) | Không |
-| Ranh giới VN và tỉnh (GeoJSON) | File tĩnh `/data/vietnam-adm0.geojson`, `/data/vietnam-adm1.geojson` của FE | Không cần |
+| Nền bản đồ (GeoJSON, OSM + Natural Earth) | File tĩnh `/data/vietnam-land.geojson`, `/data/vietnam-land-detail.geojson`, `/data/neighbors.geojson` của FE (dựng bằng `scripts/build-basemap.py`) | Không cần |
+| Sông, núi, đèo (GeoJSON, OSM) | File tĩnh `/data/rivers.geojson`, `/data/rivers-detail.geojson`, `/data/relief.geojson` (dựng bằng `scripts/build-basemap-features.py`) | Không cần |
+| Nền "Địa hình" / "Vệ tinh" (tùy chọn) | Ảnh nền Esri World Hillshade / World Imagery (không có chữ), tải trực tiếp từ `server.arcgisonline.com` | Không cần |
 | Nền bản đồ | Tile OpenStreetMap | Không cần |
 
 > Code cũ `landmark.service.ts` (`/landmarks`, dữ liệu mock + Wikidata) **không còn được màn hình map dùng**. BE **không** cần làm `/landmarks`.

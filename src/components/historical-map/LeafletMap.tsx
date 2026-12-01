@@ -12,19 +12,37 @@ import type {
   LatLngExpression,
   Map as LeafletMapInstance,
   Marker,
+  StyleFunction,
 } from "leaflet";
+import type { GeoJsonObject } from "geojson";
 import { useQuery } from "@tanstack/react-query";
 import type { MapPin } from "@/services/map-pin.service";
 import { mapFocusService } from "@/services/map-focus.service";
 import type { HistoricalEvent } from "@/services/event.service";
 import { MAP_BOUNDS, type MapCoordinates, type OverlayPin } from "./map-overlay.types";
 import {
-  BASEMAP_ATTRIBUTION,
-  NEIGHBOR_LAND_STYLE,
-  NEIGHBORS_GEOJSON_URL,
-  VIETNAM_ADM0_GEOJSON_URL,
+  ARCHIPELAGOS_GEOJSON_URL,
+  BASEMAP_MODES,
+  HILLSHADE_ATTRIBUTION,
+  HILLSHADE_TILES_URL,
+  MAP_MAX_ZOOM,
+  PROVINCES_GEOJSON_URL,
+  PROVINCE_BORDER_STYLE,
+  REEF_STYLE,
+  RELIEF_GEOJSON_URL,
+  RELIEF_PANE,
+  RIVERS_DETAIL_GEOJSON_URL,
+  RIVERS_GEOJSON_URL,
+  RIVER_COLOR,
+  SATELLITE_ATTRIBUTION,
+  SATELLITE_MAX_ZOOM,
+  SATELLITE_TILES_URL,
   VIETNAM_LAND_STYLE,
+  WATER_PANE,
+  addBasemapLand,
   fetchGeoJson,
+  riverWeight,
+  type BasemapMode,
 } from "./basemap";
 
 interface LeafletMapProps {
@@ -48,9 +66,30 @@ interface LeafletMapProps {
   overlayFocus?: (MapCoordinates & { key: string }) | null;
   /** Overlay placement mode: crosshair cursor, markers let clicks through to the map. */
   placing?: boolean;
+  /**
+   * Further places of the selected battle (a campaign fought in the north, centre and south): numbered dots
+   * with their names. Selecting one (its id goes through `selectedPinId`) flies the camera there.
+   */
+  sites?: BattleSite[];
+  onSelectSite?: (id: string) => void;
+  /** Battle pin that is place no. 1 of the selected battle: its photo marker gets the "1" badge. */
+  numberedPinId?: string | null;
+  /** All places of the selected battle: with two or more, the camera frames them all. */
+  framePoints?: MapCoordinates[];
 }
 
+export type BattleSite = MapCoordinates & {
+  id: string;
+  /** 1-based place number in the battle. */
+  index: number;
+  label: string;
+  /** False while a place is being added: the dots are context only and must let clicks through. */
+  interactive: boolean;
+};
+
 const EMPTY_OVERLAY: OverlayPin[] = [];
+const EMPTY_SITES: BattleSite[] = [];
+const EMPTY_POINTS: MapCoordinates[] = [];
 const DRAFT_PANE = "historicalDraftPane";
 
 const VIETNAM_BOUNDS = {
@@ -68,24 +107,31 @@ const VIETNAM_INITIAL_VIEW = {
   zoom: 6.25,
 };
 
-const HOANG_SA_ISLANDS: LatLngExpression[] = [
-  [16.83, 112.34],
-  [16.58, 111.72],
-  [16.44, 112.72],
-  [15.92, 111.95],
-  [15.76, 112.55],
-  [16.18, 113.05],
+// Main islands of the two archipelagos at their real positions. The dots mark them at country zoom,
+// where the islands themselves are far too small to see; names appear once zoomed in.
+/** `left`: name on the left of the dot, where a neighbouring island already takes the right. */
+type Island = { name: string; at: [number, number]; left?: boolean };
+
+const HOANG_SA_ISLANDS: Island[] = [
+  { name: "Phú Lâm", at: [16.834, 112.339] },
+  { name: "Cây", at: [16.979, 112.268] },
+  { name: "Linh Côn", at: [16.667, 112.733] },
+  { name: "Hoàng Sa", at: [16.533, 111.608] },
+  { name: "Quang Ảnh", at: [16.449, 111.509], left: true },
+  { name: "Duy Mộng", at: [16.464, 111.737] },
+  { name: "Tri Tôn", at: [15.783, 111.202] },
 ];
 
-const TRUONG_SA_ISLANDS: LatLngExpression[] = [
-  [11.45, 114.35],
-  [10.88, 114.9],
-  [10.35, 113.75],
-  [9.78, 114.42],
-  [9.2, 113.2],
-  [8.65, 114.05],
-  [8.95, 112.62],
-  [10.02, 115.32],
+const TRUONG_SA_ISLANDS: Island[] = [
+  { name: "Song Tử Tây", at: [11.43, 114.333] },
+  { name: "Thị Tứ", at: [11.055, 114.284] },
+  { name: "Loại Ta", at: [10.683, 114.42] },
+  { name: "Ba Bình", at: [10.377, 114.365], left: true },
+  { name: "Sơn Ca", at: [10.377, 114.478] },
+  { name: "Nam Yết", at: [10.181, 114.361], left: true },
+  { name: "Sinh Tồn", at: [9.884, 114.329] },
+  { name: "Trường Sa Lớn", at: [8.644, 111.918] },
+  { name: "An Bang", at: [7.892, 112.916] },
 ];
 
 export function LeafletMap({
@@ -105,6 +151,10 @@ export function LeafletMap({
   onSelectOverlayPin,
   overlayFocus = null,
   placing = false,
+  sites = EMPTY_SITES,
+  onSelectSite,
+  numberedPinId = null,
+  framePoints = EMPTY_POINTS,
 }: LeafletMapProps) {
   const mapRef = useRef<LeafletMapInstance | null>(null);
   const markersRef = useRef<Record<string, Marker>>({});
@@ -138,10 +188,12 @@ export function LeafletMap({
   const onSelectPinRef = useRef(onSelectPin);
   const onMapClickRef = useRef(onMapClick);
   const onSelectOverlayRef = useRef(onSelectOverlayPin);
+  const onSelectSiteRef = useRef(onSelectSite);
   useEffect(() => {
     onSelectPinRef.current = onSelectPin;
     onMapClickRef.current = onMapClick;
     onSelectOverlayRef.current = onSelectOverlayPin;
+    onSelectSiteRef.current = onSelectSite;
   });
 
   // ── Init map ──────────────────────────────────────────────
@@ -181,7 +233,7 @@ export function LeafletMap({
           zoomSnap: 0.25,
           zoomDelta: 0.5,
           minZoom: 5.5,
-          maxZoom: 11,
+          maxZoom: MAP_MAX_ZOOM,
           maxBounds: vietnamBounds,
           maxBoundsViscosity: 1.0,
           bounceAtZoomLimits: false,
@@ -193,7 +245,7 @@ export function LeafletMap({
 
         // maxBounds already enforces the boundary with Leaflet's re-entry guard.
         map.zoomControl.setPosition("bottomright");
-        // Basemap terms (Esri) require visible attribution; keep it small under the zoom control.
+        // OSM (ODbL) requires visible attribution; keep it small under the zoom control.
         map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
         map.on("click", (event) => {
           onMapClickRef.current?.({
@@ -236,9 +288,19 @@ export function LeafletMap({
 
         mapRef.current = map;
         setMapReady(true);
-        void drawVietnamBasemap(L, map).catch((error) => {
-          console.error("Could not load Vietnam map overlays", error);
-        });
+        void drawVietnamBasemap(L, map)
+          .then((basemap) => {
+            if (cancelled || mapRef.current !== map) return;
+            const initial = readBasemapMode();
+            basemap.setMode(initial);
+            addBasemapSwitcher(L, map, initial, (mode) => {
+              basemap.setMode(mode);
+              writeBasemapMode(mode);
+            });
+          })
+          .catch((error) => {
+            console.error("Could not load Vietnam map overlays", error);
+          });
       });
     }, 0);
 
@@ -318,7 +380,7 @@ export function LeafletMap({
       pins.forEach((pin) => {
         const pinBattle = battles?.find((item) => item.id === pin.contextId) ?? battle;
         const isSelected = pin.pinId === selectedPinId;
-        const icon = createCustomIcon(L, pin, isSelected, pinBattle);
+        const icon = createCustomIcon(L, pin, isSelected, pinBattle, pin.pinId === numberedPinId ? 1 : undefined);
 
         if (markersRef.current[pin.pinId]) {
           const marker = markersRef.current[pin.pinId];
@@ -327,12 +389,46 @@ export function LeafletMap({
           marker.off("click").on("click", () => onSelectPinRef.current(pin));
           marker.getElement()?.setAttribute("aria-label", pinBattle?.title ?? pin.label);
         } else {
-          addMarker(L, map, pin, isSelected, markersRef, onSelectPinRef, pinBattle);
+          addMarker(L, map, pin, isSelected, markersRef, onSelectPinRef, pinBattle, pin.pinId === numberedPinId ? 1 : undefined);
         }
       });
       layoutLabelsRef.current?.();
     });
-  }, [pins, selectedPinId, mapReady, battle, battles]);
+  }, [pins, selectedPinId, mapReady, battle, battles, numberedPinId]);
+
+  // Further places of the selected battle: a handful of numbered dots, simply redrawn on change.
+  useEffect(() => {
+    if (!mapReady || !mapRef.current || sites.length === 0) return;
+    const map = mapRef.current;
+    let cancelled = false;
+    let group: LayerGroup | undefined;
+    import("leaflet").then((L) => {
+      if (cancelled) return;
+      group = L.layerGroup().addTo(map);
+      for (const site of sites) {
+        const selected = site.id === selectedPinId;
+        const marker = L.marker([site.latitude, site.longitude], {
+          interactive: site.interactive,
+          keyboard: site.interactive,
+          bubblingMouseEvents: false,
+          zIndexOffset: selected ? 1400 : 900,
+          alt: `Địa điểm ${site.index}: ${site.label}`,
+          icon: L.divIcon({
+            className: "battle-site-marker",
+            html: `<div class="battle-site${selected ? " battle-site--selected" : ""}${site.interactive ? "" : " battle-site--context"}"><span class="battle-site-number">${site.index}</span><span class="battle-site-name">${escapeHtml(site.label)}</span></div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13],
+          }),
+        });
+        if (site.interactive) marker.on("click", () => onSelectSiteRef.current?.(site.id));
+        marker.addTo(group);
+      }
+    });
+    return () => {
+      cancelled = true;
+      group?.remove();
+    };
+  }, [sites, selectedPinId, mapReady]);
 
   // Custom-layer markers live in their own ref so the battle pin sync above stays untouched.
   useEffect(() => {
@@ -393,6 +489,8 @@ export function LeafletMap({
   }, [focusKey, focusLatitude, focusLongitude, mapReady]);
 
   const targetPin = pins.find((item) => item.pinId === selectedPinId);
+  // A further place of the battle picked in the list or on the map: the camera goes to that place.
+  const targetSite = sites.find((site) => site.id === selectedPinId && site.interactive);
   // Diem camera staff dat cho boi canh (map-focuses): uu tien focus mac dinh, roi focus dau tien.
   const { data: contextFocuses } = useQuery({
     queryKey: ["map-focuses", targetPin?.contextId ?? ""],
@@ -401,10 +499,14 @@ export function LeafletMap({
     staleTime: 5 * 60 * 1000,
   });
   const activeFocuses = (contextFocuses ?? []).filter((f) => f.isActive).sort((a, b) => a.orderIndex - b.orderIndex);
-  const cameraFocus = activeFocuses.find((f) => f.isDefault) ?? activeFocuses[0];
-  const targetLatitude = cameraFocus?.latitude ?? targetPin?.latitude;
-  const targetLongitude = cameraFocus?.longitude ?? targetPin?.longitude;
+  const cameraFocus = targetSite ? undefined : activeFocuses.find((f) => f.isDefault) ?? activeFocuses[0];
+  const targetLatitude = targetSite?.latitude ?? cameraFocus?.latitude ?? targetPin?.latitude;
+  const targetLongitude = targetSite?.longitude ?? cameraFocus?.longitude ?? targetPin?.longitude;
   const targetZoom = cameraFocus?.zoomLevel ?? 9;
+  // The whole battle, framed: only for the battle itself (not one of its places) and without a staff camera.
+  const frameKey = !targetSite && !cameraFocus && framePoints.length > 1
+    ? framePoints.map((p) => `${p.latitude.toFixed(4)},${p.longitude.toFixed(4)}`).join(";")
+    : "";
 
   // One camera effect prevents overview and selection animations competing.
   useEffect(() => {
@@ -413,7 +515,13 @@ export function LeafletMap({
     const frame = requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-      if (!panelDismissed && typeof targetLatitude === "number" && Number.isFinite(targetLatitude) && typeof targetLongitude === "number" && Number.isFinite(targetLongitude)) {
+      if (!panelDismissed && frameKey) {
+        // A battle fought in several places (north, centre, south…): show them all at once.
+        cameraOwnerRef.current = "battle";
+        map.stop();
+        const bounds = frameKey.split(";").map((p) => p.split(",").map(Number) as [number, number]);
+        map.flyToBounds(bounds, { padding: [70, 70], maxZoom: 9, duration: 1.2, animate: !reducedMotion });
+      } else if (!panelDismissed && typeof targetLatitude === "number" && Number.isFinite(targetLatitude) && typeof targetLongitude === "number" && Number.isFinite(targetLongitude)) {
         cameraOwnerRef.current = "battle";
         map.stop();
         map.flyTo([targetLatitude, targetLongitude], targetZoom, { duration: 1.2, animate: !reducedMotion });
@@ -427,7 +535,7 @@ export function LeafletMap({
       }
     });
     return () => cancelAnimationFrame(frame);
-  }, [selectedPinId, targetLatitude, targetLongitude, targetZoom, panelDismissed, mapReady, isAdding]);
+  }, [selectedPinId, targetLatitude, targetLongitude, targetZoom, panelDismissed, mapReady, isAdding, frameKey]);
 
   return (
     <>
@@ -457,108 +565,177 @@ export function LeafletMap({
 
 // ── Helpers ────────────────────────────────────────────────
 
+interface BasemapController {
+  setMode: (mode: BasemapMode) => void;
+}
+
+/** From this zoom the finer river file (with the small rivers) replaces the overview one. */
+const RIVER_DETAIL_MIN_ZOOM = 10;
+
 async function drawVietnamBasemap(
   L: typeof import("leaflet"),
   map: LeafletMapInstance,
-): Promise<LayerGroup> {
+): Promise<BasemapController> {
   const layer = L.layerGroup().addTo(map);
 
-  // No external tiles (they print English / foreign names we can't control, see ./basemap.ts):
-  // neighbouring land and Việt Nam come from our own GeoJSON, every name is drawn below in Vietnamese.
-  const [neighborGeoJson, vietnamGeoJson, provinceGeoJson] = await Promise.all([
-    fetchGeoJson(NEIGHBORS_GEOJSON_URL),
-    fetchGeoJson(VIETNAM_ADM0_GEOJSON_URL),
-    fetchGeoJson("/data/vietnam-adm1.geojson"),
+  // Land comes from our own GeoJSON and every name is drawn below in Vietnamese; the optional
+  // terrain / satellite layers are pictures only (see ./basemap.ts).
+  const land = await addBasemapLand(L, map, layer);
+
+  const [provinces, archipelagos, rivers, relief] = await Promise.all([
+    fetchGeoJson(PROVINCES_GEOJSON_URL),
+    fetchGeoJson(ARCHIPELAGOS_GEOJSON_URL),
+    fetchGeoJson(RIVERS_GEOJSON_URL).catch(() => null),
+    fetchGeoJson(RELIEF_GEOJSON_URL).catch(() => null),
   ]);
 
-  L.geoJSON(neighborGeoJson, {
+  let mode: BasemapMode = "map";
+  const satellite = () => mode === "satellite";
+
+  const archipelagoLayer = L.geoJSON(archipelagos, {
     interactive: false,
-    style: NEIGHBOR_LAND_STYLE,
-    attribution: BASEMAP_ATTRIBUTION,
+    style: (feature) => archipelagoStyle(feature?.properties?.kind, satellite()),
   }).addTo(layer);
 
-  L.geoJSON(vietnamGeoJson, {
+  // ── Rivers ──
+  // Overview lines (tiers 1–2) until RIVER_DETAIL_MIN_ZOOM, then the finer file with every named river.
+  const riverStyle: StyleFunction = (feature) => ({
+    color: RIVER_COLOR,
+    weight: riverWeight(Number(feature?.properties?.tier ?? 3), map.getZoom()),
+    opacity: 0.9,
+    lineCap: "round" as const,
+    lineJoin: "round" as const,
+  });
+  const riverLines = (data: GeoJsonObject, tiers: number[]) =>
+    L.geoJSON(data, {
+      pane: WATER_PANE,
+      interactive: false,
+      filter: (feature) => feature.properties?.kind === "river" && tiers.includes(Number(feature.properties?.tier)),
+      style: riverStyle,
+    });
+  const riverMain = rivers ? riverLines(rivers, [1]) : null;
+  const riverMid = rivers ? riverLines(rivers, [2]) : null;
+  const featureLabels = createFeatureLabels(L, map, layer);
+  if (rivers) featureLabels.addRivers(rivers);
+  if (relief) featureLabels.addRelief(relief);
+
+  let riverDetail: ReturnType<typeof L.geoJSON> | null = null;
+  let riverDetailLoading = false;
+
+  const show = (item: ReturnType<typeof L.geoJSON> | null, visible: boolean) => {
+    if (!item) return;
+    if (visible && !layer.hasLayer(item)) layer.addLayer(item);
+    if (!visible && layer.hasLayer(item)) layer.removeLayer(item);
+  };
+
+  const syncRivers = () => {
+    const zoom = map.getZoom();
+    const wantDetail = zoom >= RIVER_DETAIL_MIN_ZOOM;
+    if (wantDetail && !riverDetail && !riverDetailLoading) {
+      riverDetailLoading = true;
+      fetchGeoJson(RIVERS_DETAIL_GEOJSON_URL)
+        .then((data) => {
+          riverDetail = riverLines(data, [1, 2, 3]);
+          featureLabels.addRivers(data);
+          syncRivers();
+          featureLabels.sync();
+        })
+        .catch(() => undefined)
+        .finally(() => {
+          riverDetailLoading = false;
+        });
+    }
+    // Imagery already shows the water (at its real width): lines on top would only hide the banks.
+    const lines = !satellite();
+    const detailReady = wantDetail && !!riverDetail;
+    show(riverDetail, lines && detailReady);
+    show(riverMain, lines && !detailReady);
+    show(riverMid, lines && !detailReady && zoom >= 8);
+    // Widths follow the zoom (canvas strokes don't scale by themselves).
+    [riverMain, riverMid, riverDetail].forEach((item) => {
+      if (item && layer.hasLayer(item)) item.setStyle(riverStyle);
+    });
+  };
+  map.on("zoomend", syncRivers);
+
+  // Today's provinces, so a pin can be read as "nay thuộc …"; labels only once there is room for them.
+  const provinceBorders = L.geoJSON(provinces, {
     interactive: false,
-    style: VIETNAM_LAND_STYLE,
+    filter: (feature) => feature.properties?.kind === "border",
+    style: PROVINCE_BORDER_STYLE,
   }).addTo(layer);
-
-  const provinceLabelLayer = L.layerGroup().addTo(layer);
-  L.geoJSON(provinceGeoJson, {
-    interactive: false,
-    style: {
-      color: "#111111",
-      weight: 0.8,
-      opacity: 0.32,
-      fillOpacity: 0,
-    },
-    onEachFeature: (feature, featureLayer) => {
-      const provinceName = getProvinceName(feature.properties);
-      const boundsLayer = featureLayer as typeof featureLayer & {
-        getBounds?: () => { getCenter: () => LatLngExpression };
-      };
-      const center = boundsLayer.getBounds?.().getCenter();
-
-      if (!provinceName || !center) return;
-      L.marker(center, {
+  L.geoJSON(provinces, {
+    filter: (feature) => feature.properties?.kind === "label",
+    pointToLayer: (feature, latlng) =>
+      L.marker(latlng, {
         interactive: false,
+        keyboard: false,
         icon: L.divIcon({
           className: "historical-province-label-wrapper",
-          html: `<div class="historical-province-label">${provinceName}</div>`,
+          html: `<div class="historical-province-label">${escapeHtml(String(feature.properties?.name ?? ""))}</div>`,
           iconSize: [92, 28],
           iconAnchor: [46, 14],
         }),
-      }).addTo(provinceLabelLayer);
-    },
+      }),
   }).addTo(layer);
-
-  updateProvinceLabelVisibility(map);
-  map.on("zoomend", () => updateProvinceLabelVisibility(map));
-
-  addSeaTexture(L, layer);
-
-  L.polyline(
-    [
-      [16.2, 108.2],
-      [16.45, 110.0],
-      [16.55, 111.6],
-      [16.35, 112.45],
-    ],
-    {
-      color: "#111111",
-      dashArray: "6 8",
-      opacity: 0.42,
-      weight: 1.4,
-      interactive: false,
-    },
-  ).addTo(layer);
-
-  L.polyline(
-    [
-      [11.0, 109.0],
-      [10.45, 111.4],
-      [10.05, 113.0],
-      [9.65, 114.35],
-    ],
-    {
-      color: "#111111",
-      dashArray: "6 8",
-      opacity: 0.42,
-      weight: 1.4,
-      interactive: false,
-    },
-  ).addTo(layer);
 
   addIslandCluster(L, layer, HOANG_SA_ISLANDS);
   addIslandCluster(L, layer, TRUONG_SA_ISLANDS);
 
-  addMapLabel(L, layer, [16.6, 106.4], "Việt Nam", "country");
-  addMapLabel(L, layer, [21.1, 105.7], "Bắc Bộ", "region");
+  const syncZoomClasses = () => {
+    const zoom = map.getZoom();
+    const classes = map.getContainer().classList;
+    classes.toggle("show-province-labels", zoom >= 7);
+    classes.toggle("show-island-labels", zoom >= 8);
+    // Zoomed in, the country / region names would sit on top of the province names (or off the map).
+    classes.toggle("hide-overview-labels", zoom >= 7);
+  };
+  syncZoomClasses();
+  map.on("zoomend", syncZoomClasses);
+
+  // Rivers and mountains are named step by step (see FEATURE_LABEL_ORDER); moveend also follows every zoom.
+  map.on("moveend", featureLabels.sync);
+  featureLabels.sync();
+
+  // ── Basemap modes ──
+  const hillshade = L.tileLayer(HILLSHADE_TILES_URL, {
+    pane: RELIEF_PANE,
+    maxNativeZoom: 13,
+    attribution: HILLSHADE_ATTRIBUTION,
+    className: "historical-hillshade-tile",
+  });
+  const imagery = L.tileLayer(SATELLITE_TILES_URL, {
+    maxNativeZoom: 17,
+    // Keep more of the surrounding imagery, so zooming out shows pictures instead of empty squares.
+    keepBuffer: 4,
+    attribution: SATELLITE_ATTRIBUTION,
+  });
+  const setMode = (next: BasemapMode) => {
+    mode = next;
+    if (next === "terrain") hillshade.addTo(map);
+    else hillshade.remove();
+    if (next === "satellite") imagery.addTo(map);
+    else imagery.remove();
+    map.setMaxZoom(next === "satellite" ? SATELLITE_MAX_ZOOM : MAP_MAX_ZOOM);
+    const classes = map.getContainer().classList;
+    BASEMAP_MODES.forEach(({ id }) => classes.toggle(`basemap-${id}`, id === next));
+    land.setSatellite(next === "satellite");
+    archipelagoLayer.setStyle((feature) => archipelagoStyle(feature?.properties?.kind, satellite()));
+    provinceBorders.setStyle(satellite() ? { ...PROVINCE_BORDER_STYLE, color: "#FFFFFF", opacity: 0.75 } : PROVINCE_BORDER_STYLE);
+    syncRivers();
+  };
+  setMode("map");
+
+  // Over the wide north, the only part of the overview where the name fits inside the border.
+  addMapLabel(L, layer, [22.0, 104.6], "Việt Nam", "country");
+  addMapLabel(L, layer, [20.85, 105.95], "Bắc Bộ", "region");
   addMapLabel(L, layer, [16.2, 107.7], "Trung Bộ", "region");
   addMapLabel(L, layer, [10.4, 106.1], "Nam Bộ", "region");
-  addMapLabel(L, layer, [17.05, 112.95], "Hoàng Sa");
-  addMapLabel(L, layer, [10.85, 114.75], "Trường Sa");
+  addMapLabel(L, layer, [17.2, 112.0], "Hoàng Sa");
+  addMapLabel(L, layer, [11.75, 114.3], "Trường Sa");
   // Phú Quốc is in the boundary data, but unlabelled at the country zoom it read as missing; name it like the archipelagos.
   addMapLabel(L, layer, [9.82, 103.97], "Phú Quốc");
+  addMapLabel(L, layer, [8.45, 106.6], "Côn Đảo");
   addMapLabel(L, layer, [13.5, 112.1], "Biển Đông", "sea");
   addMapLabel(L, layer, [19.75, 107.95], "Vịnh Bắc Bộ", "sea");
   addMapLabel(L, layer, [10.6, 101.9], "Vịnh Thái Lan", "sea");
@@ -569,69 +746,227 @@ async function drawVietnamBasemap(
   addMapLabel(L, layer, [15.7, 101.2], "Thái Lan", "neighbor");
   addMapLabel(L, layer, [12.7, 104.6], "Campuchia", "neighbor");
 
-  return layer;
+  return { setMode };
 }
 
-function addSeaTexture(L: typeof import("leaflet"), layer: LayerGroup) {
-  const lineStyle = {
-    color: "#111111",
-    opacity: 0.15,
-    weight: 1,
-    interactive: false,
+function archipelagoStyle(kind: unknown, satellite: boolean) {
+  const style = kind === "reef" ? REEF_STYLE : { ...VIETNAM_LAND_STYLE, weight: 1 };
+  return satellite ? { ...style, fillOpacity: 0 } : style;
+}
+
+/**
+ * River / relief label tiers in placement priority, with the zoom each tier appears at. Passes and
+ * the famous peaks come first (they are what a battle is told by), then rivers from main to small.
+ */
+const FEATURE_LABEL_ORDER = [
+  { kind: "relief", tier: 1, minZoom: 8 },
+  { kind: "river", tier: 1, minZoom: 7.5 },
+  // Mountain-range names: placed after the main rivers, hidden when they would cover a province name.
+  { kind: "range", tier: 0, minZoom: 6.75 },
+  { kind: "river", tier: 2, minZoom: 9 },
+  { kind: "relief", tier: 2, minZoom: 10 },
+  { kind: "river", tier: 3, minZoom: 10 },
+] as const;
+/** The same river is named again only this far (px) from its previous label. */
+const SAME_NAME_GAP = 220;
+
+/**
+ * Hides river / relief names that would overlap a province name or a name already placed (and repeats
+ * of one river close together). Rotated names are measured by their bounding box, which errs on the
+ * side of hiding.
+ */
+function layoutFeatureLabels(map: LeafletMapInstance) {
+  const container = map.getContainer();
+  if (!container.isConnected) return;
+  const zoom = map.getZoom();
+  const view = container.getBoundingClientRect();
+  const inView = (r: DOMRect) => r.right > view.left && r.left < view.right && r.bottom > view.top && r.top < view.bottom;
+  const overlaps = (a: DOMRect, b: DOMRect) =>
+    a.left < b.right + 3 && a.right + 3 > b.left && a.top < b.bottom + 2 && a.bottom + 2 > b.top;
+
+  const placed: DOMRect[] = [];
+  if (zoom >= 7) {
+    container.querySelectorAll<HTMLElement>(".historical-province-label, .historical-island-label").forEach((label) => {
+      const rect = label.getBoundingClientRect();
+      if (rect.width && inView(rect)) placed.push(rect);
+    });
+  }
+  // Country / region / sea / archipelago names too, while they are shown (the country and region names fade
+  // out once zoomed in; read from the class, as the fade may still be running).
+  const overviewHidden = container.classList.contains("hide-overview-labels");
+  container.querySelectorAll<HTMLElement>(".historical-map-label-wrapper").forEach((wrapper) => {
+    const label = wrapper.firstElementChild as HTMLElement | null;
+    if (!label) return;
+    if (overviewHidden && label.matches(".historical-map-label--country, .historical-map-region-label")) return;
+    const rect = label.getBoundingClientRect();
+    if (rect.width && inView(rect)) placed.push(rect);
+  });
+  const lastByName = new Map<string, DOMRect[]>();
+  for (const { kind, tier, minZoom } of FEATURE_LABEL_ORDER) {
+    container.querySelectorAll<HTMLElement>(`.historical-${kind}-label-wrapper--${tier}`).forEach((wrapper) => {
+      const label = wrapper.firstElementChild as HTMLElement | null;
+      if (!label || zoom < minZoom) return;
+      const rect = label.getBoundingClientRect();
+      if (!inView(rect)) return;
+      const name = label.textContent ?? "";
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const repeated = (lastByName.get(name) ?? []).some(
+        (r) => Math.hypot(r.left + r.width / 2 - cx, r.top + r.height / 2 - cy) < SAME_NAME_GAP,
+      );
+      const hidden = repeated || placed.some((r) => overlaps(rect, r));
+      wrapper.classList.toggle("is-collided", hidden);
+      if (hidden) return;
+      placed.push(rect);
+      lastByName.set(name, [...(lastByName.get(name) ?? []), rect]);
+    });
+  }
+}
+
+type LabelProps = { name?: string; tier?: number; angle?: number; kind?: string; ele?: number };
+type PointCollection = { features?: { properties?: LabelProps | null; geometry?: { type?: string; coordinates?: number[] } }[] };
+
+/** Mountain-range names: for the regional views only (zoomed in, the ridge is wider than the screen). */
+const RANGE_LABEL_ZOOM = { min: 6.75, max: 10 };
+
+interface FeatureLabels {
+  addRivers: (data: GeoJsonObject) => void;
+  addRelief: (data: GeoJsonObject) => void;
+  /** Puts on the map only the names for this zoom and view, then resolves overlaps. */
+  sync: () => void;
+}
+
+/**
+ * River / peak / pass / range names. There are ~1,300 of them, so a marker exists on the map only while
+ * its tier is shown at the current zoom and it lies near the view: Leaflet moves every marker on each
+ * zoom frame, and keeping them all made zooming stutter (with the previous zoom's names left behind).
+ */
+function createFeatureLabels(L: typeof import("leaflet"), map: LeafletMapInstance, parent: LayerGroup): FeatureLabels {
+  type Entry = { at: [number, number]; min: number; max: number; html: string; className: string; marker?: Marker; on: boolean };
+  const entries: Entry[] = [];
+  const group = L.layerGroup().addTo(parent);
+  const minZoomOf = (kind: "river" | "relief", tier: number) =>
+    FEATURE_LABEL_ORDER.find((item) => item.kind === kind && item.tier === tier)?.minZoom ?? 10;
+
+  const points = (data: GeoJsonObject) =>
+    ((data as PointCollection).features ?? []).flatMap((feature) => {
+      const c = feature.geometry?.coordinates;
+      return feature.geometry?.type === "Point" && c ? [{ p: feature.properties ?? {}, at: [c[1], c[0]] as [number, number] }] : [];
+    });
+  const rotated = (className: string, name: string, angle: number) =>
+    `<div class="${className}" style="transform:translate(-50%,-50%) rotate(${Number(angle)}deg)">${escapeHtml(name)}</div>`;
+
+  const sync = () => {
+    const zoom = map.getZoom();
+    const near = map.getBounds().pad(0.3);
+    for (const entry of entries) {
+      const want = zoom >= entry.min && zoom < entry.max && near.contains(entry.at);
+      if (want === entry.on) continue;
+      entry.on = want;
+      if (want) {
+        entry.marker ??= L.marker(entry.at, {
+          interactive: false,
+          keyboard: false,
+          icon: L.divIcon({ className: entry.className, html: entry.html, iconSize: [0, 0] }),
+        });
+        group.addLayer(entry.marker);
+      } else if (entry.marker) {
+        group.removeLayer(entry.marker);
+      }
+    }
+    layoutFeatureLabels(map);
   };
 
-  [
-    [
-      [21.0, 109.6],
-      [18.4, 110.8],
-      [15.7, 111.4],
-      [12.8, 111.0],
-      [9.8, 110.0],
-    ],
-    [
-      [20.4, 111.6],
-      [17.6, 112.7],
-      [14.8, 113.1],
-      [11.8, 112.5],
-      [8.9, 111.5],
-    ],
-    [
-      [18.8, 113.8],
-      [16.3, 114.5],
-      [13.5, 114.8],
-      [10.6, 114.1],
-      [8.2, 113.2],
-    ],
-  ].forEach((points) => {
-    L.polyline(points as LatLngExpression[], lineStyle).addTo(layer);
-  });
-
-  [
-    { center: [18.2, 111.6] as LatLngExpression, radius: 260000 },
-    { center: [13.2, 113.1] as LatLngExpression, radius: 340000 },
-    { center: [9.7, 114.1] as LatLngExpression, radius: 220000 },
-  ].forEach(({ center, radius }) => {
-    L.circle(center, {
-      radius,
-      color: "#111111",
-      opacity: 0.12,
-      weight: 1,
-      fill: false,
-      interactive: false,
-    }).addTo(layer);
-  });
+  return {
+    addRivers: (data) => {
+      for (const { p, at } of points(data)) {
+        if (p.kind !== "label") continue;
+        const tier = Number(p.tier ?? 3);
+        entries.push({
+          at,
+          min: minZoomOf("river", tier),
+          max: Infinity,
+          className: `historical-river-label-wrapper historical-river-label-wrapper--${tier}`,
+          html: rotated("historical-river-label", p.name ?? "", p.angle ?? 0),
+          on: false,
+        });
+      }
+    },
+    addRelief: (data) => {
+      for (const { p, at } of points(data)) {
+        if (p.kind === "range") {
+          entries.push({
+            at,
+            min: RANGE_LABEL_ZOOM.min,
+            max: RANGE_LABEL_ZOOM.max,
+            className: "historical-range-label-wrapper historical-range-label-wrapper--0",
+            html: rotated("historical-range-label", p.name ?? "", p.angle ?? 0),
+            on: false,
+          });
+          continue;
+        }
+        const tier = Number(p.tier ?? 2);
+        const glyph = p.kind === "pass" ? ")(" : "▲";
+        const height = p.kind === "peak" && p.ele ? `<span class="historical-relief-ele">${p.ele.toLocaleString("vi-VN")} m</span>` : "";
+        entries.push({
+          at,
+          min: minZoomOf("relief", tier),
+          max: Infinity,
+          className: `historical-relief-label-wrapper historical-relief-label-wrapper--${tier}`,
+          html: `<div class="historical-relief-label historical-relief-label--${p.kind}"><span class="historical-relief-glyph">${glyph}</span><span>${escapeHtml(p.name ?? "")}${height}</span></div>`,
+          on: false,
+        });
+      }
+    },
+    sync,
+  };
 }
 
-function updateProvinceLabelVisibility(map: LeafletMapInstance) {
-  map
-    .getContainer()
-    .classList.toggle("show-province-labels", map.getZoom() >= 6.15);
+const BASEMAP_STORAGE_KEY = "historical-map-basemap";
+
+function readBasemapMode(): BasemapMode {
+  try {
+    const saved = window.localStorage.getItem(BASEMAP_STORAGE_KEY);
+    if (BASEMAP_MODES.some(({ id }) => id === saved)) return saved as BasemapMode;
+  } catch {}
+  return "map";
 }
 
-function getProvinceName(properties: unknown) {
-  if (!properties || typeof properties !== "object") return "";
-  const value = (properties as Record<string, unknown>).shapeName;
-  return typeof value === "string" ? escapeHtml(value) : "";
+function writeBasemapMode(mode: BasemapMode) {
+  try {
+    window.localStorage.setItem(BASEMAP_STORAGE_KEY, mode);
+  } catch {}
+}
+
+/** "Bản đồ / Địa hình / Vệ tinh" switch, stacked above the zoom buttons. */
+function addBasemapSwitcher(
+  L: typeof import("leaflet"),
+  map: LeafletMapInstance,
+  initial: BasemapMode,
+  onChange: (mode: BasemapMode) => void,
+) {
+  const Switcher = L.Control.extend({
+    onAdd() {
+      const box = L.DomUtil.create("div", "historical-basemap-switcher");
+      box.setAttribute("role", "group");
+      box.setAttribute("aria-label", "Kiểu nền bản đồ");
+      const buttons = BASEMAP_MODES.map(({ id, label }) => {
+        const button = L.DomUtil.create("button", "historical-basemap-option", box) as HTMLButtonElement;
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-pressed", String(id === initial));
+        button.addEventListener("click", () => {
+          buttons.forEach((item, index) => item.setAttribute("aria-pressed", String(BASEMAP_MODES[index].id === id)));
+          onChange(id);
+        });
+        return button;
+      });
+      L.DomEvent.disableClickPropagation(box);
+      L.DomEvent.disableScrollPropagation(box);
+      return box;
+    },
+  });
+  new Switcher({ position: "bottomright" }).addTo(map);
 }
 
 function escapeHtml(value: string) {
@@ -646,10 +981,10 @@ function escapeHtml(value: string) {
 function addIslandCluster(
   L: typeof import("leaflet"),
   layer: LayerGroup,
-  points: LatLngExpression[],
+  islands: Island[],
 ) {
-  points.forEach((point) => {
-    L.circleMarker(point, {
+  islands.forEach(({ name, at, left }) => {
+    L.circleMarker(at, {
       radius: 4,
       color: "#111111",
       weight: 1.4,
@@ -657,6 +992,16 @@ function addIslandCluster(
       fillOpacity: 0.92,
       className: "historical-island-dot",
       interactive: false,
+    }).addTo(layer);
+    L.marker(at, {
+      interactive: false,
+      keyboard: false,
+      icon: L.divIcon({
+        className: "historical-island-label-wrapper",
+        html: `<div class="historical-island-label${left ? " historical-island-label--left" : ""}">Đảo ${escapeHtml(name)}</div>`,
+        iconSize: [130, 18],
+        iconAnchor: left ? [138, 9] : [-8, 9],
+      }),
     }).addTo(layer);
   });
 }
@@ -695,12 +1040,15 @@ function createCustomIcon(
   pin: MapPin,
   isSelected: boolean,
   battle?: HistoricalEvent,
+  /** Place number when the battle has several places (this photo marker is place 1). */
+  siteNumber?: number,
 ): DivIcon {
   const title = battle?.title || pin.label;
   const year = battle?.year ?? pin.pinYear;
+  const badge = siteNumber ? `<span class="battle-pin-site" aria-hidden="true">${siteNumber}</span>` : "";
   return L.divIcon({
     html: `<div class="battle-pin ${isSelected ? "battle-pin--selected" : ""}">
-      <div class="battle-pin-photo"><img src="${escapeHtml(battle?.imageUrl || "/war.jpg")}" alt="" /></div>
+      <div class="battle-pin-photo"><img src="${escapeHtml(battle?.imageUrl || "/war.jpg")}" alt="" /></div>${badge}
       <span class="battle-pin-year">${year < 0 ? `${Math.abs(year)} TCN` : year}</span>
       <span class="battle-pin-name">${escapeHtml(title)}</span>
     </div>`,
@@ -810,8 +1158,9 @@ function addMarker(
   markersRef: React.MutableRefObject<Record<string, Marker>>,
   onSelectRef: React.MutableRefObject<(pin: MapPin) => void>,
   battle?: HistoricalEvent,
+  siteNumber?: number,
 ) {
-  const icon = createCustomIcon(L, pin, isSelected, battle);
+  const icon = createCustomIcon(L, pin, isSelected, battle, siteNumber);
   const marker = L.marker([pin.latitude, pin.longitude], {
     icon,
     zIndexOffset: 1000,
