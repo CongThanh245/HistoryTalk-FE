@@ -36,6 +36,7 @@ import {
   X,
 } from "lucide-react";
 import { toast } from "sonner";
+import { AiJobChip } from "./ai-job-chip";
 import { cn } from "@/lib/utils/cn";
 import { useStoryEditor } from "@/features/story/editor-store";
 import { validateStory } from "@/features/story/graph-utils";
@@ -619,6 +620,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
           <ToolButton label="Hướng dẫn soạn kịch bản" onClick={() => setGuideOpen(true)}>
             <CircleHelp className="size-4" />
           </ToolButton>
+          {canUseAi && <AiJobChip storyKey={meta?.contextId} />}
           {canUseAi && (
             <button
               type="button"

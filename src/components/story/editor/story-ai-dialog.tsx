@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Loader2, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 import {
@@ -13,13 +13,13 @@ import {
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
-import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/services/ai-authoring.service";
+import { aiAuthoringService } from "@/services/ai-authoring.service";
+import { savePendingAiStory, usePendingAiStory } from "@/features/story/ai-pending-job";
 import type { StoryRepo } from "@/features/story/story-repo";
 import { useStoryEditor } from "@/features/story/editor-store";
-import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
+import { aiWarningsVi, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
 import { COLOR_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
-import { useConfirm } from "@/components/commons/use-confirm";
 import { searchCommons } from "./background-search";
 
 /**
@@ -59,7 +59,6 @@ const PRESET_BACKGROUNDS = COLOR_BACKGROUNDS.map((b) => ({ id: b.id, name: `Nề
  * `repo` lists the contexts and characters it may write from: HistoryTalk's, or the teacher's local ones.
  */
 export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onOpenChange: (open: boolean) => void; repo: StoryRepo }) {
-  const { confirm, dialog: confirmDialog } = useConfirm();
   const meta = useStoryEditor((s) => s.meta);
   const nodes = useStoryEditor((s) => s.nodes);
   const selected = nodes.find((n) => n.selected) ?? null;
@@ -84,10 +83,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   const [notes, setNotes] = useState("");
   const [instruction, setInstruction] = useState("ngắn hơn, đúng giọng nhân vật");
   const [busy, setBusy] = useState(false);
-  const [job, setJob] = useState<AiJob<AiStoryDraft> | null>(null);
   const [error, setError] = useState("");
-  const abortRef = useRef<AbortController | null>(null);
-  const jobIdRef = useRef<string | null>(null);
 
   // Opening picks the best mode for the selection and the story's own context when it is a real one.
   useEffect(() => {
@@ -117,16 +113,10 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
     repo.listDocumentImages(contextId).then(setDocImages).catch(() => setDocImages([]));
   }, [contextId, meta?.narratorId, repo]);
 
-  useEffect(() => () => abortRef.current?.abort(), []);
-
-  const close = (next: boolean) => {
-    if (!next && jobIdRef.current) {
-      abortRef.current?.abort();
-      void aiAuthoringService.cancelJob(jobIdRef.current).catch(() => {});
-      jobIdRef.current = null;
-    }
-    onOpenChange(next);
-  };
+  // The whole-story job runs in the background (toolbar chip); one at a time per story.
+  const storyKey = meta?.contextId || contextId;
+  const pendingJob = usePendingAiStory(storyKey);
+  const close = (next: boolean) => onOpenChange(next);
 
   const contextName = contexts.find((c) => c.id === contextId)?.name ?? meta?.contextName ?? "";
   // Images of the context's documents go to the AI as "tl1", "tl2"… (short ids, not long URLs), named by their
@@ -168,40 +158,30 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
   const run = async () => {
     if (!contextId) { setError("Chọn sự kiện lịch sử có tài liệu để AI viết theo."); return; }
-    if (
-      mode === "full" &&
-      useStoryEditor.getState().nodes.length > 1 &&
-      !(await confirm({
-        title: "Thay kịch bản hiện tại bằng bản AI viết?",
-        description: "Toàn bộ các bước đang có trên khung vẽ sẽ được thay bằng kịch bản AI viết. Bạn có thể hoàn tác bằng Ctrl Z.",
-        confirmLabel: "Thay bằng bản AI",
-        cancelLabel: "Giữ kịch bản hiện tại",
-        variant: "warning",
-      }))
-    )
-      return;
+    if (mode === "full" && pendingJob) { setError("AI đang viết một kịch bản cho sự kiện này. Chờ xong hoặc huỷ ở thanh công cụ."); return; }
     setBusy(true);
     setError("");
-    setJob(null);
     const editor = useStoryEditor.getState();
     try {
       if (mode === "full") {
-        const controller = new AbortController();
-        abortRef.current = controller;
         const found = await findSceneImages(contextName, characters.find((c) => c.id === narratorId)?.name ?? "");
         setSceneImages(found);
         const jobId = await aiAuthoringService.startStory({
           ...base, backgrounds: backgroundsWith(found), options: { targetMinutes: minutes, choiceCount, quizCount, notes: notes.trim() || undefined },
         });
-        jobIdRef.current = jobId;
-        const done = await waitForJob<AiStoryDraft>(jobId, setJob, controller.signal);
-        jobIdRef.current = null;
-        if (done.status !== "succeeded" || !done.result) { setError(done.error ?? "Không tạo được kịch bản."); return; }
-        const story = draftToStory(incoming(done.result, found));
-        editor.commit();
-        useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
-        editor.updateMeta({ contextId, contextName, narratorId: narratorId || null, ...(done.result.title && { title: done.result.title }) });
-        finish(done.result, "Đã tạo kịch bản");
+        // Hand the job to the toolbar chip: it keeps running when this dialog closes or the page is left.
+        savePendingAiStory({
+          storyKey,
+          jobId,
+          contextId,
+          contextName,
+          narratorId: narratorId || null,
+          images: Object.fromEntries([...idToUrl, ...found.map((img, i) => [`wm${i + 1}`, img.url] as const)]),
+          characters,
+          startedAt: Date.now(),
+        });
+        toast.info("AI đang viết kịch bản", { description: "Thường mất khoảng 30 giây. Bạn cứ làm việc khác, kể cả rời trang; viết xong sẽ báo để áp dụng." });
+        onOpenChange(false);
         return;
       }
 
@@ -229,10 +209,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
       useStoryEditor.setState({ nodes: next.nodes, edges: next.edges, revision: useStoryEditor.getState().revision + 1 });
       finish(draft, mode === "quiz" ? "Đã thêm câu hỏi" : `Đã viết tiếp ${draft.steps.length} bước`);
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      setError((e as { response?: { status?: number } }).response?.status === 404 && mode === "full"
-        ? "Phiên tạo đã hết hạn. Vui lòng tạo lại."
-        : getApiErrorMessage(e, "AI chưa viết được. Vui lòng thử lại."));
+      setError(getApiErrorMessage(e, "AI chưa viết được. Vui lòng thử lại."));
     } finally {
       setBusy(false);
     }
@@ -242,7 +219,6 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
 
   return (
     <>
-    {confirmDialog}
     <Dialog open={open} onOpenChange={close}>
       {/* Taller than many screens: capped to the viewport, the body scrolls and the buttons stay in view. */}
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto sm:max-w-lg">
@@ -345,18 +321,17 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
             </label>
           )}
 
-          {busy && mode === "full" && (
-            <div role="status" className="space-y-1.5">
-              <span className="flex items-center gap-2"><Loader2 className="h-4 w-4 animate-spin" /> {job ? AI_STAGE_LABELS[job.stage] : "Đang gửi yêu cầu"}… (thường khoảng 30 giây)</span>
-              <div className="h-1.5 bg-[var(--border-default)]"><div className="h-full bg-[var(--text-primary)] transition-all" style={{ width: `${job?.progress ?? 5}%` }} /></div>
-            </div>
+          {mode === "full" && pendingJob && !error && (
+            <p role="status" className="flex items-center gap-2 text-[var(--text-secondary)]">
+              <Loader2 className="h-4 w-4 animate-spin" /> AI đang viết một kịch bản cho sự kiện này, xem tiến độ ở thanh công cụ.
+            </p>
           )}
           {error && <p role="alert" className="text-[var(--accent-danger)]">{error}</p>}
         </div>
 
         <DialogFooter className="sticky -bottom-6 -mx-6 -mb-6 border-t border-[var(--border-default)] bg-bg-elevated px-6 py-3">
           <button type="button" className="btn-line" onClick={() => close(false)}>{busy ? "Huỷ" : "Đóng"}</button>
-          <button type="button" className="btn-ink" disabled={busy || !available[mode]} onClick={() => void run()}>
+          <button type="button" className="btn-ink" disabled={busy || !available[mode] || (mode === "full" && !!pendingJob)} onClick={() => void run()}>
             {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />} {busy ? "AI đang viết…" : "Viết"}
           </button>
         </DialogFooter>
