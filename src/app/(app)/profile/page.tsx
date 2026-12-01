@@ -26,6 +26,7 @@ import {
   useDeleteAvatar,
 } from "@/features/profile/hooks";
 import { useMyDashboard } from "@/features/dashboard/hooks";
+import { useCharacter } from "@/features/characters/hooks";
 import { useDeactivateMe, useLogoutAll } from "@/features/auth/hooks";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
@@ -530,6 +531,23 @@ function FormField({
 }
 
 // ── Tab 2: Billing & Token ───────────────────
+/**
+ * Portrait of a "Nhân vật tương tác nhiều nhất" row. The personal dashboard API returns only the character's id
+ * and name, so the picture comes from the character itself (cached); the initials show meanwhile, or when the
+ * character has no picture.
+ */
+function TopCharacterAvatar({ characterId, name }: { characterId: string; name: string }) {
+  const { data: character } = useCharacter(characterId);
+  return (
+    <Avatar className="w-8 h-8 shrink-0">
+      {character?.avatarUrl ? <AvatarImage src={character.avatarUrl} alt="" className="object-cover" /> : null}
+      <AvatarFallback className="text-xs font-bold bg-bg-elevated text-text-tertiary">
+        {name.slice(0, 2).toUpperCase()}
+      </AvatarFallback>
+    </Avatar>
+  );
+}
+
 function BillingTab() {
   // Opened from the public pricing page ("Chọn gói") with ?upgrade=1: show the plan picker right away.
   const searchParams = useSearchParams();
@@ -683,11 +701,7 @@ function BillingTab() {
             <div className="divide-y divide-[var(--border-default)]">
               {aiUsage.topCharacters.slice(0, 3).map((character) => (
                 <div key={character.characterId} className="flex items-center gap-3 py-2.5">
-                  <Avatar className="w-8 h-8 shrink-0">
-                    <AvatarFallback className="text-xs font-bold bg-bg-elevated text-text-tertiary">
-                      {character.name.slice(0, 2).toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
+                  <TopCharacterAvatar characterId={character.characterId} name={character.name} />
                   <div className="min-w-0 flex-1">
                     <p className="text-sm font-semibold truncate text-text-primary">
                       {character.name}
