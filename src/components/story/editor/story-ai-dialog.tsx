@@ -20,6 +20,24 @@ import { aiWarningsVi, draftToStory, insertSteps, nodeToStep, stepsLeadingTo, ty
 import { COLOR_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
 import { useConfirm } from "@/components/commons/use-confirm";
+import { searchCommons } from "./background-search";
+
+/**
+ * Pictures for the AI to set scenes with, found on Wikimedia Commons by the event's name (and the storyteller's):
+ * wide images only, named by their file title, which is what the AI chooses by. Failing search = none offered.
+ */
+async function findSceneImages(contextName: string, narratorName: string): Promise<{ url: string; name: string }[]> {
+  const event = contextName.split(/\s+[-–(:]/)[0].trim();
+  if (!event) return [];
+  const queries = [event, narratorName && `${narratorName} ${event.replace(/^trận\s+/i, "")}`].filter(Boolean);
+  const results = await Promise.all(queries.map((q) => searchCommons(q, AbortSignal.timeout(8000), 12).catch(() => [])));
+  const seen = new Set<string>();
+  return results
+    .flat()
+    .filter((img) => img.width >= 800 && img.width >= img.height * 1.15 && !seen.has(img.url) && seen.add(img.url))
+    .slice(0, 12)
+    .map((img) => ({ url: img.url, name: img.title }));
+}
 
 type Mode = "full" | "continue" | "quiz" | "rewrite";
 type Option = { id: string; name: string };
@@ -113,23 +131,32 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
   const contextName = contexts.find((c) => c.id === contextId)?.name ?? meta?.contextName ?? "";
   // Images of the context's documents go to the AI as "tl1", "tl2"… (short ids, not long URLs), named by their
   // caption, and come back as their URL. Other uploaded images are not offered.
-  const idToUrl = new Map(docImages.map((img, i) => [`tl${i + 1}`, img.url]));
+  // Pictures found on Wikimedia Commons go as "wm1", "wm2"… the same way (searched when the AI is asked to write).
+  const [sceneImages, setSceneImages] = useState<{ url: string; name: string }[]>([]);
+  const idToUrl = new Map<string, string>([
+    ...docImages.map((img, i) => [`tl${i + 1}`, img.url] as const),
+    ...sceneImages.map((img, i) => [`wm${i + 1}`, img.url] as const),
+  ]);
   const urlToId = new Map([...idToUrl].map(([id, url]) => [url, id]));
-  const backgrounds = [
+  const backgroundsWith = (found: { url: string; name: string }[]) => [
     ...PRESET_BACKGROUNDS,
     ...docImages.map((img, i) => ({ id: `tl${i + 1}`, name: `Ảnh tư liệu: ${(img.caption || img.docTitle).slice(0, 80)}` })),
+    ...found.map((img, i) => ({ id: `wm${i + 1}`, name: `Ảnh Wikimedia: ${img.name.slice(0, 100)}` })),
   ];
-  const base = { contextId, narratorId: narratorId || null, backgrounds };
+  const base = { contextId, narratorId: narratorId || null, backgrounds: backgroundsWith(sceneImages) };
   /** Steps sent to the AI: an image background becomes its short id (or none when it is not a document image). */
   const outgoing = <T extends Record<string, unknown> | null>(step: T): T =>
     step && step.type === "line" && typeof step.background === "string" && /^https?:/.test(step.background)
       ? { ...step, background: urlToId.get(step.background) ?? null }
       : step;
   /** The AI's draft with its "tl…" backgrounds turned back into the image URLs. */
-  const incoming = (draft: AiStoryDraft): AiStoryDraft => ({
-    ...draft,
-    steps: draft.steps.map((st) => (st.type === "line" && st.background && idToUrl.has(st.background) ? { ...st, background: idToUrl.get(st.background)! } : st)),
-  });
+  const incoming = (draft: AiStoryDraft, found = sceneImages): AiStoryDraft => {
+    const ids = new Map<string, string>([...idToUrl, ...found.map((img, i) => [`wm${i + 1}`, img.url] as const)]);
+    return {
+      ...draft,
+      steps: draft.steps.map((st) => (st.type === "line" && st.background && ids.has(st.background) ? { ...st, background: ids.get(st.background)! } : st)),
+    };
+  };
 
   const finish = (draft: AiStoryDraft, applied: string) => {
     registerCharacters(characters);
@@ -161,14 +188,16 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
       if (mode === "full") {
         const controller = new AbortController();
         abortRef.current = controller;
+        const found = await findSceneImages(contextName, characters.find((c) => c.id === narratorId)?.name ?? "");
+        setSceneImages(found);
         const jobId = await aiAuthoringService.startStory({
-          ...base, options: { targetMinutes: minutes, choiceCount, quizCount, notes: notes.trim() || undefined },
+          ...base, backgrounds: backgroundsWith(found), options: { targetMinutes: minutes, choiceCount, quizCount, notes: notes.trim() || undefined },
         });
         jobIdRef.current = jobId;
         const done = await waitForJob<AiStoryDraft>(jobId, setJob, controller.signal);
         jobIdRef.current = null;
         if (done.status !== "succeeded" || !done.result) { setError(done.error ?? "Không tạo được kịch bản."); return; }
-        const story = draftToStory(incoming(done.result));
+        const story = draftToStory(incoming(done.result, found));
         editor.commit();
         useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
         editor.updateMeta({ contextId, contextName, narratorId: narratorId || null, ...(done.result.title && { title: done.result.title }) });
@@ -187,10 +216,12 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
       }
 
       const previousSteps = stepsLeadingTo(editor.nodes, editor.edges, selected.id).map(outgoing);
+      const found = sceneImages.length ? sceneImages : await findSceneImages(contextName, characters.find((c) => c.id === narratorId)?.name ?? "");
+      setSceneImages(found);
       const draft = incoming(await aiAuthoringService.generateStoryPart({
-        ...base, mode, previousSteps: previousSteps.length ? previousSteps : [{ id: "intro", type: "line", speaker: "narrator", text: contextName }],
+        ...base, backgrounds: backgroundsWith(found), mode, previousSteps: previousSteps.length ? previousSteps : [{ id: "intro", type: "line", speaker: "narrator", text: contextName }],
         ...(mode === "continue" && { count: 4 }),
-      }));
+      }), found);
       // A quiz continues through "correct"; anything else through "next".
       const handle = kind === "quiz" ? "correct" : "next";
       const next = insertSteps(editor.nodes, editor.edges, draft.steps, draft.startId, selected.id, handle);
@@ -218,7 +249,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" aria-hidden="true" /> AI soạn kịch bản</DialogTitle>
           <DialogDescription className="text-sm text-content-text">
-            AI viết theo tài liệu của sự kiện lịch sử. Đọc lại trước khi xuất bản.
+            AI viết theo tài liệu của sự kiện lịch sử và tự chọn ảnh nền (ảnh trong tài liệu, ảnh tự do trên Wikimedia). Đọc lại trước khi xuất bản.
           </DialogDescription>
         </DialogHeader>
 

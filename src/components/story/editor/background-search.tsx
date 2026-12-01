@@ -5,7 +5,7 @@ import { Loader2, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils/cn";
 
-type CommonsImage = { title: string; thumb: string; url: string; license: string; artist: string; page: string };
+export type CommonsImage = { title: string; thumb: string; url: string; license: string; artist: string; page: string; width: number; height: number };
 
 const API = "https://commons.wikimedia.org/w/api.php";
 
@@ -16,7 +16,7 @@ const plain = (html: string | undefined) => (html ?? "").replace(/<[^>]*>/g, "")
  * Free images (photos, paintings, maps) from Wikimedia Commons. Public API, CORS-enabled; the picked image is used
  * by its URL (Wikimedia serves it), with its licence shown before picking.
  */
-async function searchCommons(query: string, signal: AbortSignal): Promise<CommonsImage[]> {
+export async function searchCommons(query: string, signal?: AbortSignal, limit = 24): Promise<CommonsImage[]> {
   const params = new URLSearchParams({
     action: "query",
     format: "json",
@@ -24,9 +24,9 @@ async function searchCommons(query: string, signal: AbortSignal): Promise<Common
     generator: "search",
     gsrnamespace: "6",
     gsrsearch: `${query} filetype:bitmap`,
-    gsrlimit: "24",
+    gsrlimit: String(limit),
     prop: "imageinfo",
-    iiprop: "url|extmetadata",
+    iiprop: "url|size|extmetadata",
     iiurlwidth: "1600",
   });
   const res = await fetch(`${API}?${params}`, { signal });
@@ -35,7 +35,7 @@ async function searchCommons(query: string, signal: AbortSignal): Promise<Common
   const pages = Object.values<{
     index?: number;
     title: string;
-    imageinfo?: { thumburl?: string; url: string; descriptionurl: string; extmetadata?: Record<string, { value?: string }> }[];
+    imageinfo?: { thumburl?: string; url: string; descriptionurl: string; width?: number; height?: number; extmetadata?: Record<string, { value?: string }> }[];
   }>(data?.query?.pages ?? {});
   return pages
     .sort((a, b) => (a.index ?? 0) - (b.index ?? 0))
@@ -51,6 +51,8 @@ async function searchCommons(query: string, signal: AbortSignal): Promise<Common
           license: plain(meta.LicenseShortName?.value) || "Xem trang ảnh",
           artist: plain(meta.Artist?.value),
           page: info.descriptionurl,
+          width: info.width ?? 0,
+          height: info.height ?? 0,
         },
       ];
     });
