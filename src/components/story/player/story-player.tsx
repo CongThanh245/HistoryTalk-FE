@@ -85,56 +85,39 @@ function ControlButton({ label, active, highlight, onClick, children }: { label:
   );
 }
 
-function Portrait({ character }: { character: StoryCharacter | null }) {
-  if (!character) return null;
+/**
+ * The speaker's portrait in a frame beside the dialogue: head and shoulders only (the top of the art), so posters
+ * with a lettered name or a painted backdrop still look right; it rises above the box on wide screens.
+ */
+function Portrait({ character }: { character: StoryCharacter }) {
+  const initials = character.name
+    .split(" ")
+    .slice(-2)
+    .map((w) => w[0]?.toUpperCase())
+    .join("");
   return (
     <div
       key={character.id}
-      className="story-portrait-in pointer-events-none absolute bottom-0 left-[3%] z-10 h-[76%] max-md:left-1/2 max-md:h-[56%] max-md:-translate-x-1/2"
+      className="story-portrait-in pointer-events-none absolute bottom-4 left-4 h-[92px] w-[74px] overflow-hidden rounded-sm border-2 border-[#D9B25C]/70 bg-[#1C1714] shadow-[0_14px_30px_-8px_rgba(0,0,0,0.9)] md:-top-[86px] md:bottom-5 md:left-5 md:h-auto md:w-[168px]"
     >
-      <div className="h-full">
-        {character.portraitUrl ? (
-          <img
-            src={character.portraitUrl}
-            alt={character.name}
-            className="story-portrait-img story-portrait-photo h-full w-auto object-contain object-bottom"
-          />
-        ) : (
-          <div
-            className="story-portrait-img flex h-full aspect-[3/4] items-end justify-center"
-          >
-            {/* Silhouette for characters without art yet. */}
-            <svg viewBox="0 0 120 160" className="h-[70%] w-auto drop-shadow-[0_16px_30px_rgba(0,0,0,0.6)]">
-              <defs>
-                <linearGradient id={`sil-${character.id}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" stopColor={character.accent} stopOpacity="0.95" />
-                  <stop offset="1" stopColor={character.accent} stopOpacity="0.35" />
-                </linearGradient>
-              </defs>
-              <circle cx="60" cy="44" r="24" fill={`url(#sil-${character.id})`} stroke="rgba(245,242,234,0.35)" strokeWidth="1" />
-              <path d="M14 160 C18 106 38 84 60 84 C82 84 102 106 106 160 Z" fill={`url(#sil-${character.id})`} stroke="rgba(245,242,234,0.25)" strokeWidth="1" />
-              <text x="60" y="51" textAnchor="middle" fontSize="18" fontWeight="700" fill="#F5F2EA">
-                {character.name
-                  .split(" ")
-                  .slice(-2)
-                  .map((w) => w[0]?.toUpperCase())
-                  .join("")}
-              </text>
-            </svg>
-          </div>
-        )}
-      </div>
+      {character.portraitUrl ? (
+        <img src={character.portraitUrl} alt={character.name} className="h-full w-full object-cover object-top" />
+      ) : (
+        <div className="grid h-full w-full place-items-center text-[28px] font-bold text-[#F5F2EA] md:text-[44px]" style={{ background: character.accent }}>
+          {initials}
+        </div>
+      )}
     </div>
   );
 }
 
-function NamePlate({ name, accent }: { name: string; accent?: string }) {
+function NamePlate({ name, accent, framed }: { name: string; accent?: string; framed: boolean }) {
   return (
     <span
-      className="absolute -top-4 left-5 rounded-sm px-3 py-1 font-display text-[15px] font-bold uppercase tracking-[0.08em] text-[#F5F2EA] shadow-lg"
+      className={cn("absolute -top-4 rounded-sm", framed ? "left-[102px] md:left-[206px]" : "left-5")}
       style={{ background: accent ?? "#2E2C29" }}
     >
-      {name}
+      <span className="block px-3 py-1 font-display text-[15px] font-bold uppercase tracking-[0.08em] text-[#F5F2EA] shadow-lg">{name}</span>
     </span>
   );
 }
@@ -249,8 +232,6 @@ export function StoryPlayer({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
 
-      <Portrait character={speaker} />
-
       {/* Top bar */}
       <div className={cn("absolute inset-x-0 top-0 z-30 flex items-center gap-2 p-3 md:p-4", reserveTopRight && "max-md:pr-16")}>
         <div className="min-w-0 rounded-sm bg-black/35 px-3 py-1.5 backdrop-blur-md">
@@ -292,12 +273,16 @@ export function StoryPlayer({
       {/* Dialogue box */}
       {showDialogue && (
         // Above the choice/quiz dimmer so the question stays readable.
-        <div className="absolute inset-x-3 bottom-3 z-[25] md:bottom-8 md:left-[32%] md:right-[4%]">
+        <div className="absolute inset-x-3 bottom-3 z-[25] md:inset-x-[6%] md:bottom-8">
           <div
             key={stepKey}
-            className="story-fade-in relative mx-auto min-h-[112px] max-w-[860px] rounded-md border border-white/15 bg-[rgba(14,12,11,0.82)] px-5 pb-7 pt-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md md:px-8"
+            className={cn(
+              "story-fade-in relative mx-auto min-h-[124px] max-w-[1000px] rounded-md border border-white/15 bg-[rgba(14,12,11,0.82)] px-5 pb-7 pt-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md md:px-8",
+              speaker && "pl-[102px] md:pl-[212px]",
+            )}
           >
-            <NamePlate name={speakerName} accent={speaker?.accent} />
+            {speaker && <Portrait character={speaker} />}
+            <NamePlate name={speakerName} accent={speaker?.accent} framed={!!speaker} />
             <p
               className={cn(
                 "text-[17px] leading-[1.6] md:text-[21px]",
