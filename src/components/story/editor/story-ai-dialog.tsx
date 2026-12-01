@@ -25,53 +25,13 @@ type Mode = "full" | "continue" | "quiz" | "rewrite";
 type Option = { id: string; name: string };
 
 const MODES: { id: Mode; label: string; hint: string }[] = [
-  { id: "full", label: "Tạo cả kịch bản", hint: "Viết mới toàn bộ, thay cho kịch bản hiện tại." },
-  { id: "continue", label: "Viết tiếp từ bước đang chọn", hint: "Thêm vài lời thoại nối tiếp, rồi quay lại mạch cũ." },
-  { id: "quiz", label: "Thêm câu hỏi sau bước đang chọn", hint: "Một câu hỏi về điều vừa được kể." },
-  { id: "rewrite", label: "Viết lại lời thoại đang chọn", hint: "Giữ ý, đổi cách nói theo yêu cầu." },
+  { id: "full", label: "Cả kịch bản", hint: "Viết mới toàn bộ, thay cho kịch bản hiện tại." },
+  { id: "continue", label: "Viết tiếp", hint: "Thêm vài lời thoại nối tiếp bước đang chọn." },
+  { id: "quiz", label: "Thêm câu hỏi", hint: "Một câu hỏi về điều vừa kể, đặt sau bước đang chọn." },
+  { id: "rewrite", label: "Viết lại", hint: "Viết lại lời thoại đang chọn, giữ ý, đổi cách nói." },
 ];
-/** 0–3 as buttons, with a sentence that says what the picked number means. */
-function CountPicker({
-  label,
-  value,
-  onChange,
-  disabled,
-  explain,
-}: {
-  label: string;
-  value: number;
-  onChange: (n: number) => void;
-  disabled?: boolean;
-  explain: (n: number) => string;
-}) {
-  return (
-    <div className="grid gap-1.5">
-      <span className="font-semibold">{label}</span>
-      <div className="flex gap-1.5" role="radiogroup" aria-label={label}>
-        {[0, 1, 2, 3].map((n) => (
-          <button
-            key={n}
-            type="button"
-            role="radio"
-            aria-checked={value === n}
-            disabled={disabled}
-            onClick={() => onChange(n)}
-            className={cn(
-              "h-9 flex-1 cursor-pointer rounded-sm border text-[13px] font-semibold disabled:cursor-not-allowed disabled:opacity-50",
-              value === n
-                ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
-                : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
-            )}
-          >
-            {n === 0 ? "Không" : n}
-          </button>
-        ))}
-      </div>
-      <span className="text-[12px] font-normal leading-snug text-[var(--text-muted)]">{explain(value)}</span>
-    </div>
-  );
-}
-
+const COUNTS = [0, 1, 2, 3];
+const SELECT_HINT = "Chọn một bước trên khung vẽ để dùng.";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PRESET_BACKGROUNDS = STORY_BACKGROUNDS.map((b) => ({ id: b.id, name: b.name }));
 
@@ -254,24 +214,38 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
     {confirmDialog}
     <Dialog open={open} onOpenChange={close}>
       {/* Taller than many screens: capped to the viewport, the body scrolls and the buttons stay in view. */}
-      <DialogContent className="max-h-[calc(100dvh-2rem)] overflow-y-auto sm:max-w-lg">
+      <DialogContent className="max-h-[calc(100dvh-2rem)] gap-3 overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5" aria-hidden="true" /> AI soạn kịch bản</DialogTitle>
           <DialogDescription className="text-sm text-content-text">
-            AI chỉ viết theo tài liệu của sự kiện lịch sử. Bản AI viết là bản nháp: hãy đọc lại trước khi xuất bản.
+            AI viết theo tài liệu của sự kiện lịch sử. Đọc lại trước khi xuất bản.
           </DialogDescription>
         </DialogHeader>
 
-        <div className="space-y-4 text-[13px]">
-          <div className="grid gap-1.5">
-            {MODES.map((m) => (
-              <label key={m.id} className={cn("flex cursor-pointer items-start gap-2 rounded-sm border px-3 py-2",
-                mode === m.id ? "border-[var(--text-primary)]" : "border-[var(--border-default)]",
-                !available[m.id] && "cursor-not-allowed opacity-50")}>
-                <input type="radio" name="story-ai-mode" checked={mode === m.id} disabled={!available[m.id] || busy} onChange={() => setMode(m.id)} className="mt-1" />
-                <span><strong className="block">{m.label}</strong><span className="text-[12px] text-[var(--text-muted)]">{m.hint}</span></span>
-              </label>
-            ))}
+        <div className="space-y-3 text-[13px]">
+          <div>
+            <div className="grid grid-cols-4 gap-1" role="radiogroup" aria-label="Việc cần AI làm">
+              {MODES.map((m) => (
+                <button
+                  key={m.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={mode === m.id}
+                  disabled={!available[m.id] || busy}
+                  title={available[m.id] ? m.hint : SELECT_HINT}
+                  onClick={() => setMode(m.id)}
+                  className={cn(
+                    "h-9 cursor-pointer rounded-sm border px-1 text-[12.5px] font-semibold disabled:cursor-not-allowed disabled:opacity-45",
+                    mode === m.id
+                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
+                      : "border-[var(--border-strong)] enabled:hover:border-[var(--text-primary)]",
+                  )}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[12px] text-[var(--text-muted)]">{MODES.find((m) => m.id === mode)?.hint}</p>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
@@ -305,42 +279,28 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           </div>
 
           {mode === "full" && (
-            <div className="grid gap-4">
-              <label className="grid gap-1 font-semibold">Thời lượng đọc
-                <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={select} disabled={busy}>
-                  {[2, 3, 4, 5, 6].map((n) => (
-                    <option key={n} value={n}>
-                      {n} phút · khoảng {n * 12} lời thoại{n <= 2 ? " (ngắn)" : n >= 5 ? " (dài)" : ""}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <CountPicker
-                label="Số lần học sinh được tự chọn"
-                value={choiceCount}
-                onChange={setChoiceCount}
-                disabled={busy}
-                explain={(n) =>
-                  n === 0
-                    ? "Nhân vật kể một mạch từ đầu đến cuối, học sinh chỉ bấm để nghe tiếp."
-                    : `Có ${n} lần câu chuyện dừng lại hỏi học sinh muốn nghe gì tiếp, ví dụ: “Nghe về kế cắm cọc” hay “Vì sao giặc kéo sang”. Chọn cách nào thì cuối cùng vẫn nghe hết câu chuyện.`
-                }
-              />
-              <CountPicker
-                label="Số câu hỏi kiểm tra"
-                value={quizCount}
-                onChange={setQuizCount}
-                disabled={busy}
-                explain={(n) =>
-                  n === 0
-                    ? "Không hỏi gì trong lúc kể."
-                    : `${n} câu hỏi trắc nghiệm xen giữa câu chuyện, hỏi lại điều vừa kể. Trả lời sai thì nhân vật giải thích rồi mới kể tiếp.`
-                }
-              />
-              <p className="rounded-sm bg-[var(--bg-deep)] px-3 py-2 text-[12.5px] font-normal text-[var(--text-secondary)]">
-                AI sẽ viết khoảng <strong>{minutes * 12} lời thoại</strong>
-                {choiceCount > 0 && <>, <strong>{choiceCount} lần cho học sinh tự chọn</strong></>}
-                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong></>} và 1 màn kết thúc, dựa trên tài liệu của sự kiện lịch sử. Bạn sửa lại được mọi thứ sau đó.
+            <div className="grid gap-3">
+              <div className="grid grid-cols-3 gap-3">
+                <label className="grid gap-1 font-semibold">Thời lượng
+                  <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={select} disabled={busy}>
+                    {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} phút</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 font-semibold" title="Câu chuyện dừng lại hỏi học sinh muốn nghe gì tiếp. Chọn nhánh nào cuối cùng vẫn nghe hết.">Lượt tự chọn
+                  <select value={choiceCount} onChange={(e) => setChoiceCount(Number(e.target.value))} className={select} disabled={busy}>
+                    {COUNTS.map((n) => <option key={n} value={n}>{n === 0 ? "Không" : n}</option>)}
+                  </select>
+                </label>
+                <label className="grid gap-1 font-semibold" title="Câu hỏi trắc nghiệm xen giữa câu chuyện. Trả lời sai thì nhân vật giải thích rồi kể tiếp.">Câu hỏi
+                  <select value={quizCount} onChange={(e) => setQuizCount(Number(e.target.value))} className={select} disabled={busy}>
+                    {COUNTS.map((n) => <option key={n} value={n}>{n === 0 ? "Không" : n}</option>)}
+                  </select>
+                </label>
+              </div>
+              <p className="rounded-sm bg-[var(--bg-deep)] px-3 py-2 text-[12.5px] font-normal leading-relaxed text-[var(--text-secondary)]">
+                Khoảng <strong>{minutes * 12} lời thoại</strong>
+                {choiceCount > 0 && <>, <strong>{choiceCount} lần học sinh chọn hướng nghe tiếp</strong></>}
+                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong> (sai thì được giải thích)</>} và 1 màn kết thúc.
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
                 <textarea value={notes} maxLength={500} rows={2} onChange={(e) => setNotes(e.target.value)} disabled={busy}
