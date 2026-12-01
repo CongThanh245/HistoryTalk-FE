@@ -24,7 +24,7 @@ function layout({ children }: { children: React.ReactNode }) {
                   className="relative flex-1 min-h-0 overflow-y-auto"
                   style={{ background: "var(--bg-content-decorated)" }}
                 >
-                  <div className="mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8 has-[.map-page]:!max-w-none has-[.map-page]:!px-0 has-[.chat-page]:!max-w-none has-[.chat-page]:!px-0 has-[.quiz-flow-page]:!max-w-none has-[.quiz-flow-page]:!px-0">
+                  <div className="mx-auto h-full max-w-7xl px-4 sm:px-6 lg:px-8 has-[.map-page]:!max-w-none has-[.map-page]:!px-0 has-[.chat-page]:!max-w-none has-[.chat-page]:!px-0 has-[.quiz-flow-page]:!max-w-none has-[.quiz-flow-page]:!px-0 xl:has-[.editor-with-docked-chat]:!max-w-none">
                     {children}
                   </div>
                 </main>

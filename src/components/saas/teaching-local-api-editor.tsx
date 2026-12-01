@@ -442,7 +442,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   return (
     // Same frame as the Content Admin's create / edit screen: sticky header with numbered section tabs, one long
     // form on the left, cover + content checklist on the right, and the save bar pinned at the bottom.
-    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className={cn("flex min-h-full flex-col gap-0", showChat && "xl:pr-[480px]")}>
+    // With the test chat docked on the right, the editor drops the page's centred max width (app layout, via
+    // `editor-with-docked-chat`) and fills the space left of the panel, instead of a narrow column beside a gap.
+    <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className={cn("flex min-h-full flex-col gap-0", showChat && "editor-with-docked-chat xl:pr-[480px]")}>
       {showChat && item && <LocalTestChat item={item} onClose={() => setChatOpen(false)} />}
       <div ref={topRef} aria-hidden="true" />
       <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
@@ -527,7 +529,13 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         </div>
       )}
 
-      <div className="grid w-full flex-1 items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
+      {/* Beside the docked chat the form keeps one column until the screen is wide enough for the side column too. */}
+      <div
+        className={cn(
+          "grid w-full flex-1 items-start gap-6 py-6",
+          showChat ? "min-[1720px]:grid-cols-[minmax(0,1fr)_300px]" : "lg:grid-cols-[minmax(0,1fr)_300px]",
+        )}
+      >
         <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">
           <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
@@ -603,7 +611,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         </div>
 
         {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
-        <aside className="space-y-4 lg:sticky lg:top-[124px]">
+        <aside className={cn("space-y-4", showChat ? "min-[1720px]:sticky min-[1720px]:top-[124px]" : "lg:sticky lg:top-[124px]")}>
           <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
             {isValidUrl(imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
@@ -643,9 +651,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       </div>
 
       {/* ── Save bar, pinned at the bottom like the Content Admin's ── */}
-      {/* A floating bar (rounded, lifted off the bottom) instead of a full-bleed band: inside this page's padded
-          column a flat band left a mismatched strip and a gap under it. */}
-      <div className="sticky bottom-3 z-20 mt-4 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[var(--shadow-soft)]">
+      {/* A tray docked on the bottom edge, as wide as the form column (rounded on top only): lifted off the edge,
+          the form scrolled by visibly in the gap under it. */}
+      <div className="sticky bottom-0 z-20 mt-4 rounded-t-lg border border-b-0 border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[0_-6px_18px_-12px_rgba(17,17,17,0.35)]">
         <div className="flex items-center justify-between gap-3 px-4 py-2.5">
           <p className="truncate text-xs text-content-muted">{statusText}</p>
           <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">

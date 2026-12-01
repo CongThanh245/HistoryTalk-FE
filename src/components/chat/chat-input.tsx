@@ -182,7 +182,7 @@ export function ChatInput({
 
   return (
     <div
-      className="sticky bottom-0 z-10 px-4 py-3 border-t border-[var(--text-primary)] shrink-0 pb-[calc(env(safe-area-inset-bottom)+12px)] bg-bg-main"
+      className="@container sticky bottom-0 z-10 px-4 py-3 border-t border-[var(--text-primary)] shrink-0 pb-[calc(env(safe-area-inset-bottom)+12px)] bg-bg-main"
     >
       {/* Recording indicator */}
       {isRecording && (
@@ -280,16 +280,17 @@ export function ChatInput({
         </button>
       </div>
 
-      <div className="flex items-center justify-between mt-1.5 px-1">
+      <div className="flex items-center justify-between gap-3 mt-1.5 px-1">
+        {/* One line at any width: in a narrow docked chat the mic tip goes (the mic button has its own title). */}
         <p
-          className="text-[10px] tracking-[0.04em] text-content-muted"
+          className="min-w-0 truncate text-[10px] tracking-[0.04em] text-content-muted"
         >
           Enter để gửi · Shift+Enter xuống dòng
-          {isSupported ? " · Bấm mic để nói, bấm lần nữa để dừng" : ""}
+          {isSupported && <span className="@max-[36rem]:hidden"> · Bấm mic để nói, bấm lần nữa để dừng</span>}
         </p>
         <div
           className={cn(
-            "flex items-center gap-1 text-[10px]",
+            "flex shrink-0 items-center gap-1 whitespace-nowrap text-[10px]",
             isOverLimit
               ? "text-accent-danger"
               : remainingChars <= 20
