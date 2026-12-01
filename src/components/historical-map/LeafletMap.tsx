@@ -63,7 +63,8 @@ interface LeafletMapProps {
   selectedOverlayId?: string | null;
   onSelectOverlayPin?: (id: string) => void;
   /** Re-centres the map whenever `key` changes. */
-  overlayFocus?: (MapCoordinates & { key: string }) | null;
+  /** `zoom` = at least this close (a place search wants street level; default 8). */
+  overlayFocus?: (MapCoordinates & { key: string; zoom?: number }) | null;
   /** Overlay placement mode: crosshair cursor, markers let clicks through to the map. */
   placing?: boolean;
   /**
@@ -487,12 +488,15 @@ export function LeafletMap({
   const focusKey = overlayFocus?.key;
   const focusLatitude = overlayFocus?.latitude;
   const focusLongitude = overlayFocus?.longitude;
+  const focusZoom = overlayFocus?.zoom ?? 8;
   useEffect(() => {
     const map = mapRef.current;
     if (!mapReady || !map || !focusKey || typeof focusLatitude !== "number" || typeof focusLongitude !== "number") return;
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     cameraOwnerRef.current = "overlay";
-    map.flyTo([focusLatitude, focusLongitude], Math.max(map.getZoom(), 8), { duration: 0.9, animate: !reducedMotion });
+    map.flyTo([focusLatitude, focusLongitude], Math.max(map.getZoom(), focusZoom), { duration: 0.9, animate: !reducedMotion });
+    // focusZoom travels with focusKey (a new search = a new key), so it need not retrigger on its own.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focusKey, focusLatitude, focusLongitude, mapReady]);
 
   const targetPin = pins.find((item) => item.pinId === selectedPinId);

@@ -40,6 +40,8 @@ import type { CreateMapPinRequest, MapPin as BattlePin } from "@/services/map-pi
 import type { Character } from "@/services/character.service";
 import type { HistoricalEvent } from "@/services/event.service";
 import { BattleDetailView } from "./BattleDetailView";
+import { PlaceSearchField } from "./PlaceSearchField";
+import type { PlaceResult } from "@/features/map/place-search";
 import type { BattleSite } from "./LeafletMap";
 import type { BattleOverviewItem, MapOverlay, OverlayPin, StudyNoteSummary } from "./map-overlay.types";
 import {
@@ -133,7 +135,11 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   const [selectedPin, setSelectedPin] = useState<BattlePin | null>(null);
   const [panelDismissed, setPanelDismissed] = useState(!route.battle);
   const [draftCoordinates, setDraftCoordinates] = useState<Coordinates | null>(null);
+  /** Where the camera flies after a place search in the pin card. */
+  const [searchFocus, setSearchFocus] = useState<(Coordinates & { key: string; zoom: number }) | null>(null);
   const [isAdding, setIsAdding] = useState(false);
+  // Forget the searched place when placing ends, or the next placing would fly back to it.
+  if (!isAdding && searchFocus) setSearchFocus(null);
   /** Place being moved while `isAdding`; null = a new place of the battle. */
   const [editingPin, setEditingPin] = useState<BattlePin | null>(null);
   const [detailCharacterId, setDetailCharacterId] = useState<string | undefined>();
@@ -633,7 +639,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
               setSelectedNote(null);
               overlay?.onSelectPin?.(id);
             }}
-            overlayFocus={mapFocus}
+            overlayFocus={isAdding && searchFocus ? searchFocus : mapFocus}
             placing={overlayPlacing || notePlacing}
           />
 
@@ -686,6 +692,10 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                   setDraftCoordinates(null);
                 }}
                 onSubmit={handleCreate}
+                onPickPlace={(place) => {
+                  setDraftCoordinates({ latitude: place.latitude, longitude: place.longitude });
+                  setSearchFocus({ key: `place:${place.id}:${Date.now()}`, latitude: place.latitude, longitude: place.longitude, zoom: place.zoom });
+                }}
               />
             </div>
           )}
@@ -1133,9 +1143,11 @@ interface CreatePinPanelProps {
   isSubmitting: boolean;
   onCancel: () => void;
   onSubmit: (payload: CreateMapPinRequest) => Promise<void>;
+  /** A place found by name: drop the pin there and fly the map to it. */
+  onPickPlace: (place: PlaceResult) => void;
 }
 
-function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, year, isSubmitting, onCancel, onSubmit }: CreatePinPanelProps) {
+function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, year, isSubmitting, onCancel, onSubmit, onPickPlace }: CreatePinPanelProps) {
   // Place 1 is named after the battle; a further place gets its own name (e.g. "Mặt trận Huế").
   const [label, setLabel] = useState(initialPin?.label ?? (placeNumber === 1 ? battleTitle : ""));
   const heading = initialPin
@@ -1168,13 +1180,15 @@ function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, yea
             <LocateFixed size={13} className="shrink-0" aria-hidden="true" />
             {coordinates
               ? `${coordinates.latitude.toFixed(4)}, ${coordinates.longitude.toFixed(4)} · ${formatYear(year)} — bấm chỗ khác để đổi`
-              : "Bấm lên bản đồ tại nơi diễn ra sự kiện"}
+              : "Tìm địa danh bên dưới, hoặc bấm lên bản đồ"}
           </p>
         </div>
         <button type="button" onClick={onCancel} className="grid h-7 w-7 shrink-0 place-items-center rounded-sm hover:bg-[var(--sidebar-hover-bg)]" aria-label="Hủy">
           <X size={16} />
         </button>
       </div>
+
+      <PlaceSearchField onPick={onPickPlace} />
 
       <label className="block px-4 pt-3">
         <span className="mb-1.5 block text-xs font-semibold text-[var(--text-secondary)]">{placeNumber > 1 ? "Tên địa điểm" : "Tên hiển thị"}</span>
