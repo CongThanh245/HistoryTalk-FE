@@ -135,8 +135,16 @@ function Facts({ items }: { items: [string, string | null | undefined][] }) {
 
 function Cover({ src, alt }: { src?: string | null; alt: string }) {
   if (!src) return null;
-  // eslint-disable-next-line @next/next/no-img-element
-  return <img src={src} alt={alt} className="aspect-[16/9] w-full rounded-sm border border-[var(--border-default)] object-cover" />;
+  // Ảnh chân dung/poster có tỉ lệ bất kỳ: hiển thị trọn ảnh (object-contain) trên nền mờ của chính ảnh,
+  // tránh object-cover cắt mất đầu/chữ.
+  return (
+    <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border border-[var(--border-default)] bg-[var(--surface-muted,#1f1a17)]">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl" />
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} className="relative size-full object-contain" />
+    </div>
+  );
 }
 
 function Prose({ text, empty = "Chưa có mô tả." }: { text?: string | null; empty?: string }) {

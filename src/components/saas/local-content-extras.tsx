@@ -12,6 +12,7 @@ import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
+import { storyStats } from "@/features/story/graph-utils";
 import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
 import {
   useCharacterContextLinks,
@@ -130,36 +131,73 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
   const [clearOpen, setClearOpen] = React.useState(false);
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
   const playable = isPlayableScript(script);
-  const lines = script ? script.nodes.filter((n) => n.data.kind === "line").length : 0;
+  const stats = script ? storyStats(script.nodes) : null;
+  const editHref = ROUTES.TEACHING.LOCAL_STORY(item.id);
+
+  // One status per state, so the teacher sees at a glance whether students can watch it and what to do next.
+  const status = !script
+    ? null
+    : script.status !== "published"
+      ? { tone: "draft" as const, label: "Bản nháp", hint: "Học sinh chưa xem được. Mở trình soạn và bật Xuất bản." }
+      : !item.isPublished
+        ? { tone: "draft" as const, label: "Chờ xuất bản sự kiện", hint: "Xuất bản sự kiện lịch sử này để học sinh xem được kịch bản." }
+        : !playable
+          ? { tone: "draft" as const, label: "Chưa có nội dung", hint: "Kịch bản chưa có bước nào để phát." }
+          : { tone: "live" as const, label: "Học sinh đang xem được", hint: null };
 
   return (
     <Panel>
-      <SectionHeading
-        title="Kịch bản kể chuyện"
-        description="Câu chuyện dạng visual novel: nhân vật kể lại sự kiện, có lựa chọn và câu hỏi xen giữa. Học sinh xem ngay trong sự kiện lịch sử khi kịch bản ở trạng thái đã xuất bản."
-      />
-      {script ? (
-        <div className="space-y-1 text-sm">
-          <p className="font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
-          <p className="text-content-muted">
-            {lines} lời thoại · {script.status === "published" ? "Đã xuất bản" : "Bản nháp"}
-            {script.status === "published" && !playable ? " · chưa có nội dung để phát" : ""}
-          </p>
-          {script.status !== "published" && <p className="text-xs text-content-muted">Học sinh chưa thấy bản nháp. Xuất bản kịch bản trong trình soạn.</p>}
-          {!item.isPublished && <p className="text-xs text-content-muted">Sự kiện lịch sử chưa xuất bản nên học sinh chưa thấy kịch bản.</p>}
+      <SectionHeading title="Kịch bản kể chuyện" description="Nhân vật kể lại sự kiện dạng visual novel, có lựa chọn và câu hỏi xen giữa." />
+      {script && status && stats ? (
+        <div className="flex flex-col gap-4 rounded-md border border-[var(--border-default)] p-4 sm:flex-row sm:items-center">
+          <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-[var(--accent-blood)]/10 text-[var(--accent-blood)]">
+            <BookOpen className="size-6" aria-hidden="true" />
+          </div>
+          <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="truncate font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                  status.tone === "live"
+                    ? "bg-[var(--accent-teal)]/12 text-[var(--accent-teal)]"
+                    : "bg-[var(--accent-gold)]/15 text-[var(--accent-gold)]",
+                )}
+              >
+                <span className={cn("size-1.5 rounded-full", status.tone === "live" ? "bg-[var(--accent-teal)]" : "bg-[var(--accent-gold)]")} />
+                {status.label}
+              </span>
+            </div>
+            <p className="text-sm text-content-muted">
+              {stats.lines} lời thoại · {stats.interactions} tương tác · ~{Math.max(1, Math.round(stats.seconds / 60))} phút
+            </p>
+            {status.hint && <p className="text-xs text-content-muted">{status.hint}</p>}
+          </div>
+          {canEdit && (
+            <div className="flex shrink-0 gap-2">
+              <GuardedEditorLink href={editHref} dirty={dirty} className="btn-crimson">
+                <BookOpen className="h-4 w-4" aria-hidden="true" /> Mở trình soạn
+              </GuardedEditorLink>
+              <button
+                type="button"
+                title="Xóa kịch bản"
+                aria-label="Xóa kịch bản"
+                className="btn-line px-3 text-[var(--accent-danger)]"
+                onClick={() => setClearOpen(true)}
+              >
+                <Trash2 className="h-4 w-4" aria-hidden="true" />
+              </button>
+            </div>
+          )}
         </div>
       ) : (
-        <p className="text-sm text-content-muted">Sự kiện lịch sử chưa có kịch bản kể chuyện.</p>
-      )}
-      {canEdit && (
-        <div className="flex flex-wrap gap-2">
-          <GuardedEditorLink href={ROUTES.TEACHING.LOCAL_STORY(item.id)} dirty={dirty} className="btn-crimson">
-            <BookOpen className="h-4 w-4" aria-hidden="true" /> {script ? "Sửa kịch bản" : "Soạn kịch bản"}
-          </GuardedEditorLink>
-          {script && (
-            <button type="button" className="btn-line text-[var(--accent-danger)]" onClick={() => setClearOpen(true)}>
-              <Trash2 className="h-4 w-4" aria-hidden="true" /> Xóa kịch bản
-            </button>
+        <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-[var(--border-default)] px-4 py-6 text-center">
+          <BookOpen className="size-6 text-content-muted" aria-hidden="true" />
+          <p className="text-sm text-content-muted">Chưa có kịch bản kể chuyện.</p>
+          {canEdit && (
+            <GuardedEditorLink href={editHref} dirty={dirty} className="btn-crimson">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Soạn kịch bản
+            </GuardedEditorLink>
           )}
         </div>
       )}

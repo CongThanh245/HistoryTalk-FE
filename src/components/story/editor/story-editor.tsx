@@ -58,6 +58,7 @@ import { DeletableEdge } from "./deletable-edge";
 import { EditorContext } from "./editor-context";
 import type { DocumentImage } from "@/features/story/story-assets";
 import { NodeInspector } from "./node-inspector";
+import { PublishBlockBanner } from "./publish-block-banner";
 import { DRAG_MIME, NodePalette } from "./node-palette";
 import { storyNodeTypes } from "./story-nodes";
 
@@ -657,24 +658,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             applySample();
           }}
         />
-        {publishBlock && (
-          <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-[var(--accent-gold)]/40 bg-[var(--accent-gold-active-bg)] px-4 py-3 text-[13px]">
-            <CircleAlert className="mt-0.5 size-4 shrink-0 text-[var(--accent-gold)]" />
-            <div className="min-w-0 flex-1">
-              <p className="font-bold text-[var(--accent-gold)]">Chưa xuất bản được, kịch bản vẫn là bản nháp</p>
-              <p className="mt-0.5 text-[var(--text-secondary)]">{publishBlock}</p>
-            </div>
-            <Link
-              href={repo.backHref}
-              className="shrink-0 rounded-sm border border-[var(--text-primary)] px-3 py-1.5 text-[12.5px] font-semibold hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
-            >
-              {repo.backLabel}
-            </Link>
-            <button type="button" aria-label="Ẩn thông báo" onClick={() => setPublishBlock(null)} className="shrink-0 cursor-pointer rounded-sm p-1 hover:bg-[var(--bg-deep)]">
-              <X className="size-4" />
-            </button>
-          </div>
-        )}
+        {publishBlock && <PublishBlockBanner message={publishBlock} cast={cast} repo={repo} onClose={() => setPublishBlock(null)} />}
 
         <div className="flex min-h-0 flex-1">
           <NodePalette onAdd={addAtCenter} />

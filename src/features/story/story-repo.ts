@@ -71,6 +71,8 @@ export type StoryRepo = {
   listDocumentImages(contextId: string): Promise<DocumentImage[]>;
   backHref: string;
   backLabel: string;
+  /** Page of a story character (to fix what blocks a publish), at an optional editor section. */
+  characterHref?: (characterId: string, section?: string) => string;
 };
 
 export const storyRepo = {
@@ -151,6 +153,7 @@ export function localStoryRepo(contextId: string): StoryRepo {
   return {
     backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT", "story"),
     backLabel: "Về sự kiện lịch sử",
+    characterHref: (characterId, section) => ROUTES.TEACHING.LOCAL_EDIT(characterId, "CHARACTER", section),
 
     async load(id) {
       const [context, characters] = await Promise.all([localContentService.get("CONTEXT", id), loadLocalContextCharacters(id)]);

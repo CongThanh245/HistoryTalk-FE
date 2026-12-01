@@ -88,20 +88,66 @@ export function nextNodeId(edges: StoryFlowEdge[], source: string, handle: strin
   return edges.find((e) => e.source === source && (e.sourceHandle ?? "next") === handle)?.target ?? null;
 }
 
+/** O(1) lookup of `nextNodeId`; first edge per handle wins, like `edges.find`. */
+function edgeIndex(edges: StoryFlowEdge[]) {
+  const map = new Map<string, string>();
+  for (const e of edges) {
+    const key = `${e.source}\u0000${e.sourceHandle ?? "next"}`;
+    if (!map.has(key)) map.set(key, e.target);
+  }
+  return (source: string, handle: string) => map.get(`${source}\u0000${handle}`) ?? null;
+}
+
 /** Ids reachable from the start node. */
 export function reachableFrom(startId: string, edges: StoryFlowEdge[]) {
+  const out = new Map<string, string[]>();
+  for (const e of edges) {
+    const list = out.get(e.source);
+    if (list) list.push(e.target);
+    else out.set(e.source, [e.target]);
+  }
   const seen = new Set<string>([startId]);
   const queue = [startId];
-  while (queue.length) {
-    const id = queue.shift()!;
-    for (const e of edges) {
-      if (e.source === id && !seen.has(e.target)) {
-        seen.add(e.target);
-        queue.push(e.target);
+  for (let i = 0; i < queue.length; i++) {
+    for (const to of out.get(queue[i]) ?? []) {
+      if (!seen.has(to)) {
+        seen.add(to);
+        queue.push(to);
       }
     }
   }
   return seen;
+}
+
+/**
+ * Ids of nodes from which some end node can still be reached, following only the
+ * handles the player can actually take (stale edges from deleted options are ignored).
+ * A reachable node outside this set is stuck in a loop with no way out.
+ */
+export function nodesThatCanFinish(nodes: StoryFlowNode[], edges: StoryFlowEdge[]) {
+  const ids = new Set(nodes.map((n) => n.id));
+  const next = edgeIndex(edges);
+  const incoming = new Map<string, string[]>();
+  for (const n of nodes) {
+    for (const h of outputHandles(n.data)) {
+      const to = next(n.id, h.id);
+      if (!to || !ids.has(to)) continue;
+      const list = incoming.get(to);
+      if (list) list.push(n.id);
+      else incoming.set(to, [n.id]);
+    }
+  }
+  const ok = new Set(nodes.filter((n) => n.data.kind === "end").map((n) => n.id));
+  const queue = [...ok];
+  for (let i = 0; i < queue.length; i++) {
+    for (const from of incoming.get(queue[i]) ?? []) {
+      if (!ok.has(from)) {
+        ok.add(from);
+        queue.push(from);
+      }
+    }
+  }
+  return ok;
 }
 
 const LONG_LINE = 220;
@@ -112,7 +158,9 @@ export function validateStory(nodes: StoryFlowNode[], edges: StoryFlowEdge[]): S
   if (!start) return [{ nodeId: "", level: "error", message: "Thiếu nút Bắt đầu" }];
 
   const reachable = reachableFrom(start.id, edges);
-  const linked = (id: string, handle: string) => nextNodeId(edges, id, handle) !== null;
+  const canFinish = nodesThatCanFinish(nodes, edges);
+  const next = edgeIndex(edges);
+  const linked = (id: string, handle: string) => next(id, handle) !== null;
   let reachableEnd = false;
 
   for (const node of nodes) {
@@ -120,6 +168,10 @@ export function validateStory(nodes: StoryFlowNode[], edges: StoryFlowEdge[]): S
     const push = (level: StoryIssue["level"], message: string) => issues.push({ nodeId: node.id, level, message });
 
     if (!reachable.has(node.id)) push("warning", "Không có đường đi tới nút này từ Bắt đầu");
+    // The start node is left out: the steps after it carry the message.
+    else if (d.kind !== "end" && d.kind !== "start" && !canFinish.has(node.id) && outputHandles(d).every((h) => h.id === "wrong" || linked(node.id, h.id)))
+      // Every exit is wired, yet none leads to an end: the player would loop forever.
+      push("error", "Bị kẹt trong vòng lặp: từ bước này không có đường nào tới Kết thúc");
 
     switch (d.kind) {
       case "start":
