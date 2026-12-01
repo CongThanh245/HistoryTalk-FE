@@ -19,6 +19,7 @@ const routeLabels: Record<string, string> = {
   quizzes: "Bộ đề",
   characters: "Nhân vật",
   contexts: "Sự kiện lịch sử",
+  stories: "Kịch bản",
   events: "Sự kiện",
   library: "Thư viện",
   map: "Bản đồ trận đánh",
