@@ -81,7 +81,8 @@ function planToDisplay(plan: TierPlan, index: number, paidPlanCount: number, cyc
   return {
     id: plan.key,
     name: normalizeTierTitle(plan.title),
-    badge: isPopular ? "Phổ biến" : undefined,
+    // The middle paid plan is a fixed pick, not sales data: "recommended", not "popular".
+    badge: isPopular ? "Đề xuất" : undefined,
     description: planDescriptions[index] ?? "Gói học lịch sử với quyền truy cập và tài nguyên được mở rộng.",
     price: isFree ? "0đ" : formatVnd(tier.amount),
     priceSuffix: isFree ? "" : isYearly ? "/năm" : "/tháng",

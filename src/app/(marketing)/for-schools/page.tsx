@@ -299,9 +299,10 @@ export default function ForSchoolsPage() {
                     {isInk && <div className="absolute left-0 right-0 top-0 h-[3px] bg-[var(--accent-gold)]" />}
                     <div className="mb-3 flex min-h-6 items-center justify-between gap-3">
                       <Icon className={cn("h-5 w-5", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--accent-gold)]")} />
+                      {/* "popular" is a fixed pick on the backend, not sales data: say "recommended", not "popular". */}
                       {plan.popular && (
                         <span className="rounded-sm bg-[var(--accent-gold)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#FFFFFF]">
-                          Phổ biến
+                          Đề xuất
                         </span>
                       )}
                     </div>
