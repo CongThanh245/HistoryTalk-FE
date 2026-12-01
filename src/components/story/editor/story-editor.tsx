@@ -67,7 +67,8 @@ const defaultEdgeOptions = {
 };
 
 type QuickAdd = { x: number; y: number; flow: { x: number; y: number }; from?: { source: string; handle: string } };
-type Preview = { from?: string; docked: boolean };
+/** `jump` restarts the player at `from` (a card clicked while the docked preview is open). */
+type Preview = { from?: string; docked: boolean; jump?: number };
 
 function ToolButton({ label, onClick, disabled, children }: { label: string; onClick: () => void; disabled?: boolean; children: React.ReactNode }) {
   return (
@@ -335,6 +336,38 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   );
   const errorCount = issues.filter((i) => i.level === "error").length;
   const selected = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
+  // Vừa xem vừa sửa: clicking a card while the docked preview is open plays from that card (the start card
+  // plays from the beginning).
+  const clickedId = selected.length === 1 ? selected[0].id : null;
+  const clickedKind = selected.length === 1 ? selected[0].data.kind : null;
+  const previewDocked = !!preview?.docked;
+  const seenClickRef = useRef<string | null>(null);
+  useEffect(() => {
+    const isNew = clickedId !== seenClickRef.current;
+    seenClickRef.current = clickedId;
+    if (!previewDocked || !clickedId || !isNew) return;
+    setPreview((p) => (p ? { ...p, from: clickedKind === "start" ? undefined : clickedId, jump: (p.jump ?? 0) + 1 } : p));
+  }, [previewDocked, clickedId, clickedKind]);
+  // The docked preview can be dragged by its title bar; null = its default corner.
+  const [dockPos, setDockPos] = useState<{ x: number; y: number } | null>(null);
+  const startDockDrag = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!preview?.docked || (e.target as HTMLElement).closest("button")) return;
+    const box = e.currentTarget.parentElement!.getBoundingClientRect();
+    const dx = e.clientX - box.left;
+    const dy = e.clientY - box.top;
+    const move = (ev: PointerEvent) =>
+      setDockPos({
+        x: Math.min(Math.max(ev.clientX - dx, 0), window.innerWidth - box.width),
+        y: Math.min(Math.max(ev.clientY - dy, 0), window.innerHeight - 40),
+      });
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+    e.preventDefault();
+  };
 
   // Highlight the node the preview is on.
   const displayNodes = useMemo(
@@ -730,21 +763,30 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
           className={cn(
             "fixed flex flex-col",
             preview.docked
-              ? "story-fade-in bottom-[150px] right-[356px] z-[70] w-[440px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-black shadow-2xl max-md:right-4"
+              ? cn(
+                  "story-fade-in z-[70] w-[440px] overflow-hidden rounded-md border border-[var(--border-strong)] bg-black shadow-2xl",
+                  !dockPos && "bottom-[150px] right-[356px] max-md:right-4",
+                )
               : "inset-0 z-[80] bg-black",
           )}
+          style={preview.docked && dockPos ? { left: dockPos.x, top: dockPos.y } : undefined}
         >
           <div
+            onPointerDown={startDockDrag}
             className={cn(
               "flex items-center gap-2 text-[#F5F2EA]",
-              preview.docked ? "bg-[#14110F] px-2 py-1" : "absolute top-4 left-1/2 z-[90] -translate-x-1/2 bg-black/60 backdrop-blur-sm",
+              preview.docked ? "cursor-move touch-none select-none bg-[#14110F] px-2 py-1" : "absolute top-4 left-1/2 z-[90] -translate-x-1/2 bg-black/60 backdrop-blur-sm",
             )}
           >
-            {preview.docked && <p className="min-w-0 truncate px-1 text-[11px] font-bold uppercase tracking-wider text-white/60">Xem thử</p>}
+            {preview.docked && (
+              <p className="min-w-0 truncate px-1 text-[11px] text-white/60" title="Kéo thanh này để di chuyển khung">
+                <span className="font-bold uppercase tracking-wider">Xem thử</span> · bấm thẻ để phát từ thẻ đó
+              </p>
+            )}
             <button
               type="button"
               onClick={() => setPreview({ ...preview, docked: !preview.docked })}
-              title={preview.docked ? "Phóng to" : "Thu nhỏ để vừa xem vừa sửa, bước đang phát sẽ sáng lên trên khung vẽ"}
+              title={preview.docked ? "Phóng to" : "Thu nhỏ để vừa xem vừa sửa: bấm thẻ nào trên khung vẽ thì phát từ thẻ đó"}
               className={cn(
                 "ml-auto flex shrink-0 cursor-pointer items-center gap-1.5 rounded-sm",
                 preview.docked ? "p-1 hover:bg-white/10" : "border border-white/25 px-3 py-1.5 text-[12.5px] font-semibold hover:border-white",
@@ -761,7 +803,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
           </div>
           <div className={preview.docked ? "aspect-video" : "min-h-0 flex-1"}>
             <ScaledStage fill={!preview.docked}>
-              <StoryPlayer nodes={nodes} edges={edges} title={meta?.title ?? ""} startAt={preview.from} onClose={closePreview} onNodeChange={setLiveId} />
+              <StoryPlayer key={preview.jump ?? 0} nodes={nodes} edges={edges} title={meta?.title ?? ""} startAt={preview.from} onClose={closePreview} onNodeChange={setLiveId} />
             </ScaledStage>
           </div>
         </div>,
