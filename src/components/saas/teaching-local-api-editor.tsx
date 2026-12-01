@@ -241,7 +241,7 @@ const TAB_LABEL: Record<Tab, string> = {
   classes: "Người xem",
   content: "Nội dung",
   rag: "Tài liệu",
-  context: "Liên kết sự kiện lịch sử",
+  context: "Sự kiện lịch sử",
   battle: "Lược đồ trận đánh",
   story: "Kịch bản kể chuyện",
   map: "Bản đồ",
@@ -298,8 +298,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
   // Required parts first (documents are what the AI answers from), optional extras (map pin, battle map, story) last.
   const tabs: Tab[] = kind === "CONTEXT"
-    ? ["basic", "media", "classes", "rag", ...(item ? (["story"] as Tab[]) : [])]
-    : ["basic", "content", "media", "context", "classes", "rag"];
+    ? ["basic", "media", "rag", "classes", ...(item ? (["story"] as Tab[]) : [])]
+    : ["basic", "media", "content", "rag", "context", "classes"];
 
   // One long form: the tab bar scrolls to a section and follows the section in view (shared with the Content Admin).
   const { goTo } = useScrollSections(tabs, topRef, tab, setTab, stickyRef);
@@ -552,12 +552,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
           </StaffFormSection>
 
-          {kind === "CHARACTER" && (
-            <StaffFormSection id="content" index={sectionNo("content")} title={TAB_LABEL.content} hasError={tabHasError("content")}>
-              <CharacterContent f={form.chr} patch={patchChr} err={err} />
-            </StaffFormSection>
-          )}
-
+          {/* Same order as the Content Admin's form (Cơ bản · Media · Nội dung · Tài liệu · Sự kiện lịch sử), then
+              who sees it; the tab bar follows `tabs`, so keep the two in step. */}
           <StaffFormSection id="media" index={sectionNo("media")} title={TAB_LABEL.media} hasError={tabHasError("media")}>
             <EditorPreview
               kind={kind}
@@ -575,6 +571,22 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               onPickModel={setPendingModel}
             />
           </StaffFormSection>
+
+          {kind === "CHARACTER" && (
+            <StaffFormSection id="content" index={sectionNo("content")} title={TAB_LABEL.content} hasError={tabHasError("content")}>
+              <CharacterContent f={form.chr} patch={patchChr} err={err} />
+            </StaffFormSection>
+          )}
+
+          {(
+            <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
+              {item ? (
+                <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+              ) : (
+                <PendingDocumentsPanel kind={kind} onChange={setPendingDoc} />
+              )}
+            </StaffFormSection>
+          )}
 
           {kind === "CHARACTER" && (
             <StaffFormSection id="context" index={sectionNo("context")} title={TAB_LABEL.context}>
@@ -600,16 +612,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               onChange={(patch) => setForm((f) => ({ ...f, ...patch }))}
             />
           </StaffFormSection>
-
-          {(
-            <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
-              {item ? (
-                <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
-              ) : (
-                <PendingDocumentsPanel kind={kind} onChange={setPendingDoc} />
-              )}
-            </StaffFormSection>
-          )}
 
           {/* Optional extras, last. */}
           {item && kind === "CONTEXT" && (
