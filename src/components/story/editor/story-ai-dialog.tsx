@@ -96,6 +96,10 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
     repo.listDocumentImages(contextId).then(setDocImages).catch(() => setDocImages([]));
   }, [contextId, meta?.narratorId, repo]);
 
+  const narratorName = characters.find((c) => c.id === narratorId)?.name ?? "";
+  // The AI service may give lines to any character of the event, not only the main one.
+  const others = characters.filter((c) => c.id !== narratorId).map((c) => c.name);
+
   // The whole-story job runs in the background (toolbar chip); one at a time per story.
   const storyKey = meta?.contextId || contextId;
   const pendingJob = usePendingAiStory(storyKey);
@@ -163,7 +167,6 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           characters,
           startedAt: Date.now(),
         });
-        toast.info("AI đang viết kịch bản", { description: "Thường mất khoảng 30 giây. Bạn cứ làm việc khác, kể cả rời trang; viết xong sẽ báo để áp dụng." });
         onOpenChange(false);
         return;
       }
@@ -254,7 +257,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               </div>
             )}
             {characters.length ? (
-              <label className="grid gap-1 font-semibold">Nhân vật kể
+              <label className="grid gap-1 font-semibold">Người kể chính
                 <select value={narratorId} onChange={(e) => setNarratorId(e.target.value)} className={select} disabled={busy}>
                   <option value="">Người dẫn truyện</option>
                   {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
@@ -262,11 +265,20 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               </label>
             ) : (
               <div className="grid gap-1">
-                <span className="font-semibold">Nhân vật kể</span>
+                <span className="font-semibold">Người kể chính</span>
                 <p className="py-2 text-[var(--text-secondary)]">Người dẫn truyện</p>
               </div>
             )}
           </div>
+
+          {characters.length > 0 && (
+            <p className="-mt-2 text-[12px] leading-relaxed text-[var(--text-muted)]">
+              {narratorId
+                ? `Người dẫn truyện mở đầu, rồi ${narratorName} tự giới thiệu và kể. `
+                : "Người dẫn truyện kể ở ngôi thứ ba. "}
+              {others.length > 0 && <>Có thể xuất hiện: {others.join(", ")}.</>}
+            </p>
+          )}
 
           {mode === "full" && (
             <div className="grid gap-3">
@@ -294,7 +306,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
                 <textarea value={notes} maxLength={500} rows={2} onChange={(e) => setNotes(e.target.value)} disabled={busy}
-                  placeholder="Ví dụ: Nhấn mạnh vai trò của thuỷ triều" className="rounded-sm border border-[var(--border-strong)] bg-transparent p-2 font-normal" />
+                  placeholder="Ví dụ: Nhấn mạnh vai trò của thuỷ triều. AI vẫn chỉ viết điều có trong tài liệu." className="rounded-sm border border-[var(--border-strong)] bg-transparent p-2 font-normal" />
               </label>
             </div>
           )}
