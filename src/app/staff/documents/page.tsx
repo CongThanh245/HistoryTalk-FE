@@ -96,8 +96,8 @@ const EMPTY_CHARACTER_DOCUMENT_FORM: CharacterDocumentForm = {
 
 const FILTERS: { value: "all" | DocumentOwnerType; label: string }[] = [
   { value: "all", label: "Tất cả" },
-  { value: "character", label: "Tài liệu nhân vật" },
-  { value: "context", label: "Tài liệu sự kiện lịch sử" },
+  { value: "character", label: "Nhân vật" },
+  { value: "context", label: "Sự kiện lịch sử" },
 ];
 
 function combineDocumentQueries(results: UseQueryResult<RagDocument[]>[]) {
@@ -609,58 +609,6 @@ export default function StaffDocumentsPage() {
           const canViewPdf = hasDocId && hasPdf(row.original.document);
           return (
             <div className="flex justify-end gap-1">
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="rounded-sm text-[var(--header-text-muted)]"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  router.push(
-                    row.original.ownerType === "character"
-                      ? `/staff/characters/${row.original.ownerId}`
-                      : `/staff/contexts`,
-                  );
-                }}
-              >
-                <ExternalLink className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="rounded-sm text-accent-blue"
-                disabled={
-                  !hasDocId ||
-                  updateCharacterDocument.isPending ||
-                  updateHistoricalDocument.isPending
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  openEditForm(row.original);
-                }}
-                title="Sửa tài liệu"
-              >
-                <Pencil className="h-4 w-4" />
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon-sm"
-                className="rounded-sm text-[var(--accent-danger)]"
-                disabled={
-                  !hasDocId ||
-                  deleteCharacterDocument.isPending ||
-                  deleteHistoricalDocument.isPending
-                }
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setDeleteTarget(row.original);
-                }}
-                title="Xóa tài liệu"
-              >
-                <Trash2 className="h-4 w-4" />
-              </Button>
               {/* Tài liệu PDF cũng đã được trích xuất thành văn bản → luôn xem chi tiết được;
                   có file gốc thì thêm nút xem PDF bên cạnh. */}
               <Button
@@ -673,11 +621,12 @@ export default function StaffDocumentsPage() {
                   setSelectedKey(row.original.key);
                   setDetailOpen(true);
                 }}
-                title="Xem chi tiết"
+                title="Xem nội dung"
+                aria-label="Xem nội dung"
               >
                 <FileText className="h-4 w-4" />
               </Button>
-              {canViewPdf && (
+              {canViewPdf ? (
                 <Button
                   type="button"
                   variant="ghost"
@@ -699,11 +648,70 @@ export default function StaffDocumentsPage() {
                       setViewerLoading(false);
                     }
                   }}
-                  title="Xem PDF"
+                  title="Xem file PDF gốc"
+                  aria-label="Xem file PDF gốc"
                 >
                   <Eye className="h-4 w-4" />
                 </Button>
+              ) : (
+                <span className="size-8 shrink-0" aria-hidden="true" />
               )}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-sm text-accent-blue"
+                disabled={
+                  !hasDocId ||
+                  updateCharacterDocument.isPending ||
+                  updateHistoricalDocument.isPending
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  openEditForm(row.original);
+                }}
+                title="Sửa tài liệu"
+                aria-label="Sửa tài liệu"
+              >
+                <Pencil className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-sm text-[var(--header-text-muted)]"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  router.push(
+                    row.original.ownerType === "character"
+                      ? `/staff/characters/${row.original.ownerId}`
+                      : `/staff/contexts/${row.original.ownerId}`,
+                  );
+                }}
+                title={row.original.ownerType === "character" ? "Mở trang nhân vật" : "Mở trang sự kiện lịch sử"}
+                aria-label={row.original.ownerType === "character" ? "Mở trang nhân vật" : "Mở trang sự kiện lịch sử"}
+              >
+                <ExternalLink className="h-4 w-4" />
+              </Button>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon-sm"
+                className="rounded-sm text-[var(--accent-danger)]"
+                disabled={
+                  !hasDocId ||
+                  deleteCharacterDocument.isPending ||
+                  deleteHistoricalDocument.isPending
+                }
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setDeleteTarget(row.original);
+                }}
+                title="Xóa tài liệu"
+                aria-label="Xóa tài liệu"
+              >
+                <Trash2 className="h-4 w-4" />
+              </Button>
             </div>
           );
         },
@@ -724,19 +732,39 @@ export default function StaffDocumentsPage() {
     <StaffShell
       title="Quản lý tài liệu"
       label="Tài liệu"
-      description="Xem toàn bộ tài liệu RAG và đối tượng đang sử dụng tài liệu."
+      description="Tài liệu AI dựa vào để trả lời khi học sinh hỏi nhân vật hoặc sự kiện lịch sử. Bấm một dòng để xem nội dung."
       icon={BookOpen}
       accent="var(--accent-blue)"
     >
       <section className="rounded-xl border p-6 bg-[var(--bg-surface)] border-border-card">
+        {/* One row: the filter tabs carry the counts (they used to repeat three stat cards), search and add. */}
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="grid gap-3 sm:grid-cols-3">
-            <SummaryCard label="Tổng tài liệu" value={rows.length} />
-            <SummaryCard label="Tài liệu nhân vật" value={characterDocumentCount} />
-            <SummaryCard
-              label="Tài liệu sự kiện lịch sử"
-              value={rows.length - characterDocumentCount}
-            />
+          <div className="flex flex-wrap gap-2">
+            {FILTERS.map((item) => {
+              const active = filter === item.value;
+              const count =
+                item.value === "all"
+                  ? rows.length
+                  : item.value === "character"
+                    ? characterDocumentCount
+                    : rows.length - characterDocumentCount;
+              return (
+                <Button
+                  key={item.value}
+                  type="button"
+                  variant={active ? "default" : "outline"}
+                  size="sm"
+                  className={active ? "" : "bg-transparent"}
+                  aria-pressed={active}
+                  onClick={() => setFilter(item.value)}
+                >
+                  {item.label}
+                  <span className={cn("ml-1.5 tabular-nums", active ? "opacity-80" : "text-content-muted")}>
+                    {count.toLocaleString("vi-VN")}
+                  </span>
+                </Button>
+              );
+            })}
           </div>
 
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -780,23 +808,6 @@ export default function StaffDocumentsPage() {
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap gap-2">
-          {FILTERS.map((item) => {
-            const active = filter === item.value;
-            return (
-              <Button
-                key={item.value}
-                type="button"
-                variant={active ? "default" : "outline"}
-                size="sm"
-                className={active ? "" : "bg-transparent"}
-                onClick={() => setFilter(item.value)}
-              >
-                {item.label}
-              </Button>
-            );
-          })}
-        </div>
 
         {/* PDF Viewer Dialog */}
         <PdfViewerDialog
@@ -817,8 +828,10 @@ export default function StaffDocumentsPage() {
             }
           }}
         >
-          <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-[680px]">
-            <DialogHeader>
+          {/* Header fixed, body scrolls without padding of its own, so the panels' sticky Hủy/Lưu bars sit flush
+              on the dialog's bottom edge instead of floating above text that still shows under them. */}
+          <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+            <DialogHeader className="shrink-0 border-b border-card-light-border px-6 py-4">
               <DialogTitle>
                 {editingRow
                   ? "Sửa tài liệu"
@@ -827,6 +840,8 @@ export default function StaffDocumentsPage() {
                     : "Thêm tài liệu sự kiện lịch sử"}
               </DialogTitle>
             </DialogHeader>
+            <div className="min-h-0 flex-1 overflow-y-auto">
+            <div className="px-6 pt-4 pb-6">
             {editingRow ? (
               <form className="space-y-4" onSubmit={submitDocumentForm}>
                 <div className="space-y-2">
@@ -869,7 +884,7 @@ export default function StaffDocumentsPage() {
                 </div>
 
                 {/* Pinned to the bottom of the dialog so a long text doesn't hide "Lưu" below the fold. */}
-                <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 flex justify-end gap-2 border-t border-card-light-border bg-bg-elevated px-6 py-3">
+                <div className="sticky bottom-0 z-10 -mx-6 -mb-6 flex justify-end gap-2 border-t border-card-light-border bg-bg-elevated px-6 py-3">
                   <Button
                     type="button"
                     variant="outline"
@@ -1003,13 +1018,10 @@ export default function StaffDocumentsPage() {
                   isCreatePdfPending={createCharacterDocument.isPending || createHistoricalDocument.isPending}
                 />
 
-                <div className="flex justify-end pt-2">
-                  <Button type="button" variant="outline" onClick={() => setFormOpen(false)}>
-                    Hủy
-                  </Button>
-                </div>
               </div>
             )}
+            </div>
+            </div>
           </DialogContent>
         </Dialog>
 
@@ -1185,15 +1197,3 @@ export default function StaffDocumentsPage() {
   );
 }
 
-function SummaryCard({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="rounded-sm border px-4 py-3 bg-card-light-bg border-card-light-border">
-      <p className="text-xs text-content-muted">
-        {label}
-      </p>
-      <p className="mt-1 text-xl font-bold text-content-heading">
-        {value.toLocaleString("vi-VN")}
-      </p>
-    </div>
-  );
-}
