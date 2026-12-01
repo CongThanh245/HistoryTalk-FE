@@ -34,6 +34,12 @@ interface QuizResultPageProps {
   onRetry: () => void;
   /** Session vua nop — dung de lay previousAttempt (so voi lan truoc). */
   sessionId?: string | null;
+  /** Khi nhung trong trang bai tap: hien diem thang 10 cua bai tap va nut quay lai thay vi nut luyen tap. */
+  assignmentMode?: {
+    score10: number | null;
+    isLate?: boolean;
+    onBackToAssignment: () => void;
+  };
 }
 
 function formatDuration(seconds?: number) {
@@ -88,6 +94,7 @@ export function QuizResultPage({
   submitResult,
   onRetry,
   sessionId,
+  assignmentMode,
 }: QuizResultPageProps) {
   const router = useRouter();
   const { openChatModes, chatModeDialog } = useChatModePicker({
@@ -146,9 +153,29 @@ export function QuizResultPage({
   }
 
   return (
-    <main className="min-h-full px-5 pb-7 pt-14 md:px-8 bg-[var(--bg-content)]">
+    <main className={cn("min-h-full bg-[var(--bg-content)]", assignmentMode ? "py-2" : "px-5 pb-7 pt-14 md:px-8")}>
       {chatModeDialog}
       <div className="mx-auto max-w-4xl">
+        {assignmentMode && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--jade)] bg-[color-mix(in_srgb,var(--jade)_9%,var(--bg-surface))] px-4 py-3">
+            <div>
+              <p className="text-sm font-bold text-content-heading">
+                {assignmentMode.isLate ? "Đã nộp bài tập (nộp muộn)" : "Đã nộp bài tập thành công"}
+                {assignmentMode.score10 !== null && ` · Điểm bài tập: ${assignmentMode.score10.toFixed(2)} / 10`}
+              </p>
+              <p className="text-xs text-content-muted">
+                Điểm đã được ghi nhận vào sổ điểm của lớp. Bạn có thể xem lại đáp án chi tiết bên dưới.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={assignmentMode.onBackToAssignment}
+              className="btn-ink !py-2 !text-xs"
+            >
+              Quay lại bài tập
+            </button>
+          </div>
+        )}
         <section className="mb-6 rounded-sm border border-border-card bg-[var(--bg-surface)]">
           <div className="grid md:grid-cols-[1fr_240px] md:items-stretch">
             <div className="flex items-center gap-5 p-6 md:p-7">
@@ -341,24 +368,36 @@ export function QuizResultPage({
         </section>
 
         <div className="flex flex-col gap-2 pb-6 pt-6 sm:flex-row">
-          <button
-            onClick={() => router.push("/quiz")}
-            className="btn-line h-12 flex-1"
-          >
-            Về trang quiz
-          </button>
-          <button
-            onClick={() => router.push("/quiz?view=history")}
-            className="btn-ink h-12 flex-1"
-          >
-            Xem lịch sử
-          </button>
-          <button
-            onClick={onRetry}
-            className="btn-crimson h-12 flex-1"
-          >
-            Làm lại
-          </button>
+          {assignmentMode ? (
+            <button
+              type="button"
+              onClick={assignmentMode.onBackToAssignment}
+              className="btn-crimson h-12 flex-1"
+            >
+              Quay lại trang bài tập
+            </button>
+          ) : (
+            <>
+              <button
+                onClick={() => router.push("/quiz")}
+                className="btn-line h-12 flex-1"
+              >
+                Về trang quiz
+              </button>
+              <button
+                onClick={() => router.push("/quiz?view=history")}
+                className="btn-ink h-12 flex-1"
+              >
+                Xem lịch sử
+              </button>
+              <button
+                onClick={onRetry}
+                className="btn-crimson h-12 flex-1"
+              >
+                Làm lại
+              </button>
+            </>
+          )}
         </div>
       </div>
     </main>

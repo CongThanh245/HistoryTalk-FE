@@ -1,14 +1,21 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
 import type { ChatCharacter } from "@/services/chat.service";
 import { chatService } from "@/services/chat.service";
 import { queryKeys } from "@/shared/query-key";
+import { ROUTES } from "@/constants/routes";
+import { AssignmentWorkBar } from "@/components/saas/assignment-work-bar";
+import { formatScore, isDone, parseLocal } from "@/components/saas/student-assignment-card";
+import { apiErrorMessage } from "@/features/saas/hooks-api";
+import { useMyAssignment, useSubmitAssignment } from "@/features/saas/hooks-assignment-api";
 import { ChatMain } from "./chat-main";
 import { ChatRightPanel } from "./chat-right-panel";
 import { DocumentCitationDialog } from "./document-citation-dialog";
-import { useCreateSession, useChatSessions } from "@/features/chat/hooks";
+import { useChatMessages, useCreateSession, useChatSessions } from "@/features/chat/hooks";
 import { isTokenExhaustionError } from "@/lib/utils/api-error";
 
 interface ChatClientProps {
@@ -17,6 +24,8 @@ interface ChatClientProps {
   initialSessionId?: string;
   /** Start a Vấn đáp session with this many questions instead of opening the interview. */
   initialExamQuestions?: number;
+  /** Opened from a student AI_CHAT_ROLEPLAY assignment: renders AssignmentWorkBar and starts a clean session. */
+  initialAssignmentId?: string;
 }
 
 export function ChatClient({
@@ -24,7 +33,9 @@ export function ChatClient({
   initialContextId,
   initialSessionId,
   initialExamQuestions,
+  initialAssignmentId,
 }: ChatClientProps) {
+  const router = useRouter();
   const [activeCharacterId, setActiveCharacterId] = useState<string | null>(
     initialCharacterId || null,
   );
@@ -64,6 +75,22 @@ export function ChatClient({
   } = useChatSessions(characterId, contextId, !!activeCharacter);
 
   const createSession = useCreateSession();
+  const assignmentQuery = useMyAssignment(initialAssignmentId);
+  const submitAssignment = useSubmitAssignment();
+  const assignment = assignmentQuery.data;
+  const isAssignmentActive =
+    !!initialAssignmentId &&
+    !!assignment &&
+    assignment.assignmentType === "AI_CHAT_ROLEPLAY" &&
+    assignment.targetId === activeCharacterId &&
+    !isDone(assignment.submissionStatus) &&
+    assignment.submissionStatus !== "EXEMPTED";
+
+  const { data: activeMessagesData } = useChatMessages(isAssignmentActive ? activeSessionId : null);
+  const assignmentReplies = useMemo(
+    () => (activeMessagesData?.messages ?? []).filter((m) => m.role === "ASSISTANT").length,
+    [activeMessagesData],
+  );
 
   useEffect(() => {
     sessionInitialized.current = false;
@@ -73,6 +100,7 @@ export function ChatClient({
     if (!characterId) return;
     if (!contextId) return;
     if (!isSessionsSuccess) return;
+    if (initialAssignmentId && assignmentQuery.isLoading) return;
     if (sessionInitialized.current) return;
     if (activeSessionId) return;
     if (isTokenExhausted) return;
@@ -80,8 +108,16 @@ export function ChatClient({
 
     sessionInitialized.current = true;
 
-    // "Phỏng vấn" resumes the latest interview, never an exam session.
-    const interview = sessions?.find((s) => s.mode !== "EXAM");
+    // When opened from an active AI_CHAT_ROLEPLAY assignment, only resume a session active
+    // since the assignment started; never auto-open an older session that may be locked by a prior submission.
+    const startedMs = isAssignmentActive ? parseLocal(assignment?.startedAt)?.getTime() ?? null : null;
+    const interview = sessions?.find((s) => {
+      if (s.mode === "EXAM") return false;
+      if (startedMs === null) return true;
+      const lastMs = parseLocal(s.lastMessageAt)?.getTime() ?? 0;
+      return lastMs >= startedMs;
+    });
+
     if (interview) {
       setActiveSessionId(interview.id);
     } else {
@@ -108,6 +144,10 @@ export function ChatClient({
     isTokenExhausted,
     tokenExhaustionKey,
     createSession,
+    initialAssignmentId,
+    assignmentQuery.isLoading,
+    isAssignmentActive,
+    assignment?.startedAt,
   ]);
 
   const handleSelectCharacter = useCallback((char: ChatCharacter) => {
@@ -212,23 +252,59 @@ export function ChatClient({
     );
   }
 
+  const handleSubmitChatAssignment = useCallback(() => {
+    if (!assignment || !activeSessionId) return;
+    submitAssignment.mutate(
+      { id: assignment.assignmentId, payload: { chatSessionId: activeSessionId } },
+      {
+        onSuccess: (s) => {
+          toast.success(
+            `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
+          );
+          router.push(ROUTES.MY_ASSIGNMENT_DETAIL(assignment.assignmentId));
+        },
+        onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài tập")),
+      },
+    );
+  }, [assignment, activeSessionId, submitAssignment, router]);
+
   return (
     <div className="relative flex w-full h-full overflow-hidden">
-      <ChatMain
-        character={activeCharacter}
-        contextId={contextId}
-        sessionId={activeSessionId}
-        onSessionCreated={handleSessionCreated}
-        onStartExamFromChat={(questionCount) => handleStartExamSession(questionCount, activeSessionId)}
-        returnToSessionId={sessions?.find((session) => session.id === activeSessionId)?.sourceSessionId}
-        onReturnToSession={setActiveSessionId}
-        initializingLabel={isStartingExam ? `${activeCharacter.name} đang chuẩn bị câu hỏi vấn đáp...` : undefined}
-        toggleRightPanel={() => setIsRightPanelOpen(!isRightPanelOpen)}
-        isRightOpen={isRightPanelOpen}
-        onOpenCitation={(quote) => setCitationRequest({ quote })}
-        isTokenExhausted={isTokenExhausted}
-        onTokenExhausted={() => setTokenExhaustedFor(tokenExhaustionKey)}
-      />
+      <div className="flex flex-1 min-w-0 h-full flex-col overflow-hidden">
+        {isAssignmentActive && assignment && (
+          <AssignmentWorkBar
+            title={assignment.title}
+            className={assignment.className}
+            mode="AI_CHAT_ROLEPLAY"
+            current={assignmentReplies}
+            required={assignment.minRequirement ?? 5}
+            isLate={assignment.expired || assignment.submissionStatus === "MISSED"}
+            submitting={submitAssignment.isPending}
+            disabled={!activeSessionId}
+            onSubmit={handleSubmitChatAssignment}
+            onBack={() => router.push(ROUTES.MY_ASSIGNMENT_DETAIL(assignment.assignmentId))}
+            backLabel="Bài tập"
+            wrapperClassName="static shrink-0"
+          />
+        )}
+        <div className="flex flex-1 min-h-0 overflow-hidden">
+          <ChatMain
+            character={activeCharacter}
+            contextId={contextId}
+            sessionId={activeSessionId}
+            onSessionCreated={handleSessionCreated}
+            onStartExamFromChat={(questionCount) => handleStartExamSession(questionCount, activeSessionId)}
+            returnToSessionId={sessions?.find((session) => session.id === activeSessionId)?.sourceSessionId}
+            onReturnToSession={setActiveSessionId}
+            initializingLabel={isStartingExam ? `${activeCharacter.name} đang chuẩn bị câu hỏi vấn đáp...` : undefined}
+            toggleRightPanel={() => setIsRightPanelOpen(!isRightPanelOpen)}
+            isRightOpen={isRightPanelOpen}
+            onOpenCitation={(quote) => setCitationRequest({ quote })}
+            isTokenExhausted={isTokenExhausted}
+            onTokenExhausted={() => setTokenExhaustedFor(tokenExhaustionKey)}
+          />
+        </div>
+      </div>
       <ChatRightPanel
         activeCharacter={activeCharacter}
         onSelectCharacter={handleSelectCharacter}

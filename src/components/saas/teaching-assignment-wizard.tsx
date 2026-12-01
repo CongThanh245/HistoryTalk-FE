@@ -39,10 +39,10 @@ import { DateTimeInput } from "@/components/ui/date-input";
 
 type Target = PreviewTarget;
 
-/** Mac dinh cua BE khi bo trong minRequirement (TeacherAssignmentServiceImpl). */
+/** Mac dinh cua BE khi bo trong minRequirement (StudentAssignmentServiceImpl). */
 const DEFAULT_MIN: Record<AssignmentType, number | null> = {
   AI_CHAT_ROLEPLAY: 5,
-  CONTEXT_READING: 180,
+  CONTEXT_READING: 60,
   QUIZ_TEST: null,
 };
 
