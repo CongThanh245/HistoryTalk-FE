@@ -13,15 +13,31 @@ export interface TierPlan {
   dailyTokens: number;
 }
 
-/** Yearly rows share the monthly row's title and are told apart by noMonth = 12. */
+/**
+ * The plan a tier row belongs to, from its title: yearly rows may repeat the monthly title ("PLUS") or carry a
+ * suffix ("PLUS_YEAR", "Pro - năm"), so the suffix is dropped. "plus_year" → "plus".
+ */
+export function planKey(title: string | null | undefined): string {
+  return (title ?? "")
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_-]*(yearly|year|annual|năm|nam)$/u, "")
+    .trim();
+}
+
+/** Monthly and yearly rows of one plan are grouped by planKey and told apart by noMonth (12 = yearly). */
 export function groupTierPlans(tiers: PaymentTier[]): TierPlan[] {
   const plans = new Map<string, TierPlan>();
   for (const tier of tiers) {
     if (!tier.isActive) continue;
-    const key = tier.title.trim().toLowerCase();
+    const key = planKey(tier.title);
     const plan = plans.get(key) ?? { key, title: tier.title.trim(), isFree: tier.amount <= 0, dailyTokens: tier.limitedToken };
     if (tier.noMonth >= 12) plan.yearly = tier;
-    else plan.monthly = tier;
+    else {
+      plan.monthly = tier;
+      // The plan is named after its monthly row ("PLUS", not "PLUS_YEAR").
+      plan.title = tier.title.trim();
+    }
     plan.isFree = plan.isFree && tier.amount <= 0;
     plan.dailyTokens = Math.max(plan.dailyTokens, tier.limitedToken);
     plans.set(key, plan);
@@ -45,7 +61,7 @@ export function yearlySavingPercent(plan: TierPlan): number | null {
 
 /** Plan level by title, as the backend ranks it: free=0, plus=1, pro=2; unknown titles are -1. */
 export function planRank(title: string | null | undefined): number {
-  switch (title?.trim().toLowerCase()) {
+  switch (planKey(title)) {
     case "free":
       return 0;
     case "plus":
