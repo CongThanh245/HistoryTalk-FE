@@ -533,18 +533,6 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
                 aria-label="Tên kịch bản"
                 className="field-sizing-content min-w-[120px] max-w-[420px] truncate rounded-sm border border-transparent bg-transparent px-1.5 py-0.5 text-[15px] font-bold outline-none hover:border-[var(--border-strong)] focus:border-[var(--text-primary)] focus:bg-[var(--bg-elevated)]"
               />
-              {/* Same publish switch (with confirm) as the context and character forms. */}
-              <StaffPublishToggle
-                compact
-                className="shrink-0"
-                isPublished={meta?.status === "published"}
-                disabled={!meta || saving}
-                canPublish={errorCount === 0}
-                onBlockedAttempt={publish}
-                entityLabel="kịch bản"
-                onPublish={publish}
-                onUnpublish={unpublish}
-              />
             </div>
             <div className="flex items-center gap-3 px-1.5">
               <span className="truncate text-[12px] text-[var(--text-muted)]">{meta?.contextName}</span>
@@ -552,6 +540,18 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </div>
           </div>
 
+          {/* Same publish switch (with confirm) as the context and character forms, in line with the tools. */}
+          <StaffPublishToggle
+            compact
+            className="h-9 shrink-0 py-0"
+            isPublished={meta?.status === "published"}
+            disabled={!meta || saving}
+            canPublish={errorCount === 0}
+            onBlockedAttempt={publish}
+            entityLabel="kịch bản"
+            onPublish={publish}
+            onUnpublish={unpublish}
+          />
           <div className="flex items-center gap-0.5 border-r border-[var(--border-default)] pr-2">
             <ToolButton label="Hoàn tác (Ctrl Z)" onClick={undo} disabled={!canUndo}>
               <Undo2 className="size-4" />
