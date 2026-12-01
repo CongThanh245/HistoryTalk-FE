@@ -300,7 +300,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               <p className="rounded-sm bg-[var(--bg-deep)] px-3 py-2 text-[12.5px] font-normal leading-relaxed text-[var(--text-secondary)]">
                 Khoảng <strong>{minutes * 12} lời thoại</strong>
                 {choiceCount > 0 && <>, <strong>{choiceCount} lần học sinh chọn hướng nghe tiếp</strong></>}
-                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong> (sai thì được giải thích)</>} và 1 màn kết thúc.
+                {quizCount > 0 && <>, <strong>{quizCount} câu hỏi</strong></>} và 1 màn kết thúc.
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
                 <textarea value={notes} maxLength={500} rows={2} onChange={(e) => setNotes(e.target.value)} disabled={busy}
