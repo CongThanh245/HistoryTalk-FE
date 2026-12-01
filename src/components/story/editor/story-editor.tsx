@@ -604,6 +604,8 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </ToolButton>
           </div>
 
+          {/* Only when there is something to fix: "Kiểm tra" in the right panel already says when all is fine. */}
+          {errorCount > 0 && (
           <button
             type="button"
             onClick={() => select(null)}
@@ -614,8 +616,9 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             )}
           >
             <CircleAlert className="size-4" />
-            {errorCount ? `${errorCount} lỗi` : "Không lỗi"}
+            {errorCount} lỗi
           </button>
+          )}
 
           <ToolButton label="Hướng dẫn soạn kịch bản" onClick={() => setGuideOpen(true)}>
             <CircleHelp className="size-4" />

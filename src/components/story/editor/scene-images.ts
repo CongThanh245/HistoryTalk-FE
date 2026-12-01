@@ -13,6 +13,10 @@ const yearOf = (s: string) => Number(/\b(\d{3,4})\b/.exec(s)?.[1] ?? 0) || null;
 const MODERN_PLACE =
   /\b(stadium|park|street|station|bridge|quay|market|hotel|district|school|university|airport|apartment|building|lakeview|RVNS)\b|sân vận động|công viên|nhà khách|chợ |phố |đường |bến |trường /i;
 
+/** Pictures that show the past even when made today: art, maps, relics, temples, statues, reenactments. */
+const OF_THE_PAST =
+  /painting|drawing|illustration|engraving|woodcut|print|artwork|art |map|museum|artifact|artefact|relic|archaeolog|temple|pagoda|shrine|tomb|citadel|statue|monument|memorial|stele|diorama|model|reenact|stake|tranh|bản đồ|bảo tàng|di tích|đền|chùa|lăng|tượng|bia/i;
+
 /**
  * Wide pictures only, of the event's time: files dated decades after the event ("Bến Bạch Đằng 2022"), Flickr
  * uploads (named by a photo number) and, for older events, places of today are someone's recent photos.
@@ -23,6 +27,9 @@ function usable(img: CommonsImage, eventYear: number | null): boolean {
   const years = [...img.title.matchAll(/\b(1[5-9]\d{2}|20\d{2})\b/g)].map((m) => Number(m[1]));
   if (eventYear && years.some((y) => y > eventYear + 30)) return false;
   if ((!eventYear || eventYear < 1900) && MODERN_PLACE.test(img.title)) return false;
+  // An older event: a photo taken in modern times only fits if it shows a trace of the past (a temple, a
+  // museum piece, a painting of it); a street or a town of today does not, whatever its title.
+  if ((!eventYear || eventYear < 1900) && img.madeYear && img.madeYear >= 1900 && !OF_THE_PAST.test(`${img.title} ${img.categories}`)) return false;
   return true;
 }
 

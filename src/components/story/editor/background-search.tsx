@@ -5,7 +5,13 @@ import { Loader2, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils/cn";
 
-export type CommonsImage = { title: string; thumb: string; url: string; license: string; artist: string; page: string; width: number; height: number };
+export type CommonsImage = {
+  title: string; thumb: string; url: string; license: string; artist: string; page: string; width: number; height: number;
+  /** Year the file says it was made ("DateTimeOriginal": a photo's shooting date, a painting's date), if any. */
+  madeYear: number | null;
+  /** Its Wikimedia categories ("Paintings in …", "Streets in …"), "|"-separated. */
+  categories: string;
+};
 
 const API = "https://commons.wikimedia.org/w/api.php";
 
@@ -53,6 +59,8 @@ export async function searchCommons(query: string, signal?: AbortSignal, limit =
           page: info.descriptionurl,
           width: info.width ?? 0,
           height: info.height ?? 0,
+          madeYear: Number(/\b(1\d{3}|20\d{2})\b/.exec(plain(meta.DateTimeOriginal?.value))?.[1] ?? 0) || null,
+          categories: plain(meta.Categories?.value),
         },
       ];
     });
