@@ -367,3 +367,17 @@
 }
 .aiNotice span { flex: 1; }
 .aiNotice button { display: inline-flex; padding: 2px; cursor: pointer; background: transparent; border: 0; color: inherit; }
+
+/* Memory challenge on a map with phases: one narrated step at a time above the canvas. */
+.storyStep { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-strong); border-left: 3px solid var(--accent-gold); background: var(--bg-surface); }
+.storyNav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
+.editor .storySteps button:last-child { color: inherit; }
+.editor .storySteps button[aria-pressed=true]:last-child { color: var(--text-inverse); }
+.editor .storySteps button[data-done=true]:not([aria-pressed=true]) { background: var(--accent-gold-active-bg); }
+.storyCount { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
+.storyCount b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
+.storyStep h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.storyText { margin: 0; max-height: 7.5em; overflow-y: auto; font-size: 14px; line-height: 1.5; color: var(--text-secondary); white-space: pre-line; }
+.storyActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.storyActions button { display: inline-flex; align-items: center; gap: 4px; }
+.storyLast { font-size: 12px; color: var(--text-tertiary); }

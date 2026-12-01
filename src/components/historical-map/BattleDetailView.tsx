@@ -40,7 +40,7 @@ import { BattleMapCanvas } from "./BattleMapCanvas";
 import { BattleMapEditor, battleMapDraftKey } from "./BattleMapEditor";
 import { BattleMapCompareView } from "./BattleMapCompareView";
 import { BattleMapPracticeIntro } from "./BattleMapPracticeIntro";
-import { toPracticeMap } from "./battle-map-practice";
+import { practiceStepTargets, toPracticeMap } from "./battle-map-practice";
 import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./battle-map-practice-progress";
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
@@ -233,12 +233,13 @@ export function BattleDetailView({
     <BattleMapEditor
       key={practiceRun}
       mode="practice"
-      initialValue={toPracticeMap(battleMap)}
+      initialValue={toPracticeMap(battleMap, { story: true })}
       title={event.title}
       draftId={practiceDraftId}
       onClose={closePractice}
       onSave={comparePractice}
       practiceTarget={practiceTarget}
+      practiceSteps={practiceStepTargets(battleMap)}
     />
     {practiceResult && <BattleMapCompareView
       title={event.title}

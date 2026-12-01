@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BattleMap, BattleSymbol, BattleSymbolType } from "./battle-map.types";
 import { scoreBattleMap } from "./battle-map-scoring";
-import { buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, toPracticeMap } from "./battle-map-practice";
+import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practiceStepTargets, toPracticeMap } from "./battle-map-practice";
 
 const map = (symbols: BattleSymbol[], extra: Partial<BattleMap> = {}): BattleMap => ({
   version: 1, mode: "custom", imageUrl: "x.png", imageSource: "Nguồn",
@@ -22,6 +22,27 @@ describe("toPracticeMap", () => {
     expect(sheet.symbols).toEqual([]);
     expect(sheet.phases).toBeUndefined();
     expect(sheet.mode).toBe("custom");
+  });
+
+  test("toPracticeMap_story_keepsPhasesNarration", () => {
+    const phases = [{ id: "p", title: "P", narration: "Năm 1288 quân Nguyên tiến vào sông.", camera: "auto" as const }];
+    const sheet = toPracticeMap(map([pt("a1", "infantry", 50, 50)], { phases }), { story: true });
+    expect(sheet.symbols).toEqual([]);
+    expect(sheet.phases).toEqual(phases);
+  });
+});
+
+describe("practiceStepTargets", () => {
+  test("practiceStepTargets_countsScoredSymbolsPerPhase_unknownPhaseIsBackground", () => {
+    const phases = [{ id: "p1", title: "1", narration: "", camera: "auto" as const }, { id: "p2", title: "2", narration: "", camera: "auto" as const }];
+    const answer = map([
+      pt("f", "fort", 10, 10),
+      { ...pt("x", "camp", 20, 20), phaseId: "gone" },
+      { ...pt("a", "arrow", 30, 30), phaseId: "p1" },
+      { ...pt("b", "infantry", 40, 40), phaseId: "p1" },
+      { ...pt("t", "label", 40, 40), phaseId: "p2" },
+    ], { phases });
+    expect(practiceStepTargets(answer)).toEqual({ [BACKGROUND_STEP]: 2, p1: 2 });
   });
 });
 

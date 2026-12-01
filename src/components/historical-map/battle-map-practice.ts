@@ -13,8 +13,11 @@ export const COMPARE_FACTIONS: BattleFaction[] = [
 export const ANSWER_PREFIX = "ans:";
 export const ATTEMPT_PREFIX = "you:";
 
-/** Blank sheet for the learner: the admin's background and sides, no symbols and no phases. */
-export function toPracticeMap(answer: BattleMap): BattleMap {
+/**
+ * Blank sheet for the learner: the admin's background and sides, no symbols. With `story`, the admin's phases
+ * (title + narration) are kept, so the challenge walks the learner through the battle one step at a time.
+ */
+export function toPracticeMap(answer: BattleMap, { story = false }: { story?: boolean } = {}): BattleMap {
   return {
     version: 1,
     mode: "custom",
@@ -22,7 +25,25 @@ export function toPracticeMap(answer: BattleMap): BattleMap {
     imageSource: answer.imageSource,
     factions: answer.factions,
     symbols: [],
+    ...(story && answer.phases?.length && { phases: answer.phases.map(p => ({ ...p })) }),
   };
+}
+
+/** Background layer key in {@link practiceStepTargets}. */
+export const BACKGROUND_STEP = "";
+
+/**
+ * Graded symbols the learner should draw in each step: keyed by phase id, symbols outside any known phase
+ * (the "always shown" layer: forts, camps…) under {@link BACKGROUND_STEP}. Steps with nothing to draw are left out.
+ */
+export function practiceStepTargets(answer: BattleMap): Record<string, number> {
+  const known = new Set((answer.phases ?? []).map(p => p.id));
+  const targets: Record<string, number> = {};
+  for (const s of answer.symbols.filter(isScoredSymbol)) {
+    const key = s.phaseId && known.has(s.phaseId) ? s.phaseId : BACKGROUND_STEP;
+    targets[key] = (targets[key] ?? 0) + 1;
+  }
+  return targets;
 }
 
 /** A few graded symbols for the intro animation, routes first and about half units when the map has both. */
