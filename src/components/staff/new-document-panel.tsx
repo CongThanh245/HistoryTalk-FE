@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { FileText, File, Plus, X, Upload, Eye, RotateCcw, Sparkles, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
+import { FileText, File, Plus, X, Upload, Eye, RotateCcw, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { StaffFormLabel, StaffFormInput, StaffFormTextarea } from "@/components/staff/staff-form";
@@ -82,7 +82,6 @@ export function NewDocumentPanel({
   const [extracted, setExtracted] = React.useState<ExtractedPdf | null>(null);
   const [extractImages, setExtractImages] = React.useState(false);
   const [extractedWithImages, setExtractedWithImages] = React.useState(false);
-  const [enableAiVision, setEnableAiVision] = React.useState(false);
   const deferredContent = React.useDeferredValue(content);
   const [ocrProgress, setOcrProgress] = React.useState<{ page: number; total: number } | null>(null);
   const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -186,22 +185,11 @@ export function NewDocumentPanel({
     setTitle("");
     setContent("");
     setExtractImages(false);
-    setEnableAiVision(false);
     clearFile();
   };
 
   const handleToggleExtractImages = (checked: boolean) => {
     setExtractImages(checked);
-    if (!checked) {
-      setEnableAiVision(false);
-    }
-  };
-
-  const handleToggleAiVision = (checked: boolean) => {
-    setEnableAiVision(checked);
-    if (checked) {
-      setExtractImages(true);
-    }
   };
 
   const cancelExtraction = () => {
@@ -217,7 +205,7 @@ export function NewDocumentPanel({
     // When swapping an already-extracted file, keep it until the new one succeeds so a failed or cancelled
     // swap puts the previous file (and any edits to its text) back instead of leaving nothing.
     const previous = file && extracted ? { file, previewUrl, extracted, content, extractedWithImages } : null;
-    const shouldExtractImages = extractImages || enableAiVision;
+    const shouldExtractImages = extractImages;
     const newPreviewUrl = URL.createObjectURL(picked);
     setFile(picked);
     setPreviewUrl(newPreviewUrl);
@@ -230,7 +218,7 @@ export function NewDocumentPanel({
         picked,
         (page, total) => setOcrProgress({ page, total }),
         controller.signal,
-        enableAiVision,
+        false, // AI image analysis is off in the UI
         shouldExtractImages,
       );
       setExtracted(result);
@@ -423,24 +411,6 @@ export function NewDocumentPanel({
               onCheckedChange={handleToggleExtractImages}
               disabled={isBusy}
               aria-label="Bật lưu ảnh tư liệu từ PDF"
-            />
-          </div>
-
-          <div className="flex items-center justify-between rounded-sm border border-card-light-border bg-[var(--bg-elevated)] p-2.5 text-xs">
-            <div className="flex items-center gap-2">
-              <Sparkles className="h-4 w-4 text-[var(--accent-gold)] shrink-0" />
-              <div>
-                <span className="font-medium text-content-heading">Phân tích lược đồ & ảnh bằng AI</span>
-                <p className="text-[11px] text-content-muted">
-                  AI đọc từng hình (lược đồ, bản đồ trận đánh…) và viết mô tả, để khi được hỏi AI hiểu cả hình. Chậm hơn, tốn thêm token.
-                </p>
-              </div>
-            </div>
-            <Switch
-              checked={enableAiVision}
-              onCheckedChange={handleToggleAiVision}
-              disabled={isBusy}
-              aria-label="Bật phân tích lược đồ bằng AI"
             />
           </div>
 
