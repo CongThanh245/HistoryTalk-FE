@@ -7,6 +7,8 @@ import type { Expression, StoryFlowEdge, StoryFlowNode, StoryNodeData } from "./
 export type AiLineStep = {
   id: string; type: "line"; speaker: string; text: string; expression: Expression;
   background: string | null; sources: string[]; next: string | null;
+  /** English words describing the scene, for finding a picture (the editor searches Wikimedia with them). */
+  sceneQuery?: string | null;
 };
 export type AiChoiceStep = { id: string; type: "choice"; speaker: string; prompt: string; options: { label: string; next: string }[] };
 export type AiQuizStep = {

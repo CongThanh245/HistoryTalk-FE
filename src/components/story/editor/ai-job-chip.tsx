@@ -9,6 +9,7 @@ import { aiWarningsVi, draftToStory, type AiStoryDraft } from "@/features/story/
 import { registerCharacters } from "@/features/story/story-assets";
 import { clearPendingAiStory, usePendingAiStory, type PendingAiStory } from "@/features/story/ai-pending-job";
 import { useConfirm } from "@/components/commons/use-confirm";
+import { fillSceneImages } from "./scene-images";
 
 /** The AI's "tl…"/"wm…" backgrounds turned back into the image URLs. */
 function withImageUrls(draft: AiStoryDraft, images: Record<string, string>): AiStoryDraft {
@@ -42,7 +43,7 @@ export function AiJobChip({ storyKey }: { storyKey: string | null | undefined })
       }))
     )
       return;
-    const story = draftToStory(withImageUrls(draft, p.images));
+    const story = draftToStory(draft);
     registerCharacters(p.characters);
     editor.commit();
     useStoryEditor.setState({ nodes: story.nodes, edges: story.edges, revision: useStoryEditor.getState().revision + 1 });
@@ -60,9 +61,11 @@ export function AiJobChip({ storyKey }: { storyKey: string | null | undefined })
     const controller = new AbortController();
     const p = pending;
     waitForJob<AiStoryDraft>(p.jobId, setJob, controller.signal)
-      .then((done) => {
+      .then(async (done) => {
         if (done.status === "succeeded" && done.result) {
-          const draft = done.result;
+          // Image ids back to URLs, then a picture for each scene the AI described but had none for.
+          const draft = await fillSceneImages(withImageUrls(done.result, p.images), p.contextName, p.characters.map((c) => c.name));
+          if (controller.signal.aborted) return;
           setReady(draft);
           applyRef.current = () => void apply(p, draft);
           toast.success("AI đã viết xong kịch bản", {

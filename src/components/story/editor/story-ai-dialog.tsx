@@ -20,24 +20,7 @@ import { useStoryEditor } from "@/features/story/editor-store";
 import { aiWarningsVi, insertSteps, nodeToStep, stepsLeadingTo, type AiStoryDraft } from "@/features/story/ai-draft";
 import { COLOR_BACKGROUNDS, registerCharacters, type DocumentImage } from "@/features/story/story-assets";
 import type { StoryCharacter } from "@/features/story/types";
-import { searchCommons } from "./background-search";
-
-/**
- * Pictures for the AI to set scenes with, found on Wikimedia Commons by the event's name (and the storyteller's):
- * wide images only, named by their file title, which is what the AI chooses by. Failing search = none offered.
- */
-async function findSceneImages(contextName: string, narratorName: string): Promise<{ url: string; name: string }[]> {
-  const event = contextName.split(/\s+[-–(:]/)[0].trim();
-  if (!event) return [];
-  const queries = [event, narratorName && `${narratorName} ${event.replace(/^trận\s+/i, "")}`].filter(Boolean);
-  const results = await Promise.all(queries.map((q) => searchCommons(q, AbortSignal.timeout(8000), 12).catch(() => [])));
-  const seen = new Set<string>();
-  return results
-    .flat()
-    .filter((img) => img.width >= 800 && img.width >= img.height * 1.15 && !seen.has(img.url) && seen.add(img.url))
-    .slice(0, 12)
-    .map((img) => ({ url: img.url, name: img.title }));
-}
+import { fillSceneImages, findSceneImages } from "./scene-images";
 
 type Mode = "full" | "continue" | "quiz" | "rewrite";
 type Option = { id: string; name: string };
@@ -198,10 +181,10 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
       const previousSteps = stepsLeadingTo(editor.nodes, editor.edges, selected.id).map(outgoing);
       const found = sceneImages.length ? sceneImages : await findSceneImages(contextName, characters.find((c) => c.id === narratorId)?.name ?? "");
       setSceneImages(found);
-      const draft = incoming(await aiAuthoringService.generateStoryPart({
+      const draft = await fillSceneImages(incoming(await aiAuthoringService.generateStoryPart({
         ...base, backgrounds: backgroundsWith(found), mode, previousSteps: previousSteps.length ? previousSteps : [{ id: "intro", type: "line", speaker: "narrator", text: contextName }],
         ...(mode === "continue" && { count: 4 }),
-      }), found);
+      }), found), contextName, characters.map((c) => c.name));
       // A quiz continues through "correct"; anything else through "next".
       const handle = kind === "quiz" ? "correct" : "next";
       const next = insertSteps(editor.nodes, editor.edges, draft.steps, draft.startId, selected.id, handle);
