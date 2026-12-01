@@ -11,6 +11,7 @@ import SidebarUser from "./sidebar-user";
 import type { CatalogPath } from "./sidebar-nav";
 import type { SidebarQuickMenu as QuickMenu, SidebarSection } from "@/routers/sidebar";
 import { useSidebar } from "./sidebar-context";
+import { useResizableWidth } from "@/hooks/use-resizable-width";
 
 export default function Sidebar({
   sections,
@@ -31,6 +32,9 @@ export default function Sidebar({
   // overlay, covered its left edge whenever the pointer brushed past. Icons carry tooltips; » expands for good.
   // On tablet (md–lg) always icon-only.
   const isDesktopExpanded = isTablet ? false : isPinned;
+
+  // Expanded desktop sidebar is dragged wider from its right edge (long school or user names).
+  const resize = useResizableWidth({ storageKey: "ht-sidebar-width", defaultWidth: 240, min: 200, max: 420, edge: "right" });
 
   // Mobile drawer state from context
   const { isMobileOpen, closeMobileSidebar } = useSidebar();
@@ -70,13 +74,16 @@ export default function Sidebar({
     setCatalogUrls((current) => current[path] === url ? current : { ...current, [path]: url });
   };
 
-  const sidebarContent = (isExpanded: boolean) => (
+  const sidebarContent = (isExpanded: boolean, resizable = false) => (
     <aside
       className={cn(
-        "sidebar-ink relative h-[100dvh] flex flex-col transition-all duration-250 ease-in-out select-none shrink-0 border-r z-40 bg-[var(--sidebar-bg)] border-sidebar-border",
-        isExpanded ? "w-60" : "w-16",
+        "sidebar-ink relative h-[100dvh] flex flex-col ease-in-out select-none shrink-0 border-r z-40 bg-[var(--sidebar-bg)] border-sidebar-border",
+        !resize.dragging && "transition-all duration-250",
+        isExpanded ? (resizable ? "" : "w-60") : "w-16",
       )}
+      style={isExpanded && resizable ? { width: resize.width } : undefined}
     >
+      {isExpanded && resizable && resize.handle}
       {/* Grain texture */}
       <div
         aria-hidden
@@ -135,7 +142,7 @@ export default function Sidebar({
       </div>
 
       {/* ── Desktop sidebar (≥ md) ── */}
-      <div className="hidden md:block">{sidebarContent(isDesktopExpanded)}</div>
+      <div className="hidden md:block">{sidebarContent(isDesktopExpanded, true)}</div>
     </TooltipProvider>
   );
 }

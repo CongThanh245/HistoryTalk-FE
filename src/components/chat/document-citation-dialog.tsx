@@ -9,6 +9,7 @@ import { useEventDetail } from "@/features/events/hooks";
 import type { RagDocument } from "@/services/document.service";
 import { findDocumentForQuote, splitContentByQuote } from "@/lib/utils/quote-match";
 import { MarkdownMessage } from "./MarkdownMessage";
+import { useResizableWidth } from "@/hooks/use-resizable-width";
 import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
 import {
   Loader2,
@@ -109,6 +110,7 @@ export function DocumentCitationDialog({
   quote,
   initialDocumentId,
 }: DocumentCitationDialogProps) {
+  const resize = useResizableWidth({ storageKey: "ht-doc-panel-width", defaultWidth: 420, min: 320, max: 900, edge: "left" });
   useEffect(() => {
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();
@@ -256,9 +258,12 @@ export function DocumentCitationDialog({
     <>
       {/* Desktop: sidebar thật trong layout, không overlay — vẫn thao tác được với chat */}
       <div
-        className="flex-col hidden h-full overflow-hidden border-l md:flex shrink-0 w-105 border-[var(--text-primary)] bg-bg-surface"
+        className="relative flex-col hidden h-full border-l md:flex shrink-0 border-[var(--text-primary)] bg-bg-surface"
+        style={{ width: resize.width }}
       >
-        {panelBody}
+        {/* Dragged wider from its left edge to read long documents next to the chat. */}
+        {resize.handle}
+        <div className="flex min-h-0 flex-1 flex-col overflow-hidden">{panelBody}</div>
       </div>
 
       {/* Mobile: không đủ chỗ hiển thị song song, fallback về panel trượt che tạm */}
