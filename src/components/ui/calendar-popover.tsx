@@ -83,7 +83,7 @@ export function CalendarPopover({ value, onSelect, min, max, disabled, children 
           align="end"
           sideOffset={6}
           collisionPadding={12}
-          className="z-[100] w-[288px] rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-strong)]"
+          className="z-[200] w-[288px] rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-3 text-[var(--text-primary)] shadow-[var(--shadow-strong)]"
         >
           <div className="mb-2 flex items-center gap-1">
             <button type="button" aria-label="Tháng trước" onClick={() => shift(-1)} className="grid size-8 cursor-pointer place-items-center rounded-sm hover:bg-[var(--bg-deep)]">
@@ -198,7 +198,7 @@ export function TimePopover({
           align="end"
           sideOffset={6}
           collisionPadding={12}
-          className="z-[100] rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 text-[var(--text-primary)] shadow-[var(--shadow-strong)]"
+          className="z-[200] rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 text-[var(--text-primary)] shadow-[var(--shadow-strong)]"
         >
           <div className="mb-1 grid grid-cols-2 gap-2 px-1 text-[11px] font-semibold text-[var(--text-muted)]">
             <span>Giờ</span>

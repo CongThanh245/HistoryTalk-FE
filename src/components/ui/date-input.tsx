@@ -223,7 +223,7 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
 
   const Field = component ?? "input";
   return (
-    <div className={cn("grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2", wrapperClassName)}>
+    <div className={cn("grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2", wrapperClassName)}>
       <DateInput
         id={id}
         value={date}
@@ -239,7 +239,8 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
         }}
         {...rest}
       />
-      <div className="relative">
+      <div>
+       <div className="relative">
         <Field
           type="text"
           inputMode="numeric"
@@ -264,11 +265,6 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
             } else setTime(timePart);
           }}
         />
-        {validTime(time) && (
-          <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[var(--text-muted)]">
-            {partOfDay(Number(time.slice(0, 2)))}
-          </span>
-        )}
         <TimePopover
           value={validTime(time) ? time : ""}
           disabled={disabled}
@@ -286,6 +282,11 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
             <Clock className="h-4 w-4" aria-hidden="true" />
           </button>
         </TimePopover>
+       </div>
+        {/* Plain caption under the field (not inside it, where it looked like a switch between "trưa" and "tối"). */}
+        {validTime(time) && (
+          <p className="mt-1 px-1 text-[12px] text-[var(--text-muted)]">Buổi {partOfDay(Number(time.slice(0, 2)))}</p>
+        )}
       </div>
     </div>
   );
