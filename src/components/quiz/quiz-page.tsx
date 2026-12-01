@@ -98,13 +98,12 @@ export function QuizPageClient() {
     });
   }, [allQuizzes, search, selectedEra, selectedContext]);
 
+  // On a 10-point scale over every answered question ("1.5/9.3" averaged correct answers over question counts).
   const avgScore = useMemo(() => {
-    if (!results.length) return 0;
     const totalScore = results.reduce((acc, r) => acc + r.score, 0);
     const totalQuestions = results.reduce((acc, r) => acc + r.totalQuestions, 0);
-    const averageScore = Number((totalScore / results.length).toFixed(1));
-    const averageTotal = Number((totalQuestions / results.length).toFixed(1));
-    return `${averageScore}/${averageTotal}`;
+    if (!totalQuestions) return "—";
+    return ((totalScore / totalQuestions) * 10).toLocaleString("vi-VN", { maximumFractionDigits: 1 });
   }, [results]);
 
   const completedCount = resultsData?.totalElements ?? results.length;

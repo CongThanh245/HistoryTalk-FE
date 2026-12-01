@@ -15,7 +15,7 @@ export function QuizStatsBar({
   const stats = [
     { label: "Bộ đề đang mở", value: totalQuizzes, suffix: "" },
     { label: "Lần đã làm", value: completedCount, suffix: "" },
-    { label: "Điểm trung bình", value: averageScore, suffix: "" },
+    { label: "Điểm trung bình", value: averageScore, suffix: averageScore === "—" ? "" : "/10" },
   ];
 
   return (
