@@ -1,17 +1,24 @@
 "use client";
 
 import * as React from "react";
-import { CalendarDays } from "lucide-react";
+import { CalendarDays, Clock } from "lucide-react";
+import { CalendarPopover, TimePopover, partOfDay } from "./calendar-popover";
 import { cn } from "@/lib/utils/cn";
 
 /**
  * Date inputs that always show Vietnamese order (dd/mm/yyyy), regardless of the browser locale.
  * Native <input type="date"> follows the browser language (mm/dd/yyyy on English browsers), so we
- * render a masked text field instead and keep a hidden native input only to open the OS picker.
+ * render a masked text field instead, with the app's own Vietnamese calendar (calendar-popover) to pick from.
  * Values in/out stay ISO ("yyyy-MM-dd" / "yyyy-MM-ddTHH:mm"), so callers and the BE are unchanged.
  */
 
-const pad = (n: number) => String(n).padStart(2, "0");
+const pad = (n: number | string) => String(n).padStart(2, "0");
+
+/** Today as "yyyy-MM-dd" in the device's time (Vietnam for our users): the earliest day for a deadline. */
+export function todayIso(): string {
+  const t = new Date();
+  return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`;
+}
 
 /** "yyyy-MM-dd" (or longer ISO) → "dd/mm/yyyy"; "" when not a date. */
 export function isoToVnDate(iso: string | null | undefined): string {
@@ -77,27 +84,27 @@ function maskTime(raw: string): string {
     const m = raw.slice(colon + 1).replace(/\D/g, "").slice(0, 2);
     return h ? `${h.padStart(2, "0")}:${m}` : m;
   }
-  const digits = raw.replace(/\D/g, "").slice(0, 4);
+  let digits = raw.replace(/\D/g, "").slice(0, 4);
+  // An hour that can only be one digit ("9", or "2" then "5") gets its 0: "930" → "09:30", not "93:0".
+  if (/^[3-9]/.test(digits) || /^2[4-9]/.test(digits)) digits = `0${digits}`.slice(0, 4);
   return digits.length <= 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
+}
+
+/**
+ * A time typed short, finished when the field is left: "11" → "11:00", "930" → "09:30", "23:5" → "23:05",
+ * "7:" → "07:00". Null when it is not a time.
+ */
+function completeTime(text: string): string | null {
+  let m = /^(\d{1,2}):?$/.exec(text);
+  if (m) return Number(m[1]) < 24 ? `${pad(m[1])}:00` : null;
+  m = /^(\d)(\d{2})$/.exec(text) ?? /^(\d{1,2}):(\d{1,2})$/.exec(text);
+  if (m && Number(m[1]) < 24 && Number(m[2]) < 60) return `${pad(m[1])}:${pad(m[2])}`;
+  return null;
 }
 
 function validTime(text: string): boolean {
   const m = /^(\d{2}):(\d{2})$/.exec(text);
   return !!m && Number(m[1]) < 24 && Number(m[2]) < 60;
-}
-
-function openNativePicker(input: HTMLInputElement | null) {
-  if (!input) return;
-  try {
-    if (typeof input.showPicker === "function") {
-      input.showPicker();
-      return;
-    }
-  } catch {
-    // showPicker throws when not triggered by a user gesture or unsupported; fall through.
-  }
-  input.focus();
-  input.click();
 }
 
 type FieldComponent = "input" | React.ComponentType<React.ComponentPropsWithRef<"input">>;
@@ -122,7 +129,6 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
   ref,
 ) {
   const [text, setText] = React.useState(() => isoToVnDate(value));
-  const nativeRef = React.useRef<HTMLInputElement>(null);
 
   // Sync from outside (form reset, picker, async load) unless the typed text already means the same day.
   React.useEffect(() => {
@@ -168,33 +174,30 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
         className={cn("pr-9 tabular-nums", className)}
         {...rest}
       />
-      <button
-        type="button"
-        tabIndex={-1}
-        aria-label="Chọn ngày"
-        disabled={disabled}
-        onClick={() => openNativePicker(nativeRef.current)}
-        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-50"
-      >
-        <CalendarDays className="h-4 w-4" aria-hidden="true" />
-      </button>
-      <input
-        ref={nativeRef}
-        type="date"
-        tabIndex={-1}
-        aria-hidden="true"
+      <CalendarPopover
         value={(value ?? "").slice(0, 10)}
         min={min}
         max={max}
         disabled={disabled}
-        onChange={(e) => onValueChange(e.target.value)}
-        className="pointer-events-none absolute bottom-0 right-0 h-px w-px opacity-0"
-      />
+        onSelect={(iso) => {
+          setText(isoToVnDate(iso));
+          onValueChange(iso);
+        }}
+      >
+        <button
+          type="button"
+          aria-label="Chọn ngày trên lịch"
+          disabled={disabled}
+          className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-50"
+        >
+          <CalendarDays className="h-4 w-4" aria-hidden="true" />
+        </button>
+      </CalendarPopover>
     </div>
   );
 });
 
-export interface DateTimeInputProps extends Omit<DateInputProps, "min" | "max" | "placeholder"> {
+export interface DateTimeInputProps extends Omit<DateInputProps, "placeholder"> {
   /** "yyyy-MM-ddTHH:mm" or "" (same shape as <input type="datetime-local">). */
   value: string;
   /** Called with "yyyy-MM-ddTHH:mm" once both parts are valid, "" when the date is cleared. */
@@ -202,7 +205,7 @@ export interface DateTimeInputProps extends Omit<DateInputProps, "min" | "max" |
 }
 
 /** Date (dd/mm/yyyy) + 24h time (HH:mm), emitting the datetime-local string format. */
-export function DateTimeInput({ value, onValueChange, component, className, wrapperClassName, disabled, id, ...rest }: DateTimeInputProps) {
+export function DateTimeInput({ value, onValueChange, component, className, wrapperClassName, disabled, id, min, max, ...rest }: DateTimeInputProps) {
   const datePart = (value ?? "").slice(0, 10);
   const timePart = (value ?? "").slice(11, 16);
   const [date, setDate] = React.useState(datePart);
@@ -220,10 +223,12 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
 
   const Field = component ?? "input";
   return (
-    <div className={cn("grid grid-cols-[minmax(0,1fr)_6.5rem] gap-2", wrapperClassName)}>
+    <div className={cn("grid grid-cols-[minmax(0,1fr)_9.5rem] gap-2", wrapperClassName)}>
       <DateInput
         id={id}
         value={date}
+        min={min}
+        max={max}
         component={component}
         className={className}
         disabled={disabled}
@@ -234,25 +239,54 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
         }}
         {...rest}
       />
-      <Field
-        type="text"
-        inputMode="numeric"
-        autoComplete="off"
-        maxLength={5}
-        placeholder="hh:mm"
-        aria-label="Giờ (24h)"
-        value={time}
-        disabled={disabled}
-        className={cn("tabular-nums", className)}
-        onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
-          const t = maskTime(e.target.value);
-          setTime(t);
-          if (validTime(t)) emit(date, t);
-        }}
-        onBlur={() => {
-          if (time && !validTime(time)) setTime(timePart);
-        }}
-      />
+      <div className="relative">
+        <Field
+          type="text"
+          inputMode="numeric"
+          autoComplete="off"
+          maxLength={5}
+          placeholder="hh:mm"
+          aria-label="Giờ (24h)"
+          value={time}
+          disabled={disabled}
+          className={cn("pr-[4.5rem] tabular-nums", className)}
+          onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+            const t = maskTime(e.target.value);
+            setTime(t);
+            if (validTime(t)) emit(date, t);
+          }}
+          onBlur={() => {
+            if (!time || validTime(time)) return;
+            const full = completeTime(time);
+            if (full) {
+              setTime(full);
+              emit(date, full);
+            } else setTime(timePart);
+          }}
+        />
+        {validTime(time) && (
+          <span className="pointer-events-none absolute right-9 top-1/2 -translate-y-1/2 text-[12px] font-medium text-[var(--text-muted)]">
+            {partOfDay(Number(time.slice(0, 2)))}
+          </span>
+        )}
+        <TimePopover
+          value={validTime(time) ? time : ""}
+          disabled={disabled}
+          onSelect={(t) => {
+            setTime(t);
+            emit(date, t);
+          }}
+        >
+          <button
+            type="button"
+            aria-label="Chọn giờ"
+            disabled={disabled}
+            className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-7 w-7 cursor-pointer items-center justify-center rounded text-[var(--text-muted)] hover:text-[var(--text-primary)] disabled:pointer-events-none disabled:opacity-50"
+          >
+            <Clock className="h-4 w-4" aria-hidden="true" />
+          </button>
+        </TimePopover>
+      </div>
     </div>
   );
 }

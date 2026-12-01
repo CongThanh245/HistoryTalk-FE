@@ -30,7 +30,7 @@ import type { AssignmentType } from "@/services/assignment.service";
 import type { ApiClassroom } from "@/services/school.service";
 import { useAuthStore } from "@/store/auth.store";
 import { cn } from "@/lib/utils/cn";
-import { DateTimeInput } from "@/components/ui/date-input";
+import { DateTimeInput, todayIso } from "@/components/ui/date-input";
 
 /**
  * Form "Giao bài tập" tren API that (POST /teacher/assignments).
@@ -105,6 +105,8 @@ export function AssignmentWizard({
     minRequirement: type !== "QUIZ_TEST" && min !== null && !(Number.isInteger(min) && min > 0) ? "Nhập số nguyên lớn hơn 0" : null,
   };
   const firstError = Object.values(errors).find(Boolean) ?? null;
+  // Fields in section 3 show their error right under them; only the picks at the top are repeated by the buttons.
+  const farError = errors.classId ?? errors.type ?? errors.target;
 
   const submit = () => {
     setTouched(true);
@@ -234,7 +236,7 @@ export function AssignmentWizard({
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Hạn nộp" required error={show(errors.deadline)} hint="Phải ở tương lai. Học sinh nộp sau hạn sẽ bị tính nộp muộn." htmlFor="as-due">
-              <DateTimeInput component={StaffFormInput} id="as-due" value={deadline} onValueChange={setDeadline} />
+              <DateTimeInput component={StaffFormInput} id="as-due" value={deadline} onValueChange={setDeadline} min={todayIso()} />
             </Field>
             {type === "AI_CHAT_ROLEPLAY" && (
               <Field
@@ -265,7 +267,7 @@ export function AssignmentWizard({
         </Panel>
       )}
 
-      {touched && firstError && <p className="text-sm text-[var(--accent-danger)]">{firstError}</p>}
+      {touched && farError && <p className="text-sm text-[var(--accent-danger)]">{farError}</p>}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Link href={ROUTES.TEACHING.ASSIGNMENTS} className="btn-line">
