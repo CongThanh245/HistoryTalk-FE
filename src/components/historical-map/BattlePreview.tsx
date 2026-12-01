@@ -8,6 +8,7 @@ import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import type { BattleMap } from "./battle-map.types";
 import { useBattleStory } from "./useBattlePlayback";
+import { characterVoiceSupported } from "@/lib/use-character-voice";
 import styles from "./battle-experience.module.css";
 
 export function BattlePreview({ value, title, legacyNarration, startScene = 0, onClose }: {
@@ -19,7 +20,7 @@ export function BattlePreview({ value, title, legacyNarration, startScene = 0, o
   onClose: () => void;
 }) {
   const [muted, setMuted] = useState(false);
-  const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+  const speechSupported = characterVoiceSupported();
   const story = useBattleStory(value, legacyNarration, { voice: !muted && speechSupported });
   const { narration, phases, scenes, scene, sentences } = story;
 

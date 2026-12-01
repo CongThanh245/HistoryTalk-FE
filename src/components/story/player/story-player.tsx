@@ -17,6 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/cn";
+import { useCharacterVoice } from "@/lib/use-character-voice";
 import { findBackground } from "@/features/story/story-assets";
 import { useStoryEngine } from "@/features/story/use-story-engine";
 import type { StoryCharacter, StoryFlowEdge, StoryFlowNode } from "@/features/story/types";
@@ -39,25 +40,34 @@ function useTypewriter(text: string, key: string | null) {
   return { shown: text.slice(0, count), done: count >= text.length, complete: () => setCount(text.length) };
 }
 
-/** Reads a line aloud with the browser's Vietnamese voice (stand-in for the TTS server). */
-function useSpeech(enabled: boolean, text: string | null, key: string, onEnd: () => void) {
+/**
+ * Reads a line aloud in the speaker's own GPU voice; narrator lines (no speaker) use the default voice.
+ * A line that fails to play still ends, so auto-play never stalls.
+ */
+function useSpeech(
+  voice: ReturnType<typeof useCharacterVoice>,
+  enabled: boolean,
+  text: string | null,
+  key: string,
+  speakerId: string | null,
+  onEnd: () => void,
+) {
   const onEndRef = useRef(onEnd);
   useEffect(() => {
     onEndRef.current = onEnd;
   });
+  const { speak, stop } = voice;
   useEffect(() => {
-    if (!enabled || !text || typeof window === "undefined" || !("speechSynthesis" in window)) return;
-    const synth = window.speechSynthesis;
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "vi-VN";
-    const vi = synth.getVoices().find((v) => v.lang.toLowerCase().startsWith("vi"));
-    if (vi) u.voice = vi;
-    u.rate = 1.05;
-    u.onend = () => onEndRef.current();
-    synth.cancel();
-    synth.speak(u);
-    return () => synth.cancel();
-  }, [enabled, text, key]);
+    if (!enabled || !text) return;
+    let cancelled = false;
+    void speak(text, speakerId).then(() => {
+      if (!cancelled) onEndRef.current();
+    });
+    return () => {
+      cancelled = true;
+      stop();
+    };
+  }, [speak, stop, enabled, text, key, speakerId]);
 }
 
 function ControlButton({ label, active, highlight, onClick, children }: { label: string; active?: boolean; highlight?: boolean; onClick: () => void; children: ReactNode }) {
@@ -162,10 +172,12 @@ export function StoryPlayer({
   const [chatCharacter, setChatCharacter] = useState<StoryCharacter | null>(speaker);
   if (speaker && speaker.id !== chatCharacter?.id) setChatCharacter(speaker);
 
+  const characterVoice = useCharacterVoice();
+
   const openChat = () => {
     if (!chatCharacter) return;
     setAuto(false);
-    if (typeof window !== "undefined" && "speechSynthesis" in window) window.speechSynthesis.cancel();
+    characterVoice.stop();
     if (onOpenChat) onOpenChat(chatCharacter);
     else toast.info(`Bản thật sẽ mở khung chat với ${chatCharacter.name}`, { description: "Đóng chat là quay lại đúng đoạn đang xem." });
   };
@@ -174,7 +186,7 @@ export function StoryPlayer({
   const stepKey = `${node?.id}-${engine.steps}`;
   const typer = useTypewriter(lineText, stepKey);
   const [spoken, setSpoken] = useState<string | null>(null);
-  useSpeech(voice, lineText || null, stepKey, () => setSpoken(stepKey));
+  useSpeech(characterVoice, voice, lineText || null, stepKey, speaker?.id ?? null, () => setSpoken(stepKey));
 
   useEffect(() => {
     onNodeChange?.(node?.id ?? null);

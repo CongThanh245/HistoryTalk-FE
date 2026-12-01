@@ -1,13 +1,14 @@
 "use client";
 
 // components/historical-map/useBattlePlayback.ts
-// Plays a battle scene by scene. Each narration sentence is spoken as its own utterance and the
-// next one starts on its real `onend`, so captions and map phases follow the voice exactly
-// instead of an estimated duration. Without a voice (muted, unsupported) sentences advance on a timer.
+// Plays a battle scene by scene. Each narration sentence is read in the character's GPU voice and the
+// next one starts when that audio really ends, so captions and map phases follow the voice exactly
+// instead of an estimated duration. Without a voice (muted, unsupported, TTS down) sentences advance on a timer.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SymbolView } from "./BattleMapCanvas";
 import type { BattleMap, BattleSymbol } from "./battle-map.types";
+import { useCharacterVoice } from "@/lib/use-character-voice";
 
 export interface PlaybackScene { id: string; text: string }
 
@@ -29,7 +30,11 @@ export const sceneDurationMs = (text: string) => {
 interface PlaybackState { scene: number; sentence: number; playing: boolean; started: boolean; finished: boolean }
 const INITIAL: PlaybackState = { scene: 0, sentence: 0, playing: false, started: false, finished: false };
 
-export function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: boolean }) {
+/**
+ * `characterId` picks whose voice reads the narration; null uses the default narrator voice.
+ */
+export function useBattlePlayback(scenes: PlaybackScene[], { voice, characterId = null }: { voice: boolean; characterId?: string | null }) {
+  const { speak, stop } = useCharacterVoice();
   const [state, setState] = useState(INITIAL);
   /** Estimated progress through the current sentence (0–1), for the progress bar only. */
   const [fraction, setFraction] = useState(0);
@@ -63,20 +68,15 @@ export function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: b
     };
     raf = requestAnimationFrame(tick);
 
-    const synth = typeof window !== "undefined" ? window.speechSynthesis : undefined;
-    if (voice && sentence && synth) {
-      const utterance = new SpeechSynthesisUtterance(sentence);
-      utterance.lang = "vi-VN";
-      utterance.rate = .9;
-      utterance.onend = finish;
-      // A voice that fails mid-way falls back to the timer instead of stalling the battle.
-      utterance.onerror = e => {
-        if (e.error !== "interrupted" && e.error !== "canceled") timer = window.setTimeout(finish, Math.max(0, duration - (performance.now() - start)));
-      };
-      synth.cancel();
-      synth.speak(utterance);
-      // Some browsers drop `onend`; never wait much longer than the sentence could take.
-      timer = window.setTimeout(finish, duration * 2.5 + 4000);
+    if (voice && sentence) {
+      void speak(sentence, characterId).then(spoken => {
+        if (done) return;
+        if (spoken) finish();
+        // A voice that fails falls back to the timer instead of stalling the battle.
+        else timer = window.setTimeout(finish, Math.max(0, duration - (performance.now() - start)));
+      });
+      // Never wait much longer than the sentence could take, even if the TTS server hangs.
+      timer = window.setTimeout(finish, duration * 3 + 15000);
     } else {
       timer = window.setTimeout(finish, duration);
     }
@@ -85,9 +85,9 @@ export function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: b
       done = true;
       cancelAnimationFrame(raf);
       window.clearTimeout(timer);
-      synth?.cancel();
+      stop();
     };
-  }, [state.playing, scene, state.sentence, voice, textsKey, advance]);
+  }, [state.playing, scene, state.sentence, voice, characterId, textsKey, advance, speak, stop]);
 
   const play = useCallback(() => {
     setFraction(0);
@@ -109,14 +109,18 @@ export function useBattlePlayback(scenes: PlaybackScene[], { voice }: { voice: b
  * Everything a playback screen needs for one battle map: scenes, the playback cursor and how the
  * map should look right now (symbol states, camera). Shared by the battle page and the editor preview.
  */
-export function useBattleStory(battleMap: BattleMap, legacyNarration: string, { voice }: { voice: boolean }) {
+export function useBattleStory(
+  battleMap: BattleMap,
+  legacyNarration: string,
+  { voice, characterId = null }: { voice: boolean; characterId?: string | null },
+) {
   const phases = useMemo(() => battleMap.phases ?? [], [battleMap.phases]);
   const legacy = legacyNarration.trim();
   // One scene per phase, or the whole map with the old narration for maps without phases.
   const scenes = useMemo(() => phases.length
     ? phases.map(p => ({ id: p.id, title: p.title, text: p.narration }))
     : [{ id: "all", title: "Diễn biến trận đánh", text: legacy }], [phases, legacy]);
-  const narration = useBattlePlayback(scenes, { voice });
+  const narration = useBattlePlayback(scenes, { voice, characterId });
   const scene = scenes[narration.scene];
   const sentences = splitSentences(scene?.text ?? "");
   const phaseOf = (symbol: BattleSymbol) => symbol.phaseId ? phases.findIndex(p => p.id === symbol.phaseId) : -1;

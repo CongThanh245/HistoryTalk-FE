@@ -33,9 +33,14 @@ export async function synthesizeCharacterSpeech(
   return res.data;
 }
 
-/** Mở luồng PCM 16-bit mono của một câu. Âm thanh về dần trong lúc BE đang tạo. */
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * Mở luồng PCM 16-bit mono của một câu. Âm thanh về dần trong lúc BE đang tạo.
+ * characterId null (người dẫn truyện, thuyết minh bản đồ) thì BE đọc bằng giọng mặc định.
+ */
 export async function openCharacterSpeechStream(
-  characterId: string,
+  characterId: string | null,
   text: string,
   signal?: AbortSignal,
 ): Promise<Response> {
@@ -48,7 +53,8 @@ export async function openCharacterSpeechStream(
         "Content-Type": "application/json",
         ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
       },
-      body: JSON.stringify({ characterId, text }),
+      // Nhân vật mẫu trong editor không có ID thật trên BE, đọc bằng giọng mặc định
+      body: JSON.stringify({ characterId: characterId && UUID_PATTERN.test(characterId) ? characterId : null, text }),
       signal,
     });
 
@@ -145,8 +151,8 @@ function pcm16ToFloat32(bytes: Uint8Array): Float32Array<ArrayBuffer> {
 }
 
 export interface StreamingSpeechPlayer {
-  /** Đọc một câu sau các câu đã xếp hàng. Resolve khi câu đó phát xong hoặc bị dừng. */
-  enqueue(text: string): Promise<void>;
+  /** Đọc một câu sau các câu đã xếp hàng. Resolve true khi câu đó phát xong, false khi lỗi hoặc bị dừng. */
+  enqueue(text: string): Promise<boolean>;
   /** Dừng ngay: hủy các câu đang tải và đang phát. */
   stop(): void;
   isPlaying(): boolean;
@@ -236,11 +242,15 @@ export function createStreamingSpeechPlayer(options: {
       );
       downloadChain = scheduled.catch(() => 0);
       return scheduled.then(
-        (endTime) => waitUntil(endTime, currentGeneration),
+        async (endTime) => {
+          await waitUntil(endTime, currentGeneration);
+          return endTime > 0 && currentGeneration === generation;
+        },
         (err) => {
           if (currentGeneration === generation) {
             console.warn("[CharacterSpeech] Không đọc được câu:", err);
           }
+          return false;
         },
       );
     },

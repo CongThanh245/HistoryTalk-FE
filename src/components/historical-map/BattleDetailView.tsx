@@ -45,6 +45,7 @@ import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./ba
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
 import { useBattleStory } from "./useBattlePlayback";
+import { characterVoiceSupported } from "@/lib/use-character-voice";
 import { toast } from "sonner";
 
 /** Set once the learner has started "Thử thách trí nhớ": from then on the button skips the explanation. */
@@ -185,13 +186,14 @@ export function BattleDetailView({
     narration.pause();
     onOpenPractice?.("sketch");
   };
-  const speechSupported = typeof window !== "undefined" && "speechSynthesis" in window;
+  const speechSupported = characterVoiceSupported();
 
   const character = characters.find((item) => item.id === characterId) ?? characters[0];
   const year = event.year < 0 ? `${Math.abs(event.year)} TCN` : String(event.year);
 
   // Maps without phases still read the old pin narration (read-only) until they are split.
-  const story = useBattleStory(battleMap, pin?.description ?? "", { voice: !muted && speechSupported });
+  // The narration is read in the voice of the character shown beside the map.
+  const story = useBattleStory(battleMap, pin?.description ?? "", { voice: !muted && speechSupported, characterId: character?.id ?? null });
   const { narration, phases, scenes, scene, sentences, hasStory, sceneWeights, sceneProgress } = story;
 
   const openChat = (question?: string) => {
