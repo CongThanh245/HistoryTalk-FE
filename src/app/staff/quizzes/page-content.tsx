@@ -592,7 +592,7 @@ export default function StaffQuizzesPage() {
           <ArrowLeft className="h-4 w-4" /> Quay lại danh sách
         </button>
 
-        <div className="grid gap-6 items-start lg:grid-cols-[340px_1fr]">
+        <div className="grid gap-6 items-start lg:grid-cols-[340px_minmax(0,1fr)]">
           {/* ── Metadata panel ── */}
           <div className="rounded-xl border p-6 space-y-4 lg:sticky lg:top-24 bg-[var(--bg-surface)] border-border-card">
             <h2 className="text-sm font-semibold text-content-subtle">

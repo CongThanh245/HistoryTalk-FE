@@ -427,11 +427,17 @@ function QuestionRow({ q, idx, total, onEdit, onDelete, onMove }: {
       <div className="shrink-0 w-8 h-8 rounded-sm flex items-center justify-center text-xs font-bold bg-accent-blue/10 text-accent-blue">
         {idx + 1}
       </div>
-      <div className="flex-1 min-w-0">
+      {/* The question itself opens it for editing (the pencil on the right is the same). */}
+      <button
+        type="button"
+        onClick={onEdit}
+        title={`Sửa câu ${idx + 1}`}
+        className="flex-1 min-w-0 cursor-pointer rounded-sm text-left outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]"
+      >
         <p className="text-sm font-semibold leading-relaxed text-content-text">{q.content}</p>
         <QuestionAnswerSummary q={q} />
-      </div>
-      <div className="flex items-center gap-1 shrink-0 opacity-60 transition-opacity group-hover:opacity-100 focus-within:opacity-100">
+      </button>
+      <div className="flex items-center gap-1 shrink-0">
         <div className="flex items-center gap-0.5 bg-[var(--status-neutral-bg)] p-0.5 rounded-sm border border-[var(--border-default)]">
           <Button type="button" variant="ghost" size="icon-sm" className="rounded-sm h-7 w-7 hover:bg-[var(--bg-elevated)]"
             disabled={idx === 0} onClick={() => onMove("up")} title="Lên">
