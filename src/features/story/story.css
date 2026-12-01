@@ -118,16 +118,17 @@
 .story-portrait-img {
   transition: filter 400ms ease, scale 400ms ease;
 }
-/* Character art is a full card (a painted background, square corners), not a cut-out: fade its edges into the
-   scene so it reads as a figure standing in it rather than a picture pasted on top. */
+/* Character art is a full card (a painted background, square corners, often a name lettered at the bottom), not
+   a cut-out: fade its edges and its lower part into the scene so it reads as a figure standing in it rather than a
+   picture pasted on top. */
 .story-portrait-photo {
   -webkit-mask-image:
     linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 30%);
+    linear-gradient(180deg, transparent 0%, #000 26%, #000 62%, transparent 96%);
   -webkit-mask-composite: source-in;
   mask-image:
     linear-gradient(90deg, transparent 0%, #000 22%, #000 78%, transparent 100%),
-    linear-gradient(180deg, transparent 0%, #000 30%);
+    linear-gradient(180deg, transparent 0%, #000 26%, #000 62%, transparent 96%);
   mask-composite: intersect;
 }
 @keyframes story-caret {

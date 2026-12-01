@@ -90,7 +90,7 @@ function Portrait({ character }: { character: StoryCharacter | null }) {
   return (
     <div
       key={character.id}
-      className="story-portrait-in pointer-events-none absolute bottom-0 left-[4%] z-10 h-[86%] max-md:left-1/2 max-md:h-[62%] max-md:-translate-x-1/2"
+      className="story-portrait-in pointer-events-none absolute bottom-0 left-[3%] z-10 h-[76%] max-md:left-1/2 max-md:h-[56%] max-md:-translate-x-1/2"
     >
       <div className="h-full">
         {character.portraitUrl ? (
@@ -292,15 +292,15 @@ export function StoryPlayer({
       {/* Dialogue box */}
       {showDialogue && (
         // Above the choice/quiz dimmer so the question stays readable.
-        <div className="absolute inset-x-3 bottom-3 z-[25] md:inset-x-[6%] md:bottom-6 md:left-[30%]">
+        <div className="absolute inset-x-3 bottom-3 z-[25] md:bottom-8 md:left-[32%] md:right-[4%]">
           <div
             key={stepKey}
-            className="story-fade-in relative min-h-[132px] rounded-md border border-white/15 bg-[rgba(14,12,11,0.82)] px-5 pb-5 pt-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md md:px-7"
+            className="story-fade-in relative mx-auto min-h-[112px] max-w-[860px] rounded-md border border-white/15 bg-[rgba(14,12,11,0.82)] px-5 pb-7 pt-7 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.9)] backdrop-blur-md md:px-8"
           >
             <NamePlate name={speakerName} accent={speaker?.accent} />
             <p
               className={cn(
-                "text-[16px] leading-[1.65] md:text-[18px]",
+                "text-[17px] leading-[1.6] md:text-[21px]",
                 !speaker && "italic text-[#E8E2D4]",
               )}
             >
