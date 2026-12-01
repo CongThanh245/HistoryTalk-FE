@@ -30,16 +30,53 @@ export function vnDateToIso(text: string): string {
   return `${m[3]}-${m[2]}-${m[1]}`;
 }
 
-/** Keep digits only and insert slashes: "13022005" → "13/02/2005". */
+/**
+ * Digits with slashes inserted: "13022005" → "13/02/2005". A day or month typed with one digit and closed by a
+ * slash (or "." / "-") is padded: "1/11/2026" → "01/11/2026" (it used to shift into "11/12/026").
+ */
 function maskDate(raw: string): string {
-  const digits = raw.replace(/\D/g, "").slice(0, 8);
-  if (digits.length <= 2) return digits;
-  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  if (!/[/.-]/.test(raw)) {
+    const digits = raw.replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+  }
+  const parts = raw.split(/[/.-]/).map((p) => p.replace(/\D/g, ""));
+  const out: string[] = [];
+  parts.forEach((part, i) => {
+    if (out.length >= 3) return;
+    const closed = i < parts.length - 1; // a separator was typed after it
+    let rest = part;
+    // Too many digits for a day or month spill into the next part.
+    while (out.length < 2 && rest.length > 2) {
+      out.push(rest.slice(0, 2));
+      rest = rest.slice(2);
+    }
+    if (out.length < 2) {
+      if (closed) {
+        if (rest) out.push(rest.padStart(2, "0"));
+      } else out.push(rest);
+    } else out.push(rest.slice(0, 4));
+  });
+  const text = out.join("/");
+  // Keep the slash just typed after a full day or month, so the next digits start the next part.
+  return /[/.-]$/.test(raw) && out.length < 3 && out[out.length - 1]?.length === 2 ? `${text}/` : text;
 }
 
-/** Keep digits only and insert a colon: "0930" → "09:30". */
+/** "26" → "2026" when the date is otherwise complete ("01/11/26"). */
+function expandShortYear(text: string): string {
+  const m = /^(\d{2})\/(\d{2})\/(\d{2})$/.exec(text);
+  return m ? `${m[1]}/${m[2]}/20${m[3]}` : text;
+}
+
+/** Digits with a colon inserted: "0930" → "09:30"; "9:30" → "09:30". */
 function maskTime(raw: string): string {
+  const colon = raw.indexOf(":");
+  if (colon >= 0) {
+    const h = raw.slice(0, colon).replace(/\D/g, "").slice(-2);
+    const m = raw.slice(colon + 1).replace(/\D/g, "").slice(0, 2);
+    return h ? `${h.padStart(2, "0")}:${m}` : m;
+  }
   const digits = raw.replace(/\D/g, "").slice(0, 4);
   return digits.length <= 2 ? digits : `${digits.slice(0, 2)}:${digits.slice(2)}`;
 }
@@ -104,8 +141,14 @@ export const DateInput = React.forwardRef<HTMLInputElement, DateInputProps>(func
   };
 
   const handleBlur = (e: React.FocusEvent<HTMLInputElement>) => {
-    // Drop half-typed text so the field never shows something different from the real value.
-    if (text && !vnDateToIso(text)) setText(isoToVnDate(value));
+    const full = expandShortYear(text);
+    if (full !== text && vnDateToIso(full)) {
+      setText(full);
+      onValueChange(vnDateToIso(full));
+    } else if (text && !vnDateToIso(text)) {
+      // Drop half-typed text so the field never shows something different from the real value.
+      setText(isoToVnDate(value));
+    }
     onBlur?.(e);
   };
 
