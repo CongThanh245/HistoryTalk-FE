@@ -85,14 +85,14 @@ function ControlButton({ label, active, highlight, onClick, children }: { label:
   );
 }
 
-function Portrait({ character, talking }: { character: StoryCharacter | null; talking: boolean }) {
+function Portrait({ character }: { character: StoryCharacter | null }) {
   if (!character) return null;
   return (
     <div
       key={character.id}
       className="story-portrait-in pointer-events-none absolute bottom-0 left-[4%] z-10 h-[86%] max-md:left-1/2 max-md:h-[62%] max-md:-translate-x-1/2"
     >
-      <div className="story-portrait h-full" data-talking={talking}>
+      <div className="h-full">
         {character.portraitUrl ? (
           <img
             src={character.portraitUrl}
@@ -249,7 +249,7 @@ export function StoryPlayer({
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/70 to-transparent" />
 
-      <Portrait character={speaker} talking={d?.kind === "line" && !typer.done} />
+      <Portrait character={speaker} />
 
       {/* Top bar */}
       <div className={cn("absolute inset-x-0 top-0 z-30 flex items-center gap-2 p-3 md:p-4", reserveTopRight && "max-md:pr-16")}>

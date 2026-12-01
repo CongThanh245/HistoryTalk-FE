@@ -115,24 +115,6 @@
 .story-portrait-in {
   animation: story-portrait-in 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
-@keyframes story-talk {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-3px); }
-}
-.story-portrait[data-talking="true"] {
-  animation: story-talk 420ms ease-in-out infinite;
-}
-@keyframes story-shake {
-  0%, 100% { translate: 0 0; }
-  20% { translate: -5px 0; }
-  40% { translate: 5px 0; }
-  60% { translate: -3px 0; }
-  80% { translate: 3px 0; }
-}
-@keyframes story-hop {
-  0%, 100% { translate: 0 0; }
-  40% { translate: 0 -14px; }
-}
 .story-portrait-img {
   transition: filter 400ms ease, scale 400ms ease;
 }
