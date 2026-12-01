@@ -176,8 +176,9 @@ export function DocumentCitationDialog({
     </div>
   );
 
+  // Capped at a third of the screen: a widened panel would otherwise grow the video until no text is left.
   const renderVideoPlayer = () => (
-    <div className="relative w-full bg-black aspect-video">
+    <div className="relative w-full bg-black aspect-video max-h-[33vh]">
       {youtubeEmbedUrl ? (
         <iframe
           className="absolute inset-0 h-full w-full"
