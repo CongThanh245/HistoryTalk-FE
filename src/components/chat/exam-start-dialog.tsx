@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { GraduationCap } from "lucide-react";
+import Link from "next/link";
+import { GraduationCap, Lock } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -12,6 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { EXAM_QUESTION_COUNT } from "@/services/chat.service";
 import { hasPlusAccess } from "@/services/user.service";
+import { hasFeature } from "@/features/payment/features";
 import { useAuthStore } from "@/store/auth.store";
 import { cn } from "@/lib/utils/cn";
 
@@ -37,8 +39,13 @@ export function ExamStartDialog({
 }) {
   const [count, setCount] = useState<number>(EXAM_QUESTION_COUNT.default);
   const user = useAuthStore((s) => s.user);
+  // Tier features (when the backend sends them) decide whether the tier has Vấn đáp at all.
+  const locked = !!user && Array.isArray(user.features) && !hasFeature(user, "EXAM");
+  // Older backends: Free customers get a short exam instead.
   const isFreeCustomer =
-    user?.role === "CUSTOMER" && !hasPlusAccess({ tierId: user.tierId ?? null, tierTitle: user.tierTitle ?? null });
+    user?.role === "CUSTOMER" &&
+    !Array.isArray(user.features) &&
+    !hasPlusAccess({ tierId: user.tierId ?? null, tierTitle: user.tierTitle ?? null });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -54,7 +61,12 @@ export function ExamStartDialog({
           </DialogDescription>
         </DialogHeader>
 
-        {isFreeCustomer ? (
+        {locked ? (
+          <p className="flex items-start gap-2 border border-[var(--border-strong)] px-3 py-2 text-sm text-content-text">
+            <Lock className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+            Gói hiện tại của bạn chưa có Vấn đáp. Nâng cấp lên gói có Vấn đáp để được nhân vật hỏi, chấm và cho điểm.
+          </p>
+        ) : isFreeCustomer ? (
           <p className="border border-[var(--border-strong)] px-3 py-2 text-sm text-content-text">
             Gói Free được chấm điểm sau {FREE_EXAM_QUESTIONS} câu mỗi buổi vấn đáp. Nâng cấp Plus hoặc Pro để chọn từ{" "}
             {EXAM_QUESTION_COUNT.min} đến {EXAM_QUESTION_COUNT.max} câu.
@@ -94,16 +106,22 @@ export function ExamStartDialog({
           >
             Để sau
           </button>
-          <button
-            type="button"
-            onClick={() => {
-              onStart(count);
-              onOpenChange(false);
-            }}
-            className="btn-crimson min-h-0 px-4 py-2 text-sm"
-          >
-            {isFreeCustomer ? "Bắt đầu vấn đáp" : `Bắt đầu ${count} câu`}
-          </button>
+          {locked ? (
+            <Link href="/pricing" onClick={() => onOpenChange(false)} className="btn-crimson min-h-0 px-4 py-2 text-sm">
+              Xem các gói
+            </Link>
+          ) : (
+            <button
+              type="button"
+              onClick={() => {
+                onStart(count);
+                onOpenChange(false);
+              }}
+              className="btn-crimson min-h-0 px-4 py-2 text-sm"
+            >
+              {isFreeCustomer ? "Bắt đầu vấn đáp" : `Bắt đầu ${count} câu`}
+            </button>
+          )}
         </DialogFooter>
       </DialogContent>
     </Dialog>

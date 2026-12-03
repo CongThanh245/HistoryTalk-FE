@@ -310,10 +310,14 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
   const shownCharacters = (characters.data?.content ?? []).filter((c) => !q || normalizeText(`${c.name} ${c.title ?? ""}`).includes(q));
   const empty = kind === "CONTEXT" ? shownEvents.length === 0 : shownCharacters.length === 0;
 
-  // Same columns as "Chỉ mình tôi" / "Trường của tôi"; status and class are fixed for the official library.
+  // Same columns as "Chỉ mình tôi" / "Trường của tôi"; where those show the draft / published state, the official
+  // library shows where the content comes from (always published, read-only for teachers).
   const source = (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--status-info-border,var(--border-default))] bg-[var(--status-neutral-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--men-lam)]">
-      <Globe className="h-3 w-3" aria-hidden="true" /> Thư viện
+    <span
+      title="Nội dung chính thức của HistoryTalk: luôn sẵn sàng cho học sinh, bạn xem và giao bài được nhưng không sửa."
+      className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[var(--status-info-border,var(--border-default))] bg-[var(--status-neutral-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--men-lam)]"
+    >
+      <Globe className="h-3 w-3" aria-hidden="true" /> HistoryTalk
     </span>
   );
   const everyClass = (
@@ -361,7 +365,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
             <tr>
               <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
-              <th className={TH}>Trạng thái</th>
+              <th className={TH}>Nguồn</th>
               <th className={TH}>Thao tác</th>
               <th className={TH}>Lớp</th>
               {kind === "CONTEXT" ? (

@@ -4,7 +4,7 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { X, Play, SkipForward, MapPin, FileText, ChevronDown, ChevronUp, Trophy, ChevronRight, RotateCcw } from "lucide-react";
+import { X, Play, SkipForward, MapPin, FileText, ChevronDown, ChevronUp, Trophy, ChevronRight, RotateCcw, Lock } from "lucide-react";
 import type { HistoricalEvent } from "@/services/event.service";
 import {
   CharacterCarouselCard,
@@ -21,6 +21,9 @@ import { ERA_CONFIG, getEraFromYear, mapEraLabel } from "@/constants/eras";
 import { ContextStoryIntro } from "@/components/story/player/context-story-intro";
 import { isPlayableScript } from "@/features/story/story-script";
 import { ContextIntroCover } from "./context-intro-cover";
+import Link from "next/link";
+import { useAuthStore } from "@/store/auth.store";
+import { FEATURE_LABELS, hasFeature, type FeatureCode } from "@/features/payment/features";
 
 // ── Video Player ─────────────────────────────────────
 function ContextVideoPlayer({
@@ -295,6 +298,7 @@ export function EventDetailModal({
   // Where the learner is in this context: choosing (cover), story, video, or the characters.
   const [intro, setIntro] = useState<{ eventId: string; stage: IntroStage } | null>(null);
   const queryClient = useQueryClient();
+  const authUser = useAuthStore((s) => s.user);
 
   useEffect(() => {
     if (event?.id) recordStudyActivity(queryClient);
@@ -322,6 +326,10 @@ export function EventDetailModal({
   const initialStage: IntroStage = script || hasVideo ? "cover" : "characters";
   const stage = intro?.eventId === event.id ? intro.stage : initialStage;
   const goTo = (next: IntroStage) => setIntro({ eventId: event.id, stage: next });
+  // The backend blanks videoUrl / storyScript for a customer whose tier lacks VIDEO / VISUAL_NOVEL.
+  const lockedIntro = authUser
+    ? (["VIDEO", "VISUAL_NOVEL"] as FeatureCode[]).filter((code) => !hasFeature(authUser, code))
+    : [];
   const narratorCharacter = script ? characters.find((c) => c.id === script.narratorId) ?? null : null;
   const yearLabel =
     event.yearLabel ??
@@ -415,6 +423,17 @@ export function EventDetailModal({
             </div>
 
             <div className="flex-1 overflow-y-auto px-5 md:px-8 py-5 md:py-6 space-y-7">
+              {lockedIntro.length > 0 && (
+                <div className="flex items-start gap-3 border border-[var(--accent-brass)] bg-[var(--bg-base)] px-4 py-3 text-sm text-content-text">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent-brass" />
+                  <p>
+                    Gói hiện tại chưa có {lockedIntro.map((code) => FEATURE_LABELS[code].toLowerCase()).join(" và ")}.{" "}
+                    <Link href="/pricing" className="font-semibold text-accent-brass underline underline-offset-2">
+                      Xem các gói
+                    </Link>
+                  </p>
+                </div>
+              )}
               <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.08em]">
                 <dt className="font-semibold text-accent-brass">Thời kỳ</dt>
                 <dd className="font-bold text-content-text">{eraLabel}</dd>

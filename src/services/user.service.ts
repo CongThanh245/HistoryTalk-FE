@@ -24,6 +24,8 @@ export interface UserProfile {
   updatedAt: string;
   deletedAt: string | null;
   mustChangePassword?: boolean;
+  /** Features of the current tier (FeatureCode), in catalog order. Absent on older backends. */
+  features?: string[] | null;
 }
 
 export interface UpdateProfilePayload {

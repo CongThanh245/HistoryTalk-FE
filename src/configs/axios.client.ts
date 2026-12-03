@@ -3,6 +3,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useSessionStore } from "@/store/session.store";
 import { persistAuthCookies } from "@/features/auth/auth-cookies";
 import { handlePlatformLockError } from "@/lib/utils/school-lock";
+import { featureLockedMessage, lockedFeatureOf } from "@/features/payment/features";
 
 const BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL!;
 const BASE_PATH = process.env.NEXT_PUBLIC_API_BASE_PATH ?? "/api/v1";
@@ -177,7 +178,13 @@ axiosClient.interceptors.request.use(
 axiosClient.interceptors.response.use(
   (res) => res,
   async (error: AxiosError) => {
-    if (error.response?.status === 403) {
+    // The customer's tier lacks the feature ("FEATURE_LOCKED:VOICE: ..."): every screen that shows the API message
+    // then says it in plain words.
+    const locked = lockedFeatureOf(error);
+    if (locked && error.response?.data && typeof error.response.data === "object") {
+      (error.response.data as { message?: string }).message = featureLockedMessage(locked);
+    }
+    if (error.response?.status === 403 && !locked) {
       const data = error.response.data as any;
       if (data && data.message === "Tài khoản của bạn đã bị vô hiệu hóa") {
         useSessionStore.getState().showLocked();

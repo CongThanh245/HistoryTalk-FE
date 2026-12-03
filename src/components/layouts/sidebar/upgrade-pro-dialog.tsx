@@ -13,6 +13,8 @@ import { useAuthStore } from "@/store/auth.store";
 import { useRouter } from "next/navigation";
 import { useProfile } from "@/features/profile/hooks";
 import { useEntitlements } from "@/features/saas/entitlements";
+import { FEATURE_LABELS, type FeatureCode } from "@/features/payment/features";
+import { isStrictSuperset, usePlanFeatures } from "@/features/payment/use-plan-features";
 import {
   canUpgradeTo,
   formatVnd,
@@ -25,7 +27,8 @@ import {
   type TierPlan,
 } from "@/features/payment/tier-plans";
 
-function getTierFeatureSummary(planKey: string): string {
+function getTierFeatureSummary(planKey: string, features: FeatureCode[] | null): string {
+  if (features) return features.map((f) => FEATURE_LABELS[f]).join(", ") || "—";
   if (planKey.includes("pro")) return "Nội dung, chat, call, video call, quiz";
   if (planKey.includes("plus")) return "Nội dung, chat, call, quiz";
   return "Nội dung, chat, quiz";
@@ -63,6 +66,7 @@ function TierCard({
   loadingId,
   currentTierId,
   currentTier,
+  featuresOf,
 }: {
   plan: TierPlan;
   cycle: BillingCycle;
@@ -72,6 +76,8 @@ function TierCard({
   currentTierId: string | null;
   /** The account's tier row when it is one of the listed tiers. */
   currentTier: PaymentTier | undefined;
+  /** Features of a plan by title; null on a backend without tier features. */
+  featuresOf: (title: string | null | undefined) => FeatureCode[] | null;
 }) {
   const tier = tierForCycle(plan, cycle)!;
   const isFeatured = index === 0;
@@ -81,6 +87,15 @@ function TierCard({
   const saving = isYearly ? yearlySavingPercent(plan) : null;
   const hasPaidPlan = !!currentTier && currentTier.amount > 0;
   const isCurrent = currentTierId ? currentTierId === tier.tierId : isFree;
+  const features = featuresOf(plan.title);
+  const currentFeatures = hasPaidPlan ? featuresOf(currentTier?.title) : null;
+  // Tier features known: while a paid plan runs, only a tier with more features can be bought (no renewing ahead).
+  const blockedByFeatures =
+    hasPaidPlan && !isCurrent && !isFree && features && currentFeatures && !isStrictSuperset(features, currentFeatures)
+      ? planRank(currentTier?.title) === planRank(tier.title)
+        ? "Mua lại khi gói hiện tại hết hạn"
+        : "Đã bao gồm trong gói hiện tại"
+      : null;
   // Free is always included; paid plans follow the backend's upgrade rules (no downgrades).
   const blockedLabel = isCurrent
     ? "Gói hiện tại"
@@ -88,16 +103,18 @@ function TierCard({
       ? hasPaidPlan || !!currentTierId
         ? "Đã bao gồm"
         : "Gói hiện tại"
+      : blockedByFeatures
+        ? blockedByFeatures
       : !canUpgradeTo(currentTier, tier)
         ? planRank(currentTier?.title) === planRank(tier.title)
           ? "Đang dùng gói dài hơn"
           : "Đã bao gồm trong gói hiện tại"
         : null;
 
-  const features: [string, string][] = [
+  const rows: [string, string][] = [
     ["Thời hạn", isFree ? "Miễn phí" : `${tier.noMonth} tháng`],
     ["Token AI", `${plan.dailyTokens.toLocaleString("vi-VN")}/ngày`],
-    ["Tính năng", getTierFeatureSummary(plan.key)],
+    ["Tính năng", getTierFeatureSummary(plan.key, features)],
   ];
 
   return (
@@ -135,7 +152,7 @@ function TierCard({
       )}
 
       <div className="upgrade-pro-features">
-        {features.map(([label, value]) => (
+        {rows.map(([label, value]) => (
           <div key={label} className="upgrade-pro-feature">
             <span>{label}</span>
             <strong>
@@ -191,6 +208,7 @@ export function UpgradeProDialog({
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const router = useRouter();
   const { data: profile } = useProfile();
+  const featuresOf = usePlanFeatures();
 
   const { data: tiers, isLoading } = useQuery({
     queryKey: queryKeys.payments.tiers,
@@ -329,6 +347,7 @@ export function UpgradeProDialog({
                     loadingId={loadingId}
                     currentTierId={currentTierId}
                     currentTier={currentTier}
+                    featuresOf={featuresOf}
                   />
                 ))}
           </div>

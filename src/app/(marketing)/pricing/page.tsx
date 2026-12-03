@@ -1,5 +1,7 @@
 "use client";
 
+import type { FeatureCode } from "@/features/payment/features";
+import { usePlanFeatures } from "@/features/payment/use-plan-features";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Check, Crown, Gem, Sparkles, Zap } from "lucide-react";
@@ -63,12 +65,32 @@ const fallbackTiers: PaymentTier[] = [
 ];
 
 function normalizeTierTitle(title: string) {
-  const trimmed = title.trim();
+  const raw = title.trim();
+  const trimmed = raw.charAt(0).toUpperCase() + raw.slice(1);
   if (/historytalk/i.test(trimmed)) return trimmed;
   return trimmed.length <= 8 ? `HistoryTalk ${trimmed}` : trimmed;
 }
 
-function planToDisplay(plan: TierPlan, index: number, paidPlanCount: number, cycle: BillingCycle): DisplayPlan {
+/** One line per tier feature on the pricing card. */
+const FEATURE_PITCH: Record<FeatureCode, string> = {
+  VIDEO: "Xem video giới thiệu sự kiện lịch sử",
+  VISUAL_NOVEL: "Nghe nhân vật kể lại sự kiện (kịch bản kể chuyện)",
+  CHAT: "Trò chuyện với nhân vật lịch sử bằng AI",
+  EXAM: "Vấn đáp có chấm điểm với nhân vật",
+  VOICE: "Gọi thoại với nhân vật",
+  VIDEO_CALL: "Gọi video với chân dung nhân vật nhép miệng",
+  QUIZ: "Làm câu đố ôn tập",
+  MAP: "Bản đồ và diễn biến trận đánh",
+};
+
+function planToDisplay(
+  plan: TierPlan,
+  index: number,
+  paidPlanCount: number,
+  cycle: BillingCycle,
+  /** The tier's features, when the backend serves them; otherwise the older fixed copy. */
+  tierFeatures: FeatureCode[] | null,
+): DisplayPlan {
   const tier = tierForCycle(plan, cycle)!;
   const isFree = plan.isFree;
   const isPopular = !isFree && index === Math.max(1, Math.ceil(paidPlanCount / 2));
@@ -99,11 +121,15 @@ function planToDisplay(plan: TierPlan, index: number, paidPlanCount: number, cyc
     features: [
       { text: isFree ? "Dùng miễn phí" : isYearly ? "12 tháng sử dụng" : `${tier.noMonth} tháng sử dụng`, highlight: true },
       { text: tokenText, highlight: plan.dailyTokens > 0 },
-      { text: "Trò chuyện với nhân vật lịch sử bằng AI" },
-      { text: "Khám phá sự kiện lịch sử theo mạch học" },
-      { text: "Làm quiz ôn tập sau hành trình" },
-      // Sprint 9: Free accounts get exam sessions of at most 2 questions (the backend caps it).
-      { text: isFree ? "Vấn đáp với nhân vật, tối đa 2 câu mỗi buổi" : "Vấn đáp và quiz không giới hạn" },
+      ...(tierFeatures
+        ? tierFeatures.map((code) => ({ text: FEATURE_PITCH[code] }))
+        : [
+            { text: "Trò chuyện với nhân vật lịch sử bằng AI" },
+            { text: "Khám phá sự kiện lịch sử theo mạch học" },
+            { text: "Làm quiz ôn tập sau hành trình" },
+            // Sprint 9: Free accounts get exam sessions of at most 2 questions (the backend caps it).
+            { text: isFree ? "Vấn đáp với nhân vật, tối đa 2 câu mỗi buổi" : "Vấn đáp và quiz không giới hạn" },
+          ]),
       { text: tier.isActive ? "Đang mở đăng ký" : "Tạm ngừng đăng ký" },
     ],
   };
@@ -140,10 +166,13 @@ export default function PricingPage() {
 
   const [cycle, setCycle] = useState<BillingCycle>("month");
 
-  const tierPlans = useMemo(
-    () => groupTierPlans(usingFallback ? fallbackTiers : data ?? []),
-    [data, usingFallback],
-  );
+  const tierPlans = useMemo(() => {
+    const grouped = groupTierPlans(usingFallback ? fallbackTiers : data ?? []);
+    if (!data || usingFallback || grouped.some((plan) => plan.isFree)) return grouped;
+    // The tier/plan split does not sell Free, so /payments/tiers leaves it out: it still has a card here.
+    const free: PaymentTier = { tierId: "free", title: "Free", amount: 0, noMonth: 1, limitedToken: 0, isActive: true };
+    return [{ key: "free", title: "Free", isFree: true, monthly: free, dailyTokens: 0 }, ...grouped];
+  }, [data, usingFallback]);
   const showCycleToggle = hasYearlyPlans(tierPlans);
 
   // A signed-in customer cannot open /register (the middleware sends them home and the plan is lost), so their
@@ -151,14 +180,15 @@ export default function PricingPage() {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   const role = useAuthStore((s) => s.user?.role);
   const signedInCustomer = isAuthenticated && role === "CUSTOMER";
+  const featuresOf = usePlanFeatures();
   const plans = useMemo(() => {
     const paidPlanCount = tierPlans.filter((plan) => !plan.isFree).length;
     return tierPlans.map((plan, index) => {
-      const display = planToDisplay(plan, index, paidPlanCount, cycle);
+      const display = planToDisplay(plan, index, paidPlanCount, cycle, featuresOf(plan.title));
       if (!signedInCustomer) return display;
       return { ...display, ctaHref: plan.isFree ? "/home" : "/profile?tab=billing&upgrade=1" };
     });
-  }, [tierPlans, cycle, signedInCustomer]);
+  }, [tierPlans, cycle, signedInCustomer, featuresOf]);
   const maxSaving = Math.max(0, ...tierPlans.map((plan) => yearlySavingPercent(plan) ?? 0));
 
   useEffect(() => {

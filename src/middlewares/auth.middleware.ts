@@ -17,6 +17,8 @@ const SYSTEM_ADMIN_HOME = ROUTES.STAFF.ADMIN.HOME;
 const SCHOOL_HOME = ROUTES.SCHOOL.HOME;
 const AUTH_REQUIRED_ROUTES = [
   ROUTES.CHAT(""), ROUTES.PROFILE, ROUTES.CLASSES, ROUTES.TEACHING.HOME, ROUTES.MY_ASSIGNMENTS, ROUTES.GRADES,
+  // The battle map is for signed-in users only (its API answers 401 otherwise).
+  ROUTES.HISTORICAL_MAP,
 ];
 
 // Routes chỉ dành cho user chưa đăng nhập

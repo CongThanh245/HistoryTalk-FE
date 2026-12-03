@@ -82,6 +82,7 @@ export const queryKeys = {
 
   payments: {
     tiers: ["payments", "tiers"] as const,
+    plans: ["payments", "plans"] as const,
     history: (params?: { page?: number; size?: number }) =>
       ["payments", "history", params ?? {}] as const,
     myHistory: ["payments", "me"] as const,

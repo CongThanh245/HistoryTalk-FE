@@ -12,6 +12,18 @@ export interface PaymentTier {
   isActive: boolean;
 }
 
+/** `GET /payments/plans`: paid tiers on sale with their features and 1 / 12-month plans (tier/plan split). */
+export interface CatalogTier {
+  tierId: string;
+  code: string;
+  title: string;
+  level: number;
+  dailyToken: number;
+  isActive: boolean;
+  features: string[];
+  plans: { planId: string; durationMonths: number; price: number; label: string | null; isActive: boolean }[];
+}
+
 export interface CheckoutRequest {
   tierId: string;
 }
@@ -45,6 +57,11 @@ export interface UpgradeQuote {
   creditAmount: number;
   amountToPay: number;
   upgrade: boolean;
+  /** Tier/plan split: NEW or UPGRADE (renewals and downgrades are refused while a paid plan runs). */
+  kind?: "NEW" | "UPGRADE";
+  targetPlanId?: string;
+  targetTierCode?: string;
+  startTime?: string;
 }
 
 export interface PayosReturnRequest {
@@ -101,8 +118,15 @@ export const paymentService = {
     return res.data.data;
   },
 
+  /** Paid tiers with their features; 404 on a backend without the tier/plan split. */
+  getPlanCatalog: async (): Promise<CatalogTier[]> => {
+    const res = await axiosClient.get("/payments/plans");
+    return res.data.data ?? [];
+  },
+
+  /** `id` is the plan (the ids of /payments/tiers are plan ids): sent as `planId`, and as the older `tierId`. */
   checkout: async (tierId: string): Promise<CheckoutResponse> => {
-    const res = await axiosClient.post("/payments/checkout", { tierId });
+    const res = await axiosClient.post("/payments/checkout", { planId: tierId, tierId });
     return res.data.data;
   },
 

@@ -38,7 +38,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { useEntitlements } from "@/features/saas/entitlements";
 import { useTodayQuota } from "@/features/saas/quota-bonus";
 import { isSchoolPoolEmptyForStudent } from "@/features/saas/school-pool";
-import { hasPlusAccess, hasProAccess } from "@/services/user.service";
+import { hasFeature } from "@/features/payment/features";
 import { getApiErrorMessage, isTokenExhaustionError } from "@/lib/utils/api-error";
 import { handlePlatformLockError } from "@/lib/utils/school-lock";
 import { TokenBoostRequestDialog } from "@/components/saas/token-boost-request-dialog";
@@ -409,23 +409,15 @@ export function ChatMain({
       ).length,
     [messages],
   );
-  const accessUser = useMemo(
-    () =>
-      user
-        ? {
-            tierId: user.tierId ?? null,
-            tierTitle: user.tierTitle ?? null,
-          }
-        : null,
-    [user],
-  );
+  // Customers: the features of their tier (or the older plan rules); other roles have them all.
+  const featureUser = user;
   const showVoiceNudge =
     userTextMessageCount >= 2 &&
     userTextMessageCount <= 3 &&
     !isStreaming &&
     !isTokenExhausted &&
     !!sessionId &&
-    (isSchoolAccount ? entitlements.voiceCall : hasPlusAccess(accessUser));
+    (isSchoolAccount ? entitlements.voiceCall : hasFeature(featureUser, "VOICE"));
   const sessionIdRef = useRef(sessionId);
   const isStaffOrAdmin = user?.role === "CONTENT_ADMIN" || user?.role === "SYSTEM_ADMIN";
   // Show the live balance, so a streak or quest reward credited after the reply also counts here (same source as the sidebar).
@@ -434,9 +426,11 @@ export function ChatMain({
     user?.role === "CUSTOMER" ? profileData?.token : user?.role === "SCHOOL_STUDENT" ? todayQuota?.remaining : undefined;
   // Customers unlock calls with their personal tier; school accounts with the school package.
   const canUseVoiceCall =
-    isStaffOrAdmin || (isSchoolAccount ? entitlements.voiceCall : hasPlusAccess(accessUser));
+    isStaffOrAdmin || (isSchoolAccount ? entitlements.voiceCall : hasFeature(featureUser, "VOICE"));
+  // The video call speaks too, so it needs the voice as well.
   const canUseVideoCall =
-    isStaffOrAdmin || (isSchoolAccount ? entitlements.videoCall : hasProAccess(accessUser));
+    isStaffOrAdmin ||
+    (isSchoolAccount ? entitlements.videoCall : hasFeature(featureUser, "VIDEO_CALL") && hasFeature(featureUser, "VOICE"));
   const isConversationInitializing = !sessionId;
   const requestedCallMode = searchParams.get("call");
 

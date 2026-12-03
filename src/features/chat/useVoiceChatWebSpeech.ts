@@ -16,6 +16,7 @@
 
 "use client";
 
+import { featureLockedMessage, lockedFeatureOf } from "@/features/payment/features";
 import { useState, useCallback, useRef, useEffect } from "react";
 import {
   createStreamingSpeechPlayer,
@@ -412,9 +413,12 @@ export function useVoiceChatWebSpeech({
         try {
           const errorJson = JSON.parse(errorText);
           const beMessage = errorJson.message || "";
-          
+          const locked = lockedFeatureOf({ response: { status: res.status, data: errorJson } });
+
           // Phân loại lỗi để hiển thị message phù hợp
-          if (beMessage.includes("Connection refused") || beMessage.includes("I/O error")) {
+          if (locked) {
+            userFriendlyError = featureLockedMessage(locked);
+          } else if (beMessage.includes("Connection refused") || beMessage.includes("I/O error")) {
             userFriendlyError = "Dịch vụ AI đang bảo trì. Vui lòng thử lại sau.";
           } else if (res.status === 503) {
             userFriendlyError = "Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.";

@@ -43,6 +43,8 @@ export interface User {
   tierTitle?: string | null;
   token?: number;
   mustChangePassword?: boolean;
+  /** Features of the customer's tier (FeatureCode); every other role has them all. Absent on older backends. */
+  features?: string[] | null;
 }
 
 export interface AuthTokens {

@@ -28,11 +28,13 @@ import {
 import { cn } from "@/lib/utils/cn";
 import { FetchingBadge } from "@/components/commons/fetching-indicator";
 import {
-  useAdminTiers,
   useAdminUpdateTier,
+  useTierCatalog,
   type AdminTier,
   type CreateTierPayload,
 } from "@/features/admin/tier.hooks";
+import { MembershipTierManager } from "@/components/staff/membership-tier-manager";
+import { FEATURE_CODES } from "@/services/admin.tier.service";
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -362,7 +364,44 @@ function TierFormDialog({
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function AdminSubscriptionsPageContent() {
-  const { data: tiers = [], isLoading, isFetching } = useAdminTiers();
+  const catalog = useTierCatalog();
+  // Tier/plan split deployed: tiers with features and 1 / 12-month plans; otherwise the older flat tiers.
+  if (catalog.data?.kind === "membership") {
+    const tiers = catalog.data.tiers;
+    const plans = tiers.flatMap((t) => t.plans);
+    return (
+      <StaffShell
+        title="Quản lý Gói dịch vụ"
+        label="Thanh toán"
+        description="Hạng gói (Free, Plus, Pro...) với token mỗi ngày và tính năng; gói thời hạn 1 hoặc 12 tháng là thứ khách mua."
+        icon={CreditCard}
+        accent="var(--accent-gold)"
+      >
+        <div className="space-y-6">
+          <StaffStatsGrid>
+            <StaffStatCard label="Hạng gói" value={tiers.length} icon={<Package className="h-5 w-5" />} tone="blue" />
+            <StaffStatCard label="Gói thời hạn đang bán" value={plans.filter((p) => p.isActive).length} icon={<CheckCircle className="h-5 w-5" />} tone="green" />
+            <StaffStatCard label="Tính năng" value={FEATURE_CODES.length} icon={<Coins className="h-5 w-5" />} tone="gold" />
+            <StaffStatCard
+              label="Giá thấp nhất / tháng"
+              value={(() => {
+                const monthly = plans.filter((p) => p.isActive && p.durationMonths === 1).map((p) => p.price);
+                return monthly.length ? formatVND(Math.min(...monthly)) : "—";
+              })()}
+              icon={<CircleDollarSign className="h-5 w-5" />}
+              tone="amber"
+            />
+          </StaffStatsGrid>
+          <MembershipTierManager tiers={tiers} isFetching={catalog.isFetching} />
+        </div>
+      </StaffShell>
+    );
+  }
+  return <LegacyTiersPage tiers={catalog.data?.tiers ?? []} isLoading={catalog.isLoading} isFetching={catalog.isFetching} />;
+}
+
+/** The older flat tiers (title, price, months, tokens in one row), until the backend serves the tier/plan split. */
+function LegacyTiersPage({ tiers, isLoading, isFetching }: { tiers: AdminTier[]; isLoading: boolean; isFetching: boolean }) {
   const updateTier = useAdminUpdateTier();
 
   // Form dialog

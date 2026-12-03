@@ -47,6 +47,7 @@ export function useProfile() {
         tierTitle: profile.tierTitle,
         token: profile.token,
         mustChangePassword: profile.mustChangePassword,
+        features: profile.features,
       });
       return profile;
     },

@@ -1,7 +1,7 @@
 "use client";
 
 import { useAuthStore } from "@/store/auth.store";
-import { hasPlusAccess, hasProAccess } from "@/services/user.service";
+import { hasFeature } from "@/features/payment/features";
 import { useStudentDashboard } from "@/features/dashboard/hooks";
 import { useApiTeacherClassrooms } from "./hooks-api";
 import type { School } from "./types";
@@ -86,14 +86,14 @@ export function useEntitlements(): Entitlements {
   }
 
   // Customer (or signed out): personal tier and wallet.
-  const access = user ? { tierId: user.tierId ?? null, tierTitle: user.tierTitle ?? null } : null;
   return {
     mode: "B2C",
     canPurchase: true,
     showUpsell: true,
     tokenSource: "PERSONAL",
-    voiceCall: !!access && hasPlusAccess(access),
-    videoCall: !!access && hasProAccess(access),
+    voiceCall: hasFeature(user, "VOICE"),
+    // The video call speaks too, so it needs the voice as well.
+    videoCall: hasFeature(user, "VIDEO_CALL") && hasFeature(user, "VOICE"),
     questReward: "TOKENS",
     planLabel: user?.tierTitle ?? "Free",
     upgradeHint: "Nâng cấp gói để dùng tính năng này.",

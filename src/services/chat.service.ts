@@ -1,4 +1,5 @@
 import { axiosClient, refreshAccessToken } from "@/configs/axios.client";
+import { featureLockedMessage, lockedFeatureOf } from "@/features/payment/features";
 import { useAuthStore } from "@/store/auth.store";
 import { normalizeChatHistoryGroups } from "./chat-history.mapper";
 import { inappropriateMessageFromError } from "@/lib/utils/content-policy";
@@ -247,9 +248,10 @@ export const chatService = {
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => null);
+        const locked = lockedFeatureOf({ response: { status: response.status, data: errorData } });
         const error: Error & {
           response?: { status: number; data: unknown };
-        } = new Error(errorData?.message || `HTTP error! status: ${response.status}`);
+        } = new Error(locked ? featureLockedMessage(locked) : errorData?.message || `HTTP error! status: ${response.status}`);
         error.response = {
           status: response.status,
           data: errorData,
