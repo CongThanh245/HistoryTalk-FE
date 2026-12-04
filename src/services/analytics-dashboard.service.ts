@@ -17,6 +17,20 @@ import type {
 
 // ── School admin — GET /school-admin/dashboard ─────────────
 
+export interface SchoolStudentRecognition {
+  studentId: string;
+  studentCode: string | null;
+  fullName: string;
+  className: string | null;
+  totalAssigned: number;
+  completedAssignments: number;
+  onTimeAssignments: number;
+  overduePendingAssignments: number;
+  avgAssignmentScore: number | null;
+  aiMessagesCount: number;
+  tokensUsedTotal: number;
+}
+
 export interface SchoolAdminDashboard {
   schoolId: string;
   schoolName: string;
@@ -44,6 +58,8 @@ export interface SchoolAdminDashboard {
   studentTokenUsagePercentage?: number;
   teacherTokenUsagePercentage?: number;
   topClassroomsByTokenUsage?: ClassroomTokenUsage[];
+  topDiligentStudents?: SchoolStudentRecognition[];
+  studentsNeedingAttention?: SchoolStudentRecognition[];
   defaultDailyStudentQuota?: number;
   defaultDailyTeacherQuota?: number;
   pendingTokenBoostRequests?: number;
@@ -279,6 +295,11 @@ export interface ClassroomTokenUsage {
   tokensUsedTotal: number;
   tokensUsedToday: number;
   percentageOfSchoolUsage: number;
+  totalAssignments?: number;
+  totalSubmissions?: number;
+  completedSubmissions?: number;
+  assignmentCompletionRate?: number;
+  avgAssignmentScore?: number | null;
 }
 
 export interface StudentTokenUsage {

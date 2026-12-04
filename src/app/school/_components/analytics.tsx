@@ -10,7 +10,7 @@ import {
   HelpCircle,
   MessageSquare,
   MessagesSquare,
-  Trophy,
+  Users,
 } from "lucide-react";
 
 import { StaffStatCard, StaffStatsGrid } from "@/components/staff/staff-stat-card";
@@ -24,7 +24,6 @@ import {
   useSchoolChatActivity,
   useSchoolContentSummary,
   useSchoolOverview,
-  useSchoolQuizAnalytics,
   useSchoolTokenAnalytics,
   useSchoolUserAnalytics,
 } from "@/features/dashboard/hooks";
@@ -119,16 +118,21 @@ export function SchoolAnalyticsSection() {
   const users = useSchoolUserAnalytics(range);
   const content = useSchoolContentSummary();
   const chat = useSchoolChatActivity(range);
-  const quiz = useSchoolQuizAnalytics(range);
   const tokens = useSchoolTokenAnalytics(range);
 
-  const anyFetching = [overview, users, content, chat, quiz, tokens].some((q) => q.isFetching);
+  const anyFetching = [overview, users, content, chat, tokens].some((q) => q.isFetching);
   const unit = GRANULARITY_LABELS[granularity].toLowerCase();
   const show = (q: { isPending: boolean; isError: boolean }, v: number | undefined) =>
     q.isPending ? "…" : q.isError || v === undefined ? "—" : formatNumber(v);
 
   const ov = overview.data;
   const tk = tokens.data;
+  const activeRate7d =
+    users.isPending
+      ? "…"
+      : users.isError || !users.data.summary.total
+        ? "—"
+        : `${((users.data.summary.recentlyActive / users.data.summary.total) * 100).toFixed(1)}%`;
 
   // Biểu đồ token & tin nhắn: hai API cùng from/to/granularity nên cùng mốc thời gian.
   const tokenDates = (tk?.trend ?? []).map((p) => p.date);
@@ -139,8 +143,8 @@ export function SchoolAnalyticsSection() {
   return (
     <div className="space-y-6">
       <SectionHeading
-        title="Phân tích hoạt động & học tập"
-        description="Biểu đồ và chỉ số bên dưới được lọc theo khoảng thời gian bạn chọn."
+        title="Mức độ sử dụng toàn trường"
+        description="Xu hướng hoạt động AI và khai thác nội dung địa phương theo khoảng thời gian bạn chọn."
       />
 
       {/* ── Khoảng thời gian ── */}
@@ -196,22 +200,10 @@ export function SchoolAnalyticsSection() {
       {/* ── KPI ── */}
       <StaffStatsGrid className="sm:grid-cols-2 lg:grid-cols-4">
         <StaffStatCard
-          label="Điểm TB Quiz"
-          value={quiz.isPending ? "…" : quiz.isError ? "—" : `${quiz.data.summary.averageScorePercentage.toFixed(1)}%`}
-          icon={<Trophy className="h-5 w-5" />}
+          label="Tỷ lệ hoạt động (7 ngày)"
+          value={activeRate7d}
+          icon={<Users className="h-5 w-5" />}
           tone="green"
-        />
-        <StaffStatCard
-          label="Lượt làm Quiz"
-          value={
-            quiz.isPending
-              ? "…"
-              : quiz.isError
-                ? "—"
-                : `${formatNumber(quiz.data.summary.completedSessions)}/${formatNumber(quiz.data.summary.startedSessions)}`
-          }
-          icon={<BookOpen className="h-5 w-5" />}
-          tone="blue"
         />
         <StaffStatCard
           label="Token dùng trong kỳ"
@@ -223,6 +215,12 @@ export function SchoolAnalyticsSection() {
           label="Tin nhắn AI trong kỳ"
           value={show(chat, chat.data?.summary.messages)}
           icon={<MessagesSquare className="h-5 w-5" />}
+          tone="blue"
+        />
+        <StaffStatCard
+          label="Phiên hội thoại trong kỳ"
+          value={show(chat, chat.data?.summary.sessions)}
+          icon={<MessageSquare className="h-5 w-5" />}
           tone="amber"
         />
       </StaffStatsGrid>
@@ -281,172 +279,99 @@ export function SchoolAnalyticsSection() {
         </Panel>
       </div>
 
-      {/* ── Nhân vật hot (Local) + Quiz | Kho nội dung Local + Hội thoại chat ── */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="flex flex-col gap-6 lg:col-span-2">
-          <Panel>
-            <SectionHeading title="Nhân vật được trò chuyện nhiều nhất" description="Chỉ tính nhân vật do giáo viên của trường tạo." />
-            {overview.isPending ? (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {[0, 1, 2].map((i) => (
-                  <Skeleton key={i} className="h-20 w-full" />
-                ))}
-              </div>
-            ) : topCharacters.length === 0 ? (
-              <EmptyLine>Chưa có cuộc trò chuyện nào với nhân vật của trường.</EmptyLine>
-            ) : (
-              <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-                {topCharacters.map((c, idx) => (
-                  <div key={c.characterId} className="relative flex items-center gap-3 rounded-sm border border-[var(--card-light-border)] p-3">
-                    <span
-                      className="absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-sm text-[11px] font-extrabold text-white"
-                      style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
-                    >
-                      {idx + 1}
-                    </span>
-                    <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[var(--card-light-border)] bg-[var(--card-light-border)]">
-                      {isValidUrl(c.imageUrl) ? (
-                        <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
-                      ) : (
-                        <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{c.name?.charAt(0) ?? "?"}</span>
-                      )}
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
-                      {c.title && <p className="truncate text-[10px] text-content-muted">{c.title}</p>}
-                      <p className="mt-1 flex items-center gap-1.5 text-[10px] text-content-muted">
-                        <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
-                        <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </Panel>
-
-          <Panel>
-            <SectionHeading title="Quiz của trường" description="Kết quả làm bài và những câu học sinh hay sai trong kỳ." />
-            {quiz.isPending ? (
-              <Rows n={3} h="h-16" />
-            ) : quiz.isError ? (
-              <EmptyLine>Chưa tải được thống kê quiz.</EmptyLine>
-            ) : (
-              <div className="grid gap-6 md:grid-cols-2">
-                <div className="space-y-4">
-                  <div className="grid grid-cols-2 gap-3">
-                    <div className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-3">
-                      <span className="text-xs text-content-muted">Tổng số quiz</span>
-                      <p className="mt-0.5 text-lg font-bold tabular-nums text-content-heading">{formatNumber(quiz.data.summary.totalQuizzes)}</p>
-                      <p className="text-[10px] text-content-muted">Đã xuất bản: {formatNumber(quiz.data.summary.publishedQuizzes)}</p>
-                    </div>
-                    <div className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-3">
-                      <span className="text-xs text-content-muted">Tỷ lệ hoàn thành</span>
-                      <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--status-success)]">{quiz.data.summary.completionRate.toFixed(1)}%</p>
-                      <p className="text-[10px] text-content-muted">
-                        Điểm TB: {quiz.data.summary.averageScorePercentage.toFixed(1)}% · {formatNumber(quiz.data.summary.completedSessions)}/{formatNumber(quiz.data.summary.startedSessions)} lượt
-                      </p>
-                    </div>
-                  </div>
-                  <div>
-                    <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-content-heading">
-                      <Trophy className="h-4 w-4 text-[var(--status-warning)]" aria-hidden="true" /> Làm nhiều nhất
-                    </h4>
-                    {quiz.data.topQuizzes.length === 0 ? (
-                      <p className="text-xs text-content-muted">Chưa có lượt làm bài trong kỳ.</p>
-                    ) : (
-                      <div className="space-y-2">
-                        {quiz.data.topQuizzes.slice(0, 3).map((q) => (
-                          <div key={q.quizId} className="flex items-center justify-between gap-3 rounded-sm border border-[var(--card-light-border)] p-2 text-xs">
-                            <span className="min-w-0 truncate font-bold text-content-heading" title={q.title}>{q.title}</span>
-                            <span className="shrink-0 text-right text-[10px] text-content-muted">
-                              {formatNumber(q.completedSessions)}/{formatNumber(q.startedSessions)} lượt ·{" "}
-                              <b className="text-[var(--status-warning)]">{q.averageScorePercentage.toFixed(1)}%</b>
-                            </span>
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-content-heading">
-                    <HelpCircle className="h-4 w-4 text-[var(--accent-danger)]" aria-hidden="true" /> Câu hay sai nhất
-                  </h4>
-                  {quiz.data.topWrongQuestions.length === 0 ? (
-                    <p className="text-xs text-content-muted">Chưa có dữ liệu câu trả lời trong kỳ.</p>
+      {/* ── Nhân vật hot (Local) ── */}
+      <Panel>
+        <SectionHeading title="Nhân vật được trò chuyện nhiều nhất" description="Chỉ tính nhân vật do giáo viên của trường tạo." />
+        {overview.isPending ? (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {[0, 1, 2].map((i) => (
+              <Skeleton key={i} className="h-20 w-full" />
+            ))}
+          </div>
+        ) : topCharacters.length === 0 ? (
+          <EmptyLine>Chưa có cuộc trò chuyện nào với nhân vật của trường.</EmptyLine>
+        ) : (
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {topCharacters.map((c, idx) => (
+              <div key={c.characterId} className="relative flex items-center gap-3 rounded-sm border border-[var(--card-light-border)] p-3">
+                <span
+                  className="absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                  style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
+                >
+                  {idx + 1}
+                </span>
+                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[var(--card-light-border)] bg-[var(--card-light-border)]">
+                  {isValidUrl(c.imageUrl) ? (
+                    <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
                   ) : (
-                    <div className="space-y-2">
-                      {quiz.data.topWrongQuestions.slice(0, 3).map((q) => (
-                        <div key={q.questionId} className="rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-2.5 text-xs">
-                          <p className="line-clamp-2 font-medium text-content-heading">{q.questionContent || q.questionId}</p>
-                          <p className="mt-1 flex justify-between gap-2 border-t border-[var(--border-default)] pt-1 text-[10px] text-content-muted">
-                            <span className="truncate">Quiz: {q.quizTitle}</span>
-                            <b className="shrink-0 text-[var(--accent-danger)]">
-                              Sai {q.wrongRate.toFixed(1)}% ({q.wrongAnswers}/{q.totalAnswers})
-                            </b>
-                          </p>
-                        </div>
-                      ))}
-                    </div>
+                    <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{c.name?.charAt(0) ?? "?"}</span>
                   )}
                 </div>
-              </div>
-            )}
-          </Panel>
-        </div>
-
-        <div className="flex flex-col gap-6">
-          <Panel>
-            <SectionHeading title="Kho nội dung của trường" />
-            {content.isPending ? (
-              <Rows n={3} h="h-16" />
-            ) : content.isError ? (
-              <EmptyLine>Chưa tải được kho nội dung.</EmptyLine>
-            ) : (
-              <div className="space-y-3">
-                {[
-                  { label: "Sự kiện lịch sử", data: content.data.historicalContexts, tone: "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]" },
-                  { label: "Nhân vật", data: content.data.characters, tone: "border-[var(--quest-quiz)]/20 bg-[var(--quest-quiz-bg)] text-[var(--quest-quiz)]" },
-                ].map((row) => (
-                  <div key={row.label} className={cn("rounded-sm border p-3", row.tone)}>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <span className="text-[13px] font-semibold">{row.label}</span>
-                      <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(row.data.total)}</span>
-                    </div>
-                    <p className="flex gap-3 text-[11px] text-content-muted">
-                      <span>Xuất bản: <b className="text-content-heading">{formatNumber(row.data.published)}</b></span>
-                      <span>Hoạt động: <b className="text-content-heading">{formatNumber(row.data.active)}</b></span>
-                    </p>
-                  </div>
-                ))}
-                <div className="rounded-sm border border-accent-blue/20 bg-accent-blue/10 p-3 text-accent-blue">
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[13px] font-semibold"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Tài liệu</span>
-                    <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(content.data.documents.total)}</span>
-                  </div>
-                  <p className="text-[11px] text-content-muted">Hoạt động: <b className="text-content-heading">{formatNumber(content.data.documents.active)}</b></p>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
+                  {c.title && <p className="truncate text-[10px] text-content-muted">{c.title}</p>}
+                  <p className="mt-1 flex items-center gap-1.5 text-[10px] text-content-muted">
+                    <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
+                    <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
+                  </p>
                 </div>
               </div>
-            )}
-          </Panel>
+            ))}
+          </div>
+        )}
+      </Panel>
 
-          <Panel>
-            <SectionHeading title="Hội thoại chat" />
-            {chat.isPending ? (
-              <Rows n={4} h="h-6" />
-            ) : chat.isError ? (
-              <EmptyLine>Chưa tải được thống kê chat.</EmptyLine>
-            ) : (
-              <div>
-                <StatRow label="Tổng phiên chat" value={formatNumber(chat.data.summary.sessions)} strong />
-                <StatRow label="Tổng tin nhắn" value={formatNumber(chat.data.summary.messages)} />
-                <StatRow label="Phiên mới hôm nay" value={formatNumber(chat.data.summary.sessionsToday)} />
-                <StatRow label="Tin nhắn hôm nay" value={formatNumber(chat.data.summary.messagesToday)} />
+      {/* ── Kho nội dung của trường | Hội thoại chat ── */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel>
+          <SectionHeading title="Kho nội dung của trường" />
+          {content.isPending ? (
+            <Rows n={3} h="h-16" />
+          ) : content.isError ? (
+            <EmptyLine>Chưa tải được kho nội dung.</EmptyLine>
+          ) : (
+            <div className="space-y-3">
+              {[
+                { label: "Sự kiện lịch sử", data: content.data.historicalContexts, tone: "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]" },
+                { label: "Nhân vật", data: content.data.characters, tone: "border-[var(--quest-quiz)]/20 bg-[var(--quest-quiz-bg)] text-[var(--quest-quiz)]" },
+              ].map((row) => (
+                <div key={row.label} className={cn("rounded-sm border p-3", row.tone)}>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[13px] font-semibold">{row.label}</span>
+                    <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(row.data.total)}</span>
+                  </div>
+                  <p className="flex gap-3 text-[11px] text-content-muted">
+                    <span>Xuất bản: <b className="text-content-heading">{formatNumber(row.data.published)}</b></span>
+                    <span>Hoạt động: <b className="text-content-heading">{formatNumber(row.data.active)}</b></span>
+                  </p>
+                </div>
+              ))}
+              <div className="rounded-sm border border-accent-blue/20 bg-accent-blue/10 p-3 text-accent-blue">
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-[13px] font-semibold"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Tài liệu</span>
+                  <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(content.data.documents.total)}</span>
+                </div>
+                <p className="text-[11px] text-content-muted">Hoạt động: <b className="text-content-heading">{formatNumber(content.data.documents.active)}</b></p>
               </div>
-            )}
-          </Panel>
-        </div>
+            </div>
+          )}
+        </Panel>
+
+        <Panel>
+          <SectionHeading title="Hội thoại chat" />
+          {chat.isPending ? (
+            <Rows n={4} h="h-6" />
+          ) : chat.isError ? (
+            <EmptyLine>Chưa tải được thống kê chat.</EmptyLine>
+          ) : (
+            <div>
+              <StatRow label="Tổng phiên chat" value={formatNumber(chat.data.summary.sessions)} strong />
+              <StatRow label="Tổng tin nhắn" value={formatNumber(chat.data.summary.messages)} />
+              <StatRow label="Phiên mới hôm nay" value={formatNumber(chat.data.summary.sessionsToday)} />
+              <StatRow label="Tin nhắn hôm nay" value={formatNumber(chat.data.summary.messagesToday)} />
+            </div>
+          )}
+        </Panel>
       </div>
 
       {/* ── Chi tiết token trong kỳ ── */}
@@ -517,7 +442,7 @@ export function SchoolAnalyticsSection() {
 
       <p className="flex items-center gap-1.5 text-[11px] text-content-muted">
         <Activity className="h-3 w-3" aria-hidden="true" />
-        Biểu đồ, token theo vai trò, top người dùng và quiz tính trong khoảng thời gian đã chọn; các số còn lại là tổng hiện tại.
+        Biểu đồ, token theo vai trò và top người dùng tính trong khoảng thời gian đã chọn; các số còn lại là tổng hiện tại.
       </p>
     </div>
   );

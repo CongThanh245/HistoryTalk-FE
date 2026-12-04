@@ -9,6 +9,7 @@ import { academicYearLabel, currentAcademicYear } from "@/components/saas/class-
 import { useApiSchoolClassrooms, useApiTeachers, useApiTokenQuota } from "@/features/saas/hooks-api";
 import { useSchoolAdminDashboard } from "@/features/dashboard/hooks";
 import { TokenHero } from "./quota";
+import { StudentRecognitionPanel } from "./student-recognition";
 import { ClassTokenUsagePanel } from "./token-usage";
 import { SchoolAnalyticsSection } from "./analytics";
 import { ErrorBlock } from "./shared";
@@ -64,9 +65,15 @@ export function OverviewWidgets() {
         </StaffStatsGrid>
       </Panel>
 
-      <SchoolAnalyticsSection />
-
       <ClassTokenUsagePanel />
+
+      <StudentRecognitionPanel
+        diligent={analytics.data?.topDiligentStudents ?? []}
+        attention={analytics.data?.studentsNeedingAttention ?? []}
+        isPending={analytics.isPending}
+      />
+
+      <SchoolAnalyticsSection />
     </div>
   );
 }
