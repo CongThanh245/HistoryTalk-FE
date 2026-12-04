@@ -710,15 +710,20 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
               />
               {nodes.length <= 3 && (
                 <Panel position="top-center">
-                  <div className="story-fade-in rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/90 px-4 py-2.5 text-center text-[12.5px] text-[var(--text-tertiary)] backdrop-blur">
-                    Kéo các bước từ cột trái vào đây · Kéo từ <span className="font-semibold text-[var(--accent-gold)]">chấm tròn</span> ra chỗ trống để tạo bước nối tiếp · Nhấp đúp để thêm nhanh
-                    <div className="mt-2 flex items-center justify-center gap-2">
-                      <span>Chưa biết bắt đầu?</span>
-                      <button type="button" onClick={useSample} className="inline-flex items-center gap-1 rounded-sm border border-[var(--text-primary)] px-2 py-0.5 font-semibold text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]">
-                        <BookOpen className="size-3.5" /> Mở kịch bản mẫu
+                  {/* A set width: shrunk to its content, the panel wrapped every button and phrase onto two lines. */}
+                  <div className="story-fade-in w-[min(440px,calc(100vw-4rem))] rounded-md border border-dashed border-[var(--border-strong)] bg-[var(--bg-elevated)]/90 px-5 py-3.5 text-[13px] text-[var(--text-tertiary)] backdrop-blur">
+                    <ul className="space-y-1 leading-5">
+                      <li>• Kéo các bước từ cột trái vào đây</li>
+                      <li>• Kéo từ <span className="font-semibold text-[var(--accent-gold)]">chấm tròn</span> ra chỗ trống để tạo bước nối tiếp</li>
+                      <li>• Nhấp đúp vào chỗ trống để thêm nhanh</li>
+                    </ul>
+                    <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-dashed border-[var(--border-default)] pt-3">
+                      <span className="whitespace-nowrap">Chưa biết bắt đầu?</span>
+                      <button type="button" onClick={useSample} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm border border-[var(--text-primary)] px-2.5 py-1 font-semibold text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]">
+                        <BookOpen className="size-3.5 shrink-0" /> Mở kịch bản mẫu
                       </button>
-                      <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex items-center gap-1 rounded-sm px-2 py-0.5 font-semibold text-[var(--accent-gold)] hover:underline">
-                        <CircleHelp className="size-3.5" /> Xem hướng dẫn
+                      <button type="button" onClick={() => setGuideOpen(true)} className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-1 py-1 font-semibold text-[var(--accent-gold)] hover:underline">
+                        <CircleHelp className="size-3.5 shrink-0" /> Xem hướng dẫn
                       </button>
                     </div>
                   </div>

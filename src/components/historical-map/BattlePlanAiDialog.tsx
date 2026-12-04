@@ -18,19 +18,31 @@ import { compileBattlePlan, type AnchorPositions, type BattlePlan } from "./batt
 
 type Step = "options" | "running" | "anchors";
 
+/** What the editor shows while the dialog is closed: the plan keeps running in the background. */
+export type BattlePlanAiStatus =
+  | { kind: "running"; label: string; progress: number }
+  | { kind: "ready"; anchors: number }
+  | { kind: "failed" }
+  | null;
+
 const PHASE_COUNTS = [3, 4, 5, 6, 7, 8];
 
 /**
  * "Tạo bằng AI": the AI plans sides, landmarks and phases from the context's documents; the author places each
  * landmark on the map (the AI can suggest where), and the symbols are drawn from those positions. The result is
  * added to the map as one undoable step.
+ *
+ * Planning takes a while: closing the dialog ("Chạy ngầm") keeps it running so the author can go on editing, and
+ * `onStatusChange` lets the editor show its progress and reopen the dialog once the plan is ready. The component
+ * stays mounted while closed, so the plan survives; leaving the editor cancels the job.
  */
-export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply }: {
+export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply, onStatusChange }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   contextId: string;
   map: BattleMap;
   onApply: (map: BattleMap, skipped: number) => void;
+  onStatusChange?: (status: BattlePlanAiStatus) => void;
 }) {
   const [step, setStep] = useState<Step>("options");
   const [phaseCount, setPhaseCount] = useState(5);
@@ -41,11 +53,34 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
   const [activeAnchor, setActiveAnchor] = useState<string | null>(null);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState("");
+  /** A background run failed while the dialog was closed: the editor says so until the dialog is opened again. */
+  const [failedUnseen, setFailedUnseen] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const jobIdRef = useRef<string | null>(null);
+  const openRef = useRef(open);
+  const statusRef = useRef(onStatusChange);
+  useEffect(() => {
+    openRef.current = open;
+    statusRef.current = onStatusChange;
+  });
+  // Opening the dialog shows the error itself, so the editor's notice goes away (state adjusted during render).
+  if (open && failedUnseen) setFailedUnseen(false);
 
-  // Closing the dialog stops polling and cancels the job, so nothing keeps running on the AI server.
-  useEffect(() => () => abortRef.current?.abort(), []);
+  // Leaving the editor stops polling and cancels the job, so nothing keeps running on the AI server.
+  useEffect(() => () => {
+    abortRef.current?.abort();
+    if (jobIdRef.current) void aiAuthoringService.cancelJob(jobIdRef.current).catch(() => {});
+  }, []);
+
+  const runningLabel = job ? AI_STAGE_LABELS[job.stage] : "Đang gửi yêu cầu";
+  const runningProgress = job?.progress ?? 5;
+  useEffect(() => {
+    statusRef.current?.(
+      step === "running" ? { kind: "running", label: runningLabel, progress: runningProgress }
+        : step === "anchors" && plan ? { kind: "ready", anchors: plan.anchors.length }
+          : failedUnseen ? { kind: "failed" } : null,
+    );
+  }, [step, plan, runningLabel, runningProgress, failedUnseen]);
 
   const cancelRunning = () => {
     abortRef.current?.abort();
@@ -53,9 +88,12 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
     jobIdRef.current = null;
   };
 
-  const close = (next: boolean) => {
-    if (!next) cancelRunning();
-    onOpenChange(next);
+  // Closing never cancels: a running plan goes on in the background, a finished one waits to be placed.
+  const close = (next: boolean) => onOpenChange(next);
+  const failed = (message: string) => {
+    setError(message);
+    setStep("options");
+    if (!openRef.current) setFailedUnseen(true);
   };
 
   const startPlan = async () => {
@@ -74,8 +112,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
       const done = await waitForJob<BattlePlan>(jobId, setJob, controller.signal);
       jobIdRef.current = null;
       if (done.status !== "succeeded" || !done.result) {
-        setError(done.error ?? "Không tạo được kế hoạch lược đồ.");
-        setStep("options");
+        failed(done.error ?? "Không tạo được kế hoạch lược đồ.");
         return;
       }
       setPlan(done.result);
@@ -84,10 +121,9 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
       setStep("anchors");
     } catch (e) {
       if ((e as Error).name === "AbortError") return;
-      setError((e as { response?: { status?: number } }).response?.status === 404
+      failed((e as { response?: { status?: number } }).response?.status === 404
         ? "Phiên tạo đã hết hạn. Vui lòng tạo lại."
         : getApiErrorMessage(e, "Không tạo được kế hoạch lược đồ."));
-      setStep("options");
     }
   };
 
@@ -175,12 +211,14 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
           <div className="space-y-3 py-2" role="status">
             <div className="flex items-center gap-2 text-sm text-content-text">
               <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              {job ? AI_STAGE_LABELS[job.stage] : "Đang gửi yêu cầu"}…
+              {runningLabel}…
             </div>
             <div className="h-1.5 w-full bg-[var(--border-default)]">
-              <div className="h-full bg-[var(--text-primary)] transition-all" style={{ width: `${job?.progress ?? 5}%` }} />
+              <div className="h-full bg-[var(--text-primary)] transition-all" style={{ width: `${runningProgress}%` }} />
             </div>
-            <p className="text-xs text-content-muted">Thường mất khoảng 30 giây.</p>
+            <p className="text-xs text-content-muted">
+              Thường mất khoảng 30 giây. Bấm <b>Chạy ngầm</b> để tiếp tục chỉnh lược đồ; khi AI xong, nút trên thanh tiêu đề sẽ báo.
+            </p>
           </div>
         )}
 
@@ -250,7 +288,10 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
             </button>
           )}
           {step === "running" && (
-            <button type="button" className="btn-line" onClick={() => { cancelRunning(); setStep("options"); }}>Huỷ</button>
+            <>
+              <button type="button" className="btn-line" onClick={() => { cancelRunning(); setStep("options"); }}>Huỷ</button>
+              <button type="button" className="btn-ink" onClick={() => close(false)}>Chạy ngầm</button>
+            </>
           )}
           {step === "anchors" && (
             <>

@@ -8,7 +8,7 @@ import { battleMapImageService } from "@/services/media.service";
 import { useAuthStore } from "@/store/auth.store";
 import { BattleMapCanvas, SymbolGlyph, type SymbolView } from "./BattleMapCanvas";
 import { BattlePreview } from "./BattlePreview";
-import { BattlePlanAiDialog } from "./BattlePlanAiDialog";
+import { BattlePlanAiDialog, type BattlePlanAiStatus } from "./BattlePlanAiDialog";
 import {
   autoEffect, defaultLineWeight, defaultSymbolSize, isBattleMap, isLineSymbol, isNoteSymbol, moveSymbol, PHASE_NARRATION_MAX, SYMBOL_EFFECTS, SYMBOL_GROUPS, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, withPoints,
   type BattleMap, type BattlePhase, type BattleSymbol, type BattleSymbolType, type MapPoint, type SymbolEffect,
@@ -112,6 +112,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const canUseAi = !learner && !!aiContextId && (role === "CONTENT_ADMIN" || role === "TEACHER");
   const [aiOpen, setAiOpen] = useState(false);
   const [aiNotice, setAiNotice] = useState("");
+  /** A plan running (or finished) in the background while the dialog is closed. */
+  const [aiStatus, setAiStatus] = useState<BattlePlanAiStatus>(null);
   const draftKey = draftId ? battleMapDraftKey(uid, draftId) : null;
   const [{ start, blankSheet }] = useState(() => {
     const blank = withDefaultFactions(initialValue);
@@ -598,8 +600,16 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         aria-label="Xóa hết ký hiệu" title={sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>Xóa hết</span></button>}
       {!learner && <>
         <button type="button" onClick={() => setTour("full")} aria-label="Xem hướng dẫn" title="Xem hướng dẫn"><CircleHelp size={16} /></button>
-        {canUseAi && <button type="button" onClick={() => { pickTool(null); setSelection([]); setAiOpen(true); }} aria-label="Tạo bằng AI"
-          title="AI lập phe, điểm mốc và diễn biến từ tài liệu của trận đánh"><Sparkles size={16} /><span>Tạo bằng AI</span></button>}
+        {canUseAi && (aiStatus && !aiOpen
+          ? <button type="button" onClick={() => { pickTool(null); setSelection([]); setAiOpen(true); }}
+            className={cn(aiStatus.kind === "ready" && styles.primary)} role="status"
+            title={aiStatus.kind === "running" ? "AI đang chạy ngầm, bạn cứ tiếp tục chỉnh lược đồ. Bấm để xem." : aiStatus.kind === "ready" ? "Bấm để đặt các điểm mốc và đưa vào bản đồ" : "Bấm để xem lỗi và tạo lại"}>
+            {aiStatus.kind === "running" ? <><Loader2 size={16} className="animate-spin" /><span>AI đang lập lược đồ… {aiStatus.progress}%</span></>
+              : aiStatus.kind === "ready" ? <><Sparkles size={16} /><span>AI đã lập xong · đặt {aiStatus.anchors} điểm mốc</span></>
+                : <><X size={16} /><span>AI tạo lỗi · xem</span></>}
+          </button>
+          : <button type="button" onClick={() => { pickTool(null); setSelection([]); setAiOpen(true); }} aria-label="Tạo bằng AI"
+            title="AI lập phe, điểm mốc và diễn biến từ tài liệu của trận đánh"><Sparkles size={16} /><span>Tạo bằng AI</span></button>)}
         <button type="button" data-tour="preview" aria-label="Xem trước" title="Phát thử như người học sẽ xem (không lưu)" disabled={!value.imageUrl.trim()}
           onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>
       </>}
@@ -614,7 +624,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         : <button type="button" className={styles.primary} aria-label="Lưu lược đồ" disabled={!canSave || busy} onClick={() => void save()}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}<span>Lưu</span></button>}
     </header>
 
-    {canUseAi && <BattlePlanAiDialog open={aiOpen} onOpenChange={setAiOpen} contextId={aiContextId!} map={value}
+    {canUseAi && <BattlePlanAiDialog open={aiOpen} onOpenChange={setAiOpen} contextId={aiContextId!} map={value} onStatusChange={setAiStatus}
       onApply={(next, skipped) => {
         const firstNew = next.phases?.[(value.phases ?? []).length];
         setValue(() => next);
