@@ -90,10 +90,12 @@ export function useTodayQuota(): TodayQuota | null {
   const { data } = useStudentDashboard(role === "SCHOOL_STUDENT");
 
   if (role !== "SCHOOL_STUDENT" || !data) return null;
-  const used = Math.max(data.tokensUsedToday, 0);
+  const rawUsed = Math.max(data.tokensUsedToday, 0);
   const remaining = Math.max(data.currentTokens, 0);
   const bonus = Math.max(data.dailyBonusTokens ?? 0, 0);
   // Older builds have no daily limit field: fall back to used + remaining.
-  const baseQuota = data.dailyTokenLimit != null ? Math.max(data.dailyTokenLimit, 0) : used + remaining - bonus;
-  return { quota: baseQuota + bonus, baseQuota, bonus, used, remaining };
+  const baseQuota = data.dailyTokenLimit != null ? Math.max(data.dailyTokenLimit, 0) : rawUsed + remaining - bonus;
+  const quota = baseQuota + bonus;
+  const used = quota > 0 ? Math.min(rawUsed, quota) : rawUsed;
+  return { quota, baseQuota, bonus, used, remaining };
 }

@@ -392,8 +392,9 @@ export function StudentTodayUsage({ classId, studentUid, boxed }: { classId: str
     return <p className={cn("text-xs text-content-muted", box)}>Còn dùng được hôm nay: {formatNumber(s.currentTokens)} token</p>;
   }
   const bonus = s.dailyBonusTokens ?? 0;
-  const used = s.dailyTokensUsed ?? 0;
   const limit = s.dailyTokenLimit + bonus;
+  const rawUsed = Math.max(s.dailyTokensUsed ?? 0, 0);
+  const used = limit > 0 ? Math.min(rawUsed, limit) : rawUsed;
   const pct = limit > 0 ? used / limit : 0;
   return (
     <p className={cn("text-xs tabular-nums", box, pct >= 0.9 ? "text-[var(--status-warning)]" : "text-[var(--text-secondary)]")}>
