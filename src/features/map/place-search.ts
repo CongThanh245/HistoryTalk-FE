@@ -1,9 +1,12 @@
 /**
  * Place search for pinning a battle ("sông Bạch Đằng" → its coordinates), like a Google Maps search box.
  *
- * Uses OpenStreetMap's public Nominatim geocoder: free, no key, and it knows Vietnamese historic places
- * ("Chi Lăng" → the Lạng Sơn pass, not a street). Its usage policy allows at most 1 request a second and
- * no search-as-you-type, so callers search on Enter only; this module also spaces requests ≥ 1 s apart.
+ * Two free OpenStreetMap geocoders, no key:
+ * - {@link suggestPlaces}: Photon (komoot), made for search-as-you-type. It forgives missing accents and typos
+ *   ("bach dang", "nha tu hoa lo") and is biased towards Vietnam; streets are ranked after places and landmarks.
+ * - {@link searchPlaces}: Nominatim, on Enter. Stricter, but better at administrative areas ("Chi Lăng" → the
+ *   Lạng Sơn district). Its usage policy allows at most 1 request a second and no search-as-you-type, so this
+ *   module spaces its requests ≥ 1 s apart and callers only use it on Enter.
  */
 
 export type PlaceResult = {
@@ -32,6 +35,9 @@ type NominatimRow = {
 };
 
 const ENDPOINT = "https://nominatim.openstreetmap.org/search";
+const PHOTON_ENDPOINT = "https://photon.komoot.io/api/";
+/** Centre of Vietnam: Photon ranks nearby places first. */
+const BIAS = { lat: "16", lon: "106" };
 const MIN_GAP_MS = 1100;
 let lastRequestAt = 0;
 
@@ -51,6 +57,12 @@ const KIND_LABEL: Record<string, string> = {
   peak: "Núi",
   bay: "Vịnh",
   island: "Đảo",
+  museum: "Bảo tàng",
+  state: "Tỉnh / thành",
+  county: "Quận / huyện",
+  district: "Quận / huyện",
+  locality: "Địa phương",
+  ...Object.fromEntries(["motorway", "trunk", "primary", "secondary", "tertiary", "residential", "unclassified", "road"].map((k) => [k, "Đường"])),
 };
 
 export const placeKindLabel = (kind: string) => KIND_LABEL[kind] ?? "Địa điểm";
@@ -71,7 +83,7 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   lastRequestAt = Date.now();
 
-  const params = new URLSearchParams({ q, format: "jsonv2", limit: "6", "accept-language": "vi" });
+  const params = new URLSearchParams({ q, format: "jsonv2", limit: "6", "accept-language": "vi", countrycodes: "vn" });
   const res = await fetch(`${ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   const rows = (await res.json()) as NominatimRow[];
@@ -89,4 +101,54 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
       zoom: zoomFor(r.place_rank),
     };
   });
+}
+
+type PhotonFeature = {
+  geometry: { coordinates: [number, number] };
+  properties: {
+    osm_id: number; osm_type: string; osm_key: string; osm_value: string; type?: string;
+    name?: string; street?: string; district?: string; city?: string; county?: string; state?: string; country?: string; countrycode?: string;
+  };
+};
+
+const PHOTON_ZOOM: Record<string, number> = { country: 5, state: 7, county: 9, city: 10, district: 11, locality: 12, street: 14, house: 15 };
+
+/**
+ * Suggestions while typing (debounce the calls). Vietnamese places first, then streets, then the rest of the world.
+ */
+export async function suggestPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const params = new URLSearchParams({ q, limit: "12", ...BIAS });
+  const res = await fetch(`${PHOTON_ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`Place suggest failed (${res.status})`);
+  const { features } = (await res.json()) as { features: PhotonFeature[] };
+
+  const rank = (f: PhotonFeature) => (f.properties.countrycode === "VN" ? 0 : 2) + (f.properties.osm_key === "highway" ? 1 : 0);
+  const seen = new Set<string>();
+  return features
+    .filter((f) => f.properties.name)
+    .map((f, i) => ({ f, i }))
+    .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
+    .map(({ f }) => {
+      const p = f.properties;
+      const kind = p.osm_value === "administrative" ? p.type ?? p.osm_value : p.osm_value;
+      return {
+        id: `${p.osm_type}${p.osm_id}`,
+        name: p.name!,
+        area: [p.district, p.city ?? p.county, p.state, p.country].filter((x, i, all) => x && x !== p.name && all.indexOf(x) === i).slice(-3).join(", "),
+        kind,
+        latitude: f.geometry.coordinates[1],
+        longitude: f.geometry.coordinates[0],
+        zoom: PHOTON_ZOOM[p.type ?? ""] ?? 13,
+      };
+    })
+    .filter((r) => {
+      // The same river or road often comes back as several pieces.
+      const key = `${r.name}|${r.area}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, 7);
 }

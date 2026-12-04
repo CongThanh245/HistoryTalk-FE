@@ -15,7 +15,14 @@ export default function MapPage() {
   const user = useAuthStore((s) => s.user);
   // The signed-in user is known only after hydration (persisted store).
   const hydrated = useHydrated();
-  if (hydrated && user && !hasFeature(user, "MAP")) return <MapLocked />;
+  // The middleware sends guests to /login; this covers a leftover auth cookie with no signed-in user,
+  // where the map would otherwise open and every pin request answer 401.
+  const guest = hydrated && !user;
+  useEffect(() => {
+    if (guest) router.replace(`${ROUTES.LOGIN}?next=${encodeURIComponent(`${window.location.pathname}${window.location.search}`)}`);
+  }, [guest, router]);
+  if (!hydrated || guest) return null;
+  if (!hasFeature(user!, "MAP")) return <MapLocked />;
 
   return (
     <div className="map-page h-full min-h-0 w-full">

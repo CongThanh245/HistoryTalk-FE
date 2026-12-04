@@ -1,13 +1,13 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Loader2, MapPin, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { placeKindLabel, searchPlaces, type PlaceResult } from "@/features/map/place-search";
+import { placeKindLabel, searchPlaces, suggestPlaces, type PlaceResult } from "@/features/map/place-search";
 
 /**
- * "Tìm địa danh" box of the pin card: type a place, press Enter, pick a result and the pin drops there
- * (the map flies to it). Searches on Enter only — the free geocoder forbids search-as-you-type.
+ * "Tìm địa danh" box of the pin card, like Google Maps: suggestions appear while typing (accents and typos are
+ * forgiven), Enter also asks the stricter geocoder; pick a result and the pin drops there (the map flies to it).
  */
 export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => void }) {
   const [query, setQuery] = useState("");
@@ -15,17 +15,19 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
   const [active, setActive] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(false);
+  /** The query was typed by the user (not filled in by picking a result): only then are suggestions fetched. */
+  const [typed, setTyped] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
 
-  const run = async () => {
-    if (query.trim().length < 2 || loading) return;
+  const fetchInto = async (load: (signal: AbortSignal) => Promise<PlaceResult[]>) => {
     abortRef.current?.abort();
     const controller = new AbortController();
     abortRef.current = controller;
     setLoading(true);
     setError(false);
     try {
-      const found = await searchPlaces(query, controller.signal);
+      const found = await load(controller.signal);
+      if (controller.signal.aborted) return;
       setResults(found);
       setActive(0);
     } catch (e) {
@@ -35,9 +37,34 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
     }
   };
 
+  // Suggestions while typing, once the user pauses.
+  useEffect(() => {
+    if (!typed || query.trim().length < 2) return;
+    const timer = window.setTimeout(() => void fetchInto((signal) => suggestPlaces(query, signal)), 350);
+    return () => window.clearTimeout(timer);
+  }, [query, typed]);
+  useEffect(() => () => abortRef.current?.abort(), []);
+
+  /** Enter: the suggestions plus the stricter geocoder (better at districts and communes), without duplicates. */
+  const run = () => {
+    if (query.trim().length < 2) return;
+    void fetchInto(async (signal) => {
+      const [quick, exact] = await Promise.allSettled([suggestPlaces(query, signal), searchPlaces(query, signal)]);
+      if (quick.status === "rejected" && exact.status === "rejected") throw quick.reason;
+      const merged: PlaceResult[] = [];
+      for (const place of [...(exact.status === "fulfilled" ? exact.value : []), ...(quick.status === "fulfilled" ? quick.value : [])]) {
+        const near = merged.some((m) => m.name === place.name && Math.abs(m.latitude - place.latitude) < 0.02 && Math.abs(m.longitude - place.longitude) < 0.02);
+        if (!near) merged.push(place);
+      }
+      return merged.slice(0, 8);
+    });
+  };
+
   const pick = (place: PlaceResult) => {
     onPick(place);
+    abortRef.current?.abort();
     setResults(null);
+    setTyped(false);
     setQuery(place.name);
   };
 
@@ -46,7 +73,7 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
       // The input sits inside the pin form: Enter searches (or picks the highlighted result), never saves.
       e.preventDefault();
       if (results?.length) pick(results[active]);
-      else void run();
+      else run();
     } else if (e.key === "ArrowDown" && results?.length) {
       e.preventDefault();
       setActive((i) => (i + 1) % results.length);
@@ -68,32 +95,35 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
           value={query}
           onChange={(e) => {
             setQuery(e.target.value);
-            setResults(null);
+            setTyped(true);
             setError(false);
+            if (e.target.value.trim().length < 2) { abortRef.current?.abort(); setResults(null); }
           }}
           onKeyDown={onKeyDown}
-          placeholder="VD: sông Bạch Đằng, ải Chi Lăng… rồi Enter"
+          placeholder="VD: sông Bạch Đằng, ải Chi Lăng…"
           aria-label="Tìm địa danh trên bản đồ"
           className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-9 pr-9 text-sm outline-none focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]"
         />
         <button
           type="button"
           onClick={() => {
-            if (results) {
+            if (query) {
+              abortRef.current?.abort();
               setQuery("");
               setResults(null);
-            } else void run();
+              setTyped(false);
+            } else run();
           }}
           className="absolute right-1.5 top-1/2 grid h-7 w-7 -translate-y-1/2 place-items-center rounded-sm text-[var(--text-tertiary)] hover:bg-[var(--sidebar-hover-bg)]"
-          aria-label={results ? "Xóa tìm kiếm" : "Tìm"}
+          aria-label={query ? "Xóa tìm kiếm" : "Tìm"}
         >
-          {loading ? <Loader2 size={15} className="animate-spin" /> : results ? <X size={15} /> : <Search size={15} />}
+          {loading ? <Loader2 size={15} className="animate-spin" /> : query ? <X size={15} /> : <Search size={15} />}
         </button>
       </div>
 
       {error && <p className="mt-1.5 text-xs text-[var(--accent-danger)]">Không tìm được lúc này, thử lại sau ít giây.</p>}
       {results && results.length === 0 && (
-        <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">Không thấy địa danh này. Thử tên khác hoặc bấm thẳng lên bản đồ.</p>
+        <p className="mt-1.5 text-xs text-[var(--text-tertiary)]">Không thấy địa danh này. Nhấn Enter để tìm kỹ hơn, thử tên khác, hoặc bấm thẳng lên bản đồ.</p>
       )}
       {results && results.length > 0 && (
         <ul role="listbox" className="mt-1.5 max-h-56 overflow-y-auto rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]">

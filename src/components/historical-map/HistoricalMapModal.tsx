@@ -981,11 +981,6 @@ function BattleContextPanel({
                 );
               })}
             </ol>
-            {isAdmin && !several && (
-              <p className="mt-1.5 text-[12px] leading-5 text-[var(--text-tertiary)]">
-                Trận đánh diễn ra ở nhiều nơi? Thêm từng địa điểm (miền Bắc, Trung, Nam…), học sinh sẽ thấy đủ các nơi khi chọn trận.
-              </p>
-            )}
           </section>
         )}
 

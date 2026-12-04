@@ -4,12 +4,16 @@ import type { ReactNode } from "react";
 
 export type MapCoordinates = { latitude: number; longitude: number };
 
-/** The map's pannable area (Leaflet `maxBounds`); overlay pins must sit inside it. */
+/**
+ * The map's pannable area (Leaflet `maxBounds`); overlay pins must sit inside it. `maxBounds` keeps the whole
+ * view inside, so the edges leave room around Trường Sa (reefs out to ~117.8°E, down to ~7.5°N): with the
+ * east edge at the archipelago itself, a zoomed-in view could not be dragged past its eastern half.
+ */
 export const MAP_BOUNDS = {
-  south: 5.7,
+  south: 4.5,
   west: 97.4,
   north: 24.6,
-  east: 117.2,
+  east: 119.5,
 } as const;
 
 export const isInsideMapBounds = (c: MapCoordinates) =>
