@@ -38,6 +38,7 @@ export function MarketingNavbar() {
     { href: "/features", label: "Tính Năng" },
     ...(canPurchase ? [{ href: "/pricing", label: "Bảng Giá" }] : []),
     ...(canPurchase ? [{ href: "/for-schools", label: "Cho Trường Học" }] : []),
+    { href: "/about", label: "Về Chúng Tôi" },
   ];
 
   return (

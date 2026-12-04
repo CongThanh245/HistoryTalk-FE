@@ -7,7 +7,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, X } from "lucide-react";
+import { Eye, EyeOff, X, LogIn } from "lucide-react";
 import { toast } from "sonner";
 import { useGoogleLogin, useLogin, useRegister, useResendVerification } from "@/features/auth/hooks";
 import { BrandLogo } from "@/components/commons/brand-logo";
@@ -16,7 +16,24 @@ import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordForm";
 
 interface AuthFormProps {
   mode: "login" | "register";
+  /** The page a signed-out visitor was sent here from (?next=…): said in a notice, so the redirect is not a mystery. */
+  nextPath?: string | null;
 }
+
+/** Names of the pages that need an account, for the "sign in to open …" notice. */
+const PAGE_NAMES: [prefix: string, name: string][] = [
+  ["/grades", "Tiến độ học tập"],
+  ["/profile", "Hồ sơ"],
+  ["/chat-history", "Lịch sử trò chuyện"],
+  ["/chat", "Trò chuyện với nhân vật"],
+  ["/map", "Bản đồ lịch sử"],
+  ["/quiz", "Câu đố lịch sử"],
+  ["/classes", "Lớp học"],
+  ["/assignments", "Bài tập"],
+  ["/payment", "Thanh toán"],
+  ["/home", "Trang chủ"],
+];
+const pageNameOf = (path: string) => PAGE_NAMES.find(([prefix]) => path === prefix || path.startsWith(`${prefix}/`) || path.startsWith(`${prefix}?`))?.[1];
 
 type AuthError = {
   response?: {
@@ -66,7 +83,7 @@ const GOOGLE_OAUTH_START_URL =
     process.env.NEXT_PUBLIC_API_BASE_PATH ?? "/api/v1"
   ).replace(/\/api\/v1\/?$/, "")}/oauth2/authorization/google`;
 
-export default function AuthForm({ mode }: AuthFormProps) {
+export default function AuthForm({ mode, nextPath }: AuthFormProps) {
   const router = useRouter();
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
   const [email, setEmail] = useState("");
@@ -335,6 +352,16 @@ export default function AuthForm({ mode }: AuthFormProps) {
               Đăng nhập
             </Link>
           </div>
+
+          {mode === "login" && nextPath?.startsWith("/") && (
+            <div role="status" className="flex items-start gap-2.5 rounded-sm border border-[var(--accent-gold)] bg-[var(--bg-elevated)] px-3.5 py-3 text-sm leading-relaxed text-content-text">
+              <LogIn className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+              <p>
+                {pageNameOf(nextPath) ? <>Đăng nhập để mở <b>{pageNameOf(nextPath)}</b>.</> : "Bạn cần đăng nhập để mở trang này."}{" "}
+                Sau khi đăng nhập, bạn sẽ được đưa lại đúng trang đó.
+              </p>
+            </div>
+          )}
 
           <div className="space-y-5">
             {/* Google button */}

@@ -491,7 +491,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
               </TabsList>
             </div>
 
-            <div ref={formScrollRef} className="flex-1 space-y-8 overflow-y-auto px-6 pb-[40vh] pt-6">
+            <div ref={formScrollRef} className="flex-1 space-y-8 overflow-y-auto px-6 pb-10 pt-6">
               <StaffFormSection id="basic" index={1} title="Cơ bản" hasError={tabHasError("basic")}>
                 {!isEditing ? (
                   // View mode reads as plain text — disabled inputs looked broken and were hard to read.

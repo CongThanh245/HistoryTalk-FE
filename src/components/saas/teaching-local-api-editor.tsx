@@ -644,7 +644,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               </TabsList>
             </div>
             {/* The section tabs follow this box's scroll (its own scroll container, like the Content Admin's). */}
-            <div ref={topRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 pb-[40vh] pt-6">
+            <div ref={topRef} className="min-h-0 flex-1 space-y-8 overflow-y-auto px-6 pb-10 pt-6">
               {reviewNote}
               {formSections}
             </div>

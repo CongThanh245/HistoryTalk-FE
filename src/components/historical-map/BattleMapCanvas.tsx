@@ -221,6 +221,34 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
     observer.observe(el);
     return () => observer.disconnect();
   }, [value.imageUrl]);
+
+  // Ctrl (⌘) + wheel, or a trackpad pinch, zooms toward the pointer: the spot under it stays under it.
+  // A native listener, because React's wheel handler is passive and could not stop the browser's own page zoom.
+  const frame = useRef<HTMLDivElement>(null);
+  const zoomRef = useRef({ zoom, maxZoom, setZoom });
+  useEffect(() => { zoomRef.current = { zoom, maxZoom, setZoom }; });
+  useEffect(() => {
+    const el = viewport.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return;
+      e.preventDefault();
+      const box = frame.current?.getBoundingClientRect();
+      const { zoom: from, maxZoom: max, setZoom: apply } = zoomRef.current;
+      const to = Math.round(Math.min(max, Math.max(1, from * Math.exp(-e.deltaY * 0.0015))) * 100) / 100;
+      if (!box || to === from) return;
+      const fx = (e.clientX - box.left) / box.width, fy = (e.clientY - box.top) / box.height;
+      apply(to);
+      requestAnimationFrame(() => {
+        const next = frame.current?.getBoundingClientRect();
+        if (!next) return;
+        el.scrollLeft += next.left + fx * next.width - e.clientX;
+        el.scrollTop += next.top + fy * next.height - e.clientY;
+      });
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, [value.imageUrl]);
   const factionOf = (symbol: BattleSymbol) => value.factions.find(f => f.id === symbol.factionId);
   /** One legend row per (type, side, note); unnamed symbols fall back to "type (side)". */
   const legendEntries = [...new globalThis.Map(value.symbols.filter(s => isNoteSymbol(s.type) && !symbolView?.(s).hidden).map(s => {
@@ -342,7 +370,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
     onClick: (e: React.MouseEvent) => e.stopPropagation(),
   });
   return <div className={styles.canvas}>
-    <div className={styles.zoomTools} aria-label="Thu phóng lược đồ">
+    <div className={styles.zoomTools} aria-label="Thu phóng lược đồ" title="Ctrl + cuộn chuột để phóng to, thu nhỏ">
       <button type="button" aria-label="Thu nhỏ lược đồ" disabled={zoom === 1} onClick={() => setZoom(z => Math.max(1, z - .25))}><Minus size={16} /></button>
       <output>{Math.round(zoom * 100)}%</output>
       <button type="button" aria-label="Phóng to lược đồ" disabled={zoom >= maxZoom} onClick={() => setZoom(z => Math.min(maxZoom, z + .25))}><Plus size={16} /></button>
@@ -366,7 +394,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
       onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }}>
       {!value.imageUrl ? <div className={styles.empty}><Map size={32} /><p>Chưa có lược đồ trận đánh</p>{onAdd && <span>Thêm ảnh ở mục «Ảnh nền» bên trái.</span>}</div> : <>
         {!ready && <p className={styles.imageStatus} role={failed ? "alert" : "status"}>{failed ? "Không tải được ảnh. Kiểm tra đường dẫn hoặc chọn ảnh khác." : "Đang tải lược đồ…"}</p>}
-        <div className={styles.frame} data-camera={focus !== undefined} style={{ width: fitWidth ? `${fitWidth * zoom}px` : `${zoom * 100}%` }}>
+        <div ref={frame} className={styles.frame} data-camera={focus !== undefined} style={{ width: fitWidth ? `${fitWidth * zoom}px` : `${zoom * 100}%` }}>
         <div ref={plane} className={styles.plane} data-placing={!!placingType && showSymbols} data-drawing={!!onDrawFrame && ready}
           style={{ transform: (() => {
             if (!focus || !aspect || !ready) return undefined;
