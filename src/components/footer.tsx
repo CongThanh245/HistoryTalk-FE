@@ -5,27 +5,30 @@ import { Container } from "./marketing/container";
 import { BrandLogo } from "./commons/brand-logo";
 import { useEntitlements } from "@/features/saas/entitlements";
 
+// Pages anyone can open (no sign-in), so every link works for a visitor of the marketing site.
 const NAV_LINKS = [
+  {
+    heading: "HistoryTalk",
+    links: [
+      { label: "Tính năng", href: "/features" },
+      { label: "Bảng giá", href: "/pricing", purchaseOnly: true },
+      { label: "Cho trường học", href: "/for-schools", purchaseOnly: true },
+      { label: "Về chúng tôi", href: "/about" },
+    ],
+  },
   {
     heading: "Khám phá",
     links: [
       { label: "Sự kiện lịch sử", href: "/events" },
       { label: "Nhân vật lịch sử", href: "/characters" },
-      { label: "Lịch sử trò chuyện", href: "/chat-history" },
-    ],
-  },
-  {
-    heading: "Ứng dụng",
-    links: [
       { label: "Trò chuyện AI", href: "/characters" },
-      { label: "Thử thách Quiz", href: "/quiz" },
     ],
   },
   {
-    heading: "Tài khoản",
+    heading: "Pháp lý",
     links: [
-      { label: "Trang cá nhân", href: "/profile" },
-      { label: "Bảng giá", href: "/pricing", purchaseOnly: true },
+      { label: "Điều khoản sử dụng", href: "/terms" },
+      { label: "Chính sách quyền riêng tư", href: "/privacy" },
     ],
   },
 ];
@@ -60,7 +63,7 @@ export function Footer() {
 
             {/* Contact */}
             <div className="space-y-1">
-              <p className="archive-label mb-2">
+              <p className="archive-label mb-2 block">
                 Liên hệ
               </p>
               <a
@@ -108,7 +111,7 @@ export function Footer() {
             </span>
 
             <p className="text-xs text-[var(--text-muted)]">
-              Được xây dựng tại Việt Nam 🇻🇳
+              Được xây dựng tại Việt Nam
             </p>
           </div>
         </div>

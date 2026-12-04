@@ -10,6 +10,7 @@ export function MarketingBreadcrumbs() {
     pathname === "/features" ? "Tính năng"
     : pathname === "/pricing" ? "Bảng giá"
     : pathname === "/for-schools" ? "Cho trường học"
+    : pathname === "/about" ? "Về chúng tôi"
     : null;
   if (!label) return null;
   return <nav aria-label="Đường dẫn trang" className="mx-auto max-w-7xl px-6 pt-24 text-sm text-[var(--text-secondary)]">
