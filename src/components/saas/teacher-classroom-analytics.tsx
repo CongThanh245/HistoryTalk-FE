@@ -99,9 +99,11 @@ function StudentTable({ students, classId, canGrant }: { students: TeacherClassr
           // Older builds only send currentTokens.
           if (s.dailyTokenLimit == null) return num(s.currentTokens);
           const limit = s.dailyTokenLimit + (s.dailyBonusTokens ?? 0);
+          const rawUsed = Math.max(s.dailyTokensUsed ?? 0, 0);
+          const used = limit > 0 ? Math.min(rawUsed, limit) : rawUsed;
           return (
             <span className="tabular-nums">
-              {formatNumber(s.dailyTokensUsed ?? 0)} / {formatNumber(limit)}
+              {formatNumber(used)} / {formatNumber(limit)}
               {(s.dailyBonusTokens ?? 0) > 0 && <span className="text-xs text-[var(--status-success)]"> (+{formatNumber(s.dailyBonusTokens ?? 0)})</span>}
               <span className="block text-xs text-content-muted">còn {formatNumber(s.currentTokens)}</span>
             </span>
