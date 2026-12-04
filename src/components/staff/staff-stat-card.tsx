@@ -41,8 +41,9 @@ export function StaffStatCard({
             {label}
           </p>
           <p
-            className="mt-1 truncate text-[26px] font-bold leading-[1.2] tabular-nums text-content-heading"
+            className="mt-1 truncate text-xl font-bold leading-[1.2] tabular-nums text-content-heading sm:text-[22px]"
             style={valueColor ? { color: valueColor } : undefined}
+            title={typeof value === "string" || typeof value === "number" ? String(value) : undefined}
           >
             {value}
           </p>

@@ -8,7 +8,7 @@ import { ArrowLeft, BookOpen, ClipboardList, Map as MapIcon } from "lucide-react
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SaasShell } from "@/components/saas/saas-ui";
-import { ClassCodeCopy, ClassroomStatusPill, classroomMeta } from "@/components/saas/api-classroom-ui";
+import { ClassCodeCopy, ClassroomStatusPill, classroomMeta, formatTeacherLabel } from "@/components/saas/api-classroom-ui";
 import { ROUTES } from "@/constants/routes";
 import { useRole } from "@/features/auth/usePermission";
 import { apiErrorMessage, apiErrorStatus, useApiClassroom } from "@/features/saas/hooks-api";
@@ -18,7 +18,7 @@ import { ClassRosterManager } from "@/components/saas/class-roster-manager";
 import { TeacherClassAssignments } from "@/components/saas/teacher-class-assignments";
 import { StudentClassAssignments } from "@/components/saas/student-class-assignments";
 import { KIND_LABEL, MaterialCard, useAssignmentTasks } from "@/components/saas/class-material-card";
-import { AssignmentTypeTile, ScoreChip, assignmentBucket, formatDateTime } from "@/components/saas/student-assignment-card";
+import { AssignmentTypeTile, ScoreChip, assignmentBucket, formatDateTime, formatScore } from "@/components/saas/student-assignment-card";
 import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { useMyAssignments } from "@/features/saas/hooks-assignment-api";
 import { useStudentLocalContent } from "@/features/saas/hooks-local-content";
@@ -45,7 +45,7 @@ export default function ClassDetailPage() {
       title={classroom ? `Lớp ${classroom.className}` : "Lớp học"}
       description={
         classroom
-          ? `${classroomMeta(classroom)} · ${classroom.studentCount} học sinh${role === "SCHOOL_STUDENT" && classroom.teacher?.fullName ? ` · GV ${classroom.teacher.fullName}` : ""}`
+          ? `${classroomMeta(classroom)} · ${classroom.studentCount} học sinh${role === "SCHOOL_STUDENT" && classroom.teacher?.fullName ? ` · ${formatTeacherLabel(classroom.teacher.fullName)}` : ""}`
           : undefined
       }
     >
@@ -189,7 +189,7 @@ function StudentView({ classroom }: { classroom: ApiClassroom }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <QuickStat label="Bài cần làm" value={mine.isLoading ? "…" : todo} tone={todo ? "warn" : "ok"} onClick={() => setTab("assignments")} />
         <QuickStat label="Đã nộp" value={mine.isLoading ? "…" : `${done.length}/${list.length}`} onClick={() => setTab("assignments")} />
-        <QuickStat label="Điểm trung bình" value={avg == null ? "—" : avg.toFixed(1)} hint="/ 10" onClick={() => setTab("grades")} />
+        <QuickStat label="Điểm trung bình" value={avg == null ? "—" : formatScore(avg)} hint="/ 10" onClick={() => setTab("grades")} />
         <QuickStat label="Tư liệu của lớp" value={local.isLoading ? "…" : materials.length} onClick={() => setTab("materials")} />
       </div>
 
@@ -317,7 +317,7 @@ function ClassGrades({ assignments, avg }: { assignments: StudentAssignment[]; a
     <div className="space-y-3">
       {avg != null && (
         <p className="text-sm text-content-muted">
-          Điểm trung bình của bạn ở lớp này: <b className="text-content-heading">{avg.toFixed(1)} / 10</b>
+          Điểm trung bình của bạn ở lớp này: <b className="text-content-heading">{formatScore(avg)} / 10</b>
         </p>
       )}
       <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">

@@ -10,7 +10,7 @@ import {
 } from "@/components/saas/saas-ui";
 import { KpiTile } from "@/components/saas/teaching-ui";
 import { ClassroomLoadError } from "@/components/saas/api-classroom-ui";
-import { ASSIGNMENT_TYPE_META, assignmentBucket, parseLocal } from "@/components/saas/student-assignment-card";
+import { ASSIGNMENT_TYPE_META, assignmentBucket, formatScore, parseLocal } from "@/components/saas/student-assignment-card";
 import { EmptyState } from "@/components/ui/empty-state";
 import { ROUTES } from "@/constants/routes";
 import { useStudentDashboard } from "@/features/dashboard/hooks";
@@ -59,20 +59,26 @@ export function StudentPersonalDashboard() {
 
   return (
     <section className="space-y-6" aria-label="Tổng quan học tập">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid gap-4 sm:grid-cols-3">
         {/* Scores first: that is what this page is opened for; tokens are also in the sidebar. */}
         <KpiTile
           label="Điểm TB quiz"
           value={
             data.totalQuizzesAttempted
-              ? `${data.averageScorePercentage.toFixed(1)}%`
+              ? `${formatScore(data.averageScorePercentage / 10)} / 10`
               : "—"
+          }
+          hint={
+            data.totalQuizzesAttempted
+              ? `${data.averageScorePercentage.toFixed(1)}%`
+              : "Chưa có lượt làm"
           }
           accent="text-[var(--jade)]"
         />
         <KpiTile
           label="Quiz đã làm"
           value={formatNumber(data.totalQuizzesAttempted)}
+          hint={data.recentQuizzes[0] ? `Gần nhất: ${data.recentQuizzes[0].quizTitle}` : undefined}
           accent="text-[var(--men-lam)]"
         />
         <KpiTile
@@ -80,19 +86,12 @@ export function StudentPersonalDashboard() {
           value={formatNumber(data.currentTokens)}
           hint={
             data.dailyTokenLimit != null
-              ? `Hạn mức ${formatNumber(data.dailyTokenLimit + (data.dailyBonusTokens ?? 0))} token/ngày · làm mới lúc 00:00`
+              ? (data.dailyBonusTokens ?? 0) > 0
+                ? `Hạn mức ${formatNumber(data.dailyTokenLimit + (data.dailyBonusTokens ?? 0))}/ngày · gồm +${formatNumber(data.dailyBonusTokens ?? 0)} thầy cô duyệt thêm`
+                : `Hạn mức ${formatNumber(data.dailyTokenLimit)}/ngày · đã dùng ${formatNumber(data.tokensUsedToday)}`
               : undefined
           }
           accent="text-[var(--gold-leaf)]"
-        />
-        <KpiTile
-          label="Token dùng hôm nay"
-          value={formatNumber(data.tokensUsedToday)}
-          hint={
-            (data.dailyBonusTokens ?? 0) > 0
-              ? `Gồm ${formatNumber(data.dailyBonusTokens ?? 0)} token thầy cô duyệt thêm`
-              : undefined
-          }
         />
       </div>
 
@@ -127,10 +126,13 @@ export function StudentPersonalDashboard() {
                       {formatDate(q.completedAt)}
                     </span>
                   </span>
-                  <span
-                    className={`text-2xl font-bold tabular-nums ${scoreClass(q.percentage)}`}
-                  >
-                    {Math.round(q.percentage)}%
+                  <span className="shrink-0 text-right">
+                    <span className={`block text-xl font-bold tabular-nums ${scoreClass(q.percentage)}`}>
+                      {formatScore(q.percentage / 10)}/10
+                    </span>
+                    <span className="block text-[11px] tabular-nums text-content-muted">
+                      {Math.round(q.percentage)}%
+                    </span>
                   </span>
                 </li>
               ))}

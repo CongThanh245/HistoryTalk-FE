@@ -10,10 +10,7 @@ import {
   HelpCircle,
   MessageSquare,
   MessagesSquare,
-  ShoppingCart,
   Trophy,
-  UserCheck,
-  Users,
 } from "lucide-react";
 
 import { StaffStatCard, StaffStatsGrid } from "@/components/staff/staff-stat-card";
@@ -60,9 +57,6 @@ function isoDaysAgo(n: number) {
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
 }
-
-const formatVND = (n: number | undefined) => `${(n ?? 0).toLocaleString("vi-VN")} đ`;
-const pct = (part: number, total: number) => (total > 0 ? Math.round((part / total) * 100) : 0);
 
 /** Một dòng nhãn — giá trị, dùng chung cho các card. */
 function StatRow({ label, value, hint, strong }: { label: string; value: React.ReactNode; hint?: string; strong?: boolean }) {
@@ -113,6 +107,12 @@ export function SchoolAnalyticsSection() {
   const [from, setFrom] = React.useState(isoDaysAgo(13));
   const [to, setTo] = React.useState(isoDaysAgo(0));
   const [granularity, setGranularity] = React.useState<Granularity>("day");
+  const isSameYear = from.slice(0, 4) === to.slice(0, 4);
+  React.useEffect(() => {
+    if (isSameYear && granularity === "year") {
+      setGranularity("month");
+    }
+  }, [isSameYear, granularity]);
   const range = { from, to, granularity };
 
   const overview = useSchoolOverview();
@@ -129,18 +129,20 @@ export function SchoolAnalyticsSection() {
 
   const ov = overview.data;
   const tk = tokens.data;
-  const mgmt = tk?.schoolTokenManagement;
 
   // Biểu đồ token & tin nhắn: hai API cùng from/to/granularity nên cùng mốc thời gian.
   const tokenDates = (tk?.trend ?? []).map((p) => p.date);
   const messagesByDate = new Map((chat.data?.trend ?? []).map((p) => [p.date, p.messages]));
 
-  const roleRows = (users.data?.byRole ?? []).filter((r) => r.role in ROLE_LABELS);
-  const roleTotal = roleRows.reduce((s, r) => s + r.count, 0);
   const topCharacters = ov?.topLocalCharacters ?? ov?.topCharacters ?? [];
 
   return (
     <div className="space-y-6">
+      <SectionHeading
+        title="Phân tích hoạt động & học tập"
+        description="Biểu đồ và chỉ số bên dưới được lọc theo khoảng thời gian bạn chọn."
+      />
+
       {/* ── Khoảng thời gian ── */}
       <div className="flex flex-wrap items-center gap-3 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3">
         <CalendarDays className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
@@ -164,28 +166,53 @@ export function SchoolAnalyticsSection() {
           />
         </div>
         <div className="flex items-center gap-1">
-          {(Object.keys(GRANULARITY_LABELS) as Granularity[]).map((g) => (
-            <button
-              key={g}
-              type="button"
-              onClick={() => setGranularity(g)}
-              aria-pressed={granularity === g}
-              className={cn(
-                "rounded-sm px-3 py-1 text-[11px] font-bold transition-colors",
-                granularity === g ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "text-content-muted hover:text-[var(--text-primary)]",
-              )}
-            >
-              {GRANULARITY_LABELS[g]}
-            </button>
-          ))}
+          {(Object.keys(GRANULARITY_LABELS) as Granularity[]).map((g) => {
+            const yearDisabled = g === "year" && isSameYear;
+            return (
+              <button
+                key={g}
+                type="button"
+                disabled={yearDisabled}
+                title={yearDisabled ? "Chọn khoảng thời gian từ 2 năm trở lên để xem theo năm" : undefined}
+                onClick={() => setGranularity(g)}
+                aria-pressed={granularity === g}
+                className={cn(
+                  "rounded-sm px-3 py-1 text-[11px] font-bold transition-colors",
+                  granularity === g
+                    ? "bg-[var(--text-primary)] text-[var(--text-inverse)]"
+                    : yearDisabled
+                      ? "cursor-not-allowed text-content-muted opacity-40"
+                      : "text-content-muted hover:text-[var(--text-primary)]",
+                )}
+              >
+                {GRANULARITY_LABELS[g]}
+              </button>
+            );
+          })}
         </div>
         {anyFetching && <span className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-gold)] border-t-transparent" />}
       </div>
 
       {/* ── KPI ── */}
       <StaffStatsGrid className="sm:grid-cols-2 lg:grid-cols-4">
-        <StaffStatCard label="Tài khoản của trường" value={show(overview, ov?.users.total)} icon={<Users className="h-5 w-5" />} tone="blue" />
-        <StaffStatCard label="Đang hoạt động" value={show(overview, ov?.users.active)} icon={<UserCheck className="h-5 w-5" />} tone="green" />
+        <StaffStatCard
+          label="Điểm TB Quiz"
+          value={quiz.isPending ? "…" : quiz.isError ? "—" : `${quiz.data.summary.averageScorePercentage.toFixed(1)}%`}
+          icon={<Trophy className="h-5 w-5" />}
+          tone="green"
+        />
+        <StaffStatCard
+          label="Lượt làm Quiz"
+          value={
+            quiz.isPending
+              ? "…"
+              : quiz.isError
+                ? "—"
+                : `${formatNumber(quiz.data.summary.completedSessions)}/${formatNumber(quiz.data.summary.startedSessions)}`
+          }
+          icon={<BookOpen className="h-5 w-5" />}
+          tone="blue"
+        />
         <StaffStatCard
           label="Token dùng trong kỳ"
           value={show(tokens, tk?.summary.totalTokens)}
@@ -193,8 +220,8 @@ export function SchoolAnalyticsSection() {
           tone="gold"
         />
         <StaffStatCard
-          label="Phiên chat đang mở"
-          value={show(chat, chat.data?.summary.activeSessions)}
+          label="Tin nhắn AI trong kỳ"
+          value={show(chat, chat.data?.summary.messages)}
           icon={<MessagesSquare className="h-5 w-5" />}
           tone="amber"
         />
@@ -203,7 +230,7 @@ export function SchoolAnalyticsSection() {
       {/* ── Xu hướng ── */}
       <div className="grid gap-6 lg:grid-cols-2">
         <Panel>
-          <SectionHeading title="Xu hướng người dùng" description={`Tài khoản mới và đang hoạt động theo ${unit}.`} />
+          <SectionHeading title="Người dùng hoạt động" description={`Số tài khoản có hoạt động theo ${unit}.`} />
           {users.isPending ? (
             <Skeleton className="h-[190px] w-full" />
           ) : users.isError ? (
@@ -212,13 +239,6 @@ export function SchoolAnalyticsSection() {
             <SaaSLineChart
               dates={(users.data.trend ?? []).map((p) => p.date)}
               series={[
-                {
-                  label: "Tài khoản mới",
-                  data: (users.data.trend ?? []).map((p) => p.newUsers),
-                  color: "var(--accent-blue)",
-                  gradientId: "schoolUserNew",
-                  valueFormatter: (v) => `${formatNumber(v)} người`,
-                },
                 {
                   label: "Đang hoạt động",
                   data: (users.data.trend ?? []).map((p) => p.activeUsers),
@@ -261,107 +281,7 @@ export function SchoolAnalyticsSection() {
         </Panel>
       </div>
 
-      {/* ── Quản lý token của trường (thay cho doanh thu ở System Admin) ── */}
-      <div className="grid gap-6 lg:grid-cols-3">
-        <Panel>
-          <SectionHeading title="Token theo vai trò" description="Học sinh và giáo viên dùng bao nhiêu trong kỳ đang lọc." />
-          {tokens.isPending ? (
-            <Rows n={4} h="h-10" />
-          ) : tokens.isError ? (
-            <EmptyLine>Chưa tải được số liệu token.</EmptyLine>
-          ) : (
-            <>
-              <div className="space-y-3.5">
-                {(tk?.tokenUsageByRole ?? []).map((r) => (
-                  <ShareBar
-                    key={r.role}
-                    label={ROLE_LABELS[r.role] ?? r.role}
-                    value={formatNumber(r.totalTokens)}
-                    percent={r.usagePercentage}
-                    percentLabel={`${r.usagePercentage.toFixed(1)}%`}
-                    color={ROLE_COLORS[r.role] ?? "var(--accent-blue)"}
-                    sub={`${formatNumber(r.users)} tài khoản hoạt động · hạn mức ${formatNumber(r.defaultDailyQuota)}/ngày`}
-                  />
-                ))}
-              </div>
-              <div className="border-t border-[var(--border-default)] pt-2">
-                <StatRow label="Token trong kỳ" value={formatNumber(tk?.summary.totalTokens ?? 0)} strong />
-                <StatRow label="Prompt / phản hồi" value={`${formatNumber(tk?.summary.promptTokens ?? 0)} / ${formatNumber(tk?.summary.completionTokens ?? 0)}`} />
-                <StatRow
-                  label="Tài khoản hết token hôm nay"
-                  value={formatNumber(tk?.summary.usersOutOfTokens ?? 0)}
-                  hint="Số tài khoản trong trường đã dùng hết hạn mức ngày"
-                />
-              </div>
-            </>
-          )}
-        </Panel>
-
-        <Panel>
-          <SectionHeading title="Quỹ token & nạp thêm" description="Số liệu tích luỹ của quỹ chung toàn trường." />
-          {tokens.isPending ? (
-            <Rows n={7} h="h-6" />
-          ) : !mgmt ? (
-            <EmptyLine>Chưa tải được thông tin quỹ token.</EmptyLine>
-          ) : (
-            <>
-              <ShareBar
-                label="Đã dùng khỏi quỹ"
-                value={`${formatNumber(mgmt.allocatedTokens)} / ${formatNumber(mgmt.totalSchoolTokenQuota)}`}
-                percent={Math.round(mgmt.quotaUsagePercentage)}
-                color={mgmt.quotaUsagePercentage >= 90 ? "var(--accent-danger)" : mgmt.quotaUsagePercentage >= 70 ? "var(--status-warning)" : "var(--jade)"}
-              />
-              <div>
-                <StatRow label="Còn lại trong quỹ" value={formatNumber(mgmt.unallocatedTokenQuota)} strong />
-                <StatRow label="Học sinh đã dùng (tổng)" value={`${formatNumber(mgmt.tokensUsedByStudents)} · ${mgmt.studentTokenUsagePercentage.toFixed(1)}%`} />
-                <StatRow label="Giáo viên đã dùng (tổng)" value={`${formatNumber(mgmt.tokensUsedByTeachers)} · ${mgmt.teacherTokenUsagePercentage.toFixed(1)}%`} />
-                <StatRow label="Hạn mức HS / GV mỗi ngày" value={`${formatNumber(mgmt.defaultDailyStudentQuota)} / ${formatNumber(mgmt.defaultDailyTeacherQuota)}`} />
-                <StatRow label="Yêu cầu xin thêm chờ duyệt" value={formatNumber(mgmt.pendingTokenBoostRequests)} />
-              </div>
-              <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-3">
-                <p className="mb-1.5 flex items-center gap-1.5 text-[13px] font-semibold text-content-heading">
-                  <ShoppingCart className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" /> Mua thêm token
-                </p>
-                <StatRow label="Đơn đã thanh toán" value={formatNumber(mgmt.topupPaidOrders)} />
-                <StatRow label="Token đã mua" value={formatNumber(mgmt.topupTokensPurchased)} />
-                <StatRow label="Tổng chi" value={formatVND(mgmt.topupAmountPaid)} strong />
-              </div>
-            </>
-          )}
-        </Panel>
-
-        <Panel>
-          <SectionHeading title="Dùng token nhiều nhất" description="Học sinh, giáo viên dùng nhiều nhất trong kỳ." />
-          {tokens.isPending ? (
-            <Rows n={6} h="h-9" />
-          ) : (tk?.topUsersByTokenUsage ?? []).length === 0 ? (
-            <EmptyLine>Chưa có ai dùng token trong khoảng thời gian này.</EmptyLine>
-          ) : (
-            <ol className="divide-y divide-[var(--border-default)]">
-              {(tk?.topUsersByTokenUsage ?? []).slice(0, 8).map((u, i) => (
-                <li key={u.uid} className="flex items-center gap-3 py-2">
-                  <span
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[11px] font-extrabold text-white"
-                    style={{ background: i === 0 ? "var(--accent-gold)" : i === 1 ? "var(--text-tertiary)" : i === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-content-heading">{u.userName}</span>
-                    {u.email && <span className="block truncate text-[11px] text-content-muted">{u.email}</span>}
-                  </span>
-                  <span className="text-right">
-                    <span className="block text-sm font-bold tabular-nums text-content-heading">{formatNumber(u.totalTokens)}</span>
-                    <span className="block text-[10px] text-content-muted">token</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
-          )}
-        </Panel>
-      </div>
-
-      {/* ── Nhân vật hot (Local) + Quiz | Kho nội dung Local ── */}
+      {/* ── Nhân vật hot (Local) + Quiz | Kho nội dung Local + Hội thoại chat ── */}
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="flex flex-col gap-6 lg:col-span-2">
           <Panel>
@@ -514,15 +434,13 @@ export function SchoolAnalyticsSection() {
           <Panel>
             <SectionHeading title="Hội thoại chat" />
             {chat.isPending ? (
-              <Rows n={6} h="h-6" />
+              <Rows n={4} h="h-6" />
             ) : chat.isError ? (
               <EmptyLine>Chưa tải được thống kê chat.</EmptyLine>
             ) : (
               <div>
                 <StatRow label="Tổng phiên chat" value={formatNumber(chat.data.summary.sessions)} strong />
-                <StatRow label="Phiên đang mở" value={formatNumber(chat.data.summary.activeSessions)} hint="Phiên có tin nhắn trong 2 phút gần nhất" />
                 <StatRow label="Tổng tin nhắn" value={formatNumber(chat.data.summary.messages)} />
-                <StatRow label="Tin nhắn người dùng / AI" value={`${formatNumber(chat.data.summary.userMessages)} / ${formatNumber(chat.data.summary.aiMessages)}`} />
                 <StatRow label="Phiên mới hôm nay" value={formatNumber(chat.data.summary.sessionsToday)} />
                 <StatRow label="Tin nhắn hôm nay" value={formatNumber(chat.data.summary.messagesToday)} />
               </div>
@@ -531,39 +449,71 @@ export function SchoolAnalyticsSection() {
         </div>
       </div>
 
-      {/* ── Người dùng của trường ── */}
-      <Panel>
-        <SectionHeading title="Người dùng của trường" description="Phân bổ tài khoản đang hoạt động theo vai trò." />
-        {users.isPending ? (
-          <Rows n={3} h="h-10" />
-        ) : users.isError ? (
-          <EmptyLine>Chưa tải được thống kê người dùng.</EmptyLine>
-        ) : (
-          <div className="grid gap-6 md:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-            <div className="space-y-3.5">
-              {roleRows.map((r) => (
-                <ShareBar
-                  key={r.role}
-                  label={ROLE_LABELS[r.role]}
-                  value={formatNumber(r.count)}
-                  percent={pct(r.count, roleTotal)}
-                  color={ROLE_COLORS[r.role]}
+      {/* ── Chi tiết token trong kỳ ── */}
+      <div className="grid gap-6 lg:grid-cols-2">
+        <Panel>
+          <SectionHeading title="Token theo vai trò" description="Học sinh và giáo viên dùng bao nhiêu trong kỳ đang lọc." />
+          {tokens.isPending ? (
+            <Rows n={4} h="h-10" />
+          ) : tokens.isError ? (
+            <EmptyLine>Chưa tải được số liệu token.</EmptyLine>
+          ) : (
+            <>
+              <div className="space-y-3.5">
+                {(tk?.tokenUsageByRole ?? []).map((r) => (
+                  <ShareBar
+                    key={r.role}
+                    label={ROLE_LABELS[r.role] ?? r.role}
+                    value={formatNumber(r.totalTokens)}
+                    percent={r.usagePercentage}
+                    percentLabel={`${r.usagePercentage.toFixed(1)}%`}
+                    color={ROLE_COLORS[r.role] ?? "var(--accent-blue)"}
+                    sub={`${formatNumber(r.users)} tài khoản hoạt động · hạn mức ${formatNumber(r.defaultDailyQuota)}/ngày`}
+                  />
+                ))}
+              </div>
+              <div className="border-t border-[var(--border-default)] pt-2">
+                <StatRow label="Token trong kỳ" value={formatNumber(tk?.summary.totalTokens ?? 0)} strong />
+                <StatRow
+                  label="Tài khoản hết token hôm nay"
+                  value={formatNumber(tk?.summary.usersOutOfTokens ?? 0)}
+                  hint="Số tài khoản trong trường đã dùng hết hạn mức ngày"
                 />
+              </div>
+            </>
+          )}
+        </Panel>
+
+        <Panel>
+          <SectionHeading title="Dùng token nhiều nhất" description="Học sinh, giáo viên dùng nhiều nhất trong kỳ." />
+          {tokens.isPending ? (
+            <Rows n={6} h="h-9" />
+          ) : (tk?.topUsersByTokenUsage ?? []).length === 0 ? (
+            <EmptyLine>Chưa có ai dùng token trong khoảng thời gian này.</EmptyLine>
+          ) : (
+            <ol className="divide-y divide-[var(--border-default)]">
+              {(tk?.topUsersByTokenUsage ?? []).slice(0, 8).map((u, i) => (
+                <li key={u.uid} className="flex items-center gap-3 py-2">
+                  <span
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                    style={{ background: i === 0 ? "var(--accent-gold)" : i === 1 ? "var(--text-tertiary)" : i === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-semibold text-content-heading">{u.userName}</span>
+                    {u.email && <span className="block truncate text-[11px] text-content-muted">{u.email}</span>}
+                  </span>
+                  <span className="text-right">
+                    <span className="block text-sm font-bold tabular-nums text-content-heading">{formatNumber(u.totalTokens)}</span>
+                    <span className="block text-[10px] text-content-muted">token</span>
+                  </span>
+                </li>
               ))}
-            </div>
-            <div>
-              <StatRow label="Tổng tài khoản" value={formatNumber(users.data.summary.total)} strong />
-              <StatRow label="Đang hoạt động" value={formatNumber(users.data.summary.active)} />
-              <StatRow label="Không hoạt động" value={formatNumber(users.data.summary.inactive)} />
-              <StatRow label="Hoạt động 7 ngày qua" value={formatNumber(users.data.summary.recentlyActive)} />
-              <StatRow
-                label="Mới hôm nay / tháng này"
-                value={ov ? `${formatNumber(ov.users.newToday)} / ${formatNumber(ov.users.newThisMonth)}` : "…"}
-              />
-            </div>
-          </div>
-        )}
-      </Panel>
+            </ol>
+          )}
+        </Panel>
+      </div>
 
       <p className="flex items-center gap-1.5 text-[11px] text-content-muted">
         <Activity className="h-3 w-3" aria-hidden="true" />

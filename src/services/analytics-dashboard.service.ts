@@ -72,6 +72,23 @@ export interface TeacherClassroomStudent {
   quizzesAttempted: number;
   averageScorePercentage: number;
   aiMessagesCount: number;
+  assignmentsAssigned?: number;
+  assignmentsSubmitted?: number;
+  assignmentsLate?: number;
+  assignmentsPending?: number;
+  assignmentsOverduePending?: number;
+  scoredAssignmentsCount?: number;
+  avgAssignmentScore?: number | null;
+}
+
+export interface TeacherWrongQuestionItem {
+  questionId: string;
+  questionContent: string;
+  quizId: string;
+  quizTitle: string;
+  wrongAnswers: number;
+  totalAnswers: number;
+  wrongRate: number;
 }
 
 export interface TeacherClassroomDashboard {
@@ -92,6 +109,7 @@ export interface TeacherClassroomDashboard {
     pendingRate: number;
   } | null;
   students: TeacherClassroomStudent[];
+  topWrongQuestions?: TeacherWrongQuestionItem[];
 }
 
 // ── Student — GET /student/dashboard ───────────────────────

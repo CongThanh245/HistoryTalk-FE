@@ -4,7 +4,10 @@ import * as React from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, MessagesSquare, Plus } from "lucide-react";
 
-import { SectionHeading } from "@/components/saas/saas-ui";
+import { TablePagination } from "@/components/saas/accounts-table";
+import { SearchInput, SectionHeading, normalizeText } from "@/components/saas/saas-ui";
+import { SegmentedFilter } from "@/components/saas/teaching-ui";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ClassroomLoadError, NoDataYet } from "@/components/saas/api-classroom-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
@@ -195,14 +198,76 @@ export const newAssignmentHref = (classId?: string | null) =>
 
 /* ───────────────────────── Class tab ───────────────────────── */
 
-const RECENT_SIZE = 10;
+const FETCH_SIZE = 100;
+const ASSIGNMENT_PAGE_SIZES = [5, 10, 20];
 
-/** Danh sach bai tap gon cua mot lop (tab bai tap trong chi tiet lop, trang chu giang day). */
+export type AssignmentFilterStatus = "ALL" | "OPEN" | "OVERDUE" | "ARCHIVED" | "CANCELLED";
+
+const STATUS_SELECT_OPTIONS: { value: AssignmentFilterStatus; label: string }[] = [
+  { value: "ALL", label: "Mọi trạng thái" },
+  { value: "OPEN", label: "Đang mở · còn hạn" },
+  { value: "OVERDUE", label: "Đang mở · quá hạn" },
+  { value: "ARCHIVED", label: "Đã đóng" },
+  { value: "CANCELLED", label: "Đã hủy" },
+];
+
+/** Danh sach bai tap cua mot lop (tab bai tap trong chi tiet lop, trang chu giang day). */
 /** `className`: ghi ten lop len tieu de (GV day nhieu lop can biet dang xem lop nao). */
-export function TeacherClassAssignments({ classId, className }: { classId: string; className?: string }) {
-  const query = useClassroomAssignments(classId, { page: 0, size: RECENT_SIZE });
-  const items = query.data?.items ?? [];
+export function TeacherClassAssignments({
+  classId,
+  className,
+  externalStatusFilter,
+}: {
+  classId: string;
+  className?: string;
+  externalStatusFilter?: { value: AssignmentFilterStatus; tick: number };
+}) {
+  const [now] = React.useState(() => Date.now());
+  const query = useClassroomAssignments(classId, { page: 0, size: FETCH_SIZE });
+  const items = React.useMemo(() => query.data?.items ?? [], [query.data]);
   const total = query.data?.totalElements ?? 0;
+
+  const [typeFilter, setTypeFilter] = React.useState<AssignmentType | "ALL">("ALL");
+  const [statusFilter, setStatusFilter] = React.useState<AssignmentFilterStatus>("ALL");
+  const [search, setSearch] = React.useState("");
+  const [page, setPage] = React.useState(0);
+  const [size, setSize] = React.useState(ASSIGNMENT_PAGE_SIZES[0]);
+
+  const extTick = externalStatusFilter?.tick ?? 0;
+  const [lastExtTick, setLastExtTick] = React.useState(0);
+  if (extTick !== lastExtTick) {
+    setLastExtTick(extTick);
+    if (externalStatusFilter) {
+      setStatusFilter(externalStatusFilter.value);
+      setPage(0);
+    }
+  }
+
+  const resetKey = `${classId}|${typeFilter}|${statusFilter}|${search}`;
+  const [lastResetKey, setLastResetKey] = React.useState(resetKey);
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey);
+    setPage(0);
+  }
+
+  const matchesStatusAndSearch = items.filter((a) => {
+    const dueMs = parseLocalDateTime(a.deadline)?.getTime();
+    if (statusFilter === "OPEN" && !(a.status === "ACTIVE" && (dueMs == null || dueMs >= now))) return false;
+    if (statusFilter === "OVERDUE" && !(a.status === "ACTIVE" && dueMs != null && dueMs < now)) return false;
+    if (statusFilter === "ARCHIVED" && a.status !== "ARCHIVED") return false;
+    if (statusFilter === "CANCELLED" && a.status !== "CANCELLED") return false;
+    const q = normalizeText(search);
+    if (!q) return true;
+    return normalizeText(`${a.title} ${a.targetTitle ?? ""}`).includes(q);
+  });
+
+  const filtered = matchesStatusAndSearch.filter((a) => typeFilter === "ALL" || a.assignmentType === typeFilter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / size));
+  const safePage = Math.min(page, totalPages - 1);
+  if (safePage !== page) setPage(safePage);
+
+  const paged = filtered.slice(safePage * size, safePage * size + size);
+
   // Lop chua co bai: nut giao bai nam trong empty state, khong lap lai o header.
   const isEmpty = query.isSuccess && items.length === 0;
   const newButton = (
@@ -246,37 +311,96 @@ export function TeacherClassAssignments({ classId, className }: { classId: strin
         />
       ) : (
         <>
-          <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
-            {items.map((a) => (
-              <li key={a.assignmentId} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0 space-y-1">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <ApiAssignmentTypeBadge type={a.assignmentType} />
-                    <AssignmentStatusBadge status={a.status} />
-                    {a.status === "ACTIVE" && <DeadlineBadge deadline={a.deadline} />}
+          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+            <SegmentedFilter
+              variant="pills"
+              label="Lọc theo dạng bài tập"
+              value={typeFilter}
+              onChange={setTypeFilter}
+              options={[
+                { value: "ALL", label: "Tất cả", count: matchesStatusAndSearch.length },
+                ...ASSIGNMENT_TYPES.map((t) => ({
+                  value: t,
+                  label: ASSIGNMENT_TYPE_META[t].label,
+                  count: matchesStatusAndSearch.filter((a) => a.assignmentType === t).length,
+                })),
+              ]}
+            />
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <StaffFormSelect
+                value={statusFilter}
+                onValueChange={setStatusFilter}
+                options={STATUS_SELECT_OPTIONS}
+                searchable={false}
+                className="w-full sm:w-[190px]"
+              />
+              <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên bài tập..." className="sm:w-56" />
+            </div>
+          </div>
+
+          {paged.length === 0 ? (
+            <div className="rounded-sm border border-dashed border-[var(--border-strong)] p-6 text-center">
+              <p className="text-sm font-semibold text-content-heading">Không có bài tập phù hợp với bộ lọc.</p>
+              <button
+                type="button"
+                className="archive-link mt-2"
+                onClick={() => {
+                  setTypeFilter("ALL");
+                  setStatusFilter("ALL");
+                  setSearch("");
+                }}
+              >
+                Đặt lại bộ lọc
+              </button>
+            </div>
+          ) : (
+            <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
+              {paged.map((a) => (
+                <li key={a.assignmentId} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <ApiAssignmentTypeBadge type={a.assignmentType} />
+                      <AssignmentStatusBadge status={a.status} />
+                      {a.status === "ACTIVE" && <DeadlineBadge deadline={a.deadline} />}
+                    </div>
+                    <Link
+                      href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)}
+                      className="block font-semibold text-content-heading hover:text-[var(--accent-gold)]"
+                    >
+                      {a.title}
+                    </Link>
+                    <p className="text-xs text-content-muted">
+                      {a.targetTitle || "—"} · Hạn {formatLocalDateTime(a.deadline)} · {requirementText(a.assignmentType, a.minRequirement)}
+                    </p>
                   </div>
-                  <Link
-                    href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)}
-                    className="block font-semibold text-content-heading hover:text-[var(--accent-gold)]"
-                  >
-                    {a.title}
-                  </Link>
-                  <p className="text-xs text-content-muted">
-                    {a.targetTitle || "—"} · Hạn {formatLocalDateTime(a.deadline)} · {requirementText(a.assignmentType, a.minRequirement)}
-                  </p>
-                </div>
-                <div className="flex shrink-0 items-center gap-4">
-                  <AssignmentCounts assignment={a} />
-                  <Link href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)} className="archive-link" aria-label={`Chi tiết ${a.title}`}>
-                    Chi tiết <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </Link>
-                </div>
-              </li>
-            ))}
-          </ul>
+                  <div className="flex shrink-0 items-center gap-4">
+                    <AssignmentCounts assignment={a} />
+                    <Link href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)} className="archive-link" aria-label={`Chi tiết ${a.title}`}>
+                      Chi tiết <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </Link>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {filtered.length > 0 && (
+            <TablePagination
+              pageIndex={safePage}
+              pageSize={size}
+              total={filtered.length}
+              pageSizeOptions={ASSIGNMENT_PAGE_SIZES}
+              onPageChange={setPage}
+              onPageSizeChange={(n) => {
+                setSize(n);
+                setPage(0);
+              }}
+            />
+          )}
+
           {total > items.length && (
             <p className="text-xs text-content-muted">
-              Đang hiển thị {items.length}/{total} bài.{" "}
+              Đang tải {items.length}/{total} bài mới nhất.{" "}
               <Link href={`${ROUTES.TEACHING.ASSIGNMENTS}?classId=${encodeURIComponent(classId)}`} className="archive-link">
                 Xem tất cả
               </Link>

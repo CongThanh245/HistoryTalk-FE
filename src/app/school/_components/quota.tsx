@@ -175,6 +175,7 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
   // Truong hop xau nhat: moi hoc sinh dung het han muc moi ngay.
   const worstDays = daily && students ? Math.floor(remaining / (daily * students)) : null;
   const inMay = new Date().getMonth() === 4;
+  const showRenewalCta = Boolean(dash && (dash.renewedForNextYear || inMay || (left != null && left <= 31)));
 
   return (
     <section
@@ -220,9 +221,16 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
           </p>
           {worstDays != null && (
             <p className="text-xs text-content-muted">
-              Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
-              <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>
-              {left != null && left > 0 && worstDays >= left ? " — đủ đến hết năm học." : "."}
+              {left != null && left > 0 && worstDays >= left ? (
+                "Với hạn mức hiện tại, quỹ đủ dùng đến hết năm học."
+              ) : left == null && worstDays > 365 ? (
+                "Với hạn mức hiện tại, quỹ đủ dùng dài hạn."
+              ) : (
+                <>
+                  Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
+                  <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>.
+                </>
+              )}
             </p>
           )}
           <PoolAlert quota={quota} />
@@ -274,12 +282,12 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
           </span>
         </span>
         <span className="flex flex-wrap items-center gap-3">
-          {dash && <RenewSubscriptionButton dash={dash} className="min-h-9 px-3 text-xs" />}
+          {showRenewalCta && dash && <RenewSubscriptionButton dash={dash} className="min-h-9 px-3 text-xs" />}
           <Link href={ROUTES.SCHOOL.TOKENS} className="archive-link">
             Hạn mức ngày, mua thêm &amp; yêu cầu token <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
           </Link>
         </span>
-        {dash && !dash.renewedForNextYear && (
+        {showRenewalCta && dash && !dash.renewedForNextYear && (
           <p className={cn("w-full text-xs", inMay ? "text-[var(--status-warning)]" : "text-content-muted")}>
             Gia hạn được trong tháng 5 hoặc trong 31 ngày trước khi gói hết hạn; khi gói mới bắt đầu, 20% token còn dư được bảo lưu. Quá ngày
             hết hạn mà chưa gia hạn, tài khoản của trường bị khóa.

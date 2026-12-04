@@ -159,38 +159,56 @@ export function SaaSLineChart({ dates, series }: SaaSLineChartProps) {
             );
           })}
 
-          {/* Shaded Areas and Stroke Lines */}
-          {seriesPaths.map((sp, idx) => (
-            <g key={idx}>
-              {sp.areaPath && (
-                <path
-                  d={sp.areaPath}
-                  fill={`url(#${sp.gradientId})`}
-                  className="transition-all duration-300"
-                />
-              )}
-              {sp.linePath && (
-                <path
-                  d={sp.linePath}
-                  fill="none"
-                  stroke={sp.color}
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  className="transition-all duration-300"
-                />
-              )}
-              {sp.points.length === 1 && (
-                <circle
-                  cx={sp.points[0].x}
-                  cy={sp.points[0].y}
-                  r="4.5"
-                  fill={sp.color}
-                  className=""
-                />
-              )}
-            </g>
-          ))}
+          {/* Shaded Areas and Stroke Lines (N > 1) or Single-Point Vertical Bars (N === 1) */}
+          {N > 1 ? (
+            seriesPaths.map((sp, idx) => (
+              <g key={idx}>
+                {sp.areaPath && (
+                  <path
+                    d={sp.areaPath}
+                    fill={`url(#${sp.gradientId})`}
+                    className="transition-all duration-300"
+                  />
+                )}
+                {sp.linePath && (
+                  <path
+                    d={sp.linePath}
+                    fill="none"
+                    stroke={sp.color}
+                    strokeWidth="2.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="transition-all duration-300"
+                  />
+                )}
+              </g>
+            ))
+          ) : (
+            seriesPaths.map((sp, idx) => {
+              const pt = sp.points[0];
+              if (!pt) return null;
+              const baselineY = svgHeight - bottomPadding;
+              const barWidth = 44;
+              const stepX = 64;
+              const centerX = svgWidth / 2 + (idx - (seriesPaths.length - 1) / 2) * stepX;
+              const rawHeight = Math.max(0, baselineY - pt.y);
+              const barHeight = sp.data[0] > 0 ? Math.max(6, rawHeight) : 4;
+              const barY = baselineY - barHeight;
+              return (
+                <g key={idx}>
+                  <rect
+                    x={centerX - barWidth / 2}
+                    y={barY}
+                    width={barWidth}
+                    height={barHeight}
+                    rx="3"
+                    fill={sp.color}
+                    fillOpacity={sp.data[0] > 0 ? 0.85 : 0.3}
+                  />
+                </g>
+              );
+            })
+          )}
 
           {/* Interactive Guide line and glows */}
           {hoveredIdx !== null && (
@@ -205,7 +223,7 @@ export function SaaSLineChart({ dates, series }: SaaSLineChartProps) {
                 strokeWidth="1.2"
                 opacity="0.7"
               />
-              {seriesPaths.map((sp, idx) => {
+              {N > 1 && seriesPaths.map((sp, idx) => {
                 const pt = sp.points[hoveredIdx];
                 if (!pt) return null;
                 return (
@@ -232,6 +250,17 @@ export function SaaSLineChart({ dates, series }: SaaSLineChartProps) {
             </g>
           )}
         </svg>
+
+        {N === 1 && (
+          <div className="mt-1 flex flex-wrap items-center justify-center gap-3 text-[11px]">
+            {seriesPaths.map((sp, idx) => (
+              <span key={idx} className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-0.5 tabular-nums">
+                <span className="h-2 w-2 rounded-full" style={{ background: sp.color }} />
+                <strong className="text-[var(--content-heading)]">{sp.valueFormatter(sp.data[0])}</strong>
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* X-Axis Labels: HTML overlay to prevent overlaps and fit perfectly inside card bounds */}
         <div className="relative w-full h-5 mt-2 border-t border-[var(--border-default)] pt-1.5 select-none">

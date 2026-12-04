@@ -150,7 +150,7 @@ function AssignmentList() {
           />
           <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên bài, nội dung..." />
         </div>
-        <Link href={newHref} className="btn-crimson">
+        <Link href={newHref} className="btn-crimson w-full shrink-0 self-start sm:w-auto lg:self-auto">
           <Plus className="h-4 w-4" aria-hidden="true" /> Giao bài tập
         </Link>
       </div>
@@ -192,7 +192,7 @@ function AssignmentList() {
           <tbody>
             {rows.map((a) => (
               <tr key={a.assignmentId} className={TR}>
-                <td className={cn(TD, "max-w-[420px]")}>
+                <td className={cn(TD, "max-w-[300px]")}>
                   <Link href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)} className="font-semibold text-content-heading hover:text-[var(--accent-gold)]">
                     {a.title}
                   </Link>

@@ -4,7 +4,7 @@
 import * as React from "react";
 import Link from "next/link";
 import type { ColumnDef } from "@tanstack/react-table";
-import { CheckCircle2, ClipboardList, Star } from "lucide-react";
+import { CheckCircle2, Clock, Star } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Panel, SectionHeading } from "@/components/saas/saas-ui";
 import {
@@ -31,7 +31,8 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
     cell: ({ row }) => (
       <Link
         href={ROUTES.MY_ASSIGNMENT_DETAIL(row.original.assignmentId)}
-        className="font-semibold text-content-text hover:text-[var(--accent-gold)] hover:underline"
+        className="block max-w-[220px] truncate font-semibold text-content-text hover:text-[var(--accent-gold)] hover:underline"
+        title={row.original.title}
       >
         {row.original.title}
       </Link>
@@ -42,7 +43,7 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
   {
     id: "deadline",
     header: "Hạn",
-    cell: ({ row }) => <span className="whitespace-nowrap text-content-muted">{formatDateTime(row.original.deadline)}</span>,
+    cell: ({ row }) => <span className="whitespace-nowrap text-xs text-content-muted">{formatDateTime(row.original.deadline)}</span>,
   },
   { id: "status", header: "Trạng thái", cell: ({ row }) => <SubmissionStatusBadge assignment={row.original} /> },
   {
@@ -58,7 +59,7 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
   {
     id: "submittedAt",
     header: "Nộp lúc",
-    cell: ({ row }) => <span className="whitespace-nowrap text-content-muted">{formatDateTime(row.original.submittedAt)}</span>,
+    cell: ({ row }) => <span className="whitespace-nowrap text-xs text-content-muted">{formatDateTime(row.original.submittedAt)}</span>,
   },
 ];
 
@@ -82,11 +83,15 @@ export function StudentGradeBook() {
   const stats = React.useMemo(() => {
     const scored = rows.filter((a) => a.score !== null);
     const counted = rows.filter((a) => a.submissionStatus !== "EXEMPTED");
+    const onTime = counted.filter((a) => a.submissionStatus === "SUBMITTED").length;
+    const late = counted.filter((a) => a.submissionStatus === "LATE_SUBMITTED").length;
     return {
       average: scored.length ? scored.reduce((s, a) => s + (a.score ?? 0), 0) / scored.length : null,
       scoredCount: scored.length,
       done: counted.filter((a) => isDone(a.submissionStatus)).length,
       total: counted.length,
+      onTime,
+      late,
     };
   }, [rows]);
 
@@ -116,7 +121,12 @@ export function StudentGradeBook() {
           hint="Không tính bài được miễn"
           icon={<CheckCircle2 className="h-4 w-4 text-[var(--jade)]" aria-hidden="true" />}
         />
-        <KpiTile label="Tổng số bài" value={rows.length} hint={classId === ALL ? "Tất cả lớp" : "Lớp đang chọn"} />
+        <KpiTile
+          label="Nộp đúng hạn"
+          value={`${stats.onTime}/${stats.total}`}
+          hint={stats.late > 0 ? `${stats.late} bài nộp muộn` : "Không có bài nộp muộn"}
+          icon={<Clock className="h-4 w-4 text-[var(--men-lam)]" aria-hidden="true" />}
+        />
       </div>
 
       {classes.length > 1 && (

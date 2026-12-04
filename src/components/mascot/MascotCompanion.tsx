@@ -26,6 +26,7 @@ const HIDDEN_ON = [
   /^\/map/,
   /^\/quiz\/[^/]+/,
   /^\/assignments\/[^/]+/,
+  /^\/teaching$/,
   /^\/teaching\/assignments\/new$/,
   /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i,
   /^\/teaching\/local\/quizzes\/(new|[0-9a-f-]{36})$/i,

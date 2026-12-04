@@ -64,6 +64,11 @@ export function ClassCodeCopy({ code, className }: { code: string; className?: s
 
 export const classroomMeta = (c: ApiClassroom) => `Khối ${c.gradeLevel} · Năm học ${c.academicYear}`;
 
+export function formatTeacherLabel(name: string): string {
+  const trimmed = name.trim();
+  return /^(gv\.?|giáo viên)\b/i.test(trimmed) ? trimmed : `GV ${trimmed}`;
+}
+
 /** Class card for "Lớp học" (teacher) and the student's class list. */
 export function ApiClassroomCard({ classroom, role }: { classroom: ApiClassroom; role: "TEACHER" | "SCHOOL_STUDENT" }) {
   const href = ROUTES.CLASS_DETAIL(classroom.id);
@@ -117,7 +122,7 @@ export function ApiClassroomSideCard({ classroom }: { classroom: ApiClassroom })
       <p className="mt-1 text-[13px] text-content-muted">{classroomMeta(classroom)}</p>
       <p className="mt-1 flex items-center gap-1.5 text-[13px] text-content-muted">
         <UserRound className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-        {classroom.teacher?.fullName ? `GV ${classroom.teacher.fullName}` : "Chưa có giáo viên phụ trách"} · {classroom.studentCount} học sinh
+        {classroom.teacher?.fullName ? formatTeacherLabel(classroom.teacher.fullName) : "Chưa có giáo viên phụ trách"} · {classroom.studentCount} học sinh
       </p>
       <ClassCodeCopy code={classroom.classCode} className="mt-2" />
       <Link href={ROUTES.CLASS_DETAIL(classroom.id)} className="archive-link mt-3">

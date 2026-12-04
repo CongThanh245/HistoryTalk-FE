@@ -5,16 +5,17 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeft, Ban, Lock, LockOpen, Pencil } from "lucide-react";
+import { ArrowLeft, Ban, Copy, Download, Lock, LockOpen, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { TablePagination } from "@/components/saas/accounts-table";
 import { StaffDataTable } from "@/components/staff/staff-data-table";
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 import { DIALOG_CLASS, DIALOG_TITLE_CLASS, Field, Panel, SaasShell, SearchInput, SectionHeading, normalizeText } from "@/components/saas/saas-ui";
-import { KpiTile } from "@/components/saas/teaching-ui";
+import { KpiTile, SegmentedFilter } from "@/components/saas/teaching-ui";
 import { ClassroomLoadError } from "@/components/saas/api-classroom-ui";
 import {
   ASSIGNMENT_STATUS_META,
@@ -28,6 +29,7 @@ import {
   formatLocalDateTime,
   fromDateTimeInput,
   isPastDeadline,
+  parseLocalDateTime,
   requirementText,
   toDateTimeInput,
 } from "@/components/saas/teacher-class-assignments";
@@ -38,10 +40,31 @@ import type { AssignmentGradebook, SubmissionItem, SubmissionStatus, UpdateAssig
 import { cn } from "@/lib/utils/cn";
 import { DateTimeInput, todayIso } from "@/components/ui/date-input";
 
+const PAGE_SIZES = [10, 20, 50];
+
+type SubmissionFilterTab = "ALL" | "UNSUBMITTED" | "LATE_SUBMITTED" | "SUBMITTED" | "LOW_SCORE" | "MISSED";
+type ScoreBandFilter = "ALL" | "HIGH" | "GOOD" | "PASS" | "LOW";
+type SortMode = "SUBMITTED_DESC" | "SCORE_DESC" | "SCORE_ASC" | "LATE_DESC" | "NAME_ASC";
+
+const SORT_OPTIONS: { value: SortMode; label: string }[] = [
+  { value: "SUBMITTED_DESC", label: "Nộp mới nhất" },
+  { value: "SCORE_DESC", label: "Điểm cao → thấp" },
+  { value: "SCORE_ASC", label: "Điểm thấp → cao" },
+  { value: "LATE_DESC", label: "Nộp muộn nhất" },
+  { value: "NAME_ASC", label: "Tên A → Z" },
+];
+
+const SCORE_BAND_DEFS: { key: Exclude<ScoreBandFilter, "ALL">; label: string; rangeLabel: string; barClass: string; textClass: string; test: (s: number) => boolean }[] = [
+  { key: "HIGH", label: "Giỏi", rangeLabel: "≥ 8.0", barClass: "fill-[var(--status-success)]", textClass: "text-[var(--status-success)]", test: (s) => s >= 8 },
+  { key: "GOOD", label: "Khá", rangeLabel: "6.5 – 7.9", barClass: "fill-[var(--jade)]", textClass: "text-[var(--jade)]", test: (s) => s >= 6.5 && s < 8 },
+  { key: "PASS", label: "Trung bình", rangeLabel: "5.0 – 6.4", barClass: "fill-[var(--status-warning)]", textClass: "text-[var(--status-warning)]", test: (s) => s >= 5 && s < 6.5 },
+  { key: "LOW", label: "Yếu", rangeLabel: "< 5.0", barClass: "fill-[var(--accent-danger)]", textClass: "text-[var(--accent-danger)]", test: (s) => s < 5 },
+];
+
 export default function AssignmentDetailPage() {
   const { id } = useParams<{ id: string }>();
   return (
-    <SaasShell variant="app" title="Chi tiết bài tập" description="Theo dõi bài nộp và điểm tự chấm của học sinh; sửa, gia hạn hoặc hủy bài.">
+    <SaasShell variant="app" title="Chi tiết bài tập" description="Theo dõi bài nộp, điểm số, học sinh nộp muộn hoặc chưa làm và xuất danh sách.">
       <AssignmentDetail id={id} />
     </SaasShell>
   );
@@ -59,6 +82,92 @@ function scoreClass(score: number) {
   return "text-[var(--accent-danger)]";
 }
 
+function formatLateBy(submittedAt: string | null | undefined, deadline: string | null | undefined): string | null {
+  const subMs = parseLocalDateTime(submittedAt)?.getTime();
+  const dueMs = parseLocalDateTime(deadline)?.getTime();
+  if (subMs == null || dueMs == null) return null;
+  const diffMs = subMs - dueMs;
+  if (diffMs <= 0) return null;
+  const totalMinutes = Math.max(1, Math.round(diffMs / 60_000));
+  if (totalMinutes < 60) return `Muộn ${totalMinutes} phút`;
+  const totalHours = Math.floor(totalMinutes / 60);
+  const remMinutes = totalMinutes % 60;
+  if (totalHours < 24) {
+    return remMinutes > 0 ? `Muộn ${totalHours} giờ ${remMinutes} phút` : `Muộn ${totalHours} giờ`;
+  }
+  const days = Math.floor(totalHours / 24);
+  const remHours = totalHours % 24;
+  return remHours > 0 ? `Muộn ${days} ngày ${remHours} giờ` : `Muộn ${days} ngày`;
+}
+
+function lateDiffMs(submittedAt: string | null | undefined, deadline: string | null | undefined): number {
+  const subMs = parseLocalDateTime(submittedAt)?.getTime();
+  const dueMs = parseLocalDateTime(deadline)?.getTime();
+  if (subMs == null || dueMs == null) return -1;
+  return subMs - dueMs;
+}
+
+function csvCell(value: unknown): string {
+  const raw = value == null ? "" : String(value);
+  const escaped = raw.replaceAll('"', '""');
+  return `"${escaped}"`;
+}
+
+function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionItem[]) {
+  const headers = [
+    "Mã HS",
+    "Họ và tên",
+    "Email",
+    "Trạng thái",
+    "Điểm (thang 10)",
+    "Thời gian trễ",
+    ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Số tin nhắn"] : []),
+    ...(assignment.assignmentType === "CONTEXT_READING" ? ["Thời gian đọc"] : []),
+    "Bắt đầu",
+    "Nộp lúc",
+  ];
+  const lines = [
+    headers.map(csvCell).join(","),
+    ...rows.map((r) => {
+      const statusLabel = SUBMISSION_STATUS_META[r.status]?.label ?? r.status;
+      const lateText = r.status === "LATE_SUBMITTED" ? (formatLateBy(r.submittedAt, assignment.deadline) ?? "") : "";
+      const rowValues: unknown[] = [
+        r.studentCode ?? "",
+        r.fullName,
+        r.email ?? "",
+        statusLabel,
+        r.score != null ? r.score.toFixed(2) : "",
+        lateText,
+        ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? [r.messageCount ?? ""] : []),
+        ...(assignment.assignmentType === "CONTEXT_READING" ? [formatDuration(r.readingDurationSeconds)] : []),
+        formatLocalDateTime(r.startedAt),
+        formatLocalDateTime(r.submittedAt),
+      ];
+      return rowValues.map(csvCell).join(",");
+    }),
+  ];
+  const blob = new Blob(["\uFEFF" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  const safeName = `${assignment.className}-${assignment.title}`
+    .toLowerCase()
+    .replace(/[^a-z0-9\u00C0-\u1EF9]+/gi, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+  a.download = `bai-nop-${safeName || "lop"}.csv`;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(url);
+}
+
+function previewNames(items: { fullName: string }[], limit = 2): string {
+  if (items.length === 0) return "—";
+  const head = items.slice(0, limit).map((i) => i.fullName).join(", ");
+  return items.length > limit ? `${head} và ${items.length - limit} HS khác` : head;
+}
+
 function AssignmentDetail({ id }: { id: string }) {
   const router = useRouter();
   const query = useAssignmentGradebook(id);
@@ -68,7 +177,18 @@ function AssignmentDetail({ id }: { id: string }) {
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
-  const [statusFilter, setStatusFilter] = React.useState<SubmissionStatus | "ALL">("ALL");
+  const [statusFilter, setStatusFilter] = React.useState<SubmissionFilterTab>("ALL");
+  const [scoreBand, setScoreBand] = React.useState<ScoreBandFilter>("ALL");
+  const [sortBy, setSortBy] = React.useState<SortMode>("SUBMITTED_DESC");
+  const [page, setPage] = React.useState(0);
+  const [size, setSize] = React.useState(PAGE_SIZES[0]);
+
+  const resetKey = `${id}|${search}|${statusFilter}|${scoreBand}|${sortBy}`;
+  const [lastResetKey, setLastResetKey] = React.useState(resetKey);
+  if (resetKey !== lastResetKey) {
+    setLastResetKey(resetKey);
+    setPage(0);
+  }
 
   if (query.isPending) {
     return (
@@ -102,15 +222,61 @@ function AssignmentDetail({ id }: { id: string }) {
   const count = (s: SubmissionStatus) => subs.filter((x) => x.status === s).length;
   const scored = subs.filter((x) => x.score != null);
   const avgScore = scored.length ? scored.reduce((sum, x) => sum + (x.score ?? 0), 0) / scored.length : null;
+  const lateSubs = subs.filter((x) => x.status === "LATE_SUBMITTED");
+  const unsubmittedSubs = subs.filter((x) => x.status === "NOT_STARTED" || x.status === "IN_PROGRESS" || x.status === "MISSED");
+  const lowScoredSubs = scored.filter((x) => (x.score ?? 0) < 5);
+
+  const maxScore = scored.length > 0 ? Math.max(...scored.map((x) => x.score ?? 0)) : null;
+  const topStudents = maxScore != null ? scored.filter((x) => x.score === maxScore) : [];
+  const minScore = scored.length > 0 ? Math.min(...scored.map((x) => x.score ?? 0)) : null;
+  const lowestStudents = minScore != null ? scored.filter((x) => x.score === minScore) : [];
+
+  const earliestFinisher = subs
+    .filter((x) => (x.status === "SUBMITTED" || x.status === "LATE_SUBMITTED") && x.submittedAt)
+    .sort((x, y) => (x.submittedAt ?? "").localeCompare(y.submittedAt ?? ""))[0];
+
   const q = normalizeText(search);
-  // Work handed in comes first (newest first), so the teacher sees results without scrolling past the class list.
   const shown = subs
-    .filter(
-      (r) =>
-        (statusFilter === "ALL" || r.status === statusFilter) &&
-        (!q || normalizeText(`${r.fullName} ${r.studentCode ?? ""} ${r.email ?? ""}`).includes(q)),
-    )
-    .sort((x, y) => (y.submittedAt ?? "").localeCompare(x.submittedAt ?? ""));
+    .filter((r) => {
+      if (statusFilter === "UNSUBMITTED" && !(r.status === "NOT_STARTED" || r.status === "IN_PROGRESS" || r.status === "MISSED")) {
+        return false;
+      }
+      if (statusFilter === "LATE_SUBMITTED" && r.status !== "LATE_SUBMITTED") return false;
+      if (statusFilter === "SUBMITTED" && r.status !== "SUBMITTED") return false;
+      if (statusFilter === "MISSED" && r.status !== "MISSED") return false;
+      if (statusFilter === "LOW_SCORE" && (r.score == null || r.score >= 5)) return false;
+
+      if (scoreBand !== "ALL") {
+        const bandDef = SCORE_BAND_DEFS.find((b) => b.key === scoreBand);
+        if (bandDef && (r.score == null || !bandDef.test(r.score))) return false;
+      }
+
+      if (!q) return true;
+      return normalizeText(`${r.fullName} ${r.studentCode ?? ""} ${r.email ?? ""}`).includes(q);
+    })
+    .sort((x, y) => {
+      if (sortBy === "SCORE_DESC") {
+        return (y.score ?? -1) - (x.score ?? -1) || x.fullName.localeCompare(y.fullName, "vi");
+      }
+      if (sortBy === "SCORE_ASC") {
+        return (x.score ?? 999) - (y.score ?? 999) || x.fullName.localeCompare(y.fullName, "vi");
+      }
+      if (sortBy === "LATE_DESC") {
+        const lx = x.status === "LATE_SUBMITTED" ? lateDiffMs(x.submittedAt, a.deadline) : -1;
+        const ly = y.status === "LATE_SUBMITTED" ? lateDiffMs(y.submittedAt, a.deadline) : -1;
+        return ly - lx || (y.submittedAt ?? "").localeCompare(x.submittedAt ?? "");
+      }
+      if (sortBy === "NAME_ASC") {
+        return x.fullName.localeCompare(y.fullName, "vi");
+      }
+      return (y.submittedAt ?? "").localeCompare(x.submittedAt ?? "") || x.fullName.localeCompare(y.fullName, "vi");
+    });
+
+  const totalPages = Math.max(1, Math.ceil(shown.length / size));
+  const safePage = Math.min(page, totalPages - 1);
+  if (safePage !== page) setPage(safePage);
+  const paged = shown.slice(safePage * size, safePage * size + size);
+
   const cancelled = a.status === "CANCELLED";
   // "Đóng bài" = ARCHIVED o BE: hoc sinh khong lam / nop duoc nua, ket qua van giu.
   const closed = a.status === "ARCHIVED";
@@ -125,6 +291,38 @@ function AssignmentDetail({ id }: { id: string }) {
         onError: (err) => toast.error(apiErrorMessage(err, "Không cập nhật được bài tập.")),
       },
     );
+
+  const copyUnsubmittedList = () => {
+    if (unsubmittedSubs.length === 0) return;
+    if (!navigator.clipboard) {
+      toast.error("Trình duyệt không hỗ trợ sao chép");
+      return;
+    }
+    const header = `Nhắc nộp bài: ${a.title} (Lớp ${a.className} · Hạn ${formatLocalDateTime(a.deadline)})`;
+    const rowsText = unsubmittedSubs.map(
+      (s, idx) => `${idx + 1}. ${s.studentCode ? `${s.studentCode} - ` : ""}${s.fullName} (${SUBMISSION_STATUS_META[s.status]?.label ?? s.status})`,
+    );
+    navigator.clipboard
+      .writeText([header, `Chưa nộp (${unsubmittedSubs.length} học sinh):`, ...rowsText].join("\n"))
+      .then(() => toast.success(`Đã sao chép danh sách ${unsubmittedSubs.length} học sinh chưa nộp`))
+      .catch(() => toast.error("Không sao chép được danh sách"));
+  };
+
+  const jumpToSubmissions = (tab: SubmissionFilterTab, sort?: SortMode) => {
+    setScoreBand("ALL");
+    setStatusFilter(tab);
+    if (sort) setSortBy(sort);
+    document.getElementById("submission-list")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
+  const filterTabs: { value: SubmissionFilterTab; label: string; count: number }[] = [
+    { value: "ALL", label: "Tất cả", count: subs.length },
+    { value: "UNSUBMITTED", label: "Chưa nộp", count: unsubmittedSubs.length },
+    { value: "LATE_SUBMITTED", label: "Nộp muộn", count: lateSubs.length },
+    { value: "SUBMITTED", label: "Đúng hạn", count: count("SUBMITTED") },
+    ...(scored.length > 0 ? [{ value: "LOW_SCORE" as const, label: "Điểm < 5.0", count: lowScoredSubs.length }] : []),
+    ...(count("MISSED") > 0 ? [{ value: "MISSED" as const, label: "Bỏ lỡ", count: count("MISSED") }] : []),
+  ];
 
   return (
     <div className="space-y-8">
@@ -191,9 +389,9 @@ function AssignmentDetail({ id }: { id: string }) {
         />
         <KpiTile
           label="Chưa nộp"
-          value={count("IN_PROGRESS") + count("NOT_STARTED")}
-          hint={`${count("IN_PROGRESS")} đang làm · ${count("NOT_STARTED")} chưa bắt đầu`}
-          accent="text-[var(--status-warning)]"
+          value={unsubmittedSubs.length}
+          hint={`${count("IN_PROGRESS")} đang làm · ${count("NOT_STARTED")} chưa bắt đầu${count("MISSED") ? ` · ${count("MISSED")} bỏ lỡ` : ""}`}
+          accent={unsubmittedSubs.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}
         />
         <KpiTile
           label="Điểm TB (tự chấm)"
@@ -203,24 +401,196 @@ function AssignmentDetail({ id }: { id: string }) {
         />
       </div>
 
-      <div className="space-y-4">
-        <SectionHeading title="Bài nộp của học sinh" description="Điểm do hệ thống tự chấm theo thang 10 khi học sinh nộp bài." />
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm học sinh, mã HS, email..." />
-          <StaffFormSelect
-            value={statusFilter}
-            onValueChange={setStatusFilter}
-            options={[
-              { value: "ALL" as const, label: `Mọi trạng thái (${subs.length})` },
-              ...(Object.keys(SUBMISSION_STATUS_META) as SubmissionStatus[]).map((s) => ({
-                value: s,
-                label: `${SUBMISSION_STATUS_META[s].label} (${count(s)})`,
-              })),
-            ]}
-            className="w-full sm:w-[220px]"
-          />
+      {/* Diem nhan cua lop trong bai tap nay */}
+      <section aria-label="Điểm nhấn của lớp" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {scored.length > 0 && maxScore != null ? (
+          <button
+            type="button"
+            onClick={() => jumpToSubmissions("ALL", "SCORE_DESC")}
+            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+          >
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm cao nhất</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{maxScore.toFixed(2)}</p>
+            <p className="mt-1 truncate text-xs text-content-muted" title={topStudents.map((s) => s.fullName).join(", ")}>
+              {previewNames(topStudents)}
+            </p>
+          </button>
+        ) : (
+          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Nộp sớm nhất</p>
+            <p className="mt-1 truncate text-base font-bold text-content-heading">
+              {earliestFinisher ? earliestFinisher.fullName : "Chưa có bài nộp"}
+            </p>
+            <p className="mt-1 text-xs tabular-nums text-content-muted">
+              {earliestFinisher ? formatLocalDateTime(earliestFinisher.submittedAt) : "—"}
+            </p>
+          </div>
+        )}
+
+        {scored.length > 0 && minScore != null ? (
+          <button
+            type="button"
+            onClick={() => jumpToSubmissions(lowScoredSubs.length > 0 ? "LOW_SCORE" : "ALL", "SCORE_ASC")}
+            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+          >
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm thấp nhất · Cần hỗ trợ</p>
+            <p className={cn("mt-1 text-xl font-bold tabular-nums", minScore < 5 ? "text-[var(--accent-danger)]" : "text-content-heading")}>
+              {minScore.toFixed(2)}
+              <span className="ml-1.5 text-xs font-normal text-content-muted">({lowScoredSubs.length} HS &lt; 5.0)</span>
+            </p>
+            <p className="mt-1 truncate text-xs text-content-muted" title={lowestStudents.map((s) => s.fullName).join(", ")}>
+              {previewNames(lowestStudents)}
+            </p>
+          </button>
+        ) : (
+          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Đúng hạn</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{count("SUBMITTED")}</p>
+            <p className="mt-1 text-xs text-content-muted">Hoàn thành trước hạn nộp</p>
+          </div>
+        )}
+
+        <button
+          type="button"
+          onClick={() => jumpToSubmissions("LATE_SUBMITTED", "LATE_DESC")}
+          className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+        >
+          <p className="text-xs font-semibold text-[var(--text-tertiary)]">Học sinh nộp muộn</p>
+          <p className={cn("mt-1 text-xl font-bold tabular-nums", lateSubs.length > 0 ? "text-[var(--status-warning)]" : "text-content-heading")}>
+            {lateSubs.length}
+          </p>
+          <p className="mt-1 truncate text-xs text-content-muted" title={lateSubs.map((s) => s.fullName).join(", ")}>
+            {lateSubs.length > 0 ? previewNames(lateSubs) : "Không có học sinh nộp muộn"}
+          </p>
+        </button>
+
+        <div className="flex flex-col justify-between rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
+          <button
+            type="button"
+            onClick={() => jumpToSubmissions("UNSUBMITTED")}
+            className="text-left"
+          >
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Chưa hoàn thành</p>
+            <p className={cn("mt-1 text-xl font-bold tabular-nums", unsubmittedSubs.length > 0 ? "text-[var(--accent-danger)]" : "text-[var(--status-success)]")}>
+              {unsubmittedSubs.length}
+            </p>
+          </button>
+          <div className="mt-1 flex items-center justify-between gap-2">
+            <span className="truncate text-xs text-content-muted">
+              {unsubmittedSubs.length > 0 ? previewNames(unsubmittedSubs, 1) : "Cả lớp đã hoàn thành"}
+            </span>
+            {unsubmittedSubs.length > 0 && (
+              <button type="button" onClick={copyUnsubmittedList} className="archive-link shrink-0 text-xs">
+                <Copy className="h-3 w-3" aria-hidden="true" /> Sao chép DS
+              </button>
+            )}
+          </div>
         </div>
-        <SubmissionTable rows={shown} assignmentType={a.assignmentType} />
+      </section>
+
+      {/* Pho diem */}
+      {scored.length > 0 && (
+        <section aria-label="Phổ điểm" className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm font-bold text-content-heading">Phổ điểm ({scored.length} bài đã chấm)</p>
+            {scoreBand !== "ALL" && (
+              <button type="button" className="archive-link text-xs" onClick={() => setScoreBand("ALL")}>
+                Hiển thị tất cả mức điểm
+              </button>
+            )}
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {SCORE_BAND_DEFS.map((band) => {
+              const bandCount = scored.filter((x) => x.score != null && band.test(x.score)).length;
+              const pct = scored.length > 0 ? Math.round((bandCount / scored.length) * 100) : 0;
+              const active = scoreBand === band.key;
+              return (
+                <button
+                  key={band.key}
+                  type="button"
+                  onClick={() => setScoreBand(active ? "ALL" : band.key)}
+                  className={cn(
+                    "rounded-sm border p-3 text-left transition-colors",
+                    active
+                      ? "border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)]"
+                      : "border-[var(--border-default)] hover:border-[var(--border-strong)]",
+                  )}
+                >
+                  <div className="flex items-baseline justify-between gap-2">
+                    <span className="text-xs font-semibold text-content-heading">
+                      {band.label} <span className="font-normal text-content-muted">({band.rangeLabel})</span>
+                    </span>
+                    <span className={cn("text-sm font-bold tabular-nums", band.textClass)}>
+                      {bandCount} <span className="text-xs font-normal text-content-muted">({pct}%)</span>
+                    </span>
+                  </div>
+                  <div className="mt-2 h-1.5 w-full overflow-hidden rounded-sm bg-[var(--status-neutral-bg)]">
+                    <svg className="block h-full w-full" aria-hidden="true">
+                      <rect width={`${pct}%`} height="100%" className={band.barClass} />
+                    </svg>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      <div id="submission-list" className="scroll-mt-6 space-y-4">
+        <SectionHeading
+          title="Bài nộp của học sinh"
+          description="Điểm do hệ thống tự chấm theo thang 10 khi học sinh nộp bài."
+          actions={
+            <button
+              type="button"
+              className="btn-line"
+              disabled={shown.length === 0}
+              onClick={() => exportSubmissionsCsv(a, shown)}
+            >
+              <Download className="h-4 w-4" aria-hidden="true" /> Xuất CSV ({shown.length})
+            </button>
+          }
+        />
+
+        <SegmentedFilter
+          variant="pills"
+          label="Lọc trạng thái bài nộp"
+          value={statusFilter}
+          onChange={(v) => {
+            setScoreBand("ALL");
+            setStatusFilter(v);
+          }}
+          options={filterTabs}
+        />
+
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm học sinh, mã HS, email..." />
+          <div className="flex flex-wrap items-center gap-2">
+            <StaffFormSelect
+              value={sortBy}
+              onValueChange={(v) => setSortBy(v as SortMode)}
+              options={SORT_OPTIONS}
+              searchable={false}
+              className="w-full sm:w-[190px]"
+            />
+          </div>
+        </div>
+
+        <SubmissionTable rows={paged} assignmentType={a.assignmentType} deadline={a.deadline} />
+
+        {shown.length > 0 && (
+          <TablePagination
+            pageIndex={safePage}
+            pageSize={size}
+            total={shown.length}
+            pageSizeOptions={PAGE_SIZES}
+            onPageChange={setPage}
+            onPageSizeChange={(n) => {
+              setSize(n);
+              setPage(0);
+            }}
+          />
+        )}
       </div>
 
       <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} assignment={a} />
@@ -262,7 +632,15 @@ function AssignmentDetail({ id }: { id: string }) {
 }
 
 /* ───────────────────────── Submissions ───────────────────────── */
-function SubmissionTable({ rows, assignmentType }: { rows: SubmissionItem[]; assignmentType: AssignmentGradebook["assignmentType"] }) {
+function SubmissionTable({
+  rows,
+  assignmentType,
+  deadline,
+}: {
+  rows: SubmissionItem[];
+  assignmentType: AssignmentGradebook["assignmentType"];
+  deadline: string;
+}) {
   // Messages only count for a chat assignment and reading time only for a reading one; a test shows neither.
   const columns = React.useMemo<ColumnDef<SubmissionItem, unknown>[]>(
     () => [
@@ -318,10 +696,21 @@ function SubmissionTable({ rows, assignmentType }: { rows: SubmissionItem[]; ass
       {
         accessorKey: "submittedAt",
         header: "Nộp lúc",
-        cell: ({ row }) => <span className="tabular-nums text-content-muted">{formatLocalDateTime(row.original.submittedAt)}</span>,
+        cell: ({ row }) => {
+          const lateText =
+            row.original.status === "LATE_SUBMITTED"
+              ? formatLateBy(row.original.submittedAt, deadline)
+              : null;
+          return (
+            <div className="tabular-nums">
+              <span className="text-content-muted">{formatLocalDateTime(row.original.submittedAt)}</span>
+              {lateText && <span className="block text-xs font-medium text-[var(--status-warning)]">{lateText}</span>}
+            </div>
+          );
+        },
       },
     ],
-    [assignmentType],
+    [assignmentType, deadline],
   );
   return <StaffDataTable columns={columns} data={rows} emptyMessage="Không có học sinh phù hợp." />;
 }

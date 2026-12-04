@@ -105,7 +105,7 @@ function ClassesContent() {
           options={[{ value: ALL, label: "Tất cả khối" }, ...CLASS_GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` }))]}
           className="w-full sm:w-36"
         />
-        <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full sm:w-44" />
+        <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full sm:w-52" />
         <StaffFormSelect value={status} onValueChange={setStatus} options={STATUS_OPTIONS} searchable={false} className="w-full sm:w-44" />
         <StaffFormSelect value={sort} onValueChange={setSort} options={SORTS} className="w-full sm:w-44" />
         <div className="hidden flex-1 sm:block" />
