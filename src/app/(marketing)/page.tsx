@@ -4,6 +4,7 @@ export const metadata = pageMetadata("/", "HistoryTalk - Trò chuyện và khám
 import nextDynamic from "next/dynamic";
 import { Suspense } from "react";
 import { HeroSection } from "@/components/marketing/section/hero-section";
+import { VideoSection } from "@/components/marketing/section/video-section";
 import type { Character } from "@/services/character.service";
 import { mapCharacter } from "@/services/character.service";
 import { axiosServer } from "@/configs/axios.server";
@@ -79,6 +80,7 @@ export default async function MarketingPage() {
     <div data-marketing-scroll className="w-full">
       <SiteSchema />
       <HeroSection initialCharacters={heroCharacters} />
+      <VideoSection />
       <Suspense fallback={<SectionSkeleton />}>
         <ProblemSection />
       </Suspense>

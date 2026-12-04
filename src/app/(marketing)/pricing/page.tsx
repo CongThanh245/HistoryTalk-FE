@@ -249,7 +249,7 @@ export default function PricingPage() {
 
   return (
     <div ref={pageRef} className="w-full overflow-hidden">
-      <section className="relative overflow-hidden pb-10 pt-32 md:pb-14 md:pt-40">
+      <section className="relative overflow-hidden pb-10 pt-8 md:pb-14 md:pt-10">
         <Container className="relative">
           <div data-pricing-hero className="flex items-center justify-between gap-4 border-b border-[var(--text-primary)] pb-3">
             {plans.length > 0 && (
@@ -257,16 +257,16 @@ export default function PricingPage() {
             )}
           </div>
 
-          <div className="mt-10 grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="mt-8 grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
             <div>
-              <h1 data-pricing-hero className="archive-title max-w-4xl text-[clamp(36px,6vw,72px)]">
+              <h1 data-pricing-hero className="archive-title max-w-4xl text-[clamp(34px,4.4vw,60px)]">
                 Chọn gói học phù hợp
                 <br />
                 <em>với hành trình lịch sử của bạn</em>
               </h1>
 
               <p data-pricing-hero className="mt-6 max-w-2xl text-base leading-8 text-[var(--text-secondary)]">
-                Các gói được tải trực tiếp từ hệ thống thanh toán, luôn phản ánh giá và giới hạn token hiện tại.
+                Mỗi gói ghi rõ giá và lượng token dành cho trò chuyện với nhân vật lịch sử, để bạn chọn đúng nhu cầu học của mình.
               </p>
 
               <div data-pricing-hero className="mt-8">

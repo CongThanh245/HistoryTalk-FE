@@ -465,13 +465,13 @@ export default function FeaturePage() {
         <div ref={progressRef} className="h-full origin-left bg-(--accent-gold)" />
       </div>
 
-      <section className="relative min-h-[calc(100svh-80px)] overflow-hidden pb-20 pt-32">
+      <section className="relative overflow-hidden pb-20 pt-8 md:pt-10">
         <div className="absolute inset-0 pointer-events-none opacity-60 bg-[linear-gradient(var(--border-default)_1px,transparent_1px),linear-gradient(90deg,var(--border-default)_1px,transparent_1px)] bg-size-[72px_72px]" />
 
         <Container className="relative z-10">
           <div className="grid items-center gap-12 lg:grid-cols-[0.88fr_1.12fr] lg:gap-16">
             <div>
-              <h1 data-hero-copy className="archive-title mb-4 text-[clamp(2.5rem,5.2vw,4.5rem)] leading-[1.1]">
+              <h1 data-hero-copy className="archive-title mb-4 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1]">
                 Bộ tính năng giúp lịch sử <em>trở thành một cuộc đối thoại</em>
               </h1>
               <p data-hero-copy className="mt-6 max-w-2xl border-t border-(--text-primary) pt-4 text-base leading-8 text-(--text-secondary) lg:text-lg">
@@ -543,7 +543,7 @@ export default function FeaturePage() {
               <div className="mt-4 grid border-l border-t border-(--text-primary) sm:grid-cols-3">
                 {[
                   "Hỏi đáp theo nhân vật",
-                  "Học theo từng sự kiện lịch sử",
+                  "Học theo sự kiện",
                   "Quiz sau hội thoại",
                 ].map((item) => (
                   <div

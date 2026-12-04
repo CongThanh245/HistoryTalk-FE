@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState, lazy, Suspense } from "react";
 import Image from "next/image";
-import { Play, X } from "lucide-react";
 import { Container } from "../container";
 import { MarketingButton } from "@/components/commons/marketing-button";
 import { isValidUrl } from "@/lib/utils/url";
@@ -97,7 +96,6 @@ export function HeroSection({
   const lineRef = useRef<HTMLDivElement>(null);
   const [isReady, setIsReady] = useState(false);
   const [showCarousel, setShowCarousel] = useState(false);
-  const [isVideoOpen, setIsVideoOpen] = useState(false);
 
   // Defer animations để tránh chạy ngay lập tức khi mount
   useEffect(() => {
@@ -294,29 +292,14 @@ export function HeroSection({
                 </p>
               </div>
 
-              <div className="hero-stagger-item flex items-center gap-3 pt-1 lg:pt-4 [&>button:last-child]:hidden">
-                <button
-                  type="button"
-                  aria-label="Xem video giới thiệu"
-                  onClick={() => setIsVideoOpen(true)}
-                  className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-sm border border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] active:scale-95 lg:h-[58px] lg:w-[58px]"
-                >
-                  <Play className="h-5 w-5 translate-x-0.5 fill-current lg:h-6 lg:w-6" />
-                </button>
+              {/* The TVC plays in its own section below; a ▶ button here read as "play a game". */}
+              <div className="hero-stagger-item flex items-center gap-3 pt-1 lg:pt-4">
                 <MarketingButton
                   href="/home"
                   className="flex min-w-0 flex-1 rounded-sm border-[var(--accent-gold)] bg-[var(--accent-gold)] font-bold uppercase tracking-[0.08em] text-white backdrop-blur-none hover:border-[var(--accent-bronze)] hover:bg-[var(--accent-bronze)] lg:inline-flex lg:w-auto lg:flex-none lg:overflow-visible"
                 >
                   TRẢI NGHIỆM NGAY
                 </MarketingButton>
-                <button
-                  type="button"
-                  aria-label="Xem video giới thiệu"
-                  onClick={() => setIsVideoOpen(true)}
-                  className="grid h-[50px] w-[50px] shrink-0 place-items-center rounded-sm border border-[var(--text-primary)] bg-transparent text-[var(--text-primary)] transition-colors duration-150 hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] active:scale-95 lg:h-[58px] lg:w-[58px]"
-                >
-                  <Play className="h-5 w-5 translate-x-0.5 fill-current lg:h-6 lg:w-6" />
-                </button>
               </div>
             </div>
           </div>
@@ -337,36 +320,6 @@ export function HeroSection({
           </div>
         </div>
       </Container>
-      {isVideoOpen && (
-        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/85 px-4">
-          <button
-            type="button"
-            aria-label="Đóng video"
-            onClick={() => setIsVideoOpen(false)}
-            className="absolute inset-0"
-          />
-          <div className="relative z-10 w-full max-w-5xl overflow-hidden rounded-sm border border-border-card bg-black shadow-[var(--shadow-soft)]">
-            <button
-              type="button"
-              aria-label="Đóng"
-              onClick={() => setIsVideoOpen(false)}
-              className="absolute right-3 top-3 z-20 grid h-9 w-9 place-items-center rounded-sm border border-white/30 bg-black/60 text-white transition-colors hover:border-[var(--accent-gold)] hover:bg-[var(--accent-gold)]"
-            >
-              <X className="h-4 w-4" />
-            </button>
-            <video
-              className="aspect-video w-full bg-black object-cover"
-              src="/TVC.mp4"
-              autoPlay
-              controls
-              playsInline
-              preload="none"
-            >
-              Trình duyệt của bạn không hỗ trợ video.
-            </video>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

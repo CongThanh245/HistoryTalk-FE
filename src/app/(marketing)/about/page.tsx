@@ -54,11 +54,11 @@ export default function AboutPage() {
   return (
     <>
       {/* ── Hero ── */}
-      <section className="relative overflow-hidden pb-16 pt-32 md:pb-24">
+      <section className="relative overflow-hidden pb-16 pt-8 md:pb-24 md:pt-10">
         <Container>
           <div className="max-w-3xl">
             <span className={eyebrow}>Về chúng tôi</span>
-            <h1 className="archive-title mb-6 text-[clamp(2.5rem,5.2vw,4.5rem)] leading-[1.1]">
+            <h1 className="archive-title mb-6 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1]">
               Để lịch sử được <span className="text-(--accent-gold)">kể lại bằng chính người trong cuộc</span>
             </h1>
             <p className="max-w-2xl text-lg leading-relaxed text-(--text-secondary)">
