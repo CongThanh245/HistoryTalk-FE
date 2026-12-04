@@ -520,6 +520,57 @@ export default function AdminDashboardPage() {
           </div>
         )}
 
+        {/* ── Date range selector (controls all period-filtered KPIs & charts below) ── */}
+        <div className="flex flex-wrap items-center gap-3 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3">
+          <CalendarIcon className="h-4 w-4 text-[var(--content-muted)] shrink-0" />
+          <span className="text-xs font-semibold text-[var(--content-muted)] shrink-0">Khoảng thời gian:</span>
+          <div className="flex items-center gap-2">
+            <DateInput
+              value={from}
+              max={to}
+              onValueChange={(v) => v && setFrom(v)}
+              wrapperClassName="w-[8.5rem]"
+              className="w-full rounded-sm border border-[var(--card-light-border)] bg-transparent px-2 py-1 text-xs text-[var(--content-heading)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+            />
+            <span className="text-xs text-[var(--content-muted)]">→</span>
+            <DateInput
+              value={to}
+              min={from}
+              max={todayISO()}
+              onValueChange={(v) => v && setTo(v)}
+              wrapperClassName="w-[8.5rem]"
+              className="w-full rounded-sm border border-[var(--card-light-border)] bg-transparent px-2 py-1 text-xs text-[var(--content-heading)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
+            />
+          </div>
+          <div className="flex items-center gap-1 ml-2">
+            {(["day", "week", "month", "year"] as const).map((g) => {
+              const yearDisabled = g === "year" && isSameYear;
+              return (
+                <button
+                  key={g}
+                  type="button"
+                  disabled={yearDisabled}
+                  title={yearDisabled ? "Chọn khoảng thời gian từ 2 năm trở lên để xem theo năm" : undefined}
+                  onClick={() => setGranularity(g)}
+                  className={cn(
+                    "rounded-sm px-3 py-1 text-[11px] font-bold transition-all duration-200",
+                    granularity === g
+                      ? "bg-[var(--text-primary)] text-[var(--text-inverse)]"
+                      : yearDisabled
+                        ? "cursor-not-allowed text-[var(--content-muted)] opacity-40"
+                        : "bg-transparent text-[var(--content-muted)] hover:text-[var(--text-primary)]"
+                  )}
+                >
+                  {g === "day" ? "Ngày" : g === "week" ? "Tuần" : g === "month" ? "Tháng" : "Năm"}
+                </button>
+              );
+            })}
+          </div>
+          {anyLoading && (
+            <div className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-gold)] border-t-transparent" />
+          )}
+        </div>
+
         {/* ── Row 1: KPI cards (4-column balanced grid) ── */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
@@ -567,17 +618,19 @@ export default function AdminDashboardPage() {
             }
           />
           <KpiCard
-            title="Học tập & Quiz"
-            value={`${(quiz?.summary.completionRate ?? 0).toFixed(1)}%`}
+            title="Điểm TB Quiz"
+            value={`${(quiz?.summary.averageScorePercentage ?? 0).toFixed(1)}%`}
             icon={TrophyIcon}
             color="var(--status-success)"
             loading={quizLoading}
             sub={
               <span className="flex flex-col gap-0.5">
-                <span>Điểm TB: <strong className="text-[var(--content-heading)]">{(quiz?.summary.averageScorePercentage ?? 0).toFixed(1)}%</strong></span>
                 <span>
-                  {fmtNum(quiz?.summary.completedSessions)}/{fmtNum(quiz?.summary.startedSessions)} lượt ·{" "}
-                  {fmtNum(isSchoolFiltered ? quiz?.summary.totalQuizzes : platform?.totalQuizzes ?? quiz?.summary.totalQuizzes)} quiz
+                  Hoàn thành: <strong className="text-[var(--content-heading)]">{(quiz?.summary.completionRate ?? 0).toFixed(1)}%</strong>{" "}
+                  ({fmtNum(quiz?.summary.completedSessions)}/{fmtNum(quiz?.summary.startedSessions)} lượt)
+                </span>
+                <span>
+                  Tổng: <strong>{fmtNum(isSchoolFiltered ? quiz?.summary.totalQuizzes : platform?.totalQuizzes ?? quiz?.summary.totalQuizzes)}</strong> quiz
                 </span>
               </span>
             }
@@ -691,7 +744,7 @@ export default function AdminDashboardPage() {
             </>
           )}
           <KpiCard
-            title={isSchoolFiltered ? "Token trường trong khoảng" : isB2B ? "Token B2B trong khoảng" : isB2C ? "Token B2C trong khoảng" : "Token dùng trong khoảng"}
+            title={`${isSchoolFiltered ? "Token trường" : isB2B ? "Token B2B" : isB2C ? "Token B2C" : "Token"} trong kỳ (${from.slice(8, 10)}/${from.slice(5, 7)} – ${to.slice(8, 10)}/${to.slice(5, 7)})`}
             value={fmtNum(tokenAnalytics?.summary?.totalTokens)}
             icon={FlameIcon}
             color="var(--accent-danger)"
@@ -709,57 +762,6 @@ export default function AdminDashboardPage() {
               )
             }
           />
-        </div>
-
-        {/* ── Row 2: Date range selector ── */}
-        <div className="flex flex-wrap items-center gap-3 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3">
-          <CalendarIcon className="h-4 w-4 text-[var(--content-muted)] shrink-0" />
-          <span className="text-xs font-semibold text-[var(--content-muted)] shrink-0">Khoảng thời gian:</span>
-          <div className="flex items-center gap-2">
-            <DateInput
-              value={from}
-              max={to}
-              onValueChange={(v) => v && setFrom(v)}
-              wrapperClassName="w-[8.5rem]"
-              className="w-full rounded-sm border border-[var(--card-light-border)] bg-transparent px-2 py-1 text-xs text-[var(--content-heading)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
-            />
-            <span className="text-xs text-[var(--content-muted)]">→</span>
-            <DateInput
-              value={to}
-              min={from}
-              max={todayISO()}
-              onValueChange={(v) => v && setTo(v)}
-              wrapperClassName="w-[8.5rem]"
-              className="w-full rounded-sm border border-[var(--card-light-border)] bg-transparent px-2 py-1 text-xs text-[var(--content-heading)] focus:outline-none focus:ring-1 focus:ring-[var(--accent-gold)]"
-            />
-          </div>
-          <div className="flex items-center gap-1 ml-2">
-            {(["day", "week", "month", "year"] as const).map((g) => {
-              const yearDisabled = g === "year" && isSameYear;
-              return (
-                <button
-                  key={g}
-                  type="button"
-                  disabled={yearDisabled}
-                  title={yearDisabled ? "Chọn khoảng thời gian từ 2 năm trở lên để xem theo năm" : undefined}
-                  onClick={() => setGranularity(g)}
-                  className={cn(
-                    "rounded-sm px-3 py-1 text-[11px] font-bold transition-all duration-200",
-                    granularity === g
-                      ? "bg-[var(--text-primary)] text-[var(--text-inverse)]"
-                      : yearDisabled
-                        ? "cursor-not-allowed text-[var(--content-muted)] opacity-40"
-                        : "bg-transparent text-[var(--content-muted)] hover:text-[var(--text-primary)]"
-                  )}
-                >
-                  {g === "day" ? "Ngày" : g === "week" ? "Tuần" : g === "month" ? "Tháng" : "Năm"}
-                </button>
-              );
-            })}
-          </div>
-          {anyLoading && (
-            <div className="ml-auto h-4 w-4 animate-spin rounded-full border-2 border-[var(--accent-gold)] border-t-transparent" />
-          )}
         </div>
 
         {/* ── Row 3: Trend charts ── */}
