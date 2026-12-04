@@ -15,6 +15,7 @@ import {
   type CreateTeacherPayload,
   type AccountListParams,
   type ListParams,
+  type PromoteClassroomPayload,
   type UpdateClassroomPayload,
   type UpdateStaffAccountPayload,
   type UpdateStudentPayload,
@@ -186,6 +187,20 @@ export function useCreateApiClassroom() {
   return useMutation({
     mutationFn: (payload: CreateClassroomPayload) => schoolService.createClassroom(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["saas", "classrooms"] }),
+  });
+}
+
+export function usePromoteApiClassroom() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ sourceClassId, payload }: { sourceClassId: string; payload: PromoteClassroomPayload }) =>
+      schoolService.promoteClassroom(sourceClassId, payload),
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: ["saas", "classrooms"] });
+      void qc.invalidateQueries({ queryKey: ["saas", "classroom"] });
+      void qc.invalidateQueries({ queryKey: ["classroom-students"] });
+      void qc.invalidateQueries({ queryKey: ["dashboard"] });
+    },
   });
 }
 

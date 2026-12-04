@@ -9,7 +9,9 @@ import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StaffFormSelect } from "@/components/staff/staff-form";
+import { academicYearLabel } from "@/components/saas/class-form-dialog";
 import {
   BulkActionBar,
   BulkButton,
@@ -28,10 +30,10 @@ import { GENDER_LABELS } from "@/components/saas/student-edit-dialog";
 import { ImportAccountsTable, ImportErrorsTable } from "@/app/school/_components/import-result";
 import { useRole } from "@/features/auth/usePermission";
 import { apiErrorMessage, useApiSchoolClassrooms, useApiTeacherClassrooms } from "@/features/saas/hooks-api";
-import { useAvailableStudents, useClassroomStudents, useRosterMutations } from "@/features/saas/hooks-assignment-api";
+import { useAvailableStudents, useClassroomStudents, usePromotionCandidates, useRosterMutations } from "@/features/saas/hooks-assignment-api";
 import { STUDENT_IMPORT_FIELDS, autoMapStudentColumns, buildBackendCsv, buildBackendTemplateCsv, decodeImportFile, downloadTextFile, readTable, type ExistingStatus } from "@/features/saas/student-import";
 import { ImportPreviewTable, useImportRows } from "@/components/saas/student-import-preview";
-import { classroomStudentService, type BatchEnrollResult, type ClassroomStudent } from "@/services/assignment.service";
+import { classroomStudentService, type BatchEnrollResult, type ClassroomStudent, type PromotionCandidate, type PromotionCandidateStatus } from "@/services/assignment.service";
 import type { ImportedStudentAccount, StudentImportResult } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
 import { FetchingBadge, FetchingBar } from "@/components/commons/fetching-indicator";
@@ -361,12 +363,27 @@ function BatchResultView({ result, title }: { result: BatchEnrollResult; title: 
 }
 
 /* ───────────────────────── Add students ───────────────────────── */
+function OldClassCandidateBadge({ status, note }: { status: PromotionCandidateStatus; note: string | null }) {
+  if (status === "ELIGIBLE") return null;
+  if (status === "DEACTIVATED") return <NeutralBadge>{note || "Đã khóa"}</NeutralBadge>;
+  return (
+    <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
+      {note || "Đã có lớp"}
+    </span>
+  );
+}
+
 function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; open: boolean; onOpenChange: (open: boolean) => void }) {
+  const isTeacher = useRole() === "TEACHER";
+  const [tab, setTab] = React.useState<"free" | "from-class">("free");
   const [search, setSearch] = React.useState("");
   const debounced = useDebouncedValue(search.trim(), 300);
   const [page, setPage] = React.useState(0);
   // Selection survives paging and searching: id → name (for the summary).
   const [selected, setSelected] = React.useState<Map<string, string>>(() => new Map());
+  const [sourceClassId, setSourceClassId] = React.useState("");
+  const [oldClassSearch, setOldClassSearch] = React.useState("");
+  const [oldSelected, setOldSelected] = React.useState<Set<string>>(() => new Set());
   const [result, setResult] = React.useState<BatchEnrollResult | null>(null);
   const { enroll } = useRosterMutations(classId);
 
@@ -376,14 +393,80 @@ function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; o
     setPage(0);
   }
 
-  const available = useAvailableStudents(classId, { search: debounced || undefined, page, size: 20 }, open && !result);
+  const available = useAvailableStudents(
+    classId,
+    { search: debounced || undefined, page, size: 20 },
+    open && !result && tab === "free",
+  );
   const items = available.data?.items ?? [];
   const totalPages = available.data?.totalPages ?? 0;
 
+  // Archived classrooms for Tab 2 ("Từ lớp cũ"): teachers only see archived classes they manage.
+  const teacherArchived = useApiTeacherClassrooms(
+    { status: "ARCHIVED", page: 0, size: 100 },
+    open && !result && tab === "from-class" && isTeacher,
+  );
+  const schoolArchived = useApiSchoolClassrooms(
+    { status: "ARCHIVED", page: 0, size: 100, sort: "academicYear,desc" },
+    open && !result && tab === "from-class" && !isTeacher,
+  );
+  const archivedQuery = isTeacher ? teacherArchived : schoolArchived;
+  const archivedClasses = (archivedQuery.data?.items ?? []).filter((c) => c.id !== classId);
+  const archivedOptions = archivedClasses.map((c) => ({
+    value: c.id,
+    label: `${c.className} · Khối ${c.gradeLevel ?? "—"} · ${academicYearLabel(c.academicYear)} (${c.studentCount} HS)`,
+  }));
+
+  const candidatesQuery = usePromotionCandidates(
+    sourceClassId || undefined,
+    classId,
+    open && !result && tab === "from-class" && Boolean(sourceClassId),
+  );
+  const candidatePayload = candidatesQuery.data;
+  const candidateSyncKey =
+    open && !result && tab === "from-class" && candidatePayload
+      ? `${classId}|${candidatePayload.sourceClassroomId}|${candidatePayload.candidates.map((c) => `${c.studentId}:${c.eligibilityStatus}`).join(",")}`
+      : "";
+  const [lastCandidateSyncKey, setLastCandidateSyncKey] = React.useState("");
+  if (candidateSyncKey !== lastCandidateSyncKey) {
+    setLastCandidateSyncKey(candidateSyncKey);
+    if (candidatePayload) {
+      setOldSelected(
+        new Set(
+          candidatePayload.candidates
+            .filter((c) => c.eligibilityStatus === "ELIGIBLE")
+            .map((c) => c.studentId),
+        ),
+      );
+    }
+  }
+
+  const candidates = React.useMemo(() => candidatePayload?.candidates ?? [], [candidatePayload]);
+  const eligibleCandidates = React.useMemo(
+    () => candidates.filter((c) => c.eligibilityStatus === "ELIGIBLE"),
+    [candidates],
+  );
+  const filteredCandidates = React.useMemo(() => {
+    const q = oldClassSearch.trim().toLowerCase();
+    if (!q) return candidates;
+    return candidates.filter((c) =>
+      [c.fullName, c.studentCode, c.email, c.userName].some((v) => v?.toLowerCase().includes(q)),
+    );
+  }, [candidates, oldClassSearch]);
+
+  const visibleEligible = filteredCandidates.filter((c) => c.eligibilityStatus === "ELIGIBLE");
+  const allVisibleEligibleSelected =
+    visibleEligible.length > 0 && visibleEligible.every((c) => oldSelected.has(c.studentId));
+
   const reset = () => {
+    setTab("free");
     setSearch("");
     setPage(0);
     setSelected(new Map());
+    setSourceClassId("");
+    setOldClassSearch("");
+    setOldSelected(new Set());
+    setLastCandidateSyncKey("");
     setResult(null);
   };
 
@@ -395,18 +478,31 @@ function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; o
       return next;
     });
 
-  const allVisibleSelected = items.length > 0 && items.every((s) => selected.has(s.uid));
+  const toggleOld = (id: string, checked: boolean) =>
+    setOldSelected((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(id);
+      else next.delete(id);
+      return next;
+    });
 
-  const submit = () =>
-    enroll.mutate([...selected.keys()], {
+  const allVisibleSelected = items.length > 0 && items.every((s) => selected.has(s.uid));
+  const activeCount = tab === "from-class" ? oldSelected.size : selected.size;
+
+  const submit = () => {
+    const ids = tab === "from-class" ? [...oldSelected] : [...selected.keys()];
+    if (ids.length === 0) return;
+    enroll.mutate(ids, {
       onSuccess: (r) => {
         setResult(r);
         setSelected(new Map());
+        setOldSelected(new Set());
         if (r.successCount > 0) toast.success(`Đã thêm ${r.successCount} học sinh vào lớp ${r.className}`);
         else toast.info("Không có học sinh nào được thêm.");
       },
       onError: (error) => toast.error(apiErrorMessage(error, "Không thêm được học sinh. Vui lòng thử lại.")),
     });
+  };
 
   return (
     <Dialog
@@ -416,99 +512,246 @@ function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; o
         onOpenChange(o);
       }}
     >
-      <DialogContent className={cn(DIALOG_CLASS, "sm:max-w-xl")}>
+      <DialogContent className={cn(DIALOG_CLASS, "sm:max-w-2xl")}>
         <DialogHeader>
           <DialogTitle className={DIALOG_TITLE_CLASS}>Thêm học sinh vào lớp</DialogTitle>
           <DialogDescription className="text-content-muted">
-            Học sinh của trường chưa có trong lớp này. Học sinh đang học lớp khác vẫn ở lớp cũ (muốn chuyển hẳn, dùng “Chuyển lớp” ở lớp cũ).
+            Chọn học sinh chưa có lớp hoặc lấy nhanh từ danh sách một lớp cũ đã lưu trữ.
           </DialogDescription>
         </DialogHeader>
 
         {result ? (
           <BatchResultView result={result} title="Kết quả thêm học sinh" />
         ) : (
-          <div className="space-y-3">
-            <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã HS, họ tên, email..." className="sm:w-full" />
+          <Tabs value={tab} onValueChange={(v) => setTab(v as "free" | "from-class")} className="gap-4">
+            <TabsList className="w-full">
+              <TabsTrigger value="free" className="px-4">
+                Học sinh tự do
+              </TabsTrigger>
+              <TabsTrigger value="from-class" className="px-4">
+                Từ lớp cũ
+              </TabsTrigger>
+            </TabsList>
 
-            {available.isPending ? (
-              <TableSkeleton rows={5} cols={2} />
-            ) : available.isError ? (
-              <LoadError message={apiErrorMessage(available.error, "Không tải được danh sách học sinh.")} onRetry={() => void available.refetch()} />
-            ) : (
-              <div className={cn("max-h-[45dvh] overflow-y-auto rounded-sm border border-[var(--border-strong)]", available.isFetching && "opacity-70")}>
-                {items.length === 0 ? (
-                  <p className="p-6 text-center text-sm text-content-muted">
-                    {debounced ? "Không có học sinh phù hợp." : "Mọi học sinh của trường đều đã có trong lớp."}
-                  </p>
-                ) : (
-                  <ul className="divide-y divide-[var(--border-default)]">
-                    <li className="flex items-center gap-3 bg-[var(--status-neutral-bg)] px-3 py-2">
-                      <Checkbox
-                        id="roster-available-all"
-                        checked={allVisibleSelected}
-                        onCheckedChange={(v) =>
-                          setSelected((prev) => {
-                            const next = new Map(prev);
-                            for (const s of items) {
-                              if (v === true) next.set(s.uid, s.fullName);
-                              else next.delete(s.uid);
-                            }
-                            return next;
-                          })
-                        }
-                      />
-                      <label
-                        htmlFor="roster-available-all"
-                        className="cursor-pointer text-[13px] font-semibold text-[var(--text-tertiary)]"
-                      >
-                        Chọn cả trang ({items.length}/{formatNumber(available.data?.totalElements ?? 0)})
-                      </label>
-                    </li>
-                    {items.map((s) => (
-                      <li key={s.uid}>
-                        <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[var(--status-neutral-bg)]">
-                          <Checkbox checked={selected.has(s.uid)} onCheckedChange={(v) => toggle(s.uid, s.fullName, v === true)} />
-                          <span className="min-w-0 flex-1">
-                            <span className="block truncate text-sm font-semibold text-content-heading">{s.fullName}</span>
-                            <span className="block truncate text-xs text-content-muted">
-                              {[s.studentCode, s.email].filter(Boolean).join(" · ") || "—"}
-                            </span>
-                          </span>
-                          <span className="shrink-0 text-xs tabular-nums text-content-muted">{formatNumber(s.token ?? 0)} token</span>
-                          {s.active === false && <NeutralBadge>Đã khóa</NeutralBadge>}
+            <TabsContent value="free" className="space-y-3">
+              <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã HS, họ tên, email..." className="sm:w-full" />
+
+              {available.isPending ? (
+                <TableSkeleton rows={5} cols={2} />
+              ) : available.isError ? (
+                <LoadError message={apiErrorMessage(available.error, "Không tải được danh sách học sinh.")} onRetry={() => void available.refetch()} />
+              ) : (
+                <div className={cn("max-h-[45dvh] overflow-y-auto rounded-sm border border-[var(--border-strong)]", available.isFetching && "opacity-70")}>
+                  {items.length === 0 ? (
+                    <p className="p-6 text-center text-sm text-content-muted">
+                      {debounced ? "Không có học sinh phù hợp." : "Không còn học sinh chưa có lớp để thêm."}
+                    </p>
+                  ) : (
+                    <ul className="divide-y divide-[var(--border-default)]">
+                      <li className="flex items-center gap-3 bg-[var(--status-neutral-bg)] px-3 py-2">
+                        <Checkbox
+                          id="roster-available-all"
+                          checked={allVisibleSelected}
+                          onCheckedChange={(v) =>
+                            setSelected((prev) => {
+                              const next = new Map(prev);
+                              for (const s of items) {
+                                if (v === true) next.set(s.uid, s.fullName);
+                                else next.delete(s.uid);
+                              }
+                              return next;
+                            })
+                          }
+                        />
+                        <label
+                          htmlFor="roster-available-all"
+                          className="cursor-pointer text-[13px] font-semibold text-[var(--text-tertiary)]"
+                        >
+                          Chọn cả trang ({items.length}/{formatNumber(available.data?.totalElements ?? 0)})
                         </label>
                       </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            )}
+                      {items.map((s) => (
+                        <li key={s.uid}>
+                          <label className="flex cursor-pointer items-center gap-3 px-3 py-2.5 hover:bg-[var(--status-neutral-bg)]">
+                            <Checkbox checked={selected.has(s.uid)} onCheckedChange={(v) => toggle(s.uid, s.fullName, v === true)} />
+                            <span className="min-w-0 flex-1">
+                              <span className="block truncate text-sm font-semibold text-content-heading">{s.fullName}</span>
+                              <span className="block truncate text-xs text-content-muted">
+                                {[s.studentCode, s.email].filter(Boolean).join(" · ") || "—"}
+                              </span>
+                            </span>
+                            <span className="shrink-0 text-xs tabular-nums text-content-muted">{formatNumber(s.token ?? 0)} token</span>
+                            {s.active === false && <NeutralBadge>Đã khóa</NeutralBadge>}
+                          </label>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              )}
 
-            {totalPages > 1 && (
-              <div className="flex items-center justify-between text-sm">
-                <button type="button" className="archive-link disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /> Trang trước
-                </button>
-                <span className="tabular-nums text-content-muted">
-                  Trang {page + 1}/{totalPages}
-                </span>
-                <button
-                  type="button"
-                  className="archive-link disabled:opacity-40"
-                  disabled={page + 1 >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  Trang sau <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
-                </button>
-              </div>
-            )}
-          </div>
+              {totalPages > 1 && (
+                <div className="flex items-center justify-between text-sm">
+                  <button type="button" className="archive-link disabled:opacity-40" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                    <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" /> Trang trước
+                  </button>
+                  <span className="tabular-nums text-content-muted">
+                    Trang {page + 1}/{totalPages}
+                  </span>
+                  <button
+                    type="button"
+                    className="archive-link disabled:opacity-40"
+                    disabled={page + 1 >= totalPages}
+                    onClick={() => setPage((p) => p + 1)}
+                  >
+                    Trang sau <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                </div>
+              )}
+            </TabsContent>
+
+            <TabsContent value="from-class" className="space-y-3">
+              <Field
+                label="Chọn lớp cũ đã lưu trữ"
+                hint={
+                  isTeacher
+                    ? "Chỉ hiển thị các lớp đã lưu trữ do bạn phụ trách."
+                    : "Hiển thị tất cả lớp đã lưu trữ trong trường."
+                }
+              >
+                {archivedQuery.isPending ? (
+                  <p className="text-sm text-content-muted">Đang tải danh sách lớp cũ…</p>
+                ) : archivedQuery.isError ? (
+                  <LoadError message={apiErrorMessage(archivedQuery.error, "Không tải được danh sách lớp cũ.")} onRetry={() => void archivedQuery.refetch()} />
+                ) : archivedOptions.length === 0 ? (
+                  <p className="rounded-sm border border-dashed border-[var(--border-strong)] p-3 text-sm text-content-muted">
+                    {isTeacher
+                      ? "Bạn chưa phụ trách lớp nào ở trạng thái Đã lưu trữ."
+                      : "Trường chưa có lớp nào ở trạng thái Đã lưu trữ."}
+                  </p>
+                ) : (
+                  <StaffFormSelect
+                    value={sourceClassId}
+                    onValueChange={(v) => {
+                      setSourceClassId(v);
+                      setOldClassSearch("");
+                      setOldSelected(new Set());
+                      setLastCandidateSyncKey("");
+                    }}
+                    placeholder="Chọn lớp cũ…"
+                    options={archivedOptions}
+                    className="w-full"
+                  />
+                )}
+              </Field>
+
+              {sourceClassId && (
+                <>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    {candidatePayload ? (
+                      <p className="text-xs text-content-muted">
+                        Khả dụng: <b className="text-content-heading">{candidatePayload.eligibleCount}</b>/{candidatePayload.totalStudents}
+                        {candidatePayload.alreadyInTargetCount > 0 && ` · Đã ở lớp này: ${candidatePayload.alreadyInTargetCount}`}
+                        {candidatePayload.alreadyInOtherActiveClassCount > 0 && ` · Ở lớp khác: ${candidatePayload.alreadyInOtherActiveClassCount}`}
+                      </p>
+                    ) : (
+                      <span />
+                    )}
+                    <SearchInput
+                      value={oldClassSearch}
+                      onChange={setOldClassSearch}
+                      placeholder="Tìm mã HS, họ tên..."
+                      className="sm:w-56"
+                    />
+                  </div>
+
+                  {candidatesQuery.isPending ? (
+                    <TableSkeleton rows={5} cols={2} />
+                  ) : candidatesQuery.isError ? (
+                    <LoadError
+                      message={apiErrorMessage(candidatesQuery.error, "Không tải được danh sách học sinh từ lớp cũ.")}
+                      onRetry={() => void candidatesQuery.refetch()}
+                    />
+                  ) : (
+                    <div className={cn("max-h-[40dvh] overflow-y-auto rounded-sm border border-[var(--border-strong)]", candidatesQuery.isFetching && "opacity-70")}>
+                      {candidates.length === 0 ? (
+                        <p className="p-6 text-center text-sm text-content-muted">Lớp cũ này chưa có học sinh nào.</p>
+                      ) : filteredCandidates.length === 0 ? (
+                        <p className="p-6 text-center text-sm text-content-muted">Không có học sinh phù hợp.</p>
+                      ) : (
+                        <ul className="divide-y divide-[var(--border-default)]">
+                          {visibleEligible.length > 0 && (
+                            <li className="flex items-center gap-3 bg-[var(--status-neutral-bg)] px-3 py-2">
+                              <Checkbox
+                                id="roster-old-class-all"
+                                checked={allVisibleEligibleSelected}
+                                onCheckedChange={(v) =>
+                                  setOldSelected((prev) => {
+                                    const next = new Set(prev);
+                                    for (const c of visibleEligible) {
+                                      if (v === true) next.add(c.studentId);
+                                      else next.delete(c.studentId);
+                                    }
+                                    return next;
+                                  })
+                                }
+                              />
+                              <label
+                                htmlFor="roster-old-class-all"
+                                className="cursor-pointer text-[13px] font-semibold text-[var(--text-tertiary)]"
+                              >
+                                Chọn tất cả học sinh khả dụng ({visibleEligible.length}/{eligibleCandidates.length})
+                              </label>
+                            </li>
+                          )}
+                          {filteredCandidates.map((c: PromotionCandidate) => {
+                            const eligible = c.eligibilityStatus === "ELIGIBLE";
+                            const checked = eligible && oldSelected.has(c.studentId);
+                            return (
+                              <li key={c.studentId}>
+                                <label
+                                  className={cn(
+                                    "flex items-center gap-3 px-3 py-2.5",
+                                    eligible ? "cursor-pointer hover:bg-[var(--status-neutral-bg)]" : "cursor-not-allowed opacity-65",
+                                  )}
+                                >
+                                  <Checkbox
+                                    checked={checked}
+                                    disabled={!eligible}
+                                    onCheckedChange={(v) => toggleOld(c.studentId, v === true)}
+                                  />
+                                  <span className="min-w-0 flex-1">
+                                    <span className="block truncate text-sm font-semibold text-content-heading">{c.fullName}</span>
+                                    <span className="block truncate text-xs text-content-muted">
+                                      {[c.studentCode, c.email].filter(Boolean).join(" · ") || "—"}
+                                    </span>
+                                  </span>
+                                  <OldClassCandidateBadge status={c.eligibilityStatus} note={c.note} />
+                                </label>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+            </TabsContent>
+          </Tabs>
         )}
 
         <DialogFooter className="gap-2">
           {result ? (
             <>
-              <button type="button" className="btn-line" onClick={() => setResult(null)}>
+              <button
+                type="button"
+                className="btn-line"
+                onClick={() => {
+                  setLastCandidateSyncKey("");
+                  setResult(null);
+                }}
+              >
                 Thêm tiếp
               </button>
               <button type="button" className="btn-ink" onClick={() => onOpenChange(false)}>
@@ -520,8 +763,8 @@ function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; o
               <button type="button" className="btn-line" onClick={() => onOpenChange(false)}>
                 Hủy
               </button>
-              <button type="button" className="btn-crimson disabled:opacity-50" disabled={selected.size === 0 || enroll.isPending} onClick={submit}>
-                {enroll.isPending ? "Đang thêm…" : `Thêm ${selected.size > 0 ? selected.size : ""} học sinh`}
+              <button type="button" className="btn-crimson disabled:opacity-50" disabled={activeCount === 0 || enroll.isPending} onClick={submit}>
+                {enroll.isPending ? "Đang thêm…" : `Thêm ${activeCount > 0 ? activeCount : ""} học sinh`}
               </button>
             </>
           )}
@@ -880,16 +1123,16 @@ function TransferDialog({
 }) {
   const open = students.length > 0;
   const isTeacher = useRole() === "TEACHER";
-  // Teachers may only pick their own classes; School Admin sees every class of the school.
-  const teacherRooms = useApiTeacherClassrooms({ page: 0, size: 100 }, open && isTeacher);
-  const schoolRooms = useApiSchoolClassrooms({ page: 0, size: 100 }, open && !isTeacher);
+  // Teachers may only pick their own active classes; School Admin sees every active class of the school.
+  const teacherRooms = useApiTeacherClassrooms({ status: "ACTIVE", page: 0, size: 100 }, open && isTeacher);
+  const schoolRooms = useApiSchoolClassrooms({ status: "ACTIVE", page: 0, size: 100 }, open && !isTeacher);
   const rooms = isTeacher ? teacherRooms : schoolRooms;
   const { transfer } = useRosterMutations(classId);
   const [to, setTo] = React.useState("");
   const [result, setResult] = React.useState<BatchEnrollResult | null>(null);
 
   const options = (rooms.data?.items ?? [])
-    .filter((c) => c.id !== classId)
+    .filter((c) => c.id !== classId && c.status === "ACTIVE")
     .map((c) => ({ value: c.id, label: `${c.className} · Khối ${c.gradeLevel} · ${c.academicYear}` }));
 
   const close = () => {

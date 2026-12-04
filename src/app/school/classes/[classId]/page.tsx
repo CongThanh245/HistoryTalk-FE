@@ -3,12 +3,13 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, Pencil } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ClassFormDialog, academicYearLabel } from "@/components/saas/class-form-dialog";
+import { PromoteClassroomDialog } from "@/components/saas/promote-classroom-dialog";
 import { ClassRosterManager } from "@/components/saas/class-roster-manager";
 import { formatDate, formatNumber } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
@@ -21,6 +22,7 @@ export default function SchoolClassDetailPage() {
   const { classId } = useParams<{ classId: string }>();
   const room = useApiClassroom(classId);
   const [editOpen, setEditOpen] = React.useState(false);
+  const [promoteOpen, setPromoteOpen] = React.useState(false);
   const c = room.data;
 
   return (
@@ -29,23 +31,37 @@ export default function SchoolClassDetailPage() {
       description={c ? `Khối ${c.gradeLevel ?? "—"} · Năm học ${academicYearLabel(c.academicYear)}` : undefined}
       actions={
         c && (
-          <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setEditOpen(true)}>
-            <Pencil className="h-4 w-4" aria-hidden="true" /> Sửa thông tin lớp
-          </button>
+          <div className="flex flex-wrap items-center gap-2">
+            {c.status === "ARCHIVED" && (
+              <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setPromoteOpen(true)}>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp mới
+              </button>
+            )}
+            <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-4 w-4" aria-hidden="true" /> Sửa thông tin lớp
+            </button>
+          </div>
         )
       }
     >
       <ClassDetail room={room} onEdit={() => setEditOpen(true)} />
       {c && (
-        <ClassFormDialog
-          open={editOpen}
-          onOpenChange={setEditOpen}
-          editing={c}
-          onSaved={(saved) => {
-            toast.success(`Đã cập nhật lớp ${saved.className}`);
-            void room.refetch();
-          }}
-        />
+        <>
+          <ClassFormDialog
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            editing={c}
+            onSaved={(saved) => {
+              toast.success(`Đã cập nhật lớp ${saved.className}`);
+              void room.refetch();
+            }}
+          />
+          <PromoteClassroomDialog
+            sourceClassroom={c}
+            open={promoteOpen}
+            onOpenChange={setPromoteOpen}
+          />
+        </>
       )}
     </SchoolShell>
   );
@@ -132,7 +148,12 @@ function ClassDetail({ room, onEdit }: { room: ReturnType<typeof useApiClassroom
         <h2 id="roster-title" className="text-base font-bold text-content-heading">
           Học sinh trong lớp
         </h2>
-        <ClassRosterManager classId={c.id} canManage />
+        {c.status !== "ACTIVE" && (
+          <p className="rounded-sm border border-[var(--border-strong)] bg-[var(--status-neutral-bg)] px-3 py-2 text-xs text-content-muted">
+            Lớp đã lưu trữ hoặc tạm ngưng (chế độ chỉ đọc để bảo toàn lịch sử). Để tiếp tục xếp học sinh sang năm mới, hãy dùng <b>Lên lớp mới</b> hoặc thêm từ lớp cũ ở lớp mới.
+          </p>
+        )}
+        <ClassRosterManager classId={c.id} canManage={c.status === "ACTIVE"} />
       </section>
     </div>
   );

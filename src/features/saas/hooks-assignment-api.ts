@@ -33,6 +33,8 @@ export const rosterKeys = {
   list: (classId: string, params: ClassroomStudentListParams) => ["classroom-students", classId, "list", params] as const,
   available: (classId: string, params: ClassroomStudentListParams) =>
     ["classroom-students", classId, "available", params] as const,
+  promotionCandidates: (sourceClassId: string, targetClassroomId?: string) =>
+    ["classroom-students", "promotion-candidates", sourceClassId, targetClassroomId ?? ""] as const,
 };
 
 // ─── Teacher ───────────────────────────────────────────────────────────────
@@ -136,6 +138,15 @@ export function useAvailableStudents(classId: string | undefined, params: Classr
     queryFn: () => classroomStudentService.listAvailable(classId!, params),
     enabled: enabled && Boolean(classId),
     placeholderData: keepPreviousData,
+  });
+}
+
+export function usePromotionCandidates(sourceClassId: string | undefined, targetClassroomId?: string, enabled = true) {
+  return useQuery({
+    ...REFETCH_STALE,
+    queryKey: rosterKeys.promotionCandidates(sourceClassId ?? "", targetClassroomId),
+    queryFn: () => classroomStudentService.listPromotionCandidates(sourceClassId!, targetClassroomId),
+    enabled: enabled && Boolean(sourceClassId),
   });
 }
 

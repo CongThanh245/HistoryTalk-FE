@@ -21,7 +21,15 @@ const SEASON_ACCESSORY: Record<Season, MascotAccessory> = {
 
 // Full-screen tools (chat, map, quiz runner) need the corner for their own controls.
 // Also off the teacher's context / character editor: its save bar is pinned bottom-right, where the mascot sits.
-const HIDDEN_ON = [/^\/chat/, /^\/map/, /^\/quiz\/[^/]+/, /^\/assignments\/[^/]+/, /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i];
+const HIDDEN_ON = [
+  /^\/chat/,
+  /^\/map/,
+  /^\/quiz\/[^/]+/,
+  /^\/assignments\/[^/]+/,
+  /^\/teaching\/assignments\/new$/,
+  /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i,
+  /^\/teaching\/local\/quizzes\/(new|[0-9a-f-]{36})$/i,
+];
 
 const TIPS: { match: RegExp; text: string }[] = [
   { match: /^\/home/, text: "Bấm 🔥 trên thanh trên cùng để xem nhiệm vụ hôm nay và nhận token." },

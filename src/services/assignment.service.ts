@@ -187,6 +187,41 @@ export interface ClassroomStudentListParams {
   size?: number;
 }
 
+export type PromotionCandidateStatus =
+  | "ELIGIBLE"
+  | "ALREADY_IN_TARGET_CLASS"
+  | "ALREADY_IN_ACTIVE_CLASS"
+  | "DEACTIVATED";
+
+export interface PromotionCandidate {
+  studentId: string;
+  studentCode: string | null;
+  userName: string | null;
+  fullName: string;
+  email: string | null;
+  dob: string | null;
+  gender: Gender | null;
+  phoneNumber: string | null;
+  eligibilityStatus: PromotionCandidateStatus;
+  currentActiveClassroomId: string | null;
+  currentActiveClassroomName: string | null;
+  note: string | null;
+}
+
+export interface PromotionCandidatesResponse {
+  sourceClassroomId: string;
+  sourceClassName: string;
+  sourceGradeLevel: number | null;
+  sourceAcademicYear: number | null;
+  sourceStatus: string;
+  totalStudents: number;
+  eligibleCount: number;
+  alreadyInTargetCount: number;
+  alreadyInOtherActiveClassCount: number;
+  deactivatedCount: number;
+  candidates: PromotionCandidate[];
+}
+
 // ─── Helpers ───────────────────────────────────────────────────────────────
 
 function toNumber(value: unknown): number | null {
@@ -259,6 +294,15 @@ export const classroomStudentService = {
   listAvailable: async (classId: string, params: ClassroomStudentListParams = {}): Promise<ApiPage<AvailableStudent>> => {
     const res = await axiosClient.get(`/classrooms/${classId}/available-students`, { params: withServerPage(params) });
     return fromPagination<AvailableStudent>(res.data);
+  },
+  listPromotionCandidates: async (
+    sourceClassId: string,
+    targetClassroomId?: string,
+  ): Promise<PromotionCandidatesResponse> => {
+    const res = await axiosClient.get(`/classrooms/${sourceClassId}/promotion-candidates`, {
+      params: targetClassroomId ? { targetClassroomId } : undefined,
+    });
+    return res.data.data;
   },
   enroll: async (classId: string, studentIds: string[]): Promise<BatchEnrollResult> => {
     const res = await axiosClient.post(`/classrooms/${classId}/students/batch`, { studentIds });

@@ -4,6 +4,7 @@
 //           BE docs/sprints/sprint_5/fe_contracts/saas_classroom_and_token_allocation_api_contract.md
 import { axiosClient } from "@/configs/axios.client";
 import { fromServerPage, withServerPage } from "@/lib/utils/pagination";
+import type { BatchEnrollResult } from "@/services/assignment.service";
 
 // ─── Shared shapes ─────────────────────────────────────────────────────────
 
@@ -363,10 +364,28 @@ export interface ClassroomListParams {
   search?: string;
   gradeLevel?: number;
   academicYear?: number;
+  status?: ClassroomStatus;
   page?: number;
   size?: number;
   /** Spring sort, e.g. "className,asc". */
   sort?: string;
+}
+
+export interface PromoteClassroomPayload {
+  className: string;
+  gradeLevel: number;
+  academicYear: number;
+  teacherId?: string;
+  description?: string;
+  dailyTokenQuota?: number;
+  studentIds?: string[];
+}
+
+export interface PromoteClassroomResult {
+  sourceClassroomId: string;
+  sourceClassName: string;
+  classroom: ApiClassroom;
+  enrollmentResult: BatchEnrollResult;
 }
 
 // ─── Service ───────────────────────────────────────────────────────────────
@@ -501,7 +520,7 @@ export const schoolService = {
     return fromAnyPage<ApiClassroom>(res.data);
   },
   listTeacherClassrooms: async (
-    params: Pick<ClassroomListParams, "academicYear" | "page" | "size"> = {},
+    params: Pick<ClassroomListParams, "academicYear" | "status" | "page" | "size"> = {},
   ): Promise<ApiPage<ApiClassroom>> => {
     const res = await axiosClient.get("/teacher/classrooms", { params: withServerPage(params) });
     return fromAnyPage<ApiClassroom>(res.data);
@@ -516,6 +535,10 @@ export const schoolService = {
   },
   createClassroom: async (payload: CreateClassroomPayload): Promise<ApiClassroom> => {
     const res = await axiosClient.post("/classrooms", payload);
+    return res.data.data;
+  },
+  promoteClassroom: async (sourceClassId: string, payload: PromoteClassroomPayload): Promise<PromoteClassroomResult> => {
+    const res = await axiosClient.post(`/classrooms/${sourceClassId}/promote`, payload);
     return res.data.data;
   },
   updateClassroom: async (id: string, payload: UpdateClassroomPayload): Promise<ApiClassroom> => {

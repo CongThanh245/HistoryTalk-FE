@@ -78,13 +78,13 @@ function StatRow({ label, value, hint, strong }: { label: string; value: React.R
 }
 
 /** Thanh tỉ lệ có nhãn. */
-function ShareBar({ label, value, percent, color, sub }: { label: string; value: string; percent: number; color: string; sub?: string }) {
+function ShareBar({ label, value, percent, percentLabel, color, sub }: { label: string; value: string; percent: number; percentLabel?: string; color: string; sub?: string }) {
   return (
     <div>
       <div className="mb-1 flex justify-between gap-2 text-xs font-semibold">
         <span className="text-content-muted">{label}</span>
         <span className="tabular-nums text-content-heading">
-          {value} <span className="text-[10px] font-normal text-content-muted">({percent}%)</span>
+          {value} <span className="text-[10px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-sm bg-[var(--status-neutral-bg)]">
@@ -277,7 +277,8 @@ export function SchoolAnalyticsSection() {
                     key={r.role}
                     label={ROLE_LABELS[r.role] ?? r.role}
                     value={formatNumber(r.totalTokens)}
-                    percent={Math.round(r.usagePercentage)}
+                    percent={r.usagePercentage}
+                    percentLabel={`${r.usagePercentage.toFixed(1)}%`}
                     color={ROLE_COLORS[r.role] ?? "var(--accent-blue)"}
                     sub={`${formatNumber(r.users)} tài khoản hoạt động · hạn mức ${formatNumber(r.defaultDailyQuota)}/ngày`}
                   />
@@ -423,7 +424,7 @@ export function SchoolAnalyticsSection() {
                       <span className="text-xs text-content-muted">Tỷ lệ hoàn thành</span>
                       <p className="mt-0.5 text-lg font-bold tabular-nums text-[var(--status-success)]">{quiz.data.summary.completionRate.toFixed(1)}%</p>
                       <p className="text-[10px] text-content-muted">
-                        Điểm TB: {quiz.data.summary.averageScorePercentage.toFixed(1)}% · {formatNumber(quiz.data.summary.completedSessions)} lượt
+                        Điểm TB: {quiz.data.summary.averageScorePercentage.toFixed(1)}% · {formatNumber(quiz.data.summary.completedSessions)}/{formatNumber(quiz.data.summary.startedSessions)} lượt
                       </p>
                     </div>
                   </div>
@@ -439,7 +440,7 @@ export function SchoolAnalyticsSection() {
                           <div key={q.quizId} className="flex items-center justify-between gap-3 rounded-sm border border-[var(--card-light-border)] p-2 text-xs">
                             <span className="min-w-0 truncate font-bold text-content-heading" title={q.title}>{q.title}</span>
                             <span className="shrink-0 text-right text-[10px] text-content-muted">
-                              {formatNumber(q.startedSessions)} lượt ·{" "}
+                              {formatNumber(q.completedSessions)}/{formatNumber(q.startedSessions)} lượt ·{" "}
                               <b className="text-[var(--status-warning)]">{q.averageScorePercentage.toFixed(1)}%</b>
                             </span>
                           </div>

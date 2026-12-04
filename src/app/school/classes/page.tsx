@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpen, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowUpRight, BookOpen, Pencil, Plus, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -10,10 +10,11 @@ import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { NoResults, TableEmpty, TablePagination } from "@/components/saas/accounts-table";
 import { ClassFormDialog, CLASS_GRADES, academicYearLabel, currentAcademicYear } from "@/components/saas/class-form-dialog";
+import { PromoteClassroomDialog } from "@/components/saas/promote-classroom-dialog";
 import { IconAction, SearchInput, formatNumber } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useApiSchoolClassrooms, useDeleteApiClassroom } from "@/features/saas/hooks-api";
-import type { ApiClassroom, ClassroomListParams } from "@/services/school.service";
+import type { ApiClassroom, ClassroomListParams, ClassroomStatus } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
 import { ClassStatusBadge } from "../_components/classroom";
 import { AcademicRolloverButton } from "../_components/token-policy";
@@ -27,6 +28,11 @@ const SORTS = [
   { value: "className,desc", label: "Tên lớp Z → A" },
   { value: "gradeLevel,asc", label: "Khối tăng dần" },
   { value: "createdAt,desc", label: "Mới tạo trước" },
+];
+const STATUS_OPTIONS = [
+  { value: "ACTIVE", label: "Đang hoạt động" },
+  { value: "ARCHIVED", label: "Đã lưu trữ" },
+  { value: ALL, label: "Tất cả trạng thái" },
 ];
 
 /** School Admin: classrooms of the school (GET /school-admin/classrooms + classroom CRUD). */
@@ -44,11 +50,12 @@ function ClassesContent() {
   const debounced = useDebouncedValue(search.trim(), 300);
   const [grade, setGrade] = React.useState(ALL);
   const [year, setYear] = React.useState(String(thisYear));
+  const [status, setStatus] = React.useState<string>("ACTIVE");
   const [sort, setSort] = React.useState(SORTS[0].value);
   const [page, setPage] = React.useState(0);
   const [size, setSize] = React.useState(PAGE_SIZES[0]);
 
-  const filterKey = `${debounced}|${grade}|${year}|${sort}`;
+  const filterKey = `${debounced}|${grade}|${year}|${status}|${sort}`;
   const [lastKey, setLastKey] = React.useState(filterKey);
   if (filterKey !== lastKey) {
     setLastKey(filterKey);
@@ -59,6 +66,7 @@ function ClassesContent() {
     search: debounced || undefined,
     gradeLevel: grade === ALL ? undefined : Number(grade),
     academicYear: year === ALL ? undefined : Number(year),
+    status: status === ALL ? undefined : (status as ClassroomStatus),
     page,
     size,
     sort,
@@ -69,14 +77,17 @@ function ClassesContent() {
   const [formOpen, setFormOpen] = React.useState(false);
   const [editing, setEditing] = React.useState<ApiClassroom | null>(null);
   const [deleting, setDeleting] = React.useState<ApiClassroom | null>(null);
+  const [promoteOpen, setPromoteOpen] = React.useState(false);
+  const [promoteSource, setPromoteSource] = React.useState<ApiClassroom | null>(null);
 
   const rows = classes.data?.items ?? [];
   const total = classes.data?.totalElements ?? 0;
-  const filtered = !!debounced || grade !== ALL || year !== String(thisYear);
+  const filtered = !!debounced || grade !== ALL || year !== String(thisYear) || status !== "ACTIVE";
   const resetFilters = () => {
     setSearch("");
     setGrade(ALL);
     setYear(String(thisYear));
+    setStatus("ACTIVE");
   };
 
   const yearOptions = [
@@ -94,9 +105,20 @@ function ClassesContent() {
           options={[{ value: ALL, label: "Tất cả khối" }, ...CLASS_GRADES.map((g) => ({ value: String(g), label: `Khối ${g}` }))]}
           className="w-full sm:w-36"
         />
-        <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full sm:w-48" />
+        <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full sm:w-44" />
+        <StaffFormSelect value={status} onValueChange={setStatus} options={STATUS_OPTIONS} searchable={false} className="w-full sm:w-44" />
         <StaffFormSelect value={sort} onValueChange={setSort} options={SORTS} className="w-full sm:w-44" />
         <div className="hidden flex-1 sm:block" />
+        <button
+          type="button"
+          className="btn-line w-full sm:w-auto"
+          onClick={() => {
+            setPromoteSource(null);
+            setPromoteOpen(true);
+          }}
+        >
+          <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
+        </button>
         <button
           type="button"
           className="btn-crimson w-full sm:w-auto"
@@ -137,16 +159,28 @@ function ClassesContent() {
                   title="Chưa có lớp nào"
                   description="Tạo lớp cho năm học hiện tại rồi phân công giáo viên phụ trách."
                   action={
-                    <button
-                      type="button"
-                      className="btn-crimson"
-                      onClick={() => {
-                        setEditing(null);
-                        setFormOpen(true);
-                      }}
-                    >
-                      <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
-                    </button>
+                    <div className="flex flex-wrap justify-center gap-2">
+                      <button
+                        type="button"
+                        className="btn-line"
+                        onClick={() => {
+                          setPromoteSource(null);
+                          setPromoteOpen(true);
+                        }}
+                      >
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-crimson"
+                        onClick={() => {
+                          setEditing(null);
+                          setFormOpen(true);
+                        }}
+                      >
+                        <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
+                      </button>
+                    </div>
                   }
                 />
               )}
@@ -199,11 +233,25 @@ function ClassesContent() {
                       </>
                     )}
                   </dl>
-                  <div className="flex items-center justify-between gap-2 border-t border-[var(--border-default)] px-4 py-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] px-4 py-3">
                     <ClassStatusBadge status={c.status} />
-                    <Link href={ROUTES.SCHOOL.CLASS_DETAIL(c.id)} className="archive-link">
-                      Xem lớp <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                    </Link>
+                    <div className="flex items-center gap-3">
+                      {c.status === "ARCHIVED" && (
+                        <button
+                          type="button"
+                          className="archive-link text-xs"
+                          onClick={() => {
+                            setPromoteSource(c);
+                            setPromoteOpen(true);
+                          }}
+                        >
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> Lên lớp mới
+                        </button>
+                      )}
+                      <Link href={ROUTES.SCHOOL.CLASS_DETAIL(c.id)} className="archive-link">
+                        Xem lớp <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
                   </div>
                 </article>
               ))}
@@ -231,6 +279,16 @@ function ClassesContent() {
         onOpenChange={setFormOpen}
         editing={editing}
         onSaved={(room) => toast.success(editing ? `Đã cập nhật lớp ${room.className}` : `Đã tạo lớp ${room.className} · mã ${room.classCode}`)}
+      />
+
+      <PromoteClassroomDialog
+        sourceClassroom={promoteSource}
+        open={promoteOpen}
+        onOpenChange={setPromoteOpen}
+        onPromoted={(res) => {
+          setStatus("ACTIVE");
+          setYear(String(res.classroom.academicYear));
+        }}
       />
 
       <ConfirmDialog

@@ -136,8 +136,13 @@ function TeacherView({ classroom }: { classroom: ApiClassroom }) {
         <TabsContent value="assignments">
           <TeacherClassAssignments classId={classroom.id} />
         </TabsContent>
-        <TabsContent value="students">
-          <ClassRosterManager classId={classroom.id} canManage />
+        <TabsContent value="students" className="space-y-4">
+          {classroom.status !== "ACTIVE" && (
+            <p className="rounded-sm border border-[var(--border-strong)] bg-[var(--status-neutral-bg)] px-3 py-2 text-xs text-content-muted">
+              Lớp đã lưu trữ hoặc tạm ngưng (chế độ chỉ đọc để bảo toàn lịch sử).
+            </p>
+          )}
+          <ClassRosterManager classId={classroom.id} canManage={classroom.status === "ACTIVE"} />
         </TabsContent>
         <TabsContent value="stats">
           <TeacherClassStats classId={classroom.id} />

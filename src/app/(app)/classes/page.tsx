@@ -1,13 +1,17 @@
 "use client";
 
+import * as React from "react";
 import { Users } from "lucide-react";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { SaasShell } from "@/components/saas/saas-ui";
 import { StudentWorkspace } from "@/components/saas/student-workspace";
 import { ApiClassroomCard, ClassroomCardsSkeleton, ClassroomLoadError } from "@/components/saas/api-classroom-ui";
+import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { useRole } from "@/features/auth/usePermission";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
+
+type TeacherClassFilter = "ACTIVE" | "ARCHIVED" | "ALL";
 
 /**
  * "Không gian lớp học". School students land here (ROLE_HOME): their classes and workspace.
@@ -30,6 +34,7 @@ export default function MyClassesPage() {
 }
 
 function MyClasses({ role }: { role: string | null }) {
+  const [statusFilter, setStatusFilter] = React.useState<TeacherClassFilter>("ACTIVE");
   const { classes, truncated, isLoading, isError, error, refetch } = useMyApiClassrooms(role);
 
   if (role !== "TEACHER" && role !== "SCHOOL_STUDENT") {
@@ -50,13 +55,47 @@ function MyClasses({ role }: { role: string | null }) {
   }
   if (role === "SCHOOL_STUDENT") return <StudentWorkspace classes={classes} />;
 
+  const activeCount = classes.filter((c) => c.status === "ACTIVE").length;
+  const archivedCount = classes.filter((c) => c.status === "ARCHIVED").length;
+  const shownClasses =
+    statusFilter === "ALL"
+      ? classes
+      : classes.filter((c) => c.status === statusFilter);
+
   return (
-    <div className="space-y-3">
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {classes.map((c) => (
-          <ApiClassroomCard key={c.id} classroom={c} role="TEACHER" />
-        ))}
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <SegmentedFilter
+          variant="pills"
+          label="Trạng thái lớp học"
+          value={statusFilter}
+          onChange={setStatusFilter}
+          options={[
+            { value: "ACTIVE", label: "Đang hoạt động", count: activeCount },
+            { value: "ARCHIVED", label: "Đã lưu trữ", count: archivedCount },
+            { value: "ALL", label: "Tất cả", count: classes.length },
+          ]}
+        />
       </div>
+
+      {shownClasses.length === 0 ? (
+        <div className="rounded-sm border border-dashed border-[var(--border-strong)] p-6 text-center">
+          <p className="text-sm font-semibold text-content-heading">
+            {statusFilter === "ACTIVE" ? "Bạn hiện không có lớp nào đang hoạt động." : "Không có lớp nào ở trạng thái đã lưu trữ."}
+          </p>
+          {statusFilter === "ACTIVE" && archivedCount > 0 && (
+            <button type="button" className="archive-link mt-2" onClick={() => setStatusFilter("ARCHIVED")}>
+              Xem {archivedCount} lớp đã lưu trữ
+            </button>
+          )}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          {shownClasses.map((c) => (
+            <ApiClassroomCard key={c.id} classroom={c} role="TEACHER" />
+          ))}
+        </div>
+      )}
       {truncated && <p className="text-xs text-content-muted">Đang hiển thị 100 lớp đầu tiên.</p>}
     </div>
   );

@@ -1297,7 +1297,7 @@ export default function AdminDashboardPage() {
                         <div className="p-3 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
                           <span className="text-xs font-medium text-[var(--content-muted)]">Tỷ lệ hoàn thành</span>
                           <div className="text-lg font-bold text-[var(--status-success)] mt-0.5">{(quiz?.summary.completionRate ?? 0).toFixed(1)}%</div>
-                          <div className="text-[10px] text-[var(--content-muted)] mt-0.5">Lượt làm bài: {quiz?.summary.completedSessions ?? 0}</div>
+                          <div className="text-[10px] text-[var(--content-muted)] mt-0.5">Hoàn thành: {quiz?.summary.completedSessions ?? 0}/{quiz?.summary.startedSessions ?? 0} lượt</div>
                         </div>
                       </div>
 
@@ -1310,7 +1310,7 @@ export default function AdminDashboardPage() {
                                 <div className="font-bold text-[var(--content-heading)] truncate" title={q.title}>{q.title}</div>
                               </div>
                               <div className="text-right text-[10px]">
-                                <div>Lượt làm: <strong className="text-[var(--content-heading)]">{q.startedSessions}</strong></div>
+                                <div>Đã làm: <strong className="text-[var(--content-heading)]">{q.completedSessions}/{q.startedSessions} lượt</strong></div>
                                 <div>Đạt trung bình: <strong className="text-[var(--status-warning)]">{q.averageScorePercentage.toFixed(1)}%</strong></div>
                               </div>
                             </div>
