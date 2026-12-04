@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, MessagesSquare, Plus } from "lucide-react";
+import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, Map as MapIcon, MessagesSquare, Plus, Sparkles } from "lucide-react";
 
 import { TablePagination } from "@/components/saas/accounts-table";
 import { SearchInput, SectionHeading, normalizeText } from "@/components/saas/saas-ui";
@@ -35,7 +35,13 @@ const DANGER = "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)
 const NEUTRAL = "border-[var(--border-strong)] bg-[var(--status-neutral-bg)] text-[var(--text-secondary)]";
 const INK = "border-border-card bg-transparent text-[var(--text-primary)]";
 
-export const ASSIGNMENT_TYPES: AssignmentType[] = ["CONTEXT_READING", "AI_CHAT_ROLEPLAY", "QUIZ_TEST"];
+export const ASSIGNMENT_TYPES: AssignmentType[] = [
+  "CONTEXT_READING",
+  "AI_CHAT_ROLEPLAY",
+  "QUIZ_TEST",
+  "BATTLE_MAP_MEMORY",
+  "VISUAL_NOVEL_READING",
+];
 
 export const ASSIGNMENT_TYPE_META: Record<
   AssignmentType,
@@ -49,8 +55,8 @@ export const ASSIGNMENT_TYPE_META: Record<
     color: "text-[var(--accent-gold)]",
   },
   AI_CHAT_ROLEPLAY: {
-    label: "Trò chuyện AI",
-    hint: "Học sinh trò chuyện với nhân vật lịch sử, đủ số tin nhắn tối thiểu.",
+    label: "Trò chuyện & Vấn đáp AI",
+    hint: "2 bước: Bước 1 trò chuyện (30%) rồi Bước 2 vấn đáp với nhân vật (70%).",
     target: "Nhân vật lịch sử",
     icon: MessagesSquare,
     color: "text-[var(--jade)]",
@@ -61,6 +67,20 @@ export const ASSIGNMENT_TYPE_META: Record<
     target: "Bộ đề",
     icon: ClipboardCheck,
     color: "text-[var(--men-lam)]",
+  },
+  BATTLE_MAP_MEMORY: {
+    label: "Thử thách trí nhớ bản đồ",
+    hint: "Học sinh ghi nhớ và vẽ lại lược đồ trận đánh; hệ thống tự chấm độ chính xác.",
+    target: "Lược đồ trận đánh",
+    icon: MapIcon,
+    color: "text-[var(--accent-danger)]",
+  },
+  VISUAL_NOVEL_READING: {
+    label: "Đọc Visual Novel",
+    hint: "Học sinh đọc kịch bản kể chuyện tương tác đến kết thúc và trả lời câu hỏi.",
+    target: "Kịch bản kể chuyện",
+    icon: Sparkles,
+    color: "text-[var(--gold-leaf)]",
   },
 };
 
@@ -143,10 +163,25 @@ export function formatDuration(seconds: number | null | undefined): string {
 }
 
 /** Y nghia minRequirement theo loai bai (QUIZ: BE bo qua). */
-export function requirementText(type: AssignmentType, min: number | null | undefined): string {
+export function requirementText(
+  type: AssignmentType,
+  min: number | null | undefined,
+  examQuestionCount?: number | null,
+): string {
   if (type === "QUIZ_TEST") return "Làm và nộp bài kiểm tra";
+  if (type === "AI_CHAT_ROLEPLAY") {
+    const chatPart = min != null ? `B1: ${min} lượt chat` : "B1: 5 lượt chat";
+    const examPart = `B2: ${examQuestionCount ?? 5} câu vấn đáp`;
+    return `${chatPart} · ${examPart}`;
+  }
+  if (type === "BATTLE_MAP_MEMORY") {
+    return `Đạt ${min ?? 100}% độ chính xác bản đồ`;
+  }
+  if (type === "VISUAL_NOVEL_READING") {
+    return min != null ? `Đọc hết truyện · tối thiểu ${formatDuration(min)}` : "Đọc hết kịch bản Visual Novel";
+  }
   if (min == null) return "—";
-  return type === "AI_CHAT_ROLEPLAY" ? `Tối thiểu ${min} tin nhắn` : `Đọc tối thiểu ${formatDuration(min)}`;
+  return `Đọc tối thiểu ${formatDuration(min)}`;
 }
 
 /** So bai da nop (dung han + muon) tren tong hoc sinh duoc giao. */

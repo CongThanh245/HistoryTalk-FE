@@ -135,8 +135,10 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
     "Trạng thái",
     "Điểm (thang 10)",
     "Thời gian trễ",
-    ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Số tin nhắn"] : []),
-    ...(assignment.assignmentType === "CONTEXT_READING" ? ["Thời gian đọc"] : []),
+    ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Bước 1 (Lượt chat)", "Bước 2 (Điểm vấn đáp)", "Vấn đáp (Đúng/Một phần/Tổng)"] : []),
+    ...(assignment.assignmentType === "CONTEXT_READING" || assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Thời gian đọc"] : []),
+    ...(assignment.assignmentType === "BATTLE_MAP_MEMORY" ? ["Độ chính xác bản đồ (%)"] : []),
+    ...(assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Số bước VN", "Quiz VN (Đúng/Tổng)"] : []),
     "Bắt đầu",
     "Nộp lúc",
     "Số lần rời tab (>2s)",
@@ -155,8 +157,25 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
         statusLabel,
         r.score != null ? r.score.toFixed(2) : "",
         lateText,
-        ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? [r.messageCount ?? ""] : []),
-        ...(assignment.assignmentType === "CONTEXT_READING" ? [formatDuration(r.readingDurationSeconds)] : []),
+        ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY"
+          ? [
+              r.messageCount ?? "",
+              r.examScore != null ? r.examScore.toFixed(2) : "",
+              r.examTotalQuestions ? `${r.examCorrectCount ?? 0}/${r.examPartialCount ?? 0}/${r.examTotalQuestions}` : "",
+            ]
+          : []),
+        ...(assignment.assignmentType === "CONTEXT_READING" || assignment.assignmentType === "VISUAL_NOVEL_READING"
+          ? [formatDuration(r.readingDurationSeconds)]
+          : []),
+        ...(assignment.assignmentType === "BATTLE_MAP_MEMORY"
+          ? [r.mapAccuracyPercent != null ? `${r.mapAccuracyPercent.toFixed(1)}%` : ""]
+          : []),
+        ...(assignment.assignmentType === "VISUAL_NOVEL_READING"
+          ? [
+              r.vnCompletedNodesCount ?? "",
+              r.vnQuizTotalCount ? `${r.vnQuizCorrectCount ?? 0}/${r.vnQuizTotalCount}` : "",
+            ]
+          : []),
         formatLocalDateTime(r.startedAt),
         formatLocalDateTime(r.submittedAt),
         r.tabSwitchCount ?? 0,
@@ -407,7 +426,7 @@ function AssignmentDetail({ id }: { id: string }) {
           </div>
           <div>
             <dt className="text-xs text-content-muted">Yêu cầu</dt>
-            <dd>{requirementText(a.assignmentType, a.minRequirement)}</dd>
+            <dd>{requirementText(a.assignmentType, a.minRequirement, a.examQuestionCount)}</dd>
           </div>
           <div>
             <dt className="text-xs text-content-muted">Trạng thái bài</dt>
@@ -801,17 +820,70 @@ function SubmissionTable({
         ? [
             {
               accessorKey: "messageCount",
-              header: "Tin nhắn",
-              cell: ({ row }) => <span className="tabular-nums">{row.original.messageCount ?? "—"}</span>,
+              header: "B1 (Chat)",
+              cell: ({ row }) => <span className="tabular-nums">{row.original.messageCount ? `${row.original.messageCount} lượt` : "—"}</span>,
+            } satisfies ColumnDef<SubmissionItem, unknown>,
+            {
+              accessorKey: "examScore",
+              header: "B2 (Vấn đáp)",
+              cell: ({ row }) => {
+                const it = row.original;
+                if (it.examScore == null) return <span className="text-content-subtle">—</span>;
+                return (
+                  <div className="tabular-nums text-xs">
+                    <span className="font-semibold text-content-heading">{it.examScore.toFixed(2)}/10</span>
+                    {it.examTotalQuestions != null && (
+                      <span className="block text-[11px] text-content-muted">
+                        {it.examCorrectCount ?? 0} đúng · {it.examPartialCount ?? 0} một phần / {it.examTotalQuestions}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
             } satisfies ColumnDef<SubmissionItem, unknown>,
           ]
         : []),
-      ...(assignmentType === "CONTEXT_READING"
+      ...(assignmentType === "CONTEXT_READING" || assignmentType === "VISUAL_NOVEL_READING"
         ? [
             {
               accessorKey: "readingDurationSeconds",
               header: "Thời gian đọc",
               cell: ({ row }) => <span className="tabular-nums">{formatDuration(row.original.readingDurationSeconds)}</span>,
+            } satisfies ColumnDef<SubmissionItem, unknown>,
+          ]
+        : []),
+      ...(assignmentType === "BATTLE_MAP_MEMORY"
+        ? [
+            {
+              accessorKey: "mapAccuracyPercent",
+              header: "Độ chính xác bản đồ",
+              cell: ({ row }) => (
+                <span className="tabular-nums font-semibold">
+                  {row.original.mapAccuracyPercent != null ? `${row.original.mapAccuracyPercent.toFixed(1)}%` : "—"}
+                </span>
+              ),
+            } satisfies ColumnDef<SubmissionItem, unknown>,
+          ]
+        : []),
+      ...(assignmentType === "VISUAL_NOVEL_READING"
+        ? [
+            {
+              accessorKey: "vnCompletedNodesCount",
+              header: "Visual Novel",
+              cell: ({ row }) => {
+                const it = row.original;
+                if (!it.vnCompletedNodesCount) return <span className="text-content-subtle">—</span>;
+                return (
+                  <div className="tabular-nums text-xs">
+                    <span>{it.vnCompletedNodesCount} bước</span>
+                    {it.vnQuizTotalCount ? (
+                      <span className="block text-[11px] text-content-muted">
+                        Quiz: {it.vnQuizCorrectCount ?? 0}/{it.vnQuizTotalCount}
+                      </span>
+                    ) : null}
+                  </div>
+                );
+              },
             } satisfies ColumnDef<SubmissionItem, unknown>,
           ]
         : []),
@@ -1095,6 +1167,7 @@ function EditAssignmentDialog({
       description: a.description ?? "",
       deadline: toDateTimeInput(a.deadline),
       minRequirement: a.minRequirement != null ? String(a.minRequirement) : "",
+      examQuestionCount: a.examQuestionCount != null ? String(a.examQuestionCount) : "",
     }),
     [a],
   );
@@ -1108,6 +1181,7 @@ function EditAssignmentDialog({
   const isQuiz = a.assignmentType === "QUIZ_TEST";
   const deadlineChanged = form.deadline !== initial.deadline;
   const min = form.minRequirement.trim() === "" ? null : Number(form.minRequirement);
+  const examQ = form.examQuestionCount.trim() === "" ? null : Number(form.examQuestionCount);
   const errors = {
     title: form.title.trim().length < 3 || form.title.trim().length > 255 ? "Tên bài từ 3 đến 255 ký tự" : null,
     deadline: !deadlineChanged
@@ -1117,7 +1191,16 @@ function EditAssignmentDialog({
         : isPastDeadline(fromDateTimeInput(form.deadline))
           ? "Hạn nộp mới phải ở tương lai"
           : null,
-    minRequirement: !isQuiz && min !== null && !(Number.isInteger(min) && min > 0) ? "Nhập số nguyên lớn hơn 0" : null,
+    minRequirement:
+      !isQuiz && min !== null && !(Number.isInteger(min) && min > 0)
+        ? "Nhập số nguyên lớn hơn 0"
+        : a.assignmentType === "BATTLE_MAP_MEMORY" && min !== null && min > 100
+          ? "Ngưỡng độ chính xác tối đa là 100%"
+          : null,
+    examQuestionCount:
+      a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && !(Number.isInteger(examQ) && examQ >= 3 && examQ <= 10)
+        ? "Số câu vấn đáp từ 3 đến 10"
+        : null,
   };
   const hasError = Object.values(errors).some(Boolean);
 
@@ -1129,6 +1212,9 @@ function EditAssignmentDialog({
     if (form.description !== initial.description) payload.description = form.description;
     if (deadlineChanged) payload.deadline = fromDateTimeInput(form.deadline);
     if (!isQuiz && min !== null && form.minRequirement !== initial.minRequirement) payload.minRequirement = min;
+    if (a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && form.examQuestionCount !== initial.examQuestionCount) {
+      payload.examQuestionCount = examQ;
+    }
     if (Object.keys(payload).length === 0) {
       onOpenChange(false);
       return;
@@ -1168,18 +1254,42 @@ function EditAssignmentDialog({
           </Field>
           {!isQuiz && (
             <Field
-              label={a.assignmentType === "AI_CHAT_ROLEPLAY" ? "Số tin nhắn tối thiểu" : "Thời gian đọc tối thiểu (giây)"}
+              label={
+                a.assignmentType === "AI_CHAT_ROLEPLAY"
+                  ? "Bước 1: Số lượt chat tối thiểu (30%)"
+                  : a.assignmentType === "BATTLE_MAP_MEMORY"
+                    ? "Ngưỡng độ chính xác đạt 10đ (%)"
+                    : "Thời gian đọc tối thiểu (giây)"
+              }
               error={errors.minRequirement}
-              hint={min && min > 0 && a.assignmentType === "CONTEXT_READING" ? `= ${formatDuration(min)}` : undefined}
+              hint={
+                min && min > 0 && (a.assignmentType === "CONTEXT_READING" || a.assignmentType === "VISUAL_NOVEL_READING")
+                  ? `= ${formatDuration(min)}`
+                  : undefined
+              }
               htmlFor="edit-min"
             >
               <StaffFormInput
                 id="edit-min"
                 type="number"
                 min={1}
+                max={a.assignmentType === "BATTLE_MAP_MEMORY" ? 100 : undefined}
                 step={1}
                 value={form.minRequirement}
                 onChange={(e) => setForm((f) => ({ ...f, minRequirement: e.target.value }))}
+              />
+            </Field>
+          )}
+          {a.assignmentType === "AI_CHAT_ROLEPLAY" && (
+            <Field label="Bước 2: Số câu hỏi vấn đáp (3–10, 70%)" error={errors.examQuestionCount} htmlFor="edit-exam-q">
+              <StaffFormInput
+                id="edit-exam-q"
+                type="number"
+                min={3}
+                max={10}
+                step={1}
+                value={form.examQuestionCount}
+                onChange={(e) => setForm((f) => ({ ...f, examQuestionCount: e.target.value }))}
               />
             </Field>
           )}

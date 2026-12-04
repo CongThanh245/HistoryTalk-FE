@@ -8,8 +8,10 @@ import {
   ChevronRight,
   ClipboardCheck,
   Clock,
+  Map as MapIcon,
   MessageCircle,
   RefreshCw,
+  Sparkles,
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
@@ -25,8 +27,10 @@ export const ASSIGNMENT_TYPE_META: Record<
   { label: string; color: string; icon: LucideIcon; requirementUnit: string | null; defaultRequirement: number | null }
 > = {
   CONTEXT_READING: { label: "Đọc sự kiện lịch sử", color: "var(--jade)", icon: BookOpen, requirementUnit: "giây đọc", defaultRequirement: 60 },
-  AI_CHAT_ROLEPLAY: { label: "Trò chuyện AI", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "tin nhắn", defaultRequirement: 5 },
+  AI_CHAT_ROLEPLAY: { label: "Trò chuyện & Vấn đáp AI", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "lượt chat", defaultRequirement: 5 },
   QUIZ_TEST: { label: "Bài kiểm tra", color: "var(--men-lam)", icon: ClipboardCheck, requirementUnit: null, defaultRequirement: null },
+  BATTLE_MAP_MEMORY: { label: "Thử thách trí nhớ bản đồ", color: "var(--accent-danger)", icon: MapIcon, requirementUnit: "% độ chính xác", defaultRequirement: 100 },
+  VISUAL_NOVEL_READING: { label: "Đọc Visual Novel", color: "var(--gold-leaf)", icon: Sparkles, requirementUnit: "giây đọc", defaultRequirement: 30 },
 };
 
 const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
@@ -90,9 +94,16 @@ export function formatSeconds(total: number) {
 }
 
 /** Yeu cau toi thieu kem don vi; null = BE dung mac dinh. */
-export function requirementText(a: Pick<StudentAssignment, "assignmentType" | "minRequirement">) {
+export function requirementText(
+  a: Pick<StudentAssignment, "assignmentType" | "minRequirement" | "examQuestionCount">,
+) {
+  if (a.assignmentType === "AI_CHAT_ROLEPLAY") {
+    const turns = a.minRequirement ?? 5;
+    const examQ = a.examQuestionCount ?? 5;
+    return `B1: ${turns} lượt chat (30%) · B2: ${examQ} câu vấn đáp (70%)`;
+  }
   const meta = ASSIGNMENT_TYPE_META[a.assignmentType];
-  if (!meta.requirementUnit) return null;
+  if (!meta?.requirementUnit) return null;
   if (a.minRequirement === null) return `${meta.defaultRequirement} ${meta.requirementUnit} (mặc định)`;
   return `${a.minRequirement} ${meta.requirementUnit}`;
 }
@@ -101,9 +112,10 @@ export function requirementText(a: Pick<StudentAssignment, "assignmentType" | "m
 export function targetHref(a: Pick<StudentAssignment, "assignmentType" | "targetId">) {
   switch (a.assignmentType) {
     case "CONTEXT_READING":
+    case "BATTLE_MAP_MEMORY":
+    case "VISUAL_NOVEL_READING":
       return `${ROUTES.EVENTS}?event=${encodeURIComponent(a.targetId)}`;
     case "AI_CHAT_ROLEPLAY":
-      // The assignment counts interview messages, so skip the Phỏng vấn / Vấn đáp choice.
       return `${ROUTES.CHAT(a.targetId)}?mode=chat`;
     case "QUIZ_TEST":
       return ROUTES.QUIZ_DETAIL(a.targetId);
@@ -186,9 +198,18 @@ export function AssignmentFacts({ assignment: a, className }: { assignment: Stud
   // Chi hien thong tin dung loai bai va da xay ra (khong in "0 giây", "—" cho bai chua lam).
   const facts: { label: string; value: string }[] = [
     ...(req ? [{ label: "Yêu cầu", value: req }] : []),
-    ...(a.assignmentType === "AI_CHAT_ROLEPLAY" && a.messageCount ? [{ label: "Tin nhắn đã tính", value: `${a.messageCount}` }] : []),
-    ...(a.assignmentType === "CONTEXT_READING" && a.readingDurationSeconds
+    ...(a.assignmentType === "AI_CHAT_ROLEPLAY" && a.messageCount ? [{ label: "Bước 1 (Chat)", value: `${a.messageCount} lượt` }] : []),
+    ...(a.assignmentType === "AI_CHAT_ROLEPLAY" && a.examScore != null
+      ? [{ label: "Bước 2 (Vấn đáp)", value: `${formatScore(a.examScore)}/10 (${a.examCorrectCount ?? 0} đúng · ${a.examPartialCount ?? 0} một phần / ${a.examTotalQuestions ?? a.examQuestionCount ?? 5} câu)` }]
+      : []),
+    ...((a.assignmentType === "CONTEXT_READING" || a.assignmentType === "VISUAL_NOVEL_READING") && a.readingDurationSeconds
       ? [{ label: "Thời gian đọc", value: formatSeconds(a.readingDurationSeconds) }]
+      : []),
+    ...(a.assignmentType === "BATTLE_MAP_MEMORY" && a.mapAccuracyPercent != null
+      ? [{ label: "Độ chính xác bản đồ", value: `${formatScore(a.mapAccuracyPercent)}%` }]
+      : []),
+    ...(a.assignmentType === "VISUAL_NOVEL_READING" && a.vnCompletedNodesCount
+      ? [{ label: "Visual Novel", value: `${a.vnCompletedNodesCount} bước${a.vnQuizTotalCount ? ` · Quiz ${a.vnQuizCorrectCount ?? 0}/${a.vnQuizTotalCount}` : ""}` }]
       : []),
     ...(a.submittedAt
       ? [{ label: "Nộp lúc", value: formatDateTime(a.submittedAt) }]

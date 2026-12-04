@@ -5,6 +5,7 @@
 // - CONTEXT_READING: mo truc tiep EventDetailModal (ca Global lan Local Context) kem AssignmentWorkBar tien do & nop bai.
 // - AI_CHAT_ROLEPLAY: mo trang chat kem ?assignmentId= de co thanh tien do, tao phien moi sach va nop ngay tai cho.
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -14,15 +15,26 @@ import {
   CheckCircle2,
   Info,
   Loader2,
+  Map as MapIcon,
   Play,
   Send,
   ShieldAlert,
   ShieldCheck,
+  Sparkles,
   UsersRound,
 } from "lucide-react";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
+import { BattleMapEditor } from "@/components/historical-map/BattleMapEditor";
+import { BattleMapCompareView } from "@/components/historical-map/BattleMapCompareView";
+import { practiceStepTargets, toPracticeMap } from "@/components/historical-map/battle-map-practice";
+import { isGradableMap, isScoredSymbol, type BattleMapScore } from "@/components/historical-map/battle-map-scoring";
+import { isBattleMap, type BattleMap } from "@/components/historical-map/battle-map.types";
+import { StoryPlayer, type StoryProgressSnapshot } from "@/components/story/player/story-player";
+import { registerCharacters } from "@/features/story/story-assets";
+import { toStoryCharacter } from "@/features/story/story-repo";
+import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
 import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { Panel, SaasShell } from "@/components/saas/saas-ui";
 import {
@@ -44,6 +56,7 @@ import {
   SubmissionStatusBadge,
   formatDateTime,
   formatScore,
+  formatSeconds,
   isDone,
   parseLocal,
   requirementText,
@@ -76,8 +89,8 @@ import type {
   StudentAssignment,
   SubmitAssignmentPayload,
 } from "@/services/assignment.service";
-import type { Character } from "@/services/character.service";
-import { chatService, type ChatScenario, type ChatSession } from "@/services/chat.service";
+import { characterService, type Character } from "@/services/character.service";
+import { chatService, type ChatScenario, type ChatSession, type ExamProgress } from "@/services/chat.service";
 import {
   quizService,
   type QuizQuestion,
@@ -134,22 +147,46 @@ function AssignmentDetail({
   const { data: a, isLoading, isError, error, refetch } = useMyAssignment(id);
   const submit = useSubmitAssignment();
   const [readingModalOpen, setReadingModalOpen] = React.useState(false);
+  const [mapChallengeOpen, setMapChallengeOpen] = React.useState(false);
+  const [mapCompareResult, setMapCompareResult] = React.useState<{
+    attempt: BattleMap;
+    score: BattleMapScore;
+  } | null>(null);
+  const [storyModalOpen, setStoryModalOpen] = React.useState(false);
+  const [storyProgress, setStoryProgress] = React.useState<StoryProgressSnapshot>({
+    visitedNodeIds: [],
+    quizAnswers: {},
+    reachedEnd: false,
+    nodeId: null,
+  });
 
   const isReading = a?.assignmentType === "CONTEXT_READING";
+  const isMapMemory = a?.assignmentType === "BATTLE_MAP_MEMORY";
+  const isVisualNovel = a?.assignmentType === "VISUAL_NOVEL_READING";
+  const needsContext = isReading || isMapMemory || isVisualNovel;
+
   const done = a ? isDone(a.submissionStatus) : false;
   const open = !!a && !done && a.submissionStatus !== "EXEMPTED";
   const inProgressReading = isReading && open && a.submissionStatus !== "NOT_STARTED";
+  const inProgressVisualNovel = isVisualNovel && open && a.submissionStatus !== "NOT_STARTED";
+  const inProgressMap = isMapMemory && open && a.submissionStatus !== "NOT_STARTED";
 
   // Check school local context first; fall back to global event catalogue if not a local item.
   const localContext = useStudentLocalItem(
-    isReading ? "CONTEXT" : null,
+    needsContext ? "CONTEXT" : null,
     a?.targetId ?? "",
   );
   const isLocalContext = localContext.isSuccess && !!localContext.data;
-  const studentLocalPool = useStudentLocalContent(isReading && isLocalContext);
+  const studentLocalPool = useStudentLocalContent((isReading || isVisualNovel) && isLocalContext);
   const shouldFetchGlobal =
-    isReading && !!a?.targetId && !localContext.isLoading && !isLocalContext;
+    needsContext && !!a?.targetId && !localContext.isLoading && !isLocalContext;
   const globalEvent = useEventDetail(shouldFetchGlobal ? a?.targetId : undefined);
+  const globalCharactersQuery = useQuery({
+    queryKey: ["assignments", "story-characters", a?.targetId],
+    queryFn: () => characterService.getByContext(a!.targetId),
+    enabled: isVisualNovel && shouldFetchGlobal && !!a?.targetId,
+    staleTime: 5 * 60 * 1000,
+  });
 
   const localCharacters: Character[] = React.useMemo(() => {
     if (!isLocalContext || !localContext.data) return [];
@@ -170,7 +207,25 @@ function AssignmentDetail({
     return null;
   }, [isLocalContext, localContext.data, globalEvent.data]);
 
-  const requiredSeconds = a?.minRequirement ?? 60;
+  const storyCast = React.useMemo(() => {
+    const raw = isLocalContext ? localCharacters : (globalCharactersQuery.data ?? []);
+    return raw.map((c, idx) => toStoryCharacter(c, idx));
+  }, [isLocalContext, localCharacters, globalCharactersQuery.data]);
+  if (isVisualNovel && storyCast.length > 0) {
+    registerCharacters(storyCast);
+  }
+
+  const gradableBattleMap = React.useMemo(() => {
+    const bm = modalEvent?.battleMap;
+    return isBattleMap(bm) && isGradableMap(bm) ? bm : null;
+  }, [modalEvent]);
+
+  const playableStoryScript = React.useMemo(() => {
+    const ss = modalEvent?.storyScript;
+    return isStoryScript(ss) && isPlayableScript(ss) ? ss : null;
+  }, [modalEvent]);
+
+  const requiredSeconds = a?.minRequirement ?? (isVisualNovel ? 30 : 60);
   const {
     elapsedSeconds,
     isPaused: readingPaused,
@@ -178,18 +233,22 @@ function AssignmentDetail({
   } = useCourseraReadingTimer({
     assignmentId: a?.assignmentId,
     initialSeconds: a?.readingDurationSeconds,
-    active: inProgressReading,
+    active: inProgressReading || inProgressVisualNovel,
   });
 
   const readingAntiCheat = useAssignmentAntiCheat({
     assignmentId: a?.assignmentId,
-    enabled: inProgressReading,
+    enabled: inProgressReading || inProgressVisualNovel || (inProgressMap && mapChallengeOpen),
     initialViolationCount: a?.tabSwitchCount ?? 0,
     initialTotalAwaySeconds: a?.totalAwaySeconds ?? 0,
   });
 
   React.useEffect(() => {
-    if (done) setReadingModalOpen(false);
+    if (done) {
+      setReadingModalOpen(false);
+      setStoryModalOpen(false);
+      setMapChallengeOpen(false);
+    }
   }, [done]);
 
   if (isLoading) return <AssignmentListSkeleton count={1} />;
@@ -240,6 +299,63 @@ function AssignmentDetail({
       },
     );
 
+  const submitVisualNovel = () =>
+    submit.mutate(
+      {
+        id: a.assignmentId,
+        payload: {
+          visitedNodeIds: storyProgress.visitedNodeIds,
+          storyQuizAnswers: storyProgress.quizAnswers,
+          finalActiveDeltaSeconds: consumePendingDelta(),
+        },
+      },
+      {
+        onSuccess: (s) => {
+          setStoryModalOpen(false);
+          toast.success(
+            `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
+          );
+        },
+        onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài Visual Novel")),
+      },
+    );
+
+  const submitBattleMapAttempt = async (attempt: BattleMap) => {
+    const aspect = await new Promise<number>((resolve) => {
+      const url = gradableBattleMap?.imageUrl;
+      if (!url) {
+        resolve(1);
+        return;
+      }
+      const img = new window.Image();
+      img.onload = () =>
+        resolve(img.naturalWidth > 0 && img.naturalHeight > 0 ? img.naturalWidth / img.naturalHeight : 1);
+      img.onerror = () => resolve(1);
+      img.src = url;
+    });
+    submit.mutate(
+      {
+        id: a.assignmentId,
+        payload: {
+          battleMapAttempt: attempt,
+          battleMapAspect: aspect,
+        },
+      },
+      {
+        onSuccess: (s) => {
+          setMapChallengeOpen(false);
+          if (s.mapResult) {
+            setMapCompareResult({ attempt, score: s.mapResult });
+          }
+          toast.success(
+            `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}${s.mapAccuracyPercent != null ? ` (${formatScore(s.mapAccuracyPercent)}% chính xác)` : ""}`,
+          );
+        },
+        onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài bản đồ")),
+      },
+    );
+  };
+
   const openReading = () => {
     if (modalEvent) {
       setReadingModalOpen(true);
@@ -252,34 +368,55 @@ function AssignmentDetail({
     }
   };
 
+  const openMapChallenge = () => {
+    if (!gradableBattleMap) {
+      toast.error("Không tải được lược đồ trận đánh cho bài tập này");
+      return;
+    }
+    setMapChallengeOpen(true);
+  };
+
+  const openStoryReader = () => {
+    if (!playableStoryScript) {
+      toast.error("Không tải được kịch bản Visual Novel cho bài tập này");
+      return;
+    }
+    setStoryModalOpen(true);
+  };
+
   const req = requirementText(a);
   return (
     <div className="space-y-5">
       {back}
 
-      {/* Live progress bar shown right on the assignment detail whenever a reading assignment is IN_PROGRESS */}
-      {inProgressReading && (
+      {/* Live progress bar shown right on the assignment detail whenever a reading or visual novel assignment is IN_PROGRESS */}
+      {(inProgressReading || inProgressVisualNovel) && (
         <AssignmentWorkBar
           title={a.title}
           className={a.className}
-          mode="CONTEXT_READING"
+          mode={isVisualNovel ? "VISUAL_NOVEL_READING" : "CONTEXT_READING"}
           current={elapsedSeconds}
           required={requiredSeconds}
+          reachedEnd={storyProgress.reachedEnd}
           isLate={late}
           paused={readingPaused}
           violationCount={readingAntiCheat.violationCount}
           submitting={submit.isPending}
-          onSubmit={submitReading}
+          onSubmit={isVisualNovel ? submitVisualNovel : submitReading}
           wrapperClassName="rounded-sm border border-[var(--border-strong)]"
           extraActions={
             <button
               type="button"
               className="btn-line !py-2 !text-xs"
               disabled={localContext.isLoading || (shouldFetchGlobal && globalEvent.isLoading)}
-              onClick={openReading}
+              onClick={isVisualNovel ? openStoryReader : openReading}
             >
-              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              Đọc tiếp sự kiện lịch sử
+              {isVisualNovel ? (
+                <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+              {isVisualNovel ? "Mở lại Visual Novel" : "Đọc tiếp sự kiện lịch sử"}
             </button>
           }
         />
@@ -325,6 +462,8 @@ function AssignmentDetail({
             globalEventLoading={shouldFetchGlobal && globalEvent.isLoading}
             onTakeQuiz={() => setTakingQuiz(true)}
             onOpenReading={openReading}
+            onOpenMapChallenge={openMapChallenge}
+            onOpenStoryReader={openStoryReader}
           />
         </div>
       </Panel>
@@ -356,6 +495,78 @@ function AssignmentDetail({
           }
         />
       )}
+
+      {/* Full-screen Battle Map Memory Challenge modal (Server-side graded via BattleMapScorer) */}
+      {mapChallengeOpen &&
+        gradableBattleMap &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <BattleMapEditor
+            mode="practice"
+            initialValue={toPracticeMap(gradableBattleMap, { story: true })}
+            title={modalEvent?.title ?? a.title}
+            draftId={`assignment-map:${a.assignmentId}`}
+            onClose={() => setMapChallengeOpen(false)}
+            onSave={submitBattleMapAttempt}
+            practiceTarget={gradableBattleMap.symbols.filter(isScoredSymbol).length}
+            practiceSteps={practiceStepTargets(gradableBattleMap)}
+          />,
+          document.body,
+        )}
+
+      {mapCompareResult &&
+        gradableBattleMap &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <BattleMapCompareView
+            title={modalEvent?.title ?? a.title}
+            answer={gradableBattleMap}
+            attempt={mapCompareResult.attempt}
+            score={mapCompareResult.score}
+            onContinue={() => setMapCompareResult(null)}
+            onRestart={() => setMapCompareResult(null)}
+            onClose={() => setMapCompareResult(null)}
+          />,
+          document.body,
+        )}
+
+      {/* Full-screen Visual Novel Player modal with Coursera Heartbeat + Server Graph Verification */}
+      {storyModalOpen &&
+        playableStoryScript &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <div className="fixed inset-0 z-[70] flex flex-col bg-black text-[#F5F2EA]" role="dialog" aria-modal="true" aria-label={a.title}>
+            <AssignmentWorkBar
+              title={a.title}
+              className={a.className}
+              mode="VISUAL_NOVEL_READING"
+              current={elapsedSeconds}
+              required={requiredSeconds}
+              reachedEnd={storyProgress.reachedEnd}
+              isLate={late}
+              paused={readingPaused}
+              violationCount={readingAntiCheat.violationCount}
+              submitting={submit.isPending}
+              onSubmit={submitVisualNovel}
+              onBack={() => setStoryModalOpen(false)}
+              backLabel="Đóng để xem bài tập"
+              wrapperClassName="static shrink-0"
+            />
+            <div className="relative min-h-0 flex-1">
+              <StoryPlayer
+                nodes={playableStoryScript.nodes}
+                edges={playableStoryScript.edges}
+                title={playableStoryScript.title || a.title}
+                allowSkip={false}
+                onProgressChange={setStoryProgress}
+                onComplete={submitVisualNovel}
+                completeLabel={submit.isPending ? "Đang nộp bài..." : "Nộp bài tập"}
+                onClose={() => setStoryModalOpen(false)}
+              />
+            </div>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }
@@ -382,23 +593,42 @@ async function latestQuizResult(quizId: string): Promise<QuizResult | null> {
 async function latestChatSession(
   characterId: string,
   startedAt: string | null,
-): Promise<(ChatSession & { replies: number }) | null> {
+): Promise<{
+  chat: (ChatSession & { replies: number }) | null;
+  exam: (ChatSession & { progress: ExamProgress | null }) | null;
+}> {
   const sessions = await chatService.getSessions(characterId, "");
   const since = parseLocal(startedAt)?.getTime() ?? 0;
-  const mine = (sessions ?? []).filter(
+  const recent = (sessions ?? []).filter(
     (s) =>
       (s.characterId === characterId || !s.characterId) &&
       (parseLocal(s.lastMessageAt)?.getTime() ?? 0) >= since,
   );
-  mine.sort(
+  recent.sort(
     (x, y) =>
       (parseLocal(y.lastMessageAt)?.getTime() ?? 0) -
       (parseLocal(x.lastMessageAt)?.getTime() ?? 0),
   );
-  const latest = mine[0];
-  if (!latest) return null;
-  const { messages } = await chatService.getMessages(latest.id);
-  return { ...latest, replies: countCompletedChatTurns(messages) };
+
+  const latestExam = recent.find((s) => s.mode === "EXAM" && Boolean(s.sourceSessionId)) ?? null;
+  const linkedChat = latestExam?.sourceSessionId
+    ? (sessions ?? []).find((s) => s.id === latestExam.sourceSessionId) ?? null
+    : null;
+  const latestChat = linkedChat ?? recent.find((s) => s.mode !== "EXAM") ?? null;
+
+  let chatResult: (ChatSession & { replies: number }) | null = null;
+  if (latestChat) {
+    const { messages } = await chatService.getMessages(latestChat.id);
+    chatResult = { ...latestChat, replies: countCompletedChatTurns(messages) };
+  }
+
+  let examResult: (ChatSession & { progress: ExamProgress | null }) | null = null;
+  if (latestExam) {
+    const { exam } = await chatService.getMessages(latestExam.id);
+    examResult = { ...latestExam, progress: exam ?? null };
+  }
+
+  return { chat: chatResult, exam: examResult };
 }
 
 function AssignmentActions({
@@ -407,12 +637,16 @@ function AssignmentActions({
   globalEventLoading,
   onTakeQuiz,
   onOpenReading,
+  onOpenMapChallenge,
+  onOpenStoryReader,
 }: {
   assignment: StudentAssignment;
   localContextLoading: boolean;
   globalEventLoading: boolean;
   onTakeQuiz: () => void;
   onOpenReading: () => void;
+  onOpenMapChallenge: () => void;
+  onOpenStoryReader: () => void;
 }) {
   const router = useRouter();
   const start = useStartAssignment();
@@ -435,9 +669,9 @@ function AssignmentActions({
     ],
     queryFn: async () =>
       type === "QUIZ_TEST"
-        ? { quiz: await latestQuizResult(a.targetId), chat: null }
-        : { quiz: null, chat: await latestChatSession(a.targetId, a.startedAt) },
-    enabled: open && type !== "CONTEXT_READING",
+        ? { quiz: await latestQuizResult(a.targetId), chat: null, exam: null }
+        : { quiz: null, ...(await latestChatSession(a.targetId, a.startedAt)) },
+    enabled: open && (type === "QUIZ_TEST" || type === "AI_CHAT_ROLEPLAY"),
     staleTime: 0,
   });
 
@@ -569,7 +803,10 @@ function AssignmentActions({
       "Làm xong và bấm nộp là bài được nộp luôn, sau đó bạn có thể xem lại đáp án chi tiết. Điểm = số câu đúng / tổng số câu × 10.";
   } else if (type === "AI_CHAT_ROLEPLAY") {
     const chat = evidence.data?.chat;
-    if (notStarted || !chat) {
+    const exam = evidence.data?.exam;
+    const reqTurns = a.minRequirement ?? 5;
+    const reqExamQ = a.examQuestionCount ?? 5;
+    if (notStarted || (!chat && !exam)) {
       primary = (
         <>
           <button
@@ -579,7 +816,7 @@ function AssignmentActions({
             onClick={beginChat}
           >
             {busy ? spinner : <Play className="h-4 w-4" aria-hidden="true" />}
-            {notStarted ? "Bắt đầu trò chuyện" : "Tiếp tục trò chuyện"}
+            {notStarted ? "Bắt đầu Bước 1: Trò chuyện" : "Tiếp tục Bước 1: Trò chuyện"}
           </button>
           <AssignmentScenarioPicker
             open={pickingScenario}
@@ -592,26 +829,82 @@ function AssignmentActions({
           />
         </>
       );
-    } else {
+    } else if (exam) {
+      const answered = exam.progress?.answeredQuestions ?? 0;
+      const total = exam.progress?.totalQuestions ?? reqExamQ;
+      const examFinished = Boolean(exam.progress?.finished);
       primary = (
-        <Link href={chatHref(chat.contextId, chat.id)} className="btn-crimson">
+        <Link href={chatHref(exam.contextId, exam.id)} className="btn-crimson">
           <Play className="h-4 w-4" aria-hidden="true" />
-          Tiếp tục trò chuyện ({chat.replies}/{a.minRequirement ?? 5} lượt)
+          {examFinished
+            ? `Xem lại Bước 2: Vấn đáp (${answered}/${total} câu)`
+            : `Tiếp tục Bước 2: Vấn đáp (${answered}/${total} câu)`}
         </Link>
       );
-      secondary = chat.replies > 0 ? (
+      secondary = examFinished ? (
         <button
           type="button"
           className="btn-line"
           disabled={busy || evidence.isFetching}
-          onClick={() => submitWith({ chatSessionId: chat.id })}
+          onClick={() =>
+            submitWith({
+              examSessionId: exam.id,
+              ...(exam.sourceSessionId ? { chatSessionId: exam.sourceSessionId } : {}),
+            })
+          }
         >
-          {busy ? spinner : <Send className="h-4 w-4" aria-hidden="true" />} Nộp
-          bài ngay
+          {busy ? spinner : <Send className="h-4 w-4" aria-hidden="true" />} Nộp bài ngay
         </button>
       ) : null;
+    } else if (chat) {
+      primary = (
+        <Link href={chatHref(chat.contextId, chat.id)} className="btn-crimson">
+          <Play className="h-4 w-4" aria-hidden="true" />
+          {chat.replies >= reqTurns
+            ? `Đã đủ Bước 1 (${chat.replies}/${reqTurns}) · Mở để sang Bước 2`
+            : `Tiếp tục Bước 1: Trò chuyện (${chat.replies}/${reqTurns} lượt)`}
+        </Link>
+      );
     }
-    hint = `Bạn có thể theo dõi tiến độ và bấm “Nộp bài” ngay trên thanh bài tập trong khung trò chuyện. Mỗi lần ${a.targetTitle ?? "nhân vật"} trả lời được tính 1 lượt; cần ${a.minRequirement ?? 5} lượt để đạt 10 điểm.`;
+    hint = `Bài gồm 2 bước bắt buộc: Bước 1 trò chuyện tối thiểu ${reqTurns} lượt với ${a.targetTitle ?? "nhân vật"} (30% điểm), sau đó bấm chuyển sang Bước 2 vấn đáp ${reqExamQ} câu từ chính cuộc trò chuyện (70% điểm) rồi nộp bài ngay trên thanh tiến độ.`;
+  } else if (type === "BATTLE_MAP_MEMORY") {
+    primary = (
+      <button
+        type="button"
+        className="btn-crimson"
+        disabled={busy || readingLoading}
+        onClick={async () => {
+          if (await ensureStarted()) onOpenMapChallenge();
+        }}
+      >
+        {busy || readingLoading ? spinner : <MapIcon className="h-4 w-4" aria-hidden="true" />}
+        {readingLoading
+          ? "Đang tải lược đồ..."
+          : notStarted
+            ? "Bắt đầu thử thách bản đồ"
+            : "Tiếp tục vẽ lại lược đồ"}
+      </button>
+    );
+    hint = `Vẽ lại lược đồ trận đánh theo trí nhớ và bấm Chấm điểm / Nộp bài. Hệ thống tự đối chiếu hình học trên Server (đạt ${a.minRequirement ?? 100}% độ chính xác để đạt 10/10 điểm).`;
+  } else if (type === "VISUAL_NOVEL_READING") {
+    primary = (
+      <button
+        type="button"
+        className="btn-crimson"
+        disabled={busy || readingLoading}
+        onClick={async () => {
+          if (await ensureStarted()) onOpenStoryReader();
+        }}
+      >
+        {busy || readingLoading ? spinner : <Sparkles className="h-4 w-4" aria-hidden="true" />}
+        {readingLoading
+          ? "Đang tải kịch bản..."
+          : notStarted
+            ? "Bắt đầu đọc Visual Novel"
+            : "Đọc tiếp Visual Novel"}
+      </button>
+    );
+    hint = `Đọc kịch bản Visual Novel tới màn hình kết thúc và trả lời các câu hỏi tương tác (nếu có). Cần đọc tối thiểu ${formatSeconds(a.minRequirement ?? 30)}; nếu có câu hỏi trong truyện, điểm = 50% đọc + 50% câu hỏi.`;
   } else {
     if (notStarted) {
       primary = (

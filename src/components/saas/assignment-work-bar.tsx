@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageCircle, PauseCircle, Send, ShieldAlert } from "lucide-react";
+import { ArrowLeft, ArrowRight, CheckCircle2, Clock, Loader2, MessageCircle, PauseCircle, Send, ShieldAlert, Sparkles } from "lucide-react";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { formatScore, formatSeconds, parseLocal } from "@/components/saas/student-assignment-card";
 import { cn } from "@/lib/utils/cn";
@@ -44,9 +44,18 @@ function formatClock(totalSeconds: number) {
 export interface AssignmentWorkBarProps {
   title: string;
   className?: string;
-  mode: "CONTEXT_READING" | "AI_CHAT_ROLEPLAY";
+  mode: "CONTEXT_READING" | "VISUAL_NOVEL_READING" | "AI_CHAT_ROLEPLAY";
   current: number;
   required: number;
+  /** VISUAL_NOVEL_READING: true once learner reaches an end node. */
+  reachedEnd?: boolean;
+  /** AI_CHAT_ROLEPLAY 2-step workflow: 1 = Chat (30%), 2 = Oral Exam (70%). */
+  chatStep?: 1 | 2;
+  examAnswered?: number;
+  examTotal?: number;
+  examFinished?: boolean;
+  startingExam?: boolean;
+  onStartExamStep?: () => void;
   isLate?: boolean;
   paused?: boolean;
   violationCount?: number;
@@ -60,8 +69,8 @@ export interface AssignmentWorkBarProps {
 }
 
 /**
- * Sticky progress & submission bar shown directly while the student is reading a context
- * or chatting with an AI character for an assignment — eliminates tab/page-hopping to submit.
+ * Sticky progress & submission bar shown directly while the student is reading a context,
+ * reading a Visual Novel, or completing the 2-step AI Chat + Oral Exam assignment.
  */
 export function AssignmentWorkBar({
   title,
@@ -69,6 +78,13 @@ export function AssignmentWorkBar({
   mode,
   current,
   required,
+  reachedEnd = false,
+  chatStep = 1,
+  examAnswered = 0,
+  examTotal = 5,
+  examFinished = false,
+  startingExam = false,
+  onStartExamStep,
   isLate,
   paused = false,
   violationCount = 0,
@@ -82,31 +98,66 @@ export function AssignmentWorkBar({
 }: AssignmentWorkBarProps) {
   const [confirmEarly, setConfirmEarly] = React.useState(false);
 
-  const safeReq = Math.max(1, required);
-  const pct = Math.min(100, Math.round((current / safeReq) * 100));
-  const met = current >= safeReq;
-  const estimatedScore = Math.min(10, (current / safeReq) * 10);
-  const chatEmpty = mode === "AI_CHAT_ROLEPLAY" && current <= 0;
-  const submitDisabled = submitting || disabled || chatEmpty;
+  const isReadingLike = mode === "CONTEXT_READING" || mode === "VISUAL_NOVEL_READING";
+  const isChatStep1 = mode === "AI_CHAT_ROLEPLAY" && chatStep === 1;
+  const isChatStep2 = mode === "AI_CHAT_ROLEPLAY" && chatStep === 2;
+
+  const safeReq = Math.max(1, isChatStep2 ? examTotal : required);
+  const progressValue = isChatStep2 ? examAnswered : current;
+  const pct = Math.min(100, Math.round((progressValue / safeReq) * 100));
+  const met = isChatStep2
+    ? examFinished
+    : mode === "VISUAL_NOVEL_READING"
+      ? reachedEnd && current >= safeReq
+      : current >= safeReq;
+  const estimatedScore = Math.min(10, (current / Math.max(1, required)) * 10);
+
+  const vnNotEnded = mode === "VISUAL_NOVEL_READING" && !reachedEnd;
+  const step1NotMet = isChatStep1 && current < Math.max(1, required);
+  const step2NotDone = isChatStep2 && !examFinished;
+  const submitDisabled =
+    submitting || startingExam || disabled || vnNotEnded || step1NotMet || step2NotDone;
 
   const progressText =
     mode === "CONTEXT_READING"
       ? `Đã đọc ${formatClock(current)} / ${formatClock(safeReq)}`
-      : `Đã trao đổi ${current} / ${safeReq} lượt trả lời`;
+      : mode === "VISUAL_NOVEL_READING"
+        ? `Đã đọc ${formatClock(current)} / ${formatClock(safeReq)}${reachedEnd ? " · Đã tới kết thúc" : " · Đọc hết truyện để nộp"}`
+        : isChatStep1
+          ? `Bước 1/2 (Chat · 30%): ${current} / ${safeReq} lượt trả lời`
+          : `Bước 2/2 (Vấn đáp · 70%): ${examAnswered} / ${examTotal} câu`;
 
   const earlyDescription =
     mode === "CONTEXT_READING"
       ? `Bạn mới đọc ${formatSeconds(current)} trên yêu cầu ${formatSeconds(safeReq)}. Nếu nộp ngay, hệ thống sẽ chấm khoảng ${formatScore(estimatedScore)} / 10 điểm. Bạn muốn nộp luôn hay đọc tiếp để đạt 10 điểm?`
-      : `Bạn mới có ${current} trên ${safeReq} lượt trả lời từ nhân vật. Nếu nộp ngay, hệ thống sẽ chấm khoảng ${formatScore(estimatedScore)} / 10 điểm. Bạn muốn nộp luôn hay trò chuyện tiếp để đạt 10 điểm?`;
+      : `Bạn đã đọc hết kịch bản nhưng mới đọc ${formatSeconds(current)} trên yêu cầu ${formatSeconds(safeReq)}. Nếu nộp ngay, phần điểm đọc sẽ tính theo tỷ lệ hiện tại. Bạn muốn nộp luôn hay chờ thêm?`;
 
-  const handleSubmitClick = () => {
+  const handleActionClick = () => {
     if (submitDisabled) return;
-    if (!met) {
+    if (isChatStep1 && onStartExamStep) {
+      onStartExamStep();
+      return;
+    }
+    if (isReadingLike && current < Math.max(1, required)) {
       setConfirmEarly(true);
       return;
     }
     onSubmit();
   };
+
+  const buttonLabel = isChatStep1
+    ? current >= Math.max(1, required)
+      ? `Sang Bước 2: Vấn đáp (${examTotal} câu)`
+      : `Cần ${Math.max(1, required)} lượt chat`
+    : isChatStep2
+      ? examFinished
+        ? "Nộp bài tập"
+        : `Trả lời đủ ${examTotal} câu`
+      : vnNotEnded
+        ? "Đọc tới kết thúc để nộp"
+        : met
+          ? "Nộp bài"
+          : "Nộp bài";
 
   return (
     <>
@@ -141,7 +192,7 @@ export function AssignmentWorkBar({
                     Quá hạn (sẽ tính nộp muộn)
                   </span>
                 )}
-                {mode === "CONTEXT_READING" && paused && (
+                {isReadingLike && paused && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
                     <PauseCircle className="h-3 w-3" aria-hidden="true" />
                     Tạm dừng (rời tab)
@@ -168,11 +219,15 @@ export function AssignmentWorkBar({
                     <CheckCircle2 className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   ) : mode === "CONTEXT_READING" ? (
                     <Clock className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+                  ) : mode === "VISUAL_NOVEL_READING" ? (
+                    <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
                   ) : (
                     <MessageCircle className="h-3.5 w-3.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
                   )}
                   {progressText}
-                  {met && " · Đủ đạt 10/10"}
+                  {met && isChatStep1 && " · Đủ điều kiện sang Bước 2"}
+                  {met && isChatStep2 && " · Sẵn sàng nộp bài"}
+                  {met && mode === "CONTEXT_READING" && " · Đủ đạt 10/10"}
                 </span>
                 <div
                   className="h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-elevated)] sm:w-36"
@@ -197,20 +252,30 @@ export function AssignmentWorkBar({
             {extraActions}
             <button
               type="button"
-              onClick={handleSubmitClick}
+              onClick={handleActionClick}
               disabled={submitDisabled}
               className={cn(
                 "btn-crimson !py-2 !text-xs sm:!text-sm",
                 met && "!bg-[var(--jade)] hover:!opacity-95",
               )}
-              title={chatEmpty ? "Cần ít nhất 1 lượt trả lời từ nhân vật trước khi nộp" : undefined}
+              title={
+                step1NotMet
+                  ? `Cần tối thiểu ${Math.max(1, required)} lượt trả lời từ nhân vật trước khi sang Bước 2`
+                  : step2NotDone
+                    ? `Hoàn thành toàn bộ ${examTotal} câu vấn đáp để nộp bài`
+                    : vnNotEnded
+                      ? "Đọc đến màn hình kết thúc của Visual Novel để nộp bài"
+                      : undefined
+              }
             >
-              {submitting ? (
+              {submitting || startingExam ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              ) : isChatStep1 ? (
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
               ) : (
                 <Send className="h-4 w-4" aria-hidden="true" />
               )}
-              {met ? "Nộp bài (10/10)" : chatEmpty ? "Chưa có lượt trả lời" : "Nộp bài"}
+              {startingExam ? "Đang tạo buổi vấn đáp..." : buttonLabel}
             </button>
           </div>
         </div>

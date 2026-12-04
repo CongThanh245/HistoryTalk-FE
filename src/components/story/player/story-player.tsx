@@ -132,6 +132,13 @@ function NamePlate({ name, accent, framed }: { name: string; accent?: string; fr
   );
 }
 
+export interface StoryProgressSnapshot {
+  visitedNodeIds: string[];
+  quizAnswers: Record<string, string>;
+  reachedEnd: boolean;
+  nodeId: string | null;
+}
+
 export function StoryPlayer({
   nodes,
   edges,
@@ -139,9 +146,11 @@ export function StoryPlayer({
   startAt,
   onClose,
   onNodeChange,
+  onProgressChange,
   onOpenChat,
   onComplete,
   completeLabel = "Tiếp tục",
+  allowSkip = true,
   reserveTopRight = false,
 }: {
   nodes: StoryFlowNode[];
@@ -150,6 +159,7 @@ export function StoryPlayer({
   startAt?: string | null;
   onClose?: () => void;
   onNodeChange?: (id: string | null) => void;
+  onProgressChange?: (snapshot: StoryProgressSnapshot) => void;
   /**
    * Opens the existing chat with a character. Free questions are not a story
    * step: the learner can ask whoever is on screen at any time, then come back.
@@ -158,6 +168,8 @@ export function StoryPlayer({
   /** Learner screen: leave the story (skip, or the end screen's main button). */
   onComplete?: () => void;
   completeLabel?: string;
+  /** Hide the top-bar skip button in graded assignment mode so learners finish reading. */
+  allowSkip?: boolean;
   /** Leave room at the top right for a close button laid over the player (mobile drawer). */
   reserveTopRight?: boolean;
 }) {
@@ -191,6 +203,15 @@ export function StoryPlayer({
   useEffect(() => {
     onNodeChange?.(node?.id ?? null);
   }, [node?.id, onNodeChange]);
+
+  useEffect(() => {
+    onProgressChange?.({
+      visitedNodeIds: engine.visitedNodeIds,
+      quizAnswers: engine.quizAnswers,
+      reachedEnd: engine.reachedEnd,
+      nodeId: node?.id ?? null,
+    });
+  }, [engine.visitedNodeIds, engine.quizAnswers, engine.reachedEnd, node?.id, onProgressChange]);
 
   // Auto-play: after the line is fully shown (and read, when the voice is on), move on.
   const speechDone = !voice || spoken === stepKey;
@@ -268,7 +289,7 @@ export function StoryPlayer({
           <ControlButton label="Xem lại từ đầu" onClick={engine.restart}>
             <RotateCcw className="size-4" />
           </ControlButton>
-          {onComplete && (
+          {onComplete && allowSkip && (
             <ControlButton label="Bỏ qua phần kể chuyện" onClick={onComplete}>
               <SkipForward className="size-4" />
               <span className="max-sm:hidden">Bỏ qua</span>

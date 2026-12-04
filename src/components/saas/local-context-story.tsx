@@ -39,6 +39,7 @@ export function localContextAsEvent(item: LocalItem): HistoricalEvent {
     ...asEvent(item),
     location: item.location ?? undefined,
     era: (item.era ?? undefined) as HistoricalEvent["era"],
+    battleMap: item.battleMap ?? null,
     storyScript: story,
   };
 }

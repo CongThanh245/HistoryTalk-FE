@@ -41,6 +41,8 @@ export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], s
   const [quiz, setQuiz] = useState<QuizResult | null>(null);
   const [score, setScore] = useState({ correct: 0, total: 0 });
   const [steps, setSteps] = useState(0);
+  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>(() => (startId ? [startId] : []));
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
 
   const node = useMemo(() => nodes.find((n) => n.id === currentId) ?? null, [nodes, currentId]);
   const speaker = node && "speakerId" in node.data ? findCharacter(node.data.speakerId) : null;
@@ -56,6 +58,9 @@ export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], s
       if (target?.data.kind === "line" && target.data.background) setBackground(target.data.background);
       setQuiz(null);
       setSteps((s) => s + 1);
+      if (id) {
+        setVisitedNodeIds((prev) => (prev[prev.length - 1] === id ? prev : [...prev, id]));
+      }
       // A missing target means a dangling branch: the player shows it as a dead end.
       setCurrentId(id ?? "__dead_end__");
     },
@@ -93,6 +98,7 @@ export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], s
       if (node?.data.kind !== "quiz" || quiz) return;
       const correct = answerId === node.data.correctId;
       setQuiz({ pickedId: answerId, correct });
+      setQuizAnswers((prev) => ({ ...prev, [node.id]: answerId }));
       setScore((s) => ({ correct: s.correct + (correct ? 1 : 0), total: s.total + 1 }));
       const picked = node.data.answers.find((a) => a.id === answerId);
       pushLog({ speaker: speakerName, text: node.data.question, tone: "question" });
@@ -112,6 +118,8 @@ export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], s
     setLog([]);
     setScore({ correct: 0, total: 0 });
     setSteps(0);
+    setVisitedNodeIds(startId ? [startId] : []);
+    setQuizAnswers({});
     setBackground(startId ? backgroundBefore(nodes, edges, startId) : DEFAULT_BACKGROUND);
     setQuiz(null);
     setCurrentId(startId);
@@ -127,6 +135,9 @@ export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], s
     quiz,
     score,
     steps,
+    visitedNodeIds,
+    quizAnswers,
+    reachedEnd: node?.data.kind === "end",
     advance,
     choose,
     answerQuiz,
