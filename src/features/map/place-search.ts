@@ -3,7 +3,9 @@
  *
  * Two free OpenStreetMap geocoders, no key:
  * - {@link suggestPlaces}: Photon (komoot), made for search-as-you-type. It forgives missing accents and typos
- *   ("bach dang", "nha tu hoa lo") and is biased towards Vietnam; streets are ranked after places and landmarks.
+ *   ("bach dang", "nha tu hoa lo").
+ * Both keep only geography in Vietnam (see {@link isGeography}). OpenStreetMap still lacks many historic and
+ * natural names ("núi Mã Yên", "sông Như Nguyệt"): the pin is then placed by clicking the map.
  * - {@link searchPlaces}: Nominatim, on Enter. Stricter, but better at administrative areas ("Chi Lăng" → the
  *   Lạng Sơn district). Its usage policy allows at most 1 request a second and no search-as-you-type, so this
  *   module spaces its requests ≥ 1 s apart and callers only use it on Enter.
@@ -25,6 +27,7 @@ export type PlaceResult = {
 
 type NominatimRow = {
   place_id: number;
+  category?: string;
   name?: string;
   display_name: string;
   lat: string;
@@ -38,6 +41,8 @@ const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const PHOTON_ENDPOINT = "https://photon.komoot.io/api/";
 /** Centre of Vietnam: Photon ranks nearby places first. */
 const BIAS = { lat: "16", lon: "106" };
+/** Vietnam with Hoàng Sa and Trường Sa (minLon,minLat,maxLon,maxLat). */
+const VIETNAM_BBOX = "102,4.5,119.5,23.5";
 const MIN_GAP_MS = 1100;
 let lastRequestAt = 0;
 
@@ -67,6 +72,15 @@ const KIND_LABEL: Record<string, string> = {
 
 export const placeKindLabel = (kind: string) => KIND_LABEL[kind] ?? "Địa điểm";
 
+/**
+ * Only geography is worth pinning a battle on: settlements, mountains, rivers, islands, relics, areas. Shops,
+ * schools, banks and streets that merely share a word ("Yen Closet" for "núi Mã Yên") are dropped.
+ */
+const GEO_KEYS = new Set(["place", "natural", "historic", "waterway", "boundary", "mountain_pass", "water"]);
+const GEO_TOURISM = new Set(["attraction", "museum", "viewpoint"]);
+const isGeography = (key: string | undefined, value: string) =>
+  !!key && (GEO_KEYS.has(key) || (key === "tourism" && GEO_TOURISM.has(value)));
+
 function zoomFor(rank?: number) {
   if (!rank) return 11;
   if (rank <= 8) return 7; // province
@@ -83,12 +97,12 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
   lastRequestAt = Date.now();
 
-  const params = new URLSearchParams({ q, format: "jsonv2", limit: "6", "accept-language": "vi", countrycodes: "vn" });
+  const params = new URLSearchParams({ q, format: "jsonv2", limit: "12", "accept-language": "vi", countrycodes: "vn" });
   const res = await fetch(`${ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   const rows = (await res.json()) as NominatimRow[];
 
-  return rows.map((r) => {
+  return rows.filter((r) => isGeography(r.category, r.type)).slice(0, 6).map((r) => {
     const parts = r.display_name.split(", ");
     const name = r.name?.trim() || parts[0];
     return {
@@ -113,24 +127,19 @@ type PhotonFeature = {
 
 const PHOTON_ZOOM: Record<string, number> = { country: 5, state: 7, county: 9, city: 10, district: 11, locality: 12, street: 14, house: 15 };
 
-/**
- * Suggestions while typing (debounce the calls). Vietnamese places first, then streets, then the rest of the world.
- */
+/** Suggestions while typing (debounce the calls): geography in Vietnam only. */
 export async function suggestPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const params = new URLSearchParams({ q, limit: "12", ...BIAS });
+  const params = new URLSearchParams({ q, limit: "20", ...BIAS, bbox: VIETNAM_BBOX });
   const res = await fetch(`${PHOTON_ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place suggest failed (${res.status})`);
   const { features } = (await res.json()) as { features: PhotonFeature[] };
 
-  const rank = (f: PhotonFeature) => (f.properties.countrycode === "VN" ? 0 : 2) + (f.properties.osm_key === "highway" ? 1 : 0);
   const seen = new Set<string>();
   return features
-    .filter((f) => f.properties.name)
-    .map((f, i) => ({ f, i }))
-    .sort((a, b) => rank(a.f) - rank(b.f) || a.i - b.i)
-    .map(({ f }) => {
+    .filter((f) => f.properties.name && f.properties.countrycode === "VN" && isGeography(f.properties.osm_key, f.properties.osm_value))
+    .map((f) => {
       const p = f.properties;
       const kind = p.osm_value === "administrative" ? p.type ?? p.osm_value : p.osm_value;
       return {

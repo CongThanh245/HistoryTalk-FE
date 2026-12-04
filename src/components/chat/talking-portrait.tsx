@@ -1,9 +1,9 @@
 "use client";
 
-import React, { useEffect, useRef } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import type { AnalyserLike } from "./FBXCharacterViewer";
 import type { PortraitSettings } from "@/services/media.service";
-import { detectPortraitFace, layoutFromPoints, loadPortraitImage, type PortraitFace } from "./portrait-face";
+import { detectPortraitFace, layoutFromPoints, loadPortraitImage, preloadPortraitFace, type PortraitFace } from "./portrait-face";
 
 const VERTEX_SHADER = `
 attribute vec2 aPosition;
@@ -64,8 +64,12 @@ void main() {
   vec2 down = vec2(-uAxis.y, uAxis.x);
   vec2 p = uViewOrigin + vec2(gl_FragCoord.x, uCanvasSize.y - gl_FragCoord.y) * uViewScale;
 
-  // Head sway: everything above the neck turns around a point under the chin.
-  float headWeight = 1.0 - smoothstep(0.1, 0.6, dot(p - uChin, down) / uFaceHeight);
+  // Head sway: the head (with hat or helmet) turns around a point under the chin. Only a head-sized region moves,
+  // fading out to the sides and above, so the background around it stays still.
+  vec2 fromChin = p - uChin;
+  float headWeight = 1.0 - smoothstep(0.1, 0.6, dot(fromChin, down) / uFaceHeight);
+  headWeight *= 1.0 - smoothstep(0.55, 0.95, abs(dot(fromChin, uAxis)) / uFaceHeight);
+  headWeight *= 1.0 - smoothstep(1.45, 1.95, -dot(fromChin, down) / uFaceHeight);
   vec2 pivot = uChin + down * 0.35 * uFaceHeight;
   p = pivot + rotate(p - pivot, -uHeadTilt * headWeight) - down * uHeadNod * headWeight;
 
@@ -186,6 +190,8 @@ export function TalkingPortrait({
   settings,
 }: TalkingPortraitProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  /** First frame drawn: until then the still image shows, instead of an empty box while the face model loads. */
+  const [readyUrl, setReadyUrl] = useState<string | null>(null);
   // The draw loop reads the latest props through refs instead of restarting.
   const stateRef = useRef({ isSpeaking, isProcessing });
   const onVoiceVolumeRef = useRef(onVoiceVolume);
@@ -218,8 +224,9 @@ export function TalkingPortrait({
     let cleanupGl: (() => void) | undefined;
 
     (async () => {
-      const image = await loadPortraitImage(imageUrl);
       const points = pointsKey ? (JSON.parse(pointsKey) as PortraitSettings["points"]) : undefined;
+      // The face model (several MB from a CDN) downloads while the image does, not after it.
+      const [image] = await Promise.all([loadPortraitImage(imageUrl), points ? null : preloadPortraitFace()]);
       const face = points
         ? layoutFromPoints(points, image.naturalWidth, image.naturalHeight)
         : await detectPortraitFace(imageUrl, image);
@@ -339,6 +346,7 @@ export function TalkingPortrait({
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
         if (!drawn) {
           drawn = true;
+          setReadyUrl(imageUrl);
           onReadyRef.current?.();
         }
         frame = requestAnimationFrame(draw);
@@ -366,5 +374,13 @@ export function TalkingPortrait({
     };
   }, [imageUrl, ttsAnalyserRef, pointsKey]);
 
-  return <canvas ref={canvasRef} className="block h-full w-full" />;
+  const ready = readyUrl === imageUrl;
+  return (
+    <div className="relative h-full w-full">
+      {/* eslint-disable-next-line @next/next/no-img-element -- character portrait of any host */}
+      <img src={imageUrl} alt="" aria-hidden="true"
+        className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${ready ? "opacity-0" : "opacity-100"}`} />
+      <canvas ref={canvasRef} className={`relative block h-full w-full transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} />
+    </div>
+  );
 }

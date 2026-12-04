@@ -117,47 +117,48 @@ export function CustomerGrades() {
         />
       </div>
 
+      {/* Two balanced columns: quizzes (results, eras) on the left, AI usage and payments on the right. */}
       <div className="grid items-start gap-6 lg:grid-cols-2">
-        <Panel>
-          <SectionHeading title="Kết quả gần đây" description="Các lần làm quiz mới nhất của bạn." />
-          {recent.length === 0 ? (
-            <EmptyState mascot="idle"
-              size="sm"
-              title="Chưa có kết quả"
-              description="Làm thử một bộ câu đố để bắt đầu theo dõi tiến độ."
-              action={
-                <Link href={ROUTES.QUIZ} className="btn-crimson">
-                  Làm quiz
-                </Link>
-              }
-            />
-          ) : (
-            <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
-              {recent.map((r) => (
-                <li key={r.sessionId} className="flex items-center gap-3 py-2.5">
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-[14px] font-semibold text-content-text">{r.quizTitle}</span>
-                    <span className="block text-[12px] text-content-muted">
-                      {formatDate(r.completedAt)}
-                      {typeof r.score === "number" && r.totalQuestions ? ` · ${r.score}/${r.totalQuestions} câu đúng` : ""}
-                    </span>
-                  </span>
-                  <span className="text-2xl font-bold tabular-nums" style={{ color: scoreColor(r.percentage) }}>
-                    {Math.round(r.percentage)}%
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-          {/* The empty state already has its own "Làm quiz" button. */}
-          {recent.length > 0 && (
-            <Link href={ROUTES.QUIZ} className="archive-link">
-              Luyện thêm quiz
-            </Link>
-          )}
-        </Panel>
-
         <div className="space-y-6">
+          <Panel>
+            <SectionHeading title="Kết quả gần đây" description="Các lần làm quiz mới nhất của bạn." />
+            {recent.length === 0 ? (
+              <EmptyState mascot="idle"
+                size="sm"
+                title="Chưa có kết quả"
+                description="Làm thử một bộ câu đố để bắt đầu theo dõi tiến độ."
+                action={
+                  <Link href={ROUTES.QUIZ} className="btn-crimson">
+                    Làm quiz
+                  </Link>
+                }
+              />
+            ) : (
+              <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
+                {recent.map((r) => (
+                  <li key={r.sessionId} className="flex items-center gap-3 py-2.5">
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px] font-semibold text-content-text">{r.quizTitle}</span>
+                      <span className="block text-[12px] text-content-muted">
+                        {formatDate(r.completedAt)}
+                        {typeof r.score === "number" && r.totalQuestions ? ` · ${r.score}/${r.totalQuestions} câu đúng` : ""}
+                      </span>
+                    </span>
+                    <span className="text-2xl font-bold tabular-nums" style={{ color: scoreColor(r.percentage) }}>
+                      {Math.round(r.percentage)}%
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {/* The empty state already has its own "Làm quiz" button. */}
+            {recent.length > 0 && (
+              <Link href={ROUTES.QUIZ} className="archive-link">
+                Luyện thêm quiz
+              </Link>
+            )}
+          </Panel>
+
           {/* Nothing to break down before the first quiz, so the panel waits for data. */}
           {eras.length > 0 && (
           <Panel>
@@ -173,7 +174,9 @@ export function CustomerGrades() {
               </ul>
           </Panel>
           )}
+        </div>
 
+        <div className="space-y-6">
           <Panel>
             <SectionHeading title="Token đã sử dụng" description="Mức dùng AI khi trò chuyện với nhân vật." />
             <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">

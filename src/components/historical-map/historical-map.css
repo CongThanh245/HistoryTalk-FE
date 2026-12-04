@@ -362,7 +362,7 @@
 .battle-preview-image { display: block; width: 100%; height: 112px; object-fit: cover; border-bottom: 1px solid var(--text-primary); }
 .battle-preview-copy { padding: 12px; }
 .battle-preview-heading { display: block; font-family: var(--font-display), var(--font-body), system-ui, sans-serif; font-size: 17px; font-weight: 700; line-height: 1.15; }
-.battle-preview-meta { margin-top: 4px; color: var(--gold-on-light); font-weight: 700; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; }
+.battle-preview-meta { margin-top: 4px; color: var(--gold-on-light); font-weight: 700; font-size: 12px; line-height: 16px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .battle-preview-summary { margin: 6px 0 0; color: var(--text-secondary); font-size: 12px; line-height: 18px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @keyframes battle-pin-arrive { from { transform: scale(.9); opacity: .9; } to { transform: scale(1.65); opacity: 0; } }
 @keyframes battle-preview-in { from { opacity: .3; clip-path: inset(8% 0 0); } to { opacity: 1; clip-path: inset(0); } }
@@ -469,6 +469,8 @@
 /* Battle names hidden by the label collision pass (still readable in the hover preview). */
 .battle-pin-name { transition: opacity 160ms ease; }
 .battle-pin.is-label-hidden .battle-pin-name { visibility: hidden; opacity: 0; }
+/* The preview card already names the battle. */
+.landmark-marker.is-previewing .battle-pin-name { visibility: hidden; opacity: 0; }
 
 /* Personal-note colours (default jade). */
 .map-overlay-pin--tone-jade { --overlay-color: var(--jade); }

@@ -1148,6 +1148,9 @@ function createOverlayTooltip(pin: OverlayPin) {
   return box;
 }
 
+/** Room the battle preview card needs above the pin, and half its width (plus margins), in pixels. */
+const PREVIEW_ROOM = { height: 280, half: 140 };
+
 function createBattlePreview(pin: MapPin, battle?: HistoricalEvent) {
   const preview = document.createElement("div");
   preview.className = "battle-preview-content";
@@ -1199,6 +1202,23 @@ function addMarker(
     createBattlePreview(pin, battle),
     { direction: "top", offset: [0, -34], className: "battle-preview", opacity: 1 },
   );
+  // The card (~250px tall) opened above a pin near the top edge was cut off by the map: open it on the side with
+  // room. Its title repeats the pin's name label, which is hidden while the card shows.
+  marker.on("tooltipopen", (event) => {
+    const tooltip = (event as unknown as { tooltip: import("leaflet").Tooltip }).tooltip;
+    const at = map.latLngToContainerPoint(marker.getLatLng());
+    const size = map.getSize();
+    const side = at.y < PREVIEW_ROOM.height ? (at.x < PREVIEW_ROOM.half ? "right" : at.x > size.x - PREVIEW_ROOM.half ? "left" : "bottom")
+      : at.x < PREVIEW_ROOM.half ? "right" : at.x > size.x - PREVIEW_ROOM.half ? "left" : "top";
+    const offset: Record<typeof side, [number, number]> = { top: [0, -34], bottom: [0, 34], left: [-34, 0], right: [34, 0] };
+    if (tooltip.options.direction !== side) {
+      tooltip.options.direction = side;
+      tooltip.options.offset = offset[side];
+      tooltip.update();
+    }
+    marker.getElement()?.classList.add("is-previewing");
+  });
+  marker.on("tooltipclose", () => marker.getElement()?.classList.remove("is-previewing"));
 
   marker.addTo(map);
   markersRef.current[pin.pinId] = marker;
