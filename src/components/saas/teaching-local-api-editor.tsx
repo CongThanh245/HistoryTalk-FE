@@ -48,6 +48,7 @@ import {
 import { useAuthStore } from "@/store/auth.store";
 
 import { LocalContextStory } from "@/components/saas/local-context-story";
+import { useResizableWidth } from "@/hooks/use-resizable-width";
 
 /*
  * Teacher-authored contexts / characters (Sprint 6 API). Same content as the Content Admin's contexts and
@@ -241,6 +242,8 @@ const TAB_LABEL: Record<Tab, string> = {
 
 /** Create / edit a context or character. The teacher publishes it themself; the School Admin only oversees (may hide it). */
 export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalItem }) {
+  // Form column width, dragged like the sidebar; the test chat takes the rest.
+  const formResize = useResizableWidth({ storageKey: "ht-character-form-width", defaultWidth: 600, min: 440, max: 1000, edge: "right" });
   const router = useRouter();
   const myUid = useAuthStore((s) => s.user?.uid);
   const mutations = useLocalContentMutations();
@@ -632,7 +635,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="chat-page flex h-[calc(100dvh-3.5rem)] flex-col gap-0 overflow-hidden bg-[var(--bg-main)]">
         <div className="flex shrink-0 items-center gap-3 border-b border-[var(--border-default)] px-6 py-4">{headerRow}</div>
         <div className="flex min-h-0 flex-1">
-          <div className="flex w-[600px] shrink-0 flex-col overflow-hidden border-r border-[var(--card-light-border)]">
+          {/* Drag its right edge to share the width with the test chat, like the sidebar (remembered per browser). */}
+          <div className="relative flex w-[600px] shrink-0 flex-col border-r border-[var(--card-light-border)]" style={{ width: formResize.width }}>
+            {formResize.handle}
             <div className="shrink-0 border-b border-[var(--card-light-border)] px-6">
               <TabsList className="flex h-11 w-full justify-start gap-4 overflow-x-auto overflow-y-hidden px-0 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:text-[13px]">
                 {tabItems}

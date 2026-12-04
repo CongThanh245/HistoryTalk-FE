@@ -34,8 +34,8 @@ import { LocalContextStory } from "@/components/saas/local-context-story";
 export default function SchoolContentPage() {
   return (
     <SaasShell
-      title="Giám sát nội dung giáo viên"
-      description="Giáo viên tự soạn và xuất bản sự kiện lịch sử, nhân vật lịch sử cho lớp hoặc toàn trường. Bạn theo dõi nội dung đã đăng, ẩn hoặc trả lại giáo viên nội dung không phù hợp."
+      title="Nội dung giáo viên"
+      description="Giáo viên tự soạn và xuất bản sự kiện lịch sử, nhân vật lịch sử cho lớp hoặc toàn trường. Bạn xem lại nội dung đã đăng, ẩn hoặc trả lại giáo viên nội dung không phù hợp."
     >
       <ContentReview />
     </SaasShell>

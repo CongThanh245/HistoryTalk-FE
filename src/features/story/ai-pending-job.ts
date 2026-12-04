@@ -17,11 +17,20 @@ export type PendingAiStory = {
   /** The event's characters, so the story's speakers show right after applying. */
   characters: StoryCharacter[];
   startedAt: number;
+  /** Where the editor was opened (path + query), so the app-wide notice can lead back to it. */
+  returnPath?: string;
 };
 
 const KEY = "historytalk:story-ai-jobs:v1";
 const listeners = new Set<() => void>();
 let cache: { raw: string | null; jobs: Record<string, PendingAiStory> } = { raw: null, jobs: {} };
+
+/** Every pending story job (for the app-wide AiJobWatcher). */
+export function readPendingAiStories(): Record<string, PendingAiStory> {
+  return readAll();
+}
+
+export { subscribe as subscribePendingAiStories };
 
 function readAll(): Record<string, PendingAiStory> {
   if (typeof window === "undefined") return {};

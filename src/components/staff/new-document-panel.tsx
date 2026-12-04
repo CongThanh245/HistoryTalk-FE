@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { FileText, File, Plus, X, Upload, Eye, RotateCcw, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
+import { cn } from "@/lib/utils/cn";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
 import { StaffFormLabel, StaffFormInput, StaffFormTextarea } from "@/components/staff/staff-form";
@@ -72,6 +73,8 @@ export function NewDocumentPanel({
   initialText,
 }: NewDocumentPanelProps) {
   const [step, setStep] = React.useState<Step>(initialText ? "text" : "closed");
+  /** Content editor layout: side by side when the column is wide enough (stacked otherwise), or one pane only. */
+  const [contentView, setContentView] = React.useState<"split" | "edit" | "preview">("split");
   const [pdfPhase, setPdfPhase] = React.useState<PdfPhase>("pick");
   const [title, setTitle] = React.useState(initialText?.title ?? "");
   const [content, setContent] = React.useState(initialText?.content ?? "");
@@ -470,11 +473,12 @@ export function NewDocumentPanel({
       ) : step === "pdf" && file ? (
         <div className="grid gap-1.5">
           <StaffFormLabel>File PDF</StaffFormLabel>
+          {/* Wraps in a narrow column instead of pushing "Đổi file" out of the card. */}
           <div
-            className="flex items-center justify-between gap-2 rounded-sm border p-2 text-xs"
+            className="flex flex-wrap items-center justify-between gap-2 rounded-sm border p-2 text-xs"
             style={{ borderColor: "var(--card-light-border)" }}
           >
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1 basis-48">
               <p className="truncate font-medium" style={{ color: "var(--content-heading)" }}>
                 {file.name}
               </p>
@@ -528,33 +532,39 @@ export function NewDocumentPanel({
         const showMarkdownPreview = step !== "pdf" || extractedWithImages;
         return (
           <div className="grid gap-1.5">
-            <div className="flex items-center justify-between">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
               <StaffFormLabel>
-                {step === "pdf" ? "Nội dung trích xuất từ PDF (có thể chỉnh sửa)" : "Nội dung"}
+                {step === "pdf" ? "Nội dung trích xuất (có thể chỉnh sửa)" : "Nội dung"}
               </StaffFormLabel>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 {showMarkdownPreview && imageCount > 0 && (
-                  <span className="text-[11px] font-medium text-accent-gold bg-accent-gold/10 px-2 py-0.5 rounded-sm">
+                  <span className="whitespace-nowrap rounded-sm bg-accent-gold/10 px-2 py-0.5 text-[11px] font-medium text-accent-gold">
                     {imageCount} hình ảnh
                   </span>
                 )}
-                <span className="text-micro text-content-muted">
+                <span className="whitespace-nowrap text-[11px] text-content-muted">
                   {content.length.toLocaleString("vi-VN")} ký tự
                 </span>
-                {showMarkdownPreview && (
-                  <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-content-muted">
-                    <Columns2 className="h-3 w-3" />
-                    Soạn &amp; Xem
-                  </span>
-                )}
               </div>
             </div>
+            {showMarkdownPreview && (
+              <div role="group" aria-label="Cách hiển thị nội dung" className="inline-flex w-fit rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-0.5 text-[12px] font-medium">
+                {([["split", "Song song", Columns2], ["edit", "Soạn", FileText], ["preview", "Xem trước", Eye]] as const).map(([mode, label, Icon]) => (
+                  <button key={mode} type="button" aria-pressed={contentView === mode} onClick={() => setContentView(mode)}
+                    className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-sm px-2.5 py-1 transition-colors",
+                      contentView === mode ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "text-content-muted hover:text-content-heading")}>
+                    <Icon className="h-3.5 w-3.5" /> {label}
+                  </button>
+                ))}
+              </div>
+            )}
 
             {showMarkdownPreview ? (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
-                <div className="flex flex-col">
+              // Side by side only when the column has room (the character form is ~600px wide): stacked otherwise.
+              <div className={cn("@container grid gap-2.5", contentView === "split" && "@2xl:grid-cols-2")}>
+                <div className={cn("flex flex-col", contentView === "preview" && "hidden")}>
                   <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
-                    <FileText className="h-3 w-3" /> Văn bản thô (Raw)
+                    <FileText className="h-3 w-3" /> Văn bản thô
                   </span>
                   <StaffFormTextarea
                     value={content}
@@ -564,12 +574,12 @@ export function NewDocumentPanel({
                     disabled={isBusy}
                   />
                 </div>
-                <div className="flex flex-col">
+                <div className={cn("flex flex-col", contentView === "edit" && "hidden")}>
                   <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
-                    <Eye className="h-3 w-3" /> Xem trước trực tiếp (Real-time)
+                    <Eye className="h-3 w-3" /> Xem trước
                   </span>
                   <div
-                    className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-4 text-xs overflow-y-auto leading-relaxed"
+                    className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-4 text-[13px] overflow-y-auto leading-relaxed"
                     style={{ minHeight: "280px", maxHeight: "460px" }}
                   >
                     {deferredContent.trim() ? (

@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { CheckCircle2, CreditCard, Loader2, RefreshCw, XCircle } from "lucide-react";
+import { CreditCard, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -233,7 +233,7 @@ const WEBHOOK_WAIT_MS = 90_000;
  * The return call only records a cancellation; a payment counts once the webhook has verified it, so this polls the
  * purchase history until the order is fulfilled.
  */
-export function PurchaseReturnBanner() {
+export function PurchaseReturnToast() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -279,51 +279,43 @@ export function PurchaseReturnBanner() {
     }
   }, [done, refreshPool]);
 
-  if (!orderCode) return null;
-  const dismiss = () => router.replace(pathname, { scroll: false });
+  // A toast, not a banner: one toast follows the order from "confirming" to its outcome and closes with ✕.
+  // Once the outcome is known the ?orderCode=… query is dropped, so a reload does not show it again.
+  const settled = done || cancelled || failed || (!!orderCode && !waiting);
+  const shown = React.useRef("");
+  React.useEffect(() => {
+    if (!orderCode) return;
+    const id = `token-purchase-${orderCode}`;
+    const state = done ? "done" : cancelled || failed ? "failed" : waiting ? "pending" : "unconfirmed";
+    if (shown.current === state) return;
+    shown.current = state;
+    const opts = { id, closeButton: true } as const;
+    if (state === "pending") {
+      toast.loading("Đang xác nhận thanh toán…", { ...opts, description: `Đơn #${orderCode}: đang chờ PayOS xác nhận, thường mất vài giây.`, duration: Infinity });
+      return;
+    }
+    if (state === "done") {
+      toast.success(`Đã cộng ${formatNumber(order?.tokens ?? 0)} token vào quỹ của trường`, { ...opts, description: `Đơn #${orderCode} đã thanh toán thành công.`, duration: 8000 });
+    } else if (state === "failed") {
+      toast.info("Đơn mua token chưa được thanh toán", { ...opts, description: `Đơn #${orderCode} đã huỷ hoặc hết hạn, không có khoản tiền nào bị trừ.`, duration: 8000 });
+    } else {
+      toast.warning(`Đơn #${orderCode} chưa được xác nhận`, {
+        ...opts,
+        description: "Nếu bạn đã chuyển tiền, token sẽ được cộng tự động; tải lại trang sau ít phút để kiểm tra.",
+        duration: Infinity,
+      });
+    }
+  }, [orderCode, done, cancelled, failed, waiting, order?.tokens]);
 
-  const tone = done ? "success" : cancelled || failed ? "muted" : "pending";
-  const Icon = done ? CheckCircle2 : cancelled || failed ? XCircle : Loader2;
-  const title = done
-    ? `Đã cộng ${formatNumber(order?.tokens ?? 0)} token vào quỹ của trường`
-    : cancelled || failed
-      ? "Đơn mua token chưa được thanh toán"
-      : "Đang xác nhận thanh toán…";
-  const body = done
-    ? `Đơn #${orderCode} đã thanh toán thành công.`
-    : cancelled || failed
-      ? `Đơn #${orderCode} đã huỷ hoặc hết hạn, không có khoản tiền nào bị trừ.`
-      : waiting
-        ? `Đơn #${orderCode}: đang chờ PayOS xác nhận, thường mất vài giây.`
-        : `Đơn #${orderCode} chưa được xác nhận. Nếu bạn đã chuyển tiền, token sẽ được cộng tự động; tải lại trang sau ít phút để kiểm tra.`;
+  React.useEffect(() => {
+    if (settled) router.replace(pathname, { scroll: false });
+  }, [settled, router, pathname]);
+  // Leaving the page while still confirming: don't leave a spinner behind.
+  React.useEffect(() => () => {
+    if (shown.current === "pending" && orderCode) toast.dismiss(`token-purchase-${orderCode}`);
+  }, [orderCode]);
 
-  return (
-    <div
-      role="status"
-      className={cn(
-        "flex items-start gap-3 rounded-sm border px-4 py-3",
-        tone === "success" && "border-[var(--status-success)] bg-[var(--status-success-bg)]",
-        tone === "pending" && "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)]",
-        tone === "muted" && "border-[var(--border-default)] bg-[var(--bg-elevated)]",
-      )}
-    >
-      <Icon
-        className={cn(
-          "mt-0.5 h-5 w-5 shrink-0",
-          tone === "success" ? "text-[var(--status-success)]" : tone === "pending" ? "text-[var(--status-warning)]" : "text-content-muted",
-          tone === "pending" && waiting && "animate-spin",
-        )}
-        aria-hidden="true"
-      />
-      <div className="min-w-0 flex-1 text-sm">
-        <p className="font-semibold text-content-heading">{title}</p>
-        <p className="text-content-text">{body}</p>
-      </div>
-      <button type="button" onClick={dismiss} className="shrink-0 text-xs font-semibold underline-offset-4 hover:underline">
-        Đóng
-      </button>
-    </div>
-  );
+  return null;
 }
 
 // ─── Renewal ───────────────────────────────────────────────────────────────

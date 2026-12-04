@@ -5,7 +5,7 @@ import { Panel, SectionHeading } from "@/components/saas/saas-ui";
 import { TokenBoostReviewList } from "@/components/saas/token-boost-ui";
 import { useSchoolAdminDashboard } from "@/features/dashboard/hooks";
 import { PoolStrip } from "../_components/quota";
-import { PurchaseReturnBanner, TokenPurchasePanel } from "../_components/billing";
+import { PurchaseReturnToast, TokenPurchasePanel } from "../_components/billing";
 import { DailyQuotaPolicyPanel } from "../_components/token-policy";
 import { SchoolShell } from "../_components/shared";
 
@@ -23,7 +23,7 @@ export default function SchoolTokensPage() {
     >
       <div className="space-y-6">
         <Suspense>
-          <PurchaseReturnBanner />
+          <PurchaseReturnToast />
         </Suspense>
         <PoolStrip />
 

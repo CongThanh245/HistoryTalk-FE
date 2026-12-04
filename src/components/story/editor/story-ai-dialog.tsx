@@ -166,6 +166,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
           images: Object.fromEntries([...idToUrl, ...found.map((img, i) => [`wm${i + 1}`, img.url] as const)]),
           characters,
           startedAt: Date.now(),
+          returnPath: `${window.location.pathname}${window.location.search}`,
         });
         onOpenChange(false);
         return;

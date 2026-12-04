@@ -113,7 +113,7 @@ export function PdfViewerDialog({
     if (blobUrl || pdfUrl) {
       const link = document.createElement("a");
       link.href = blobUrl || pdfUrl || "";
-      link.download = "document.pdf";
+      link.download = /\.pdf$/i.test(title) ? title : "document.pdf";
       link.click();
     }
   };
@@ -128,17 +128,18 @@ export function PdfViewerDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!w-[95vw] !max-w-4xl max-h-[90vh] overflow-hidden p-0">
-        <DialogHeader className="px-6 pt-6 pb-4 border-b border-card-light-border">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
+      {/* A flex column of a set height: the viewer takes all the room left under the header (no gap, no cut). */}
+      <DialogContent className="!w-[95vw] !max-w-6xl h-[90vh] !flex flex-col !gap-0 overflow-hidden p-0">
+        <DialogHeader className="shrink-0 border-b border-card-light-border py-4 pl-6 pr-14">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex min-w-0 items-center gap-2">
               <div
                 className="w-8 h-8 rounded-sm flex items-center justify-center bg-[var(--accent-gold-active-bg)]"
               >
                 <File className="h-4 w-4 text-accent-gold" />
               </div>
-              <div>
-                <DialogTitle className="text-base font-semibold text-content-heading">
+              <div className="min-w-0">
+                <DialogTitle className="truncate text-base font-semibold text-content-heading">
                   {title}
                 </DialogTitle>
                 <DialogDescription className="text-xs mt-0.5 text-content-muted">
@@ -154,7 +155,7 @@ export function PdfViewerDialog({
                     variant="outline"
                     size="sm"
                     onClick={handleOpenInNewTab}
-                    className="bg-transparent border-card-light-border text-content-heading hover:bg-[var(--status-neutral-bg)]"
+                    className="bg-transparent border-card-light-border text-content-heading hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
                   >
                     <ExternalLink className="h-4 w-4 mr-1.5" />
                     Mở tab mới
@@ -164,7 +165,7 @@ export function PdfViewerDialog({
                     variant="outline"
                     size="sm"
                     onClick={handleDownload}
-                    className="bg-transparent border-card-light-border text-content-heading hover:bg-[var(--status-neutral-bg)]"
+                    className="bg-transparent border-card-light-border text-content-heading hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
                   >
                     <Download className="h-4 w-4 mr-1.5" />
                     Tải xuống
@@ -175,7 +176,7 @@ export function PdfViewerDialog({
           </div>
         </DialogHeader>
 
-        <div className="overflow-hidden h-[calc(90vh-140px)]">
+        <div className="min-h-0 flex-1 overflow-hidden">
           {isLoading ? (
             <div className="h-full flex items-center justify-center">
               <div className="text-center space-y-3">

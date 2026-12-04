@@ -71,6 +71,7 @@ import { PdfViewerDialog } from "@/components/staff/pdf-viewer-dialog";
 import { hasValidationErrors, validateContextDraft } from "@/lib/utils/content-validation";
 import { FORM_TABS, type FormTabKey, type StaffCharacterDetailViewProps } from "./staff-character-detail-view.types";
 import { useStaffCharacterDetailView } from "./use-staff-character-detail-view";
+import { useResizableWidth } from "@/hooks/use-resizable-width";
 
 export type { CharacterDraft } from "./staff-character-detail-view.types";
 
@@ -111,6 +112,8 @@ function formatLifeDate(day: string, month: string, year: string, isBc: boolean)
 /* ------------------------------------------------------------------ */
 
 export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
+  // Form column width, dragged like the sidebar; the test chat takes the rest.
+  const formResize = useResizableWidth({ storageKey: "ht-character-form-width", defaultWidth: 600, min: 440, max: 1000, edge: "right" });
   const {
     mode,
     eventOptions,
@@ -452,9 +455,12 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
       {/* ═══════ Body — two columns ═══════ */}
       <div className="flex flex-1 min-h-0">
         {/* ── Left Panel: Form ── */}
+        {/* Drag its right edge to share the width with the test chat, like the sidebar (remembered per browser). */}
         <div
-          className="w-[600px] shrink-0 border-r overflow-hidden flex flex-col border-[var(--card-light-border)]"
+          className="relative w-[600px] shrink-0 border-r flex flex-col border-[var(--card-light-border)]"
+          style={{ width: formResize.width }}
         >
+          {formResize.handle}
           <Tabs
             value={activeTab}
             onValueChange={(v) => goToTab(v as FormTabKey)}

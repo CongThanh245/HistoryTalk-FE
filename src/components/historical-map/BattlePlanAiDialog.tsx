@@ -15,6 +15,7 @@ import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/services/ai-authoring.service";
 import type { BattleMap } from "./battle-map.types";
 import { compileBattlePlan, type AnchorPositions, type BattlePlan } from "./battle-plan";
+import { clearPendingAiMap, readPendingAiMaps, savePendingAiMap } from "@/features/ai/pending-map-job";
 
 type Step = "options" | "running" | "anchors";
 
@@ -33,18 +34,23 @@ const PHASE_COUNTS = [3, 4, 5, 6, 7, 8];
  * added to the map as one undoable step.
  *
  * Planning takes a while: closing the dialog ("Chạy ngầm") keeps it running so the author can go on editing, and
- * `onStatusChange` lets the editor show its progress and reopen the dialog once the plan is ready. The component
- * stays mounted while closed, so the plan survives; leaving the editor cancels the job.
+ * `onStatusChange` lets the editor show its progress and reopen the dialog once the plan is ready. The job is
+ * also kept in this browser (pending-map-job): leaving the editor does not cancel it, reopening the battle picks
+ * it up again, and the app-wide AiJobWatcher says when it is done on any other page. Only "Huỷ" cancels it.
  */
-export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply, onStatusChange }: {
+export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, onApply, onStatusChange }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   contextId: string;
+  /** Battle name, for the "done" notice on other pages. */
+  title: string;
   map: BattleMap;
   onApply: (map: BattleMap, skipped: number) => void;
   onStatusChange?: (status: BattlePlanAiStatus) => void;
 }) {
-  const [step, setStep] = useState<Step>("options");
+  // A job started earlier (maybe before leaving the editor) is followed again from the start.
+  const [resumeJobId] = useState(() => readPendingAiMaps()[contextId]?.jobId ?? null);
+  const [step, setStep] = useState<Step>(resumeJobId ? "running" : "options");
   const [phaseCount, setPhaseCount] = useState(5);
   const [notes, setNotes] = useState("");
   const [job, setJob] = useState<AiJob<BattlePlan> | null>(null);
@@ -66,11 +72,8 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
   // Opening the dialog shows the error itself, so the editor's notice goes away (state adjusted during render).
   if (open && failedUnseen) setFailedUnseen(false);
 
-  // Leaving the editor stops polling and cancels the job, so nothing keeps running on the AI server.
-  useEffect(() => () => {
-    abortRef.current?.abort();
-    if (jobIdRef.current) void aiAuthoringService.cancelJob(jobIdRef.current).catch(() => {});
-  }, []);
+  // Leaving the editor only stops watching: the job goes on and is picked up again next time.
+  useEffect(() => () => abortRef.current?.abort(), []);
 
   const runningLabel = job ? AI_STAGE_LABELS[job.stage] : "Đang gửi yêu cầu";
   const runningProgress = job?.progress ?? 5;
@@ -86,44 +89,62 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
     abortRef.current?.abort();
     if (jobIdRef.current) void aiAuthoringService.cancelJob(jobIdRef.current).catch(() => {});
     jobIdRef.current = null;
+    clearPendingAiMap(contextId);
   };
 
   // Closing never cancels: a running plan goes on in the background, a finished one waits to be placed.
   const close = (next: boolean) => onOpenChange(next);
   const failed = (message: string) => {
+    clearPendingAiMap(contextId);
     setError(message);
     setStep("options");
     if (!openRef.current) setFailedUnseen(true);
   };
+  const failedFrom = (e: unknown) => {
+    if ((e as Error).name === "AbortError") return;
+    failed((e as { response?: { status?: number } }).response?.status === 404
+      ? "Phiên tạo đã hết hạn. Vui lòng tạo lại."
+      : getApiErrorMessage(e, "Không tạo được kế hoạch lược đồ."));
+  };
+
+  /** Watches a job until it ends; a finished plan stays pending (in the browser) until it is applied or dropped. */
+  const follow = async (jobId: string) => {
+    const controller = new AbortController();
+    abortRef.current = controller;
+    jobIdRef.current = jobId;
+    const done = await waitForJob<BattlePlan>(jobId, setJob, controller.signal);
+    jobIdRef.current = null;
+    if (done.status !== "succeeded" || !done.result) {
+      failed(done.error ?? "Không tạo được kế hoạch lược đồ.");
+      return;
+    }
+    setPlan(done.result);
+    setPositions({});
+    setActiveAnchor(done.result.anchors[0]?.id ?? null);
+    setStep("anchors");
+  };
+
+  useEffect(() => {
+    // follow() only sets state once the AI service answers (asynchronously), never during this effect.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (resumeJobId) follow(resumeJobId).catch(failedFrom);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, for the job found on opening
+  }, [resumeJobId]);
 
   const startPlan = async () => {
     setError("");
     setStep("running");
     setJob(null);
-    const controller = new AbortController();
-    abortRef.current = controller;
     try {
       const jobId = await aiAuthoringService.startBattlePlan({
         contextId,
         options: { phaseCount, notes: notes.trim() || undefined },
         existingFactions: map.factions.map(f => ({ id: f.id, name: f.name, color: f.color })),
       });
-      jobIdRef.current = jobId;
-      const done = await waitForJob<BattlePlan>(jobId, setJob, controller.signal);
-      jobIdRef.current = null;
-      if (done.status !== "succeeded" || !done.result) {
-        failed(done.error ?? "Không tạo được kế hoạch lược đồ.");
-        return;
-      }
-      setPlan(done.result);
-      setPositions({});
-      setActiveAnchor(done.result.anchors[0]?.id ?? null);
-      setStep("anchors");
+      savePendingAiMap({ contextId, jobId, title, returnPath: `${window.location.pathname}${window.location.search}`, startedAt: Date.now() });
+      await follow(jobId);
     } catch (e) {
-      if ((e as Error).name === "AbortError") return;
-      failed((e as { response?: { status?: number } }).response?.status === 404
-        ? "Phiên tạo đã hết hạn. Vui lòng tạo lại."
-        : getApiErrorMessage(e, "Không tạo được kế hoạch lược đồ."));
+      failedFrom(e);
     }
   };
 
@@ -159,6 +180,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
   const apply = () => {
     if (!plan) return;
     const { map: next, skipped } = compileBattlePlan(plan, positions, map);
+    clearPendingAiMap(contextId);
     onApply(next, skipped);
     onOpenChange(false);
     setStep("options");
@@ -217,7 +239,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
               <div className="h-full bg-[var(--text-primary)] transition-all" style={{ width: `${runningProgress}%` }} />
             </div>
             <p className="text-xs text-content-muted">
-              Thường mất khoảng 30 giây. Bấm <b>Chạy ngầm</b> để tiếp tục chỉnh lược đồ; khi AI xong, nút trên thanh tiêu đề sẽ báo.
+              Thường mất khoảng 30 giây. Bấm <b>Chạy ngầm</b> để làm việc khác, kể cả rời trang này: khi AI xong sẽ có thông báo để quay lại.
             </p>
           </div>
         )}
@@ -295,7 +317,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, map, onApply
           )}
           {step === "anchors" && (
             <>
-              <button type="button" className="btn-line" onClick={() => setStep("options")}>Tạo lại</button>
+              <button type="button" className="btn-line" onClick={() => { clearPendingAiMap(contextId); setPlan(null); setStep("options"); }}>Tạo lại</button>
               <button type="button" className="btn-ink" disabled={placed === 0} onClick={apply}>
                 Đưa vào bản đồ
               </button>

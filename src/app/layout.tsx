@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { AiJobWatcher } from "@/components/commons/ai-job-watcher";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
@@ -174,6 +175,7 @@ export default function RootLayout({
           <SessionExpiredDialog />
           <UserLockedDialog />
           <SchoolLockDialog />
+          <AiJobWatcher />
           <Toaster
             position="top-right"
             // Top of the screen keeps toasts clear of the sticky save bars, the chat input and the mascot;

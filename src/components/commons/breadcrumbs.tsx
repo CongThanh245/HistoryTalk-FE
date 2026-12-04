@@ -40,7 +40,7 @@ const routeLabels: Record<string, string> = {
   teachers: "Giáo viên",
   students: "Học sinh",
   tokens: "Hạn mức token",
-  content: "Giám sát nội dung",
+  content: "Nội dung giáo viên",
   teaching: "Giảng dạy",
   assignments: "Bài tập",
   grades: "Bảng điểm",

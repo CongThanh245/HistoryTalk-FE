@@ -624,7 +624,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         : <button type="button" className={styles.primary} aria-label="Lưu lược đồ" disabled={!canSave || busy} onClick={() => void save()}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}<span>Lưu</span></button>}
     </header>
 
-    {canUseAi && <BattlePlanAiDialog open={aiOpen} onOpenChange={setAiOpen} contextId={aiContextId!} map={value} onStatusChange={setAiStatus}
+    {canUseAi && <BattlePlanAiDialog open={aiOpen} onOpenChange={setAiOpen} contextId={aiContextId!} title={title} map={value} onStatusChange={setAiStatus}
       onApply={(next, skipped) => {
         const firstNew = next.phases?.[(value.phases ?? []).length];
         setValue(() => next);
