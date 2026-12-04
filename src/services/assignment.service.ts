@@ -8,7 +8,12 @@ import { withServerPage } from "@/lib/utils/pagination";
 
 // ─── Enums ─────────────────────────────────────────────────────────────────
 
-export type AssignmentType = "CONTEXT_READING" | "AI_CHAT_ROLEPLAY" | "QUIZ_TEST";
+export type AssignmentType =
+  | "CONTEXT_READING"
+  | "AI_CHAT_ROLEPLAY"
+  | "QUIZ_TEST"
+  | "BATTLE_MAP_MEMORY"
+  | "VISUAL_NOVEL_READING";
 export type AssignmentStatus = "ACTIVE" | "CANCELLED" | "ARCHIVED";
 export type SubmissionStatus =
   | "NOT_STARTED"
@@ -34,6 +39,7 @@ export interface TeacherAssignment {
   /** LocalDateTime, khong co mui gio. */
   deadline: string;
   minRequirement: number | null;
+  examQuestionCount?: number | null;
   status: AssignmentStatus;
   totalStudents: number;
   submittedCount: number;
@@ -62,6 +68,28 @@ export interface SubmissionItem {
   originalScore?: number | null;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  chatSessionId?: string | null;
+  examSessionId?: string | null;
+  examScore?: number | null;
+  examCorrectCount?: number | null;
+  examPartialCount?: number | null;
+  examIncorrectCount?: number | null;
+  examTotalQuestions?: number | null;
+  mapAccuracyPercent?: number | null;
+  mapResult?: BattleMapServerResult | null;
+  vnCompletedNodesCount?: number | null;
+  vnQuizCorrectCount?: number | null;
+  vnQuizTotalCount?: number | null;
+  vnEndNodeId?: string | null;
+}
+
+export interface BattleMapServerResult {
+  percent: number;
+  matches: { answerId: string; attemptId: string; score: number }[];
+  missedIds: string[];
+  extraIds: string[];
+  answerCount: number;
+  attemptCount: number;
 }
 
 export interface AntiCheatEventLog {
@@ -104,6 +132,7 @@ export interface AssignmentGradebook {
   targetTitle: string | null;
   deadline: string;
   minRequirement: number | null;
+  examQuestionCount?: number | null;
   status: AssignmentStatus;
   totalAssignedStudents: number;
   totalSubmittedStudents: number;
@@ -118,8 +147,10 @@ export interface CreateAssignmentPayload {
   targetId: string;
   /** "YYYY-MM-DDTHH:mm:ss" (LocalDateTime, phai o tuong lai). */
   deadline: string;
-  /** CHAT: so tin nhan toi thieu (mac dinh 5). READING: so giay toi thieu (mac dinh 60). */
+  /** CHAT: so tin nhan toi thieu Buoc 1 (mac dinh 5). READING: giay doc. MAP: % muc tieu (1-100). VN: giay doc (mac dinh 30). */
   minRequirement?: number;
+  /** AI_CHAT_ROLEPLAY: so cau van dap Buoc 2 (3-10, mac dinh 5). */
+  examQuestionCount?: number;
 }
 
 export interface UpdateAssignmentPayload {
@@ -127,6 +158,7 @@ export interface UpdateAssignmentPayload {
   description?: string;
   deadline?: string;
   minRequirement?: number;
+  examQuestionCount?: number;
   status?: AssignmentStatus;
 }
 
@@ -149,6 +181,7 @@ export interface StudentAssignment {
   targetTitle: string | null;
   deadline: string;
   minRequirement: number | null;
+  examQuestionCount?: number | null;
   submissionStatus: SubmissionStatus;
   score: number | null;
   messageCount: number | null;
@@ -161,6 +194,18 @@ export interface StudentAssignment {
   totalAwaySeconds?: number;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  chatSessionId?: string | null;
+  examSessionId?: string | null;
+  examScore?: number | null;
+  examCorrectCount?: number | null;
+  examPartialCount?: number | null;
+  examIncorrectCount?: number | null;
+  examTotalQuestions?: number | null;
+  mapAccuracyPercent?: number | null;
+  vnCompletedNodesCount?: number | null;
+  vnQuizCorrectCount?: number | null;
+  vnQuizTotalCount?: number | null;
+  vnEndNodeId?: string | null;
 }
 
 export interface StudentSubmission {
@@ -176,6 +221,19 @@ export interface StudentSubmission {
   totalAwaySeconds?: number;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  chatSessionId?: string | null;
+  examSessionId?: string | null;
+  examScore?: number | null;
+  examCorrectCount?: number | null;
+  examPartialCount?: number | null;
+  examIncorrectCount?: number | null;
+  examTotalQuestions?: number | null;
+  mapAccuracyPercent?: number | null;
+  mapResult?: BattleMapServerResult | null;
+  vnCompletedNodesCount?: number | null;
+  vnQuizCorrectCount?: number | null;
+  vnQuizTotalCount?: number | null;
+  vnEndNodeId?: string | null;
 }
 
 export interface StudentAssignmentListParams {
@@ -188,7 +246,12 @@ export interface StudentAssignmentListParams {
 export interface SubmitAssignmentPayload {
   quizSessionId?: string;
   chatSessionId?: string;
+  examSessionId?: string;
   finalActiveDeltaSeconds?: number;
+  battleMapAttempt?: unknown;
+  battleMapAspect?: number;
+  visitedNodeIds?: string[];
+  storyQuizAnswers?: Record<string, string>;
 }
 
 // ─── Classroom students ────────────────────────────────────────────────────
@@ -278,14 +341,29 @@ function toNumber(value: unknown): number | null {
 }
 
 function mapStudentAssignment(raw: StudentAssignment & { isExpired?: boolean }): StudentAssignment {
-  return { ...raw, score: toNumber(raw.score), expired: Boolean(raw.expired ?? raw.isExpired) };
+  return {
+    ...raw,
+    score: toNumber(raw.score),
+    ...(raw.examScore !== undefined ? { examScore: toNumber(raw.examScore) } : {}),
+    ...(raw.mapAccuracyPercent !== undefined ? { mapAccuracyPercent: toNumber(raw.mapAccuracyPercent) } : {}),
+    expired: Boolean(raw.expired ?? raw.isExpired),
+  };
 }
 
-function mapSubmission<T extends { score: number | null; originalScore?: number | null }>(raw: T): T {
+function mapSubmission<
+  T extends {
+    score: number | null;
+    originalScore?: number | null;
+    examScore?: number | null;
+    mapAccuracyPercent?: number | null;
+  },
+>(raw: T): T {
   return {
     ...raw,
     score: toNumber(raw.score),
     ...(raw.originalScore !== undefined ? { originalScore: toNumber(raw.originalScore) } : {}),
+    ...(raw.examScore !== undefined ? { examScore: toNumber(raw.examScore) } : {}),
+    ...(raw.mapAccuracyPercent !== undefined ? { mapAccuracyPercent: toNumber(raw.mapAccuracyPercent) } : {}),
   };
 }
 

@@ -16,6 +16,9 @@ import {
   fromDateTimeInput,
   isPastDeadline,
 } from "@/components/saas/teacher-class-assignments";
+import { isBattleMap } from "@/components/historical-map/battle-map.types";
+import { isGradableMap } from "@/components/historical-map/battle-map-scoring";
+import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
 import { TargetPreviewDrawer, yearText, type PreviewTarget } from "@/components/saas/teaching-target-preview";
 import { ROUTES } from "@/constants/routes";
 import { useChatScenarios } from "@/features/chat/hooks";
@@ -39,12 +42,15 @@ import { DateTimeInput, todayIso } from "@/components/ui/date-input";
 
 type Target = PreviewTarget;
 
-/** Mac dinh cua BE khi bo trong minRequirement (StudentAssignmentServiceImpl). */
+/** Mac dinh cua BE khi bo trong minRequirement (TeacherAssignmentServiceImpl). */
 const DEFAULT_MIN: Record<AssignmentType, number | null> = {
   AI_CHAT_ROLEPLAY: 5,
-  CONTEXT_READING: 60,
+  CONTEXT_READING: 180,
   QUIZ_TEST: null,
+  BATTLE_MAP_MEMORY: 100,
+  VISUAL_NOVEL_READING: 30,
 };
+const DEFAULT_EXAM_QUESTIONS = 5;
 
 
 const defaultDeadline = () => {
@@ -85,10 +91,20 @@ export function AssignmentWizard({
   const [description, setDescription] = React.useState("");
   const [deadline, setDeadline] = React.useState(defaultDeadline);
   const [minRequirement, setMinRequirement] = React.useState("");
+  const [examQuestionCount, setExamQuestionCount] = React.useState("");
   const [touched, setTouched] = React.useState(false);
 
   const chooseTarget = (t: Target) => {
-    const prefix = type === "CONTEXT_READING" ? "Đọc: " : type === "AI_CHAT_ROLEPLAY" ? "Trò chuyện với " : "Kiểm tra: ";
+    const prefix =
+      type === "CONTEXT_READING"
+        ? "Đọc: "
+        : type === "AI_CHAT_ROLEPLAY"
+          ? "Trò chuyện & Vấn đáp với "
+          : type === "BATTLE_MAP_MEMORY"
+            ? "Thử thách bản đồ: "
+            : type === "VISUAL_NOVEL_READING"
+              ? "Visual Novel: "
+              : "Kiểm tra: ";
     const autoPrevious = target ? `${prefix}${target.title}` : "";
     if (!title.trim() || title === autoPrevious) setTitle(`${prefix}${t.title}`.slice(0, 255));
     setTarget(t);
@@ -96,13 +112,23 @@ export function AssignmentWizard({
 
   const deadlineValue = fromDateTimeInput(deadline);
   const min = minRequirement.trim() === "" ? null : Number(minRequirement);
+  const examQ = examQuestionCount.trim() === "" ? null : Number(examQuestionCount);
   const errors = {
     classId: classId ? null : "Chọn lớp",
     type: type ? null : "Chọn loại bài",
     target: target ? null : "Chọn nội dung để giao",
     title: title.trim().length < 3 ? "Tên bài từ 3 đến 255 ký tự" : title.trim().length > 255 ? "Tên bài tối đa 255 ký tự" : null,
     deadline: !deadlineValue ? "Chọn hạn nộp" : isPastDeadline(deadlineValue) ? "Hạn nộp phải ở tương lai" : null,
-    minRequirement: type !== "QUIZ_TEST" && min !== null && !(Number.isInteger(min) && min > 0) ? "Nhập số nguyên lớn hơn 0" : null,
+    minRequirement:
+      type !== "QUIZ_TEST" && min !== null && !(Number.isInteger(min) && min > 0)
+        ? "Nhập số nguyên lớn hơn 0"
+        : type === "BATTLE_MAP_MEMORY" && min !== null && min > 100
+          ? "Ngưỡng độ chính xác tối đa là 100%"
+          : null,
+    examQuestionCount:
+      type === "AI_CHAT_ROLEPLAY" && examQ !== null && !(Number.isInteger(examQ) && examQ >= 3 && examQ <= 10)
+        ? "Số câu vấn đáp phải là số nguyên từ 3 đến 10"
+        : null,
   };
   const firstError = Object.values(errors).find(Boolean) ?? null;
   // Fields in section 3 show their error right under them; only the picks at the top are repeated by the buttons.
@@ -120,6 +146,7 @@ export function AssignmentWizard({
         targetId: target.id,
         deadline: deadlineValue,
         minRequirement: type !== "QUIZ_TEST" && min !== null ? min : undefined,
+        examQuestionCount: type === "AI_CHAT_ROLEPLAY" && examQ !== null ? examQ : undefined,
       },
       {
         onSuccess: (created) => {
@@ -164,6 +191,7 @@ export function AssignmentWizard({
                     if (type !== t) {
                       setTarget(null);
                       setMinRequirement("");
+                      setExamQuestionCount("");
                     }
                     setType(t);
                   }}
@@ -239,14 +267,24 @@ export function AssignmentWizard({
               <DateTimeInput component={StaffFormInput} id="as-due" value={deadline} onValueChange={setDeadline} min={todayIso()} />
             </Field>
             {type === "AI_CHAT_ROLEPLAY" && (
-              <Field
-                label="Số tin nhắn tối thiểu"
-                error={show(errors.minRequirement)}
-                hint={`Để trống = ${DEFAULT_MIN.AI_CHAT_ROLEPLAY} tin nhắn (mặc định của hệ thống).`}
-                htmlFor="as-min"
-              >
-                <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.AI_CHAT_ROLEPLAY)} />
-              </Field>
+              <>
+                <Field
+                  label="Bước 1: Số lượt chat tối thiểu (30% điểm)"
+                  error={show(errors.minRequirement)}
+                  hint={`Để trống = ${DEFAULT_MIN.AI_CHAT_ROLEPLAY} lượt (bắt buộc hoàn thành trước khi mở Bước 2).`}
+                  htmlFor="as-min"
+                >
+                  <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.AI_CHAT_ROLEPLAY)} />
+                </Field>
+                <Field
+                  label="Bước 2: Số câu hỏi vấn đáp (70% điểm)"
+                  error={show(errors.examQuestionCount)}
+                  hint={`Từ 3 đến 10 câu. Để trống = ${DEFAULT_EXAM_QUESTIONS} câu (mặc định).`}
+                  htmlFor="as-exam-q"
+                >
+                  <StaffFormInput id="as-exam-q" type="number" min={3} max={10} step={1} value={examQuestionCount} onChange={(e) => setExamQuestionCount(e.target.value)} placeholder={String(DEFAULT_EXAM_QUESTIONS)} />
+                </Field>
+              </>
             )}
             {type === "CONTEXT_READING" && (
               <Field
@@ -260,6 +298,30 @@ export function AssignmentWizard({
                 htmlFor="as-min"
               >
                 <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.CONTEXT_READING)} />
+              </Field>
+            )}
+            {type === "BATTLE_MAP_MEMORY" && (
+              <Field
+                label="Ngưỡng độ chính xác để đạt 10 điểm (%)"
+                error={show(errors.minRequirement)}
+                hint={`Từ 1 đến 100%. Để trống = ${DEFAULT_MIN.BATTLE_MAP_MEMORY}% (mặc định: đạt 85% được 8.5 điểm).`}
+                htmlFor="as-min"
+              >
+                <StaffFormInput id="as-min" type="number" min={1} max={100} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.BATTLE_MAP_MEMORY)} />
+              </Field>
+            )}
+            {type === "VISUAL_NOVEL_READING" && (
+              <Field
+                label="Thời gian đọc tối thiểu (giây)"
+                error={show(errors.minRequirement)}
+                hint={
+                  min && min > 0
+                    ? `= ${formatDuration(min)}. Học sinh cần đọc đến hết truyện.`
+                    : `Để trống = ${DEFAULT_MIN.VISUAL_NOVEL_READING} giây (mặc định). Có câu hỏi trong truyện: 50% đọc + 50% quiz.`
+                }
+                htmlFor="as-min"
+              >
+                <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.VISUAL_NOVEL_READING)} />
               </Field>
             )}
           </div>
@@ -441,6 +503,10 @@ export function TargetPicker({
   preselectId?: string | null;
 }) {
   const owner = source === "mine" ? "mine" : "others";
+  const contextFilter: ContextFilter =
+    type === "BATTLE_MAP_MEMORY" ? "battleMap" : type === "VISUAL_NOVEL_READING" ? "story" : "all";
+  const isContextType =
+    type === "CONTEXT_READING" || type === "BATTLE_MAP_MEMORY" || type === "VISUAL_NOVEL_READING";
   return (
     <div className="space-y-4">
       <SourceTabs value={source} onChange={onSourceChange} />
@@ -448,10 +514,17 @@ export function TargetPicker({
         type === "QUIZ_TEST" ? (
           <SchoolQuizPicker key={owner} owner={owner} selected={selected} onSelect={onSelect} returnTo={returnTo} preselectId={preselectId} />
         ) : (
-          <SchoolItemPicker key={owner} owner={owner} kind={type === "CONTEXT_READING" ? "CONTEXT" : "CHARACTER"} selected={selected} onSelect={onSelect} />
+          <SchoolItemPicker
+            key={`${owner}-${contextFilter}`}
+            owner={owner}
+            kind={isContextType ? "CONTEXT" : "CHARACTER"}
+            contextFilter={contextFilter}
+            selected={selected}
+            onSelect={onSelect}
+          />
         )
-      ) : type === "CONTEXT_READING" ? (
-        <ContextPicker selected={selected} onSelect={onSelect} />
+      ) : isContextType ? (
+        <ContextPicker key={contextFilter} contextFilter={contextFilter} selected={selected} onSelect={onSelect} />
       ) : type === "AI_CHAT_ROLEPLAY" ? (
         <CharacterPicker selected={selected} onSelect={onSelect} />
       ) : (
@@ -462,15 +535,42 @@ export function TargetPicker({
 }
 
 type Owner = "mine" | "others";
+type ContextFilter = "all" | "battleMap" | "story";
+
+function matchesContextFilter(
+  item: { battleMap?: unknown; storyScript?: unknown },
+  filter: ContextFilter,
+): boolean {
+  if (filter === "battleMap") {
+    return isBattleMap(item.battleMap) && isGradableMap(item.battleMap);
+  }
+  if (filter === "story") {
+    return isStoryScript(item.storyScript) && isPlayableScript(item.storyScript);
+  }
+  return true;
+}
 
 /** Boi canh / nhan vat cua truong (GET /teacher/local-contents/...), chi ban da xuat ban. */
-function SchoolItemPicker({ kind, owner, selected, onSelect }: PickerProps & { kind: "CONTEXT" | "CHARACTER"; owner: Owner }) {
+function SchoolItemPicker({
+  kind,
+  owner,
+  contextFilter = "all",
+  selected,
+  onSelect,
+}: PickerProps & { kind: "CONTEXT" | "CHARACTER"; owner: Owner; contextFilter?: ContextFilter }) {
   const local = useTeacherLocalContent();
   const isMine = useIsMine();
   const all = (kind === "CONTEXT" ? local.contexts : local.characters).filter((item) => isMine(item.createdBy) === (owner === "mine"));
-  const usable = all.filter(usableLocal);
+  const usable = all.filter((item) => usableLocal(item) && (kind !== "CONTEXT" || matchesContextFilter(item, contextFilter)));
   const drafts = all.length - usable.length;
-  const noun = kind === "CONTEXT" ? "sự kiện lịch sử" : "nhân vật";
+  const noun =
+    kind === "CHARACTER"
+      ? "nhân vật"
+      : contextFilter === "battleMap"
+        ? "sự kiện có lược đồ trận đánh chấm được"
+        : contextFilter === "story"
+          ? "sự kiện có kịch bản Visual Novel đã xuất bản"
+          : "sự kiện lịch sử";
   const options: Target[] = usable.map((item) => ({
     id: item.id,
     title: item.name,
@@ -620,14 +720,20 @@ function NewQuizForm({ contexts, returnTo }: { contexts: LocalItem[]; returnTo: 
 }
 
 /** GET /historical-contexts */
-function ContextPicker({ selected, onSelect }: PickerProps) {
+function ContextPicker({
+  contextFilter = "all",
+  selected,
+  onSelect,
+}: PickerProps & { contextFilter?: ContextFilter }) {
   const q = useEvents({ page: 1, limit: 100 });
-  const options: Target[] = (q.data?.content ?? []).map((e) => ({
-    id: e.id,
-    title: e.title,
-    meta: [e.yearLabel ?? (e.year ? (e.year < 0 ? `${-e.year} TCN` : String(e.year)) : null), e.location].filter(Boolean).join(" · "),
-    preview: { kind: "event", id: e.id },
-  }));
+  const options: Target[] = (q.data?.content ?? [])
+    .filter((e) => matchesContextFilter(e, contextFilter))
+    .map((e) => ({
+      id: e.id,
+      title: e.title,
+      meta: [e.yearLabel ?? (e.year ? (e.year < 0 ? `${-e.year} TCN` : String(e.year)) : null), e.location].filter(Boolean).join(" · "),
+      preview: { kind: "event", id: e.id },
+    }));
   return (
     <ApiState loading={q.isLoading} error={q.isError ? q.error : null}>
       <TargetList options={options} selected={selected} onSelect={onSelect} />
