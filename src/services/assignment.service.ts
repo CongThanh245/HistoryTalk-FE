@@ -2,6 +2,7 @@
 // Sprint 6 — bai tap (US-SP6-04, US-SP6-05) va hoc sinh trong lop (US-SP6-01).
 // Type bam theo DTO Java: dto/assignment/*, dto/classroom/ClassroomStudentResponse...
 import { axiosClient } from "@/configs/axios.client";
+import { useAuthStore } from "@/store/auth.store";
 import { fromPagination, type ApiPage, type Gender, type StudentImportResult } from "@/services/school.service";
 import { withServerPage } from "@/lib/utils/pagination";
 
@@ -15,7 +16,9 @@ export type SubmissionStatus =
   | "SUBMITTED"
   | "LATE_SUBMITTED"
   | "MISSED"
-  | "EXEMPTED";
+  | "EXEMPTED"
+  | "INVALIDATED";
+export type AntiCheatEventType = "TAB_SWITCH" | "WINDOW_BLUR" | "PAGE_LEAVE";
 
 // ─── Teacher ───────────────────────────────────────────────────────────────
 
@@ -53,6 +56,41 @@ export interface SubmissionItem {
   readingDurationSeconds: number | null;
   startedAt: string | null;
   submittedAt: string | null;
+  tabSwitchCount?: number;
+  totalAwaySeconds?: number;
+  hasViolation?: boolean;
+  originalScore?: number | null;
+  invalidatedAt?: string | null;
+  invalidationReason?: string | null;
+}
+
+export interface AntiCheatEventLog {
+  logId: string;
+  eventType: AntiCheatEventType;
+  leftAt: string;
+  returnedAt: string | null;
+  awayDurationSeconds: number;
+  createdAt: string;
+}
+
+export interface LogAntiCheatEventPayload {
+  eventType: AntiCheatEventType;
+  leftAt: string;
+  returnedAt?: string | null;
+  awayDurationMs: number;
+}
+
+export interface AntiCheatSummary {
+  submissionId: string;
+  logged: boolean;
+  tabSwitchCount: number;
+  totalAwaySeconds: number;
+}
+
+export interface ReadingHeartbeatResponse {
+  readingDurationSeconds: number;
+  minRequirement: number;
+  estimatedScore: number;
 }
 
 export interface AssignmentGradebook {
@@ -119,6 +157,10 @@ export interface StudentAssignment {
   submittedAt: string | null;
   /** Jackson serialize `boolean isExpired` thanh `expired`. */
   expired: boolean;
+  tabSwitchCount?: number;
+  totalAwaySeconds?: number;
+  invalidatedAt?: string | null;
+  invalidationReason?: string | null;
 }
 
 export interface StudentSubmission {
@@ -130,6 +172,10 @@ export interface StudentSubmission {
   readingDurationSeconds: number | null;
   startedAt: string | null;
   submittedAt: string | null;
+  tabSwitchCount?: number;
+  totalAwaySeconds?: number;
+  invalidatedAt?: string | null;
+  invalidationReason?: string | null;
 }
 
 export interface StudentAssignmentListParams {
@@ -142,6 +188,7 @@ export interface StudentAssignmentListParams {
 export interface SubmitAssignmentPayload {
   quizSessionId?: string;
   chatSessionId?: string;
+  finalActiveDeltaSeconds?: number;
 }
 
 // ─── Classroom students ────────────────────────────────────────────────────
@@ -234,8 +281,12 @@ function mapStudentAssignment(raw: StudentAssignment & { isExpired?: boolean }):
   return { ...raw, score: toNumber(raw.score), expired: Boolean(raw.expired ?? raw.isExpired) };
 }
 
-function mapSubmission<T extends { score: number | null }>(raw: T): T {
-  return { ...raw, score: toNumber(raw.score) };
+function mapSubmission<T extends { score: number | null; originalScore?: number | null }>(raw: T): T {
+  return {
+    ...raw,
+    score: toNumber(raw.score),
+    ...(raw.originalScore !== undefined ? { originalScore: toNumber(raw.originalScore) } : {}),
+  };
 }
 
 // ─── Service ───────────────────────────────────────────────────────────────
@@ -265,6 +316,20 @@ export const assignmentService = {
   cancel: async (assignmentId: string): Promise<void> => {
     await axiosClient.delete(`/teacher/assignments/${assignmentId}`);
   },
+  getAntiCheatLogs: async (assignmentId: string, submissionId: string): Promise<AntiCheatEventLog[]> => {
+    const res = await axiosClient.get(`/teacher/assignments/${assignmentId}/submissions/${submissionId}/anti-cheat-logs`);
+    return res.data.data ?? [];
+  },
+  invalidateSubmission: async (assignmentId: string, submissionId: string, reason?: string): Promise<SubmissionItem> => {
+    const res = await axiosClient.post(`/teacher/assignments/${assignmentId}/submissions/${submissionId}/invalidate`, {
+      reason: reason?.trim() || undefined,
+    });
+    return mapSubmission(res.data.data);
+  },
+  restoreSubmission: async (assignmentId: string, submissionId: string): Promise<SubmissionItem> => {
+    const res = await axiosClient.post(`/teacher/assignments/${assignmentId}/submissions/${submissionId}/restore`);
+    return mapSubmission(res.data.data);
+  },
 
   // Student
   listMine: async (params: StudentAssignmentListParams = {}): Promise<ApiPage<StudentAssignment>> => {
@@ -283,6 +348,30 @@ export const assignmentService = {
   submit: async (assignmentId: string, payload: SubmitAssignmentPayload = {}): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/submit`, payload);
     return mapSubmission(res.data.data);
+  },
+  logAntiCheatEvent: async (assignmentId: string, payload: LogAntiCheatEventPayload): Promise<AntiCheatSummary> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/anti-cheat/events`, payload);
+    return res.data.data;
+  },
+  logAntiCheatEventKeepalive: (assignmentId: string, payload: LogAntiCheatEventPayload): void => {
+    if (typeof window === "undefined") return;
+    const baseUrl = axiosClient.defaults.baseURL ?? "";
+    const token = useAuthStore.getState().tokens?.accessToken;
+    const headers: Record<string, string> = { "Content-Type": "application/json" };
+    if (token) headers.Authorization = `Bearer ${token}`;
+    void fetch(`${baseUrl}/student/assignments/${encodeURIComponent(assignmentId)}/anti-cheat/events`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+      keepalive: true,
+    }).catch(() => undefined);
+  },
+  recordReadingHeartbeat: async (assignmentId: string, activeDeltaSeconds: number): Promise<ReadingHeartbeatResponse> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/reading/heartbeat`, {
+      activeDeltaSeconds,
+    });
+    const data = res.data.data as ReadingHeartbeatResponse;
+    return { ...data, estimatedScore: toNumber(data.estimatedScore) ?? 0 };
   },
 };
 

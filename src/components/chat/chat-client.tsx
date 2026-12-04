@@ -9,6 +9,7 @@ import { chatService } from "@/services/chat.service";
 import { queryKeys } from "@/shared/query-key";
 import { ROUTES } from "@/constants/routes";
 import { AssignmentWorkBar, countCompletedChatTurns } from "@/components/saas/assignment-work-bar";
+import { useAssignmentAntiCheat } from "@/features/saas/use-assignment-anti-cheat";
 import { formatScore, isDone, parseLocal } from "@/components/saas/student-assignment-card";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
 import { useMyAssignment, useSubmitAssignment } from "@/features/saas/hooks-assignment-api";
@@ -91,6 +92,12 @@ export function ChatClient({
     () => countCompletedChatTurns(activeMessagesData?.messages),
     [activeMessagesData],
   );
+  const chatAntiCheat = useAssignmentAntiCheat({
+    assignmentId: assignment?.assignmentId,
+    enabled: isAssignmentActive && assignment?.submissionStatus === "IN_PROGRESS",
+    initialViolationCount: assignment?.tabSwitchCount ?? 0,
+    initialTotalAwaySeconds: assignment?.totalAwaySeconds ?? 0,
+  });
 
   useEffect(() => {
     sessionInitialized.current = false;
@@ -279,6 +286,7 @@ export function ChatClient({
             current={assignmentReplies}
             required={assignment.minRequirement ?? 5}
             isLate={assignment.expired || assignment.submissionStatus === "MISSED"}
+            violationCount={chatAntiCheat.violationCount}
             submitting={submitAssignment.isPending}
             disabled={!activeSessionId}
             onSubmit={handleSubmitChatAssignment}

@@ -94,6 +94,7 @@ export const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; c
   LATE_SUBMITTED: { label: "Nộp muộn", className: WARNING },
   MISSED: { label: "Bỏ lỡ", className: DANGER },
   EXEMPTED: { label: "Được miễn", className: NEUTRAL },
+  INVALIDATED: { label: "Bị hủy (Gian lận)", className: DANGER },
 };
 
 export function ApiSubmissionStatusBadge({ status }: { status: SubmissionStatus }) {

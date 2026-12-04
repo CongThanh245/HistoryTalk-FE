@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageCircle, Send } from "lucide-react";
+import { ArrowLeft, CheckCircle2, Clock, Loader2, MessageCircle, PauseCircle, Send, ShieldAlert } from "lucide-react";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { formatScore, formatSeconds, parseLocal } from "@/components/saas/student-assignment-card";
 import { cn } from "@/lib/utils/cn";
@@ -48,6 +48,8 @@ export interface AssignmentWorkBarProps {
   current: number;
   required: number;
   isLate?: boolean;
+  paused?: boolean;
+  violationCount?: number;
   submitting?: boolean;
   disabled?: boolean;
   onSubmit: () => void;
@@ -68,6 +70,8 @@ export function AssignmentWorkBar({
   current,
   required,
   isLate,
+  paused = false,
+  violationCount = 0,
   submitting = false,
   disabled = false,
   onSubmit,
@@ -135,6 +139,21 @@ export function AssignmentWorkBar({
                 {isLate && (
                   <span className="shrink-0 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-danger)]">
                     Quá hạn (sẽ tính nộp muộn)
+                  </span>
+                )}
+                {mode === "CONTEXT_READING" && paused && (
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
+                    <PauseCircle className="h-3 w-3" aria-hidden="true" />
+                    Tạm dừng (rời tab)
+                  </span>
+                )}
+                {violationCount > 0 && (
+                  <span
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-danger)]"
+                    title="Hệ thống ghi nhận số lần bạn rời màn hình làm bài quá 2 giây"
+                  >
+                    <ShieldAlert className="h-3 w-3" aria-hidden="true" />
+                    Rời tab: {violationCount} lần
                   </span>
                 )}
               </div>
