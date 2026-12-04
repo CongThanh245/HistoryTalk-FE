@@ -431,11 +431,11 @@ export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
   return (
     <button
       onClick={() => onClick(character.id)}
-      className="w-full flex items-center gap-2.5 px-3 py-2 rounded-sm border border-[var(--border-strong)] bg-card-bg text-left
+      className="w-full flex items-center gap-3 px-3 py-2.5 rounded-sm border border-[var(--border-strong)] bg-card-bg text-left
         transition-colors duration-150 cursor-pointer group hover:border-[var(--text-primary)]"
     >
       <div
-        className="w-8 h-8 rounded-sm flex items-center justify-center text-xs font-bold shrink-0 overflow-hidden relative bg-accent-gold text-white"
+        className="w-10 h-10 rounded-sm flex items-center justify-center text-sm font-bold shrink-0 overflow-hidden relative bg-accent-gold text-white"
       >
         {avatarSrc && (
           <Image
@@ -443,7 +443,7 @@ export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
             alt={character.name ?? "Avatar"}
             fill
             className="object-cover z-10"
-            sizes="32px"
+            sizes="40px"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = "none";
             }}
@@ -454,19 +454,19 @@ export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
 
       <div className="flex-1 min-w-0">
         <p
-          className="archive-title is-plain text-sm truncate"
+          className="archive-title is-plain text-[15px] truncate"
         >
           {character.name}
         </p>
         <p
-          className="text-[10px] truncate text-content-muted"
+          className="text-[13px] truncate text-content-muted"
         >
           {character.role ?? character.title}
         </p>
       </div>
 
       <MessageSquareText
-        className="w-3.5 h-3.5 text-accent-gold opacity-0 group-hover:opacity-100 transition-all shrink-0"
+        className="w-4 h-4 text-accent-gold opacity-0 group-hover:opacity-100 transition-all shrink-0"
       />
     </button>
   );

@@ -24,6 +24,8 @@ import type { AnalyserLike } from "./FBXCharacterViewer";
 import { cn } from "@/lib/utils/cn";
 import { splitAssistantContent } from "@/lib/utils/helpers";
 
+import { preloadPortraitFace } from "./portrait-face";
+
 const TalkingPortrait = dynamic(
   () => import("./talking-portrait").then((m) => ({ default: m.TalkingPortrait })),
   { ssr: false },
@@ -414,6 +416,10 @@ export function Avatar3DModal({
   contextId,
 }: Avatar3DModalProps) {
   const queryClient = useQueryClient();
+  // Video call: fetch the face model while the portrait settings load, so the portrait talks sooner.
+  useEffect(() => {
+    if (variant !== "2d") void preloadPortraitFace();
+  }, [variant]);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [voiceVolume, setVoiceVolume] = useState(0);
   const [citationQuote, setCitationQuote] = useState<string | null>(null);

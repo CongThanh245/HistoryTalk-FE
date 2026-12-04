@@ -83,6 +83,14 @@ function getLandmarker() {
   return landmarkerPromise;
 }
 
+/**
+ * Starts downloading the face model ahead of time (e.g. when a call screen opens), so the portrait can talk as soon
+ * as it shows. Never rejects; a failed load is retried by the next caller.
+ */
+export function preloadPortraitFace(): Promise<void> {
+  return withoutInfoLogs(getLandmarker).then(() => undefined, () => undefined);
+}
+
 export function loadPortraitImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();

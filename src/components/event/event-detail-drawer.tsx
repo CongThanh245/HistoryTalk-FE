@@ -240,7 +240,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
         className="group w-full flex items-center gap-2.5 py-3 text-left cursor-pointer"
       >
         <FileText className="w-4 h-4 shrink-0 text-accent-gold" />
-        <span className="flex-1 text-sm font-semibold truncate text-content-heading group-hover:underline underline-offset-4">
+        <span className="flex-1 text-[15px] font-semibold truncate text-content-heading group-hover:underline underline-offset-4">
           {title}
         </span>
         {isOpen ? (
@@ -250,10 +250,18 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
         )}
       </button>
       {isOpen && (
-        <div className="mb-4 max-h-[320px] overflow-y-auto border-[var(--accent-gold)] bg-[var(--bg-elevated)] px-4 py-3">
-          <p className="text-[13.5px] leading-7 whitespace-pre-wrap text-content-text">
+        // Flows in the panel's own scroll: a short scroll box of its own made a long document hard to read.
+        <div className="mb-4 bg-[var(--bg-elevated)] px-5 py-4">
+          <p className="text-[15px] leading-[1.8] whitespace-pre-wrap text-content-text">
             {content}
           </p>
+          <button
+            type="button"
+            onClick={() => setIsOpen(false)}
+            className="mt-3 inline-flex items-center gap-1 text-[13px] font-semibold text-accent-gold hover:underline underline-offset-4 cursor-pointer"
+          >
+            <ChevronUp className="w-4 h-4" /> Thu gọn
+          </button>
         </div>
       )}
     </div>
@@ -263,7 +271,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
 // ── Main Modal ────────────────────────────────────────────
 
 const SECTION_HEADING =
-  "mb-3 pb-2 border-b border-[var(--text-primary)] text-[11px] font-bold uppercase tracking-[0.14em] text-content-heading";
+  "mb-3 pb-2 border-b border-[var(--text-primary)] text-[13px] font-bold uppercase tracking-[0.12em] text-content-heading";
 
 type IntroStage = "cover" | "story" | "video" | "characters";
 
@@ -412,7 +420,7 @@ export function EventDetailModal({
                   <span className="font-display text-[44px] md:text-[52px] font-extrabold leading-[0.9] text-accent-gold">
                     {yearNumber}
                   </span>
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-content-muted">
+                  <span className="text-[14px] font-bold uppercase tracking-[0.12em] text-content-muted">
                     {yearSuffix}
                   </span>
                 </div>
@@ -434,7 +442,7 @@ export function EventDetailModal({
                   </p>
                 </div>
               )}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[11px] uppercase tracking-[0.08em]">
+              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px] uppercase tracking-[0.06em]">
                 <dt className="font-semibold text-accent-brass">Thời kỳ</dt>
                 <dd className="font-bold text-content-text">{eraLabel}</dd>
                 <dt className="font-semibold text-accent-brass">Năm</dt>
@@ -443,7 +451,7 @@ export function EventDetailModal({
                   <>
                     <dt className="font-semibold text-accent-brass">Địa điểm</dt>
                     <dd className="flex items-center gap-1.5 min-w-0 font-bold text-content-text">
-                      <MapPin className="w-3 h-3 shrink-0 text-accent-gold" />
+                      <MapPin className="w-3.5 h-3.5 shrink-0 text-accent-gold" />
                       <span>{event.location}</span>
                     </dd>
                   </>
@@ -463,7 +471,7 @@ export function EventDetailModal({
                   <p className="font-display text-[19px] font-bold leading-tight text-content-heading">
                     Kiểm tra kiến thức
                   </p>
-                  <p className="text-xs text-content-muted">
+                  <p className="text-[13px] text-content-muted">
                     Làm bộ câu hỏi liên quan đến giai đoạn này
                   </p>
                 </div>
@@ -473,7 +481,7 @@ export function EventDetailModal({
 
               <section>
                 <h4 className={SECTION_HEADING}>Sự kiện lịch sử</h4>
-                <p className="text-[15px] leading-7 text-content-text">
+                <p className="text-[16px] leading-[1.8] text-content-text">
                   {event.summary}
                 </p>
               </section>
@@ -498,7 +506,7 @@ export function EventDetailModal({
                       ))}
                     </>
                   ) : characters.length === 0 ? (
-                    <p className="py-3 text-xs text-content-muted">
+                    <p className="py-3 text-sm text-content-muted">
                       Chưa có nhân vật nào
                     </p>
                   ) : (
