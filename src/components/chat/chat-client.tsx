@@ -88,10 +88,26 @@ export function ChatClient({
     assignment.submissionStatus !== "EXEMPTED";
 
   const { data: activeMessagesData } = useChatMessages(isAssignmentActive ? activeSessionId : null);
-  const assignmentReplies = useMemo(
-    () => countCompletedChatTurns(activeMessagesData?.messages),
-    [activeMessagesData],
+  const activeSession = useMemo(
+    () => sessions?.find((s) => s.id === activeSessionId) ?? null,
+    [sessions, activeSessionId],
   );
+  const isAssignmentExamStep =
+    activeSession?.mode === "EXAM" || Boolean(activeMessagesData?.exam);
+  const assignmentReplies = useMemo(
+    () => (isAssignmentExamStep ? 0 : countCompletedChatTurns(activeMessagesData?.messages)),
+    [activeMessagesData, isAssignmentExamStep],
+  );
+  const assignmentExamProgress = activeMessagesData?.exam ?? null;
+  const requiredExamQuestions = assignment?.examQuestionCount ?? 5;
+  const linkedExamFromCurrentChat = useMemo(() => {
+    if (!activeSessionId || isAssignmentExamStep) return null;
+    return (
+      sessions?.find(
+        (s) => s.mode === "EXAM" && s.sourceSessionId === activeSessionId,
+      ) ?? null
+    );
+  }, [sessions, activeSessionId, isAssignmentExamStep]);
   const chatAntiCheat = useAssignmentAntiCheat({
     assignmentId: assignment?.assignmentId,
     enabled: isAssignmentActive && assignment?.submissionStatus === "IN_PROGRESS",
@@ -116,14 +132,24 @@ export function ChatClient({
     sessionInitialized.current = true;
 
     // When opened from an active AI_CHAT_ROLEPLAY assignment, only resume a session active
-    // since the assignment started; never auto-open an older session that may be locked by a prior submission.
+    // since the assignment started; if a Step-2 EXAM session linked to a Step-1 chat already exists, resume it.
     const startedMs = isAssignmentActive ? parseLocal(assignment?.startedAt)?.getTime() ?? null : null;
-    const interview = sessions?.find((s) => {
-      if (s.mode === "EXAM") return false;
-      if (startedMs === null) return true;
-      const lastMs = parseLocal(s.lastMessageAt)?.getTime() ?? 0;
-      return lastMs >= startedMs;
-    });
+    const linkedExam = isAssignmentActive
+      ? sessions?.find((s) => {
+          if (s.mode !== "EXAM" || !s.sourceSessionId) return false;
+          if (startedMs === null) return true;
+          const lastMs = parseLocal(s.lastMessageAt)?.getTime() ?? 0;
+          return lastMs >= startedMs;
+        })
+      : undefined;
+    const interview =
+      linkedExam ??
+      sessions?.find((s) => {
+        if (s.mode === "EXAM") return false;
+        if (startedMs === null) return true;
+        const lastMs = parseLocal(s.lastMessageAt)?.getTime() ?? 0;
+        return lastMs >= startedMs;
+      });
 
     if (interview) {
       setActiveSessionId(interview.id);
@@ -251,18 +277,26 @@ export function ChatClient({
     handleStartExamSession(questions);
   }, [characterId, contextId, isSessionsSuccess, handleStartExamSession]);
 
-  if (isLoadingCharacter || !activeCharacter) {
-    return (
-      <div className="flex items-center justify-center w-full h-full">
-        <div className="w-6 h-6 border-2 rounded-full border-[var(--text-primary)] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+  const handleStartAssignmentExamStep = useCallback(() => {
+    if (!assignment || !activeSessionId) return;
+    if (linkedExamFromCurrentChat) {
+      setActiveSessionId(linkedExamFromCurrentChat.id);
+      return;
+    }
+    handleStartExamSession(requiredExamQuestions, activeSessionId);
+  }, [assignment, activeSessionId, linkedExamFromCurrentChat, handleStartExamSession, requiredExamQuestions]);
 
   const handleSubmitChatAssignment = useCallback(() => {
     if (!assignment || !activeSessionId) return;
+    const sourceId = activeSession?.sourceSessionId;
+    const payload = isAssignmentExamStep
+      ? {
+          examSessionId: activeSessionId,
+          ...(sourceId ? { chatSessionId: sourceId } : {}),
+        }
+      : { chatSessionId: activeSessionId };
     submitAssignment.mutate(
-      { id: assignment.assignmentId, payload: { chatSessionId: activeSessionId } },
+      { id: assignment.assignmentId, payload },
       {
         onSuccess: (s) => {
           toast.success(
@@ -273,7 +307,15 @@ export function ChatClient({
         onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài tập")),
       },
     );
-  }, [assignment, activeSessionId, submitAssignment, router]);
+  }, [assignment, activeSessionId, isAssignmentExamStep, activeSession, submitAssignment, router]);
+
+  if (isLoadingCharacter || !activeCharacter) {
+    return (
+      <div className="flex items-center justify-center w-full h-full">
+        <div className="w-6 h-6 border-2 rounded-full border-[var(--text-primary)] border-t-transparent animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="relative flex w-full h-full overflow-hidden">
@@ -283,8 +325,14 @@ export function ChatClient({
             title={assignment.title}
             className={assignment.className}
             mode="AI_CHAT_ROLEPLAY"
+            chatStep={isAssignmentExamStep ? 2 : 1}
             current={assignmentReplies}
             required={assignment.minRequirement ?? 5}
+            examAnswered={assignmentExamProgress?.answeredQuestions ?? 0}
+            examTotal={assignmentExamProgress?.totalQuestions ?? requiredExamQuestions}
+            examFinished={Boolean(assignmentExamProgress?.finished)}
+            startingExam={isStartingExam}
+            onStartExamStep={handleStartAssignmentExamStep}
             isLate={assignment.expired || assignment.submissionStatus === "MISSED"}
             violationCount={chatAntiCheat.violationCount}
             submitting={submitAssignment.isPending}
