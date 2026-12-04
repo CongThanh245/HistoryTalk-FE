@@ -37,8 +37,8 @@ import { formatVietnamDate, formatVietnamTime } from "@/lib/utils/datetime";
 const PER_CLASS = 100;
 
 const STATUS_FILTERS: { value: AssignmentStatus | typeof ALL; label: string }[] = [
-  { value: ALL, label: "Tất cả" },
   { value: "ACTIVE", label: ASSIGNMENT_STATUS_META.ACTIVE.label },
+  { value: ALL, label: "Tất cả" },
   { value: "ARCHIVED", label: ASSIGNMENT_STATUS_META.ARCHIVED.label },
   { value: "CANCELLED", label: ASSIGNMENT_STATUS_META.CANCELLED.label },
 ];
@@ -85,7 +85,7 @@ function AssignmentList() {
 
   const requested = params.get("classId");
   const classId = requested && classes.some((c) => c.id === requested) ? requested : ALL;
-  const [status, setStatus] = React.useState<AssignmentStatus | typeof ALL>(ALL);
+  const [status, setStatus] = React.useState<AssignmentStatus | typeof ALL>("ACTIVE");
   const [type, setType] = React.useState<AssignmentType | typeof ALL>(ALL);
   const [search, setSearch] = React.useState("");
 

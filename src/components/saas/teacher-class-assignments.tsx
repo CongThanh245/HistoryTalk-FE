@@ -201,9 +201,10 @@ export const newAssignmentHref = (classId?: string | null) =>
 const FETCH_SIZE = 100;
 const ASSIGNMENT_PAGE_SIZES = [5, 10, 20];
 
-export type AssignmentFilterStatus = "ALL" | "OPEN" | "OVERDUE" | "ARCHIVED" | "CANCELLED";
+export type AssignmentFilterStatus = "ACTIVE" | "ALL" | "OPEN" | "OVERDUE" | "ARCHIVED" | "CANCELLED";
 
 const STATUS_SELECT_OPTIONS: { value: AssignmentFilterStatus; label: string }[] = [
+  { value: "ACTIVE", label: "Đang giao" },
   { value: "ALL", label: "Mọi trạng thái" },
   { value: "OPEN", label: "Đang mở · còn hạn" },
   { value: "OVERDUE", label: "Đang mở · quá hạn" },
@@ -228,7 +229,7 @@ export function TeacherClassAssignments({
   const total = query.data?.totalElements ?? 0;
 
   const [typeFilter, setTypeFilter] = React.useState<AssignmentType | "ALL">("ALL");
-  const [statusFilter, setStatusFilter] = React.useState<AssignmentFilterStatus>("ALL");
+  const [statusFilter, setStatusFilter] = React.useState<AssignmentFilterStatus>("ACTIVE");
   const [search, setSearch] = React.useState("");
   const [page, setPage] = React.useState(0);
   const [size, setSize] = React.useState(ASSIGNMENT_PAGE_SIZES[0]);
@@ -252,6 +253,7 @@ export function TeacherClassAssignments({
 
   const matchesStatusAndSearch = items.filter((a) => {
     const dueMs = parseLocalDateTime(a.deadline)?.getTime();
+    if (statusFilter === "ACTIVE" && a.status !== "ACTIVE") return false;
     if (statusFilter === "OPEN" && !(a.status === "ACTIVE" && (dueMs == null || dueMs >= now))) return false;
     if (statusFilter === "OVERDUE" && !(a.status === "ACTIVE" && dueMs != null && dueMs < now)) return false;
     if (statusFilter === "ARCHIVED" && a.status !== "ARCHIVED") return false;

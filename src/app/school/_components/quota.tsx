@@ -171,6 +171,7 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
   const left = end ? daysUntil(end) : null;
   const pending = dash?.pendingTokenBoostRequests ?? 0;
   const daily = dash?.defaultDailyStudentQuota;
+  const teacherDaily = dash?.defaultDailyTeacherQuota;
   const students = dash?.totalStudents ?? 0;
   // Truong hop xau nhat: moi hoc sinh dung het han muc moi ngay.
   const worstDays = daily && students ? Math.floor(remaining / (daily * students)) : null;
@@ -242,7 +243,15 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
             label="Học sinh / giáo viên đã dùng"
             value={dash ? `${formatNumber(dash.tokensUsedByStudents)} / ${formatNumber(dash.tokensUsedByTeachers ?? 0)}` : "…"}
           />
-          <MiniStat icon={Coins} label="Hạn mức / học sinh / ngày" value={daily != null ? formatNumber(daily) : "…"} />
+          <MiniStat
+            icon={Coins}
+            label="Hạn mức HS / GV / ngày"
+            value={
+              daily != null
+                ? `${formatNumber(daily)} / ${teacherDaily != null ? formatNumber(teacherDaily) : "—"}`
+                : "…"
+            }
+          />
           <Link
             href={ROUTES.SCHOOL.TOKENS}
             className={cn(

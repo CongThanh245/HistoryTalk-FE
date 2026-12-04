@@ -21,12 +21,18 @@ export interface SchoolStudentRecognition {
   studentId: string;
   studentCode: string | null;
   fullName: string;
+  email?: string | null;
+  userName?: string | null;
+  classroomId?: string | null;
   className: string | null;
   totalAssigned: number;
   completedAssignments: number;
   onTimeAssignments: number;
+  lateAssignments?: number;
   overduePendingAssignments: number;
   avgAssignmentScore: number | null;
+  quizzesAttempted?: number;
+  avgQuizScore?: number | null;
   aiMessagesCount: number;
   tokensUsedTotal: number;
 }
