@@ -37,6 +37,11 @@ export const defaultSymbolSize = (type: BattleSymbolType) =>
     : ["defenseLine", "stakes"].includes(type) ? 14
       : type === "step" ? 5 : 7;
 
+/** Stroke weight a newly drawn arrow starts with (1 = the full style width): thinner, so it does not cover the map. */
+export const DEFAULT_ARROW_WEIGHT = .7;
+export const defaultLineWeight = (type: BattleSymbolType) =>
+  ["arrow", "flank", "march", "retreat"].includes(type) ? DEFAULT_ARROW_WEIGHT : undefined;
+
 export const SYMBOL_SIZE_MIN = 2;
 export const SYMBOL_SIZE_MAX = 60;
 
