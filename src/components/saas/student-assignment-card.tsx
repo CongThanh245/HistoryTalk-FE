@@ -42,6 +42,7 @@ export const SUBMISSION_STATUS_META: Record<SubmissionStatus, { label: string; c
   LATE_SUBMITTED: { label: "Nộp muộn", className: WARNING },
   MISSED: { label: "Bỏ lỡ", className: DANGER },
   EXEMPTED: { label: "Được miễn", className: NEUTRAL },
+  INVALIDATED: { label: "Bị hủy (Gian lận)", className: DANGER },
 };
 
 // ─── Helpers ───────────────────────────────────────────────────────────────
@@ -57,7 +58,8 @@ export function formatDateTime(value: string | null | undefined) {
   return formatVietnamDateTime(value);
 }
 
-export const isDone = (s: SubmissionStatus) => s === "SUBMITTED" || s === "LATE_SUBMITTED";
+export const isDone = (s: SubmissionStatus) =>
+  s === "SUBMITTED" || s === "LATE_SUBMITTED" || s === "INVALIDATED";
 
 export function assignmentBucket(a: StudentAssignment, now = Date.now()): AssignmentBucket {
   if (a.submissionStatus === "EXEMPTED") return "EXEMPTED";

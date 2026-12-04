@@ -5,7 +5,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
-import { ArrowLeft, Ban, Copy, Download, Lock, LockOpen, Pencil } from "lucide-react";
+import { ArrowLeft, Ban, Copy, Download, Eye, Loader2, Lock, LockOpen, Pencil, RotateCcw, ShieldAlert, ShieldCheck } from "lucide-react";
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -35,24 +35,38 @@ import {
 } from "@/components/saas/teacher-class-assignments";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
-import { useAssignmentGradebook, useCancelAssignment, useUpdateAssignment } from "@/features/saas/hooks-assignment-api";
-import type { AssignmentGradebook, SubmissionItem, SubmissionStatus, UpdateAssignmentPayload } from "@/services/assignment.service";
+import {
+  useAssignmentGradebook,
+  useCancelAssignment,
+  useInvalidateSubmission,
+  useRestoreSubmission,
+  useSubmissionAntiCheatLogs,
+  useUpdateAssignment,
+} from "@/features/saas/hooks-assignment-api";
+import type { AntiCheatEventType, AssignmentGradebook, SubmissionItem, SubmissionStatus, UpdateAssignmentPayload } from "@/services/assignment.service";
 import { cn } from "@/lib/utils/cn";
 import { DateTimeInput, todayIso } from "@/components/ui/date-input";
 
 const PAGE_SIZES = [10, 20, 50];
 
-type SubmissionFilterTab = "ALL" | "UNSUBMITTED" | "LATE_SUBMITTED" | "SUBMITTED" | "LOW_SCORE" | "MISSED";
+type SubmissionFilterTab = "ALL" | "UNSUBMITTED" | "LATE_SUBMITTED" | "SUBMITTED" | "VIOLATION" | "INVALIDATED" | "LOW_SCORE" | "MISSED";
 type ScoreBandFilter = "ALL" | "HIGH" | "GOOD" | "PASS" | "LOW";
-type SortMode = "SUBMITTED_DESC" | "SCORE_DESC" | "SCORE_ASC" | "LATE_DESC" | "NAME_ASC";
+type SortMode = "SUBMITTED_DESC" | "VIOLATION_DESC" | "SCORE_DESC" | "SCORE_ASC" | "LATE_DESC" | "NAME_ASC";
 
 const SORT_OPTIONS: { value: SortMode; label: string }[] = [
   { value: "SUBMITTED_DESC", label: "Nộp mới nhất" },
+  { value: "VIOLATION_DESC", label: "Vi phạm nhiều nhất" },
   { value: "SCORE_DESC", label: "Điểm cao → thấp" },
   { value: "SCORE_ASC", label: "Điểm thấp → cao" },
   { value: "LATE_DESC", label: "Nộp muộn nhất" },
   { value: "NAME_ASC", label: "Tên A → Z" },
 ];
+
+const ANTI_CHEAT_EVENT_LABEL: Record<AntiCheatEventType, string> = {
+  TAB_SWITCH: "Chuyển tab khác",
+  WINDOW_BLUR: "Rời cửa sổ trình duyệt",
+  PAGE_LEAVE: "Đóng/rời trang khi đang làm",
+};
 
 const SCORE_BAND_DEFS: { key: Exclude<ScoreBandFilter, "ALL">; label: string; rangeLabel: string; barClass: string; textClass: string; test: (s: number) => boolean }[] = [
   { key: "HIGH", label: "Giỏi", rangeLabel: "≥ 8.0", barClass: "fill-[var(--status-success)]", textClass: "text-[var(--status-success)]", test: (s) => s >= 8 },
@@ -125,6 +139,9 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
     ...(assignment.assignmentType === "CONTEXT_READING" ? ["Thời gian đọc"] : []),
     "Bắt đầu",
     "Nộp lúc",
+    "Số lần rời tab (>2s)",
+    "Tổng thời gian rời tab",
+    "Lý do hủy bài",
   ];
   const lines = [
     headers.map(csvCell).join(","),
@@ -142,6 +159,9 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
         ...(assignment.assignmentType === "CONTEXT_READING" ? [formatDuration(r.readingDurationSeconds)] : []),
         formatLocalDateTime(r.startedAt),
         formatLocalDateTime(r.submittedAt),
+        r.tabSwitchCount ?? 0,
+        (r.totalAwaySeconds ?? 0) > 0 ? formatDuration(r.totalAwaySeconds) : "0 giây",
+        r.invalidationReason ?? "",
       ];
       return rowValues.map(csvCell).join(",");
     }),
@@ -176,6 +196,10 @@ function AssignmentDetail({ id }: { id: string }) {
   const [editOpen, setEditOpen] = React.useState(false);
   const [cancelOpen, setCancelOpen] = React.useState(false);
   const [closeOpen, setCloseOpen] = React.useState(false);
+  const [logsTarget, setLogsTarget] = React.useState<SubmissionItem | null>(null);
+  const [invalidateTarget, setInvalidateTarget] = React.useState<SubmissionItem | null>(null);
+  const [restoreTarget, setRestoreTarget] = React.useState<SubmissionItem | null>(null);
+  const restore = useRestoreSubmission();
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<SubmissionFilterTab>("ALL");
   const [scoreBand, setScoreBand] = React.useState<ScoreBandFilter>("ALL");
@@ -224,6 +248,8 @@ function AssignmentDetail({ id }: { id: string }) {
   const avgScore = scored.length ? scored.reduce((sum, x) => sum + (x.score ?? 0), 0) / scored.length : null;
   const lateSubs = subs.filter((x) => x.status === "LATE_SUBMITTED");
   const unsubmittedSubs = subs.filter((x) => x.status === "NOT_STARTED" || x.status === "IN_PROGRESS" || x.status === "MISSED");
+  const flaggedSubs = subs.filter((x) => (x.tabSwitchCount ?? 0) > 0 || x.hasViolation);
+  const invalidatedSubs = subs.filter((x) => x.status === "INVALIDATED");
   const lowScoredSubs = scored.filter((x) => (x.score ?? 0) < 5);
 
   const maxScore = scored.length > 0 ? Math.max(...scored.map((x) => x.score ?? 0)) : null;
@@ -243,6 +269,8 @@ function AssignmentDetail({ id }: { id: string }) {
       }
       if (statusFilter === "LATE_SUBMITTED" && r.status !== "LATE_SUBMITTED") return false;
       if (statusFilter === "SUBMITTED" && r.status !== "SUBMITTED") return false;
+      if (statusFilter === "VIOLATION" && !((r.tabSwitchCount ?? 0) > 0 || r.hasViolation)) return false;
+      if (statusFilter === "INVALIDATED" && r.status !== "INVALIDATED") return false;
       if (statusFilter === "MISSED" && r.status !== "MISSED") return false;
       if (statusFilter === "LOW_SCORE" && (r.score == null || r.score >= 5)) return false;
 
@@ -255,6 +283,13 @@ function AssignmentDetail({ id }: { id: string }) {
       return normalizeText(`${r.fullName} ${r.studentCode ?? ""} ${r.email ?? ""}`).includes(q);
     })
     .sort((x, y) => {
+      if (sortBy === "VIOLATION_DESC") {
+        return (
+          (y.tabSwitchCount ?? 0) - (x.tabSwitchCount ?? 0) ||
+          (y.totalAwaySeconds ?? 0) - (x.totalAwaySeconds ?? 0) ||
+          x.fullName.localeCompare(y.fullName, "vi")
+        );
+      }
       if (sortBy === "SCORE_DESC") {
         return (y.score ?? -1) - (x.score ?? -1) || x.fullName.localeCompare(y.fullName, "vi");
       }
@@ -320,6 +355,8 @@ function AssignmentDetail({ id }: { id: string }) {
     { value: "UNSUBMITTED", label: "Chưa nộp", count: unsubmittedSubs.length },
     { value: "LATE_SUBMITTED", label: "Nộp muộn", count: lateSubs.length },
     { value: "SUBMITTED", label: "Đúng hạn", count: count("SUBMITTED") },
+    ...(flaggedSubs.length > 0 ? [{ value: "VIOLATION" as const, label: "Nghi vấn gian lận", count: flaggedSubs.length }] : []),
+    ...(invalidatedSubs.length > 0 ? [{ value: "INVALIDATED" as const, label: "Đã hủy bài", count: invalidatedSubs.length }] : []),
     ...(scored.length > 0 ? [{ value: "LOW_SCORE" as const, label: "Điểm < 5.0", count: lowScoredSubs.length }] : []),
     ...(count("MISSED") > 0 ? [{ value: "MISSED" as const, label: "Bỏ lỡ", count: count("MISSED") }] : []),
   ];
@@ -576,7 +613,37 @@ function AssignmentDetail({ id }: { id: string }) {
           </div>
         </div>
 
-        <SubmissionTable rows={paged} assignmentType={a.assignmentType} deadline={a.deadline} />
+        {flaggedSubs.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-4 py-3 text-sm">
+            <div className="flex items-start gap-2.5">
+              <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-danger)]" aria-hidden="true" />
+              <div>
+                <p className="font-semibold text-[var(--accent-danger)]">
+                  Phát hiện {flaggedSubs.length} học sinh rời khỏi màn hình làm bài quá 2 giây
+                </p>
+                <p className="text-xs text-content-muted">
+                  Bấm vào nhãn cảnh báo ở cột “Giám sát” để xem lịch sử từng lần rời tab, sau đó tự cân nhắc bấm “Hủy bài” (đặt điểm về 0.00) nếu xác định gian lận.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              className="btn-line !py-1.5 !text-xs text-[var(--accent-danger)]"
+              onClick={() => jumpToSubmissions("VIOLATION", "VIOLATION_DESC")}
+            >
+              Lọc danh sách nghi vấn ({flaggedSubs.length})
+            </button>
+          </div>
+        )}
+
+        <SubmissionTable
+          rows={paged}
+          assignmentType={a.assignmentType}
+          deadline={a.deadline}
+          onViewLogs={setLogsTarget}
+          onInvalidate={setInvalidateTarget}
+          onRestore={setRestoreTarget}
+        />
 
         {shown.length > 0 && (
           <TablePagination
@@ -594,6 +661,50 @@ function AssignmentDetail({ id }: { id: string }) {
       </div>
 
       <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} assignment={a} />
+
+      <AntiCheatLogsDialog
+        assignmentId={a.assignmentId}
+        submission={logsTarget}
+        onClose={() => setLogsTarget(null)}
+        onRequestInvalidate={(sub) => {
+          setLogsTarget(null);
+          setInvalidateTarget(sub);
+        }}
+      />
+
+      <InvalidateSubmissionDialog
+        assignmentId={a.assignmentId}
+        submission={invalidateTarget}
+        onClose={() => setInvalidateTarget(null)}
+      />
+
+      <ConfirmDialog
+        open={Boolean(restoreTarget)}
+        onOpenChange={(open) => !open && setRestoreTarget(null)}
+        variant="warning"
+        title="Khôi phục bài làm?"
+        description={
+          restoreTarget
+            ? `Bài làm của ${restoreTarget.fullName} sẽ được khôi phục về trạng thái trước đó${restoreTarget.originalScore != null ? ` với điểm gốc ${restoreTarget.originalScore.toFixed(2)}` : ""}.`
+            : ""
+        }
+        confirmLabel="Khôi phục điểm"
+        cancelLabel="Đóng"
+        isPending={restore.isPending}
+        onConfirm={() => {
+          if (!restoreTarget) return;
+          restore.mutate(
+            { assignmentId: a.assignmentId, submissionId: restoreTarget.submissionId },
+            {
+              onSuccess: () => {
+                toast.success(`Đã khôi phục bài làm của ${restoreTarget.fullName}`);
+                setRestoreTarget(null);
+              },
+              onError: (err) => toast.error(apiErrorMessage(err, "Không khôi phục được bài làm.")),
+            },
+          );
+        }}
+      />
 
       <ConfirmDialog
         open={closeOpen}
@@ -636,10 +747,16 @@ function SubmissionTable({
   rows,
   assignmentType,
   deadline,
+  onViewLogs,
+  onInvalidate,
+  onRestore,
 }: {
   rows: SubmissionItem[];
   assignmentType: AssignmentGradebook["assignmentType"];
   deadline: string;
+  onViewLogs: (item: SubmissionItem) => void;
+  onInvalidate: (item: SubmissionItem) => void;
+  onRestore: (item: SubmissionItem) => void;
 }) {
   // Messages only count for a chat assignment and reading time only for a reading one; a test shows neither.
   const columns = React.useMemo<ColumnDef<SubmissionItem, unknown>[]>(
@@ -663,12 +780,22 @@ function SubmissionTable({
       {
         accessorKey: "score",
         header: "Điểm",
-        cell: ({ row }) =>
-          row.original.score == null ? (
-            <span className="text-content-subtle">—</span>
-          ) : (
-            <span className={cn("font-bold tabular-nums", scoreClass(row.original.score))}>{row.original.score.toFixed(2)}</span>
-          ),
+        cell: ({ row }) => {
+          const item = row.original;
+          if (item.score == null) {
+            return <span className="text-content-subtle">—</span>;
+          }
+          return (
+            <div className="tabular-nums">
+              <span className={cn("font-bold", scoreClass(item.score))}>{item.score.toFixed(2)}</span>
+              {item.status === "INVALIDATED" && item.originalScore != null && (
+                <span className="block text-[11px] text-content-muted line-through">
+                  Gốc: {item.originalScore.toFixed(2)}
+                </span>
+              )}
+            </div>
+          );
+        },
       },
       ...(assignmentType === "AI_CHAT_ROLEPLAY"
         ? [
@@ -688,6 +815,37 @@ function SubmissionTable({
             } satisfies ColumnDef<SubmissionItem, unknown>,
           ]
         : []),
+      {
+        accessorKey: "tabSwitchCount",
+        header: "Giám sát",
+        cell: ({ row }) => {
+          const item = row.original;
+          const countVal = item.tabSwitchCount ?? 0;
+          const awaySec = item.totalAwaySeconds ?? 0;
+          if (countVal <= 0) {
+            return (
+              <span className="inline-flex items-center gap-1 text-xs text-content-muted">
+                <ShieldCheck className="h-3.5 w-3.5 text-[var(--status-success)]" aria-hidden="true" />
+                Bình thường
+              </span>
+            );
+          }
+          return (
+            <button
+              type="button"
+              onClick={() => onViewLogs(item)}
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-danger)] transition-opacity hover:opacity-85"
+              title="Bấm để xem chi tiết từng lần rời tab"
+            >
+              <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span className="tabular-nums">
+                {countVal} lần · {formatDuration(awaySec)}
+              </span>
+              <Eye className="h-3 w-3 shrink-0 opacity-75" aria-hidden="true" />
+            </button>
+          );
+        },
+      },
       {
         accessorKey: "startedAt",
         header: "Bắt đầu",
@@ -709,10 +867,213 @@ function SubmissionTable({
           );
         },
       },
+      {
+        id: "antiCheatActions",
+        header: "Xử lý",
+        cell: ({ row }) => {
+          const item = row.original;
+          const hasFlag = (item.tabSwitchCount ?? 0) > 0 || Boolean(item.hasViolation);
+          const canInvalidate =
+            hasFlag &&
+            item.status !== "INVALIDATED" &&
+            item.status !== "NOT_STARTED" &&
+            item.status !== "EXEMPTED";
+
+          if (item.status === "INVALIDATED") {
+            return (
+              <button
+                type="button"
+                onClick={() => onRestore(item)}
+                className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-xs font-semibold text-content-heading transition-colors hover:bg-[var(--bg-elevated)]"
+                title="Khôi phục lại điểm gốc trước khi hủy"
+              >
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                Khôi phục
+              </button>
+            );
+          }
+
+          if (!canInvalidate) {
+            return <span className="text-content-subtle">—</span>;
+          }
+
+          return (
+            <button
+              type="button"
+              onClick={() => onInvalidate(item)}
+              className="inline-flex items-center gap-1 rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-1 text-xs font-semibold text-[var(--accent-danger)] transition-colors hover:bg-[var(--accent-danger)] hover:text-white"
+              title="Hủy bài làm do phát hiện gian lận và đặt điểm về 0"
+            >
+              <Ban className="h-3.5 w-3.5" aria-hidden="true" />
+              Hủy bài
+            </button>
+          );
+        },
+      },
     ],
-    [assignmentType, deadline],
+    [assignmentType, deadline, onInvalidate, onRestore, onViewLogs],
   );
   return <StaffDataTable columns={columns} data={rows} emptyMessage="Không có học sinh phù hợp." />;
+}
+
+/* ───────────────────────── Anti-cheat logs & manual invalidation ───────────────────────── */
+
+function AntiCheatLogsDialog({
+  assignmentId,
+  submission,
+  onClose,
+  onRequestInvalidate,
+}: {
+  assignmentId: string;
+  submission: SubmissionItem | null;
+  onClose: () => void;
+  onRequestInvalidate: (sub: SubmissionItem) => void;
+}) {
+  const logsQuery = useSubmissionAntiCheatLogs(assignmentId, submission?.submissionId, Boolean(submission));
+  const canInvalidate =
+    Boolean(submission) &&
+    ((submission?.tabSwitchCount ?? 0) > 0 || Boolean(submission?.hasViolation)) &&
+    submission?.status !== "INVALIDATED" &&
+    submission?.status !== "NOT_STARTED" &&
+    submission?.status !== "EXEMPTED";
+
+  return (
+    <Dialog open={Boolean(submission)} onOpenChange={(open) => !open && onClose()}>
+      <DialogContent className={cn(DIALOG_CLASS, "sm:max-w-xl")}>
+        <DialogHeader>
+          <DialogTitle className={DIALOG_TITLE_CLASS}>Lịch sử rời màn hình làm bài</DialogTitle>
+          <DialogDescription className="text-content-muted">
+            {submission
+              ? `${submission.fullName}${submission.studentCode ? ` (${submission.studentCode})` : ""} · ${submission.tabSwitchCount ?? 0} lần vi phạm (> 2 giây), tổng thời gian ${formatDuration(submission.totalAwaySeconds ?? 0)}.`
+              : ""}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="max-h-[340px] space-y-2 overflow-y-auto pr-1">
+          {logsQuery.isPending ? (
+            <p className="flex items-center gap-2 py-6 text-sm text-content-muted">
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+              Đang tải lịch sử giám sát...
+            </p>
+          ) : logsQuery.isError ? (
+            <p className="py-4 text-sm text-[var(--accent-danger)]">
+              {apiErrorMessage(logsQuery.error, "Không tải được lịch sử giám sát.")}
+            </p>
+          ) : (logsQuery.data?.length ?? 0) === 0 ? (
+            <p className="py-4 text-sm text-content-muted">Chưa có bản ghi log chi tiết.</p>
+          ) : (
+            logsQuery.data!.map((log, idx) => (
+              <div
+                key={log.logId}
+                className="flex items-center justify-between gap-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]/50 px-3 py-2 text-xs"
+              >
+                <div className="space-y-0.5">
+                  <p className="font-semibold text-content-heading">
+                    Lần #{logsQuery.data!.length - idx} · {ANTI_CHEAT_EVENT_LABEL[log.eventType] ?? log.eventType}
+                  </p>
+                  <p className="tabular-nums text-content-muted">
+                    Rời lúc {formatLocalDateTime(log.leftAt)}
+                    {log.returnedAt ? ` → Quay lại ${formatLocalDateTime(log.returnedAt)}` : " → Rời trang"}
+                  </p>
+                </div>
+                <span className="shrink-0 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 font-bold tabular-nums text-[var(--accent-danger)]">
+                  {formatDuration(log.awayDurationSeconds)}
+                </span>
+              </div>
+            ))
+          )}
+        </div>
+
+        <DialogFooter className="gap-2">
+          <button type="button" className="btn-line" onClick={onClose}>
+            Đóng
+          </button>
+          {canInvalidate && submission && (
+            <button
+              type="button"
+              className="btn-crimson"
+              onClick={() => onRequestInvalidate(submission)}
+            >
+              <Ban className="h-4 w-4" aria-hidden="true" /> Hủy bài (đặt 0 điểm)
+            </button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function InvalidateSubmissionDialog({
+  assignmentId,
+  submission,
+  onClose,
+}: {
+  assignmentId: string;
+  submission: SubmissionItem | null;
+  onClose: () => void;
+}) {
+  const invalidate = useInvalidateSubmission();
+  const [reason, setReason] = React.useState("");
+  const [lastSubId, setLastSubId] = React.useState<string | null>(null);
+  const currentSubId = submission?.submissionId ?? null;
+  if (currentSubId !== lastSubId) {
+    setLastSubId(currentSubId);
+    if (submission) {
+      setReason(
+        `Phát hiện rời màn hình làm bài ${submission.tabSwitchCount ?? 0} lần (tổng ${formatDuration(submission.totalAwaySeconds ?? 0)})`,
+      );
+    }
+  }
+
+  const handleConfirm = () => {
+    if (!submission) return;
+    invalidate.mutate(
+      { assignmentId, submissionId: submission.submissionId, reason },
+      {
+        onSuccess: () => {
+          toast.success(`Đã hủy bài của ${submission.fullName} và đặt điểm về 0.00`);
+          onClose();
+        },
+        onError: (err) => toast.error(apiErrorMessage(err, "Không hủy được bài làm.")),
+      },
+    );
+  };
+
+  return (
+    <Dialog open={Boolean(submission)} onOpenChange={(open) => !invalidate.isPending && !open && onClose()}>
+      <DialogContent className={cn(DIALOG_CLASS, "sm:max-w-lg")}>
+        <DialogHeader>
+          <DialogTitle className={DIALOG_TITLE_CLASS}>Hủy bài làm do gian lận?</DialogTitle>
+          <DialogDescription className="text-content-muted">
+            {submission
+              ? `Học sinh ${submission.fullName} đã rời khỏi màn hình ${submission.tabSwitchCount ?? 0} lần (tổng ${formatDuration(submission.totalAwaySeconds ?? 0)}). Điểm hiện tại (${submission.score != null ? submission.score.toFixed(2) : "chưa chấm"}) sẽ bị đặt về 0.00.`
+              : ""}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-3">
+          <Field label="Lý do hủy bài (hiển thị cho học sinh)">
+            <StaffFormTextarea
+              value={reason}
+              maxLength={500}
+              onChange={(e) => setReason(e.target.value)}
+              className="min-h-[90px]"
+              placeholder="Nhập ghi chú lý do hủy bài..."
+            />
+          </Field>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <button type="button" className="btn-line" onClick={onClose} disabled={invalidate.isPending}>
+            Để giáo viên xem thêm
+          </button>
+          <button type="button" className="btn-crimson" onClick={handleConfirm} disabled={invalidate.isPending}>
+            {invalidate.isPending ? "Đang hủy..." : "Xác nhận hủy bài (0.00đ)"}
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 /* ───────────────────────── Edit / extend ───────────────────────── */

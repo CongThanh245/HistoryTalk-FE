@@ -12,12 +12,11 @@ import {
   ArrowLeft,
   BookOpen,
   CheckCircle2,
-  ExternalLink,
   Info,
   Loader2,
-  MapPin,
   Play,
   Send,
+  ShieldAlert,
   ShieldCheck,
   UsersRound,
 } from "lucide-react";
@@ -29,8 +28,11 @@ import { Panel, SaasShell } from "@/components/saas/saas-ui";
 import {
   AssignmentWorkBar,
   countCompletedChatTurns,
-  useReadingElapsed,
 } from "@/components/saas/assignment-work-bar";
+import {
+  useAssignmentAntiCheat,
+  useCourseraReadingTimer,
+} from "@/features/saas/use-assignment-anti-cheat";
 import { QuizResultPage } from "@/components/quiz/QuizResultPage";
 import { QuizSessionPage } from "@/components/quiz/QuizSessionPage";
 import {
@@ -169,7 +171,22 @@ function AssignmentDetail({
   }, [isLocalContext, localContext.data, globalEvent.data]);
 
   const requiredSeconds = a?.minRequirement ?? 60;
-  const elapsedSeconds = useReadingElapsed(a?.startedAt, inProgressReading);
+  const {
+    elapsedSeconds,
+    isPaused: readingPaused,
+    consumePendingDelta,
+  } = useCourseraReadingTimer({
+    assignmentId: a?.assignmentId,
+    initialSeconds: a?.readingDurationSeconds,
+    active: inProgressReading,
+  });
+
+  const readingAntiCheat = useAssignmentAntiCheat({
+    assignmentId: a?.assignmentId,
+    enabled: inProgressReading,
+    initialViolationCount: a?.tabSwitchCount ?? 0,
+    initialTotalAwaySeconds: a?.totalAwaySeconds ?? 0,
+  });
 
   React.useEffect(() => {
     if (done) setReadingModalOpen(false);
@@ -211,7 +228,7 @@ function AssignmentDetail({
   const late = a.expired || a.submissionStatus === "MISSED";
   const submitReading = () =>
     submit.mutate(
-      { id: a.assignmentId, payload: {} },
+      { id: a.assignmentId, payload: { finalActiveDeltaSeconds: consumePendingDelta() } },
       {
         onSuccess: (s) => {
           setReadingModalOpen(false);
@@ -249,6 +266,8 @@ function AssignmentDetail({
           current={elapsedSeconds}
           required={requiredSeconds}
           isLate={late}
+          paused={readingPaused}
+          violationCount={readingAntiCheat.violationCount}
           submitting={submit.isPending}
           onSubmit={submitReading}
           wrapperClassName="rounded-sm border border-[var(--border-strong)]"
@@ -303,9 +322,7 @@ function AssignmentDetail({
           <AssignmentActions
             assignment={a}
             localContextLoading={localContext.isLoading}
-            localContextReady={isLocalContext}
             globalEventLoading={shouldFetchGlobal && globalEvent.isLoading}
-            readingReady={!!modalEvent}
             onTakeQuiz={() => setTakingQuiz(true)}
             onOpenReading={openReading}
           />
@@ -329,22 +346,12 @@ function AssignmentDetail({
               current={elapsedSeconds}
               required={requiredSeconds}
               isLate={late}
+              paused={readingPaused}
+              violationCount={readingAntiCheat.violationCount}
               submitting={submit.isPending}
               onSubmit={submitReading}
               onBack={() => setReadingModalOpen(false)}
               backLabel="Đóng để xem bài tập"
-              extraActions={
-                !isLocalContext ? (
-                  <Link
-                    href={`${ROUTES.HISTORICAL_MAP}?event=${encodeURIComponent(a.targetId)}`}
-                    target="_blank"
-                    className="btn-line !py-2 !text-xs"
-                  >
-                    <MapPin className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span className="hidden md:inline">Bản đồ</span>
-                  </Link>
-                ) : undefined
-              }
             />
           }
         />
@@ -397,17 +404,13 @@ async function latestChatSession(
 function AssignmentActions({
   assignment: a,
   localContextLoading,
-  localContextReady,
   globalEventLoading,
-  readingReady,
   onTakeQuiz,
   onOpenReading,
 }: {
   assignment: StudentAssignment;
   localContextLoading: boolean;
-  localContextReady: boolean;
   globalEventLoading: boolean;
-  readingReady: boolean;
   onTakeQuiz: () => void;
   onOpenReading: () => void;
 }) {
@@ -418,11 +421,6 @@ function AssignmentActions({
   const done = isDone(a.submissionStatus);
   const open = !done && a.submissionStatus !== "EXEMPTED";
   const notStarted = a.submissionStatus === "NOT_STARTED";
-
-  const contentHref =
-    type === "CONTEXT_READING" && localContextReady
-      ? ROUTES.CLASS_MATERIAL_DETAIL("CONTEXT", a.targetId)
-      : targetHref(a);
 
   // Lan lam / phien chat se dung de nop (bai kiem tra lam o trang luyen tap truoc day van nop duoc).
   const evidence = useQuery({
@@ -476,6 +474,14 @@ function AssignmentActions({
     return (
       <Notice icon={ShieldCheck} title="Bạn được miễn bài này">
         Thầy cô đã miễn bài tập này cho bạn, không cần nộp.
+      </Notice>
+    );
+  }
+  if (a.submissionStatus === "INVALIDATED") {
+    return (
+      <Notice icon={ShieldAlert} title="Bài làm đã bị giáo viên hủy (0.00 điểm)" tone="danger">
+        {a.invalidationReason || "Giáo viên đã hủy kết quả bài tập này do phát hiện dấu hiệu gian lận."}
+        {a.invalidatedAt ? ` · Thời điểm hủy: ${formatDateTime(a.invalidatedAt)}.` : ""}
       </Notice>
     );
   }
@@ -633,17 +639,10 @@ function AssignmentActions({
           Đọc tiếp sự kiện lịch sử
         </button>
       );
-      if (readingReady) {
-        secondary = (
-          <Link href={contentHref} className="btn-line" target="_blank">
-            Mở ở tab riêng <ExternalLink className="h-4 w-4" aria-hidden="true" />
-          </Link>
-        );
-      }
     }
     hint = notStarted
-      ? `Sự kiện lịch sử mở trực tiếp tại đây kèm đồng hồ đếm thời gian và nút “Nộp bài”. Cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"} để đạt 10 điểm.`
-      : `Bạn bắt đầu đọc lúc ${formatDateTime(a.startedAt)}. Theo dõi đồng hồ trên thanh tiến độ và bấm “Nộp bài” ngay khi đọc xong.`;
+      ? `Sự kiện lịch sử mở trực tiếp tại đây kèm đồng hồ đếm thời gian và nút “Nộp bài”. Cần ${requirementText(a)?.toLowerCase() ?? "đủ thời gian"} để đạt 10 điểm. Đồng hồ tự tạm dừng nếu bạn chuyển sang tab khác.`
+      : `Bạn bắt đầu đọc lúc ${formatDateTime(a.startedAt)}. Giữ màn hình đọc luôn mở để đồng hồ tiếp tục tính giờ (rời tab quá 2 giây sẽ được ghi nhận báo cáo giáo viên).`;
   }
 
   return (
@@ -691,6 +690,13 @@ function AssignmentQuizRunner({
   } | null>(null);
   const [failed, setFailed] = React.useState<string | null>(null);
   const startedRef = React.useRef(false);
+
+  const quizAntiCheat = useAssignmentAntiCheat({
+    assignmentId: a.assignmentId,
+    enabled: Boolean(session) && !completed && !failed,
+    initialViolationCount: a.tabSwitchCount ?? 0,
+    initialTotalAwaySeconds: a.totalAwaySeconds ?? 0,
+  });
 
   const begin = React.useCallback(() => {
     setFailed(null);
@@ -821,20 +827,33 @@ function AssignmentQuizRunner({
     );
   }
   return (
-    // Cau hoi chay theo chieu dai trang; cot thoi gian / nop bai dinh ben phai khi cuon.
-    <QuizSessionPage
-      embedded
-      quiz={quiz.data}
-      questions={session.questions}
-      sessionId={session.id}
-      onSubmit={handleSubmit}
-      onBack={onExit}
-      onRetry={() => {
-        setSession(null);
-        begin();
-      }}
-      startTime={session.startedAt}
-    />
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs">
+        <span className="inline-flex items-center gap-1.5 text-content-muted">
+          <ShieldAlert className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
+          Chế độ giám sát bài làm đang bật: rời khỏi màn hình quá 2 giây sẽ được ghi nhận gửi giáo viên.
+        </span>
+        {quizAntiCheat.violationCount > 0 && (
+          <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 font-semibold text-[var(--accent-danger)]">
+            Đã ghi nhận rời tab: {quizAntiCheat.violationCount} lần ({quizAntiCheat.totalAwaySeconds}s)
+          </span>
+        )}
+      </div>
+      {/* Cau hoi chay theo chieu dai trang; cot thoi gian / nop bai dinh ben phai khi cuon. */}
+      <QuizSessionPage
+        embedded
+        quiz={quiz.data}
+        questions={session.questions}
+        sessionId={session.id}
+        onSubmit={handleSubmit}
+        onBack={onExit}
+        onRetry={() => {
+          setSession(null);
+          begin();
+        }}
+        startTime={session.startedAt}
+      />
+    </div>
   );
 }
 

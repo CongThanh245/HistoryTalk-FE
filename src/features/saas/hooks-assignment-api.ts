@@ -24,6 +24,8 @@ export const assignmentKeys = {
   byClassroom: (classroomId: string, params: TeacherAssignmentListParams) =>
     ["assignments", "teacher", classroomId, params] as const,
   gradebook: (id: string) => ["assignments", "gradebook", id] as const,
+  antiCheatLogs: (assignmentId: string, submissionId: string) =>
+    ["assignments", "gradebook", assignmentId, "anti-cheat-logs", submissionId] as const,
   mine: (params: StudentAssignmentListParams) => ["assignments", "student", params] as const,
   mineDetail: (id: string) => ["assignments", "student", "detail", id] as const,
 };
@@ -78,6 +80,44 @@ export function useCancelAssignment() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => assignmentService.cancel(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: assignmentKeys.all }),
+  });
+}
+
+export function useSubmissionAntiCheatLogs(
+  assignmentId: string | undefined,
+  submissionId: string | undefined,
+  enabled = true,
+) {
+  return useQuery({
+    ...REFETCH_STALE,
+    queryKey: assignmentKeys.antiCheatLogs(assignmentId ?? "", submissionId ?? ""),
+    queryFn: () => assignmentService.getAntiCheatLogs(assignmentId!, submissionId!),
+    enabled: enabled && Boolean(assignmentId) && Boolean(submissionId),
+  });
+}
+
+export function useInvalidateSubmission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      assignmentId,
+      submissionId,
+      reason,
+    }: {
+      assignmentId: string;
+      submissionId: string;
+      reason?: string;
+    }) => assignmentService.invalidateSubmission(assignmentId, submissionId, reason),
+    onSuccess: () => qc.invalidateQueries({ queryKey: assignmentKeys.all }),
+  });
+}
+
+export function useRestoreSubmission() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ assignmentId, submissionId }: { assignmentId: string; submissionId: string }) =>
+      assignmentService.restoreSubmission(assignmentId, submissionId),
     onSuccess: () => qc.invalidateQueries({ queryKey: assignmentKeys.all }),
   });
 }
