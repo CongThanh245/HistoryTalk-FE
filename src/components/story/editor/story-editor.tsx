@@ -32,7 +32,6 @@ import {
   Redo2,
   Sparkles,
   Undo2,
-  Wand2,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -180,7 +179,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const revision = useStoryEditor((s) => s.revision);
   const canUndo = useStoryEditor((s) => s.past.length > 0);
   const canRedo = useStoryEditor((s) => s.future.length > 0);
-  const { load, toDoc, commit, undo, redo, onNodesChange, onEdgesChange, connect, addNode, duplicate, select, layout, updateMeta } =
+  const { load, toDoc, commit, undo, redo, onNodesChange, onEdgesChange, connect, addNode, duplicate, select, updateMeta } =
     useStoryEditor.getState();
 
   const [status, setStatus] = useState<"loading" | "ready" | "missing">("loading");
@@ -593,15 +592,6 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </ToolButton>
             <ToolButton label="Làm lại (Ctrl Y)" onClick={redo} disabled={!canRedo}>
               <Redo2 className="size-4" />
-            </ToolButton>
-            <ToolButton
-              label="Tự sắp xếp"
-              onClick={() => {
-                layout();
-                requestAnimationFrame(() => flow.fitView({ padding: 0.2, duration: 500, maxZoom: 1 }));
-              }}
-            >
-              <Wand2 className="size-4" />
             </ToolButton>
           </div>
 

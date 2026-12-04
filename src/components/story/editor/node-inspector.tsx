@@ -168,12 +168,17 @@ function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void })
   );
 }
 
-function SpeakerPicker({ value, onChange }: { value: string | null; onChange: (id: string | null) => void }) {
+function SpeakerPicker({ value, onChange, narrator = true }: {
+  value: string | null;
+  onChange: (id: string | null) => void;
+  /** Offer "Người dẫn truyện" (no character). The story's main narrator is always one of the characters. */
+  narrator?: boolean;
+}) {
   // Only the context's own cast (never every character this browser has seen); a speaker already set on this step
   // stays listed so the step still shows who speaks.
   const cast = useStoryEditor((s) => s.cast);
   const characters = storyCharacters(value && !cast.includes(value) ? [...cast, value] : cast);
-  const choices = [{ id: null, name: NARRATOR_LABEL }, ...characters];
+  const choices = [...(narrator ? [{ id: null, name: NARRATOR_LABEL }] : []), ...characters];
   return (
     <div className="space-y-1.5">
       <div className="grid grid-cols-2 gap-1.5">
@@ -501,11 +506,11 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         <Field label="Tên kịch bản">
           <Input value={meta.title} onChange={(e) => updateMeta({ title: e.target.value })} />
         </Field>
-        <Field label="Sự kiện lịch sử" hint="Kịch bản phát thay video giới thiệu của sự kiện lịch sử này.">
+        <Field label="Sự kiện lịch sử">
           <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] font-medium">{meta.contextName}</p>
         </Field>
         <Field label="Nhân vật kể chính" hint="Bước mới sẽ mặc định do nhân vật này nói.">
-          <SpeakerPicker value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
+          <SpeakerPicker narrator={false} value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
         </Field>
       </div>
 
