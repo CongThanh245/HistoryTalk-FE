@@ -36,6 +36,7 @@ const HIDDEN_ON = [
 ];
 
 const TIPS: { match: RegExp; text: string }[] = [
+  { match: /^\/assignments/, text: "Bấm vào một bài để xem yêu cầu và làm bài; bài sắp hết hạn có chấm vàng." },
   // No Home tip: the 🔥 chip it pointed to only exists for personal accounts (not school ones), and the bubble
   // covered Home's "Hỏi thử" question card.
   { match: /^\/characters/, text: "Chọn một nhân vật rồi hỏi bất cứ điều gì — họ trả lời bằng chính góc nhìn của mình." },

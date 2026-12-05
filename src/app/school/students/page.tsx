@@ -291,7 +291,7 @@ function StudentsContent() {
           <StaffFormSelect
             value={classFilter}
             onValueChange={setClassFilter}
-            className="sm:w-[200px]"
+            className="w-full sm:w-[200px]"
             options={[
               { value: ALL_CLASSES, label: "Tất cả lớp" },
               ...studentClasses.classes.map((c) => ({ value: c.id, label: `Lớp ${c.className}` })),

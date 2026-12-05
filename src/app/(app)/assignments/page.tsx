@@ -178,7 +178,7 @@ function AssignmentsBoard() {
         <div
           role="tablist"
           aria-label="Lọc bài tập"
-          className="flex min-w-0 flex-1 gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--border-default)] [scrollbar-width:none]"
+          className="flex min-w-0 basis-full gap-5 overflow-x-auto shadow-[inset_0_-1px_0_var(--border-default)] [scrollbar-width:none] sm:basis-0 sm:flex-1"
         >
           {TABS.map((t) => {
             const selected = t.id === tab;
