@@ -16,7 +16,8 @@ function firstBackground(script: StoryScript | null) {
 }
 
 function minutes(seconds: number) {
-  return seconds < 60 ? "dưới 1 phút" : `~${Math.round(seconds / 60)} phút`;
+  // "~3 phút" read as "-3 phút" in the cover's font.
+  return seconds < 60 ? "dưới 1 phút" : `khoảng ${Math.round(seconds / 60)} phút`;
 }
 
 /**
@@ -82,7 +83,7 @@ export function ContextIntroCover({
                   <span className="text-[16px] font-bold md:text-[17px]">
                     {narrator ? `Nghe ${narrator.name} kể chuyện` : "Nghe kể chuyện"}
                   </span>
-                  <span className="rounded-sm bg-[#D9B25C] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
+                  <span className="shrink-0 whitespace-nowrap rounded-sm bg-[#D9B25C] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
                 </span>
                 <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-white/65">
                   <span className="flex items-center gap-1"><Clock className="size-3.5" /> {minutes(counts.seconds)}</span>
