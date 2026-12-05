@@ -323,7 +323,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           {isSchoolAccount ? (
             <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               <School className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Gói của trường: {entitlements.planLabel}</span>
+              <span className="truncate">{entitlements.planLabel}</span>
             </span>
           ) : proUser ? (
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">

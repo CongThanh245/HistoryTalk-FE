@@ -148,7 +148,7 @@ export function UserProfileDropdown({
             {isSchoolAccount && (
               <div className="mt-1.5 space-y-1">
                 <p className="text-[11px] leading-[1.35] text-text-secondary">
-                  Gói của trường: {entitlements.planLabel}
+                  {entitlements.planLabel}
                 </p>
                 {todayQuota && (
                   <p className="text-[11px] leading-[1.35] tabular-nums text-text-muted">
