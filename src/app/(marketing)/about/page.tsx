@@ -1,3 +1,4 @@
+import Image from "next/image";
 import Link from "next/link";
 import { BookOpenCheck, Clapperboard, Code2, Mail, MessagesSquare, Palette, School, ShieldCheck } from "lucide-react";
 import { Container } from "@/components/marketing/container";
@@ -45,6 +46,20 @@ const BUILT = [
   { icon: School, label: "Không gian lớp học cho giáo viên, học sinh và nhà trường" },
 ];
 
+/** The app's own character art, fanned out in the hero. */
+const PORTRAITS = [
+  { src: "/ngo_quyen_2D.jpg", name: "Ngô Quyền", rotate: "-8deg", x: "0%", y: "10%" },
+  { src: "/ly_thuong_kiet_2D.jpg", name: "Lý Thường Kiệt", rotate: "-2deg", x: "24%", y: "0%" },
+  { src: "/le_loi_2D.jpg", name: "Lê Lợi", rotate: "4deg", x: "48%", y: "8%" },
+  { src: "/quang_trung_2D.jpg", name: "Quang Trung", rotate: "9deg", x: "70%", y: "20%" },
+];
+
+/** Grid lines, like the Features hero. */
+const gridBg =
+  "pointer-events-none absolute inset-0 opacity-60 bg-[linear-gradient(var(--border-default)_1px,transparent_1px),linear-gradient(90deg,var(--border-default)_1px,transparent_1px)] bg-size-[72px_72px]";
+/** Copper drum (trống đồng) pattern, faint, as on the home page. */
+const drumBg = "pointer-events-none absolute bg-[url('/copper_drum_pattern.webp')] bg-contain bg-no-repeat";
+
 const eyebrow = "mb-4 block text-[11px] font-bold uppercase tracking-[0.1em] text-(--gold-on-light)";
 
 export default function AboutPage() {
@@ -55,7 +70,8 @@ export default function AboutPage() {
     <>
       {/* ── Hero ── */}
       <section className="relative overflow-hidden pb-16 pt-8 md:pb-24 md:pt-10">
-        <Container>
+        <div className={gridBg} aria-hidden="true" />
+        <Container className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
             <span className={eyebrow}>Về chúng tôi</span>
             <h1 className="archive-title mb-6 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1]">
@@ -66,12 +82,28 @@ export default function AboutPage() {
               tái hiện bằng AI, đi qua từng sự kiện như một hành trình có cảm xúc và lựa chọn.
             </p>
           </div>
+          {/* Fanned portraits of the characters learners talk to. */}
+          <div className="relative mx-auto h-[300px] w-full max-w-[520px] sm:h-[380px]" aria-hidden="true">
+            {PORTRAITS.map((p) => (
+              <div
+                key={p.src}
+                className="absolute w-[34%] overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-surface) shadow-[var(--shadow-soft)]"
+                style={{ left: p.x, top: p.y, transform: `rotate(${p.rotate})` }}
+              >
+                <div className="relative aspect-[3/4]">
+                  <Image src={p.src} alt="" fill sizes="(min-width: 1024px) 180px, 34vw" className="object-cover" />
+                </div>
+                <p className="border-t border-(--text-primary) px-2 py-1.5 text-center font-display text-[13px] font-extrabold">{p.name}</p>
+              </div>
+            ))}
+          </div>
         </Container>
       </section>
 
       {/* ── Story ── */}
-      <section className="border-y border-(--text-primary) bg-(--bg-surface) py-16 md:py-24">
-        <Container className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:gap-16">
+      <section className="relative overflow-hidden border-y border-(--text-primary) bg-(--bg-surface) py-16 md:py-24">
+        <div className={`${drumBg} -left-40 -top-24 h-[520px] w-[520px] opacity-[0.07]`} aria-hidden="true" />
+        <Container className="relative grid gap-10 md:grid-cols-[1fr_1.2fr] md:gap-16">
           <div>
             <span className={eyebrow}>Câu chuyện</span>
             <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Vì sao có HistoryTalk</h2>
@@ -93,16 +125,26 @@ export default function AboutPage() {
       </section>
 
       {/* ── Values ── */}
-      <section className="py-16 md:py-24">
-        <Container>
+      <section className="relative overflow-hidden py-16 md:py-24">
+        <div className={gridBg} aria-hidden="true" />
+        <Container className="relative">
           <div className="mb-10 max-w-2xl md:mb-14">
             <span className={eyebrow}>Điều chúng tôi theo đuổi</span>
             <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Sứ mệnh và giá trị</h2>
           </div>
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {VALUES.map(({ icon: Icon, title, body }) => (
-              <div key={title} className="rounded-sm border border-(--text-primary) bg-(--bg-surface) p-6">
-                <span className="mb-5 grid h-11 w-11 place-items-center rounded-sm bg-(--accent-gold) text-white">
+            {VALUES.map(({ icon: Icon, title, body }, i) => (
+              <div
+                key={title}
+                className="relative overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-surface) p-6 transition-transform duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]"
+              >
+                <span
+                  className="pointer-events-none absolute -right-2 -top-4 font-display text-[88px] font-extrabold leading-none text-(--accent-gold) opacity-10"
+                  aria-hidden="true"
+                >
+                  {String(i + 1).padStart(2, "0")}
+                </span>
+                <span className="relative mb-5 grid h-11 w-11 place-items-center rounded-sm bg-(--accent-gold) text-white">
                   <Icon className="h-5 w-5" aria-hidden="true" />
                 </span>
                 <h3 className="mb-2 font-display text-lg font-extrabold">{title}</h3>
@@ -114,8 +156,9 @@ export default function AboutPage() {
       </section>
 
       {/* ── Team ── */}
-      <section className="border-y border-(--text-primary) bg-(--bg-surface) py-16 md:py-24">
-        <Container>
+      <section className="relative overflow-hidden border-y border-(--text-primary) bg-(--bg-surface) py-16 md:py-24">
+        <div className={`${drumBg} -bottom-48 -right-40 h-[560px] w-[560px] opacity-[0.07]`} aria-hidden="true" />
+        <Container className="relative">
           <div className="mb-10 max-w-2xl md:mb-14">
             <span className={eyebrow}>Đội ngũ</span>
             <h2 className="archive-title mb-4 text-[clamp(28px,3.5vw,44px)]">Những người đứng sau HistoryTalk</h2>
@@ -149,9 +192,21 @@ export default function AboutPage() {
         <Container className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:gap-16">
           <div>
             <span className={eyebrow}>Sản phẩm</span>
-            <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Những gì chúng tôi đã xây</h2>
+            <h2 className="archive-title mb-8 text-[clamp(28px,3.5vw,44px)]">Những gì chúng tôi đã xây</h2>
+            <div className="relative max-w-md">
+              <div className="absolute -bottom-3 -right-3 h-full w-full rounded-sm border border-(--accent-gold)" aria-hidden="true" />
+              <div className="relative aspect-square overflow-hidden rounded-sm border border-(--text-primary)">
+                <Image
+                  src="/history-talk-ui.jpg"
+                  alt="Minh họa học sinh trò chuyện với Ngô Quyền về trận Bạch Đằng trên HistoryTalk"
+                  fill
+                  sizes="(min-width: 768px) 448px, 100vw"
+                  className="object-cover"
+                />
+              </div>
+            </div>
           </div>
-          <ul className="divide-y divide-(--border-default) border-y border-(--border-default)">
+          <ul className="self-center divide-y divide-(--border-default) border-y border-(--border-default)">
             {BUILT.map(({ icon: Icon, label }) => (
               <li key={label} className="flex items-center gap-4 py-4 text-[16px] text-(--text-primary)">
                 <Icon className="h-5 w-5 shrink-0 text-(--accent-gold)" aria-hidden="true" />
@@ -165,8 +220,10 @@ export default function AboutPage() {
       {/* ── Contact ── */}
       <section className="pb-20 md:pb-28">
         <Container>
-          <div className="flex flex-col items-start justify-between gap-6 rounded-sm border border-(--text-primary) bg-(--text-primary) p-8 text-(--text-inverse) md:flex-row md:items-center md:p-12">
-            <div>
+          <div className="relative flex flex-col items-start justify-between gap-6 overflow-hidden rounded-sm border border-(--text-primary) bg-(--text-primary) p-8 text-(--text-inverse) md:flex-row md:items-center md:p-12">
+            <Image src="/war.jpg" alt="" fill sizes="100vw" className="object-cover opacity-20 mix-blend-luminosity" aria-hidden="true" />
+            <div className="absolute inset-0 bg-gradient-to-r from-(--text-primary) via-(--text-primary)/85 to-(--text-primary)/40" aria-hidden="true" />
+            <div className="relative">
               <h2 className="mb-2 font-display text-[clamp(24px,3vw,36px)] font-extrabold leading-tight">
                 Cùng làm cho giờ Lịch sử sống động hơn
               </h2>
@@ -175,7 +232,7 @@ export default function AboutPage() {
                 <a href="mailto:hello@historytalk.vn" className="underline-offset-4 hover:underline">hello@historytalk.vn</a>
               </p>
             </div>
-            <div className="flex flex-wrap gap-3">
+            <div className="relative flex flex-wrap gap-3">
               <Link href="/characters" className="btn-crimson">Trải nghiệm ngay</Link>
               <Link
                 href="/for-schools"
