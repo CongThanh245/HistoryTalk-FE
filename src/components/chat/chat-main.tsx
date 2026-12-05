@@ -278,6 +278,20 @@ export function ChatMain({
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [contentWarning, setContentWarning] = useState<string | null>(null);
   const [restoredDraft, setRestoredDraft] = useState<{ text: string; key: number } | null>(null);
+  // ?q=… (a suggested question picked elsewhere, e.g. on Home) goes into the box, not sent: the learner reads it first
+  // and no tokens are spent by just opening a link. Taken once, then dropped from the URL.
+  const prefillTaken = useRef(false);
+  useEffect(() => {
+    const q = searchParams.get("q")?.trim();
+    if (prefillTaken.current || !q) return;
+    prefillTaken.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off hand-over from the URL
+    setRestoredDraft({ text: q.slice(0, 500), key: Date.now() });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("q");
+    const rest = params.toString();
+    router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
+  }, [searchParams, pathname, router]);
 
   const { data, isLoading } = useChatMessages(sessionId);
   const createSession = useCreateSession();
