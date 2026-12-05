@@ -332,7 +332,9 @@ export function AssignmentWizard({
         </Panel>
       )}
 
-      {touched && farError && <p className="text-sm text-[var(--accent-danger)]">{farError}</p>}
+      {/* A reminder by the button for errors scrolled out of view; before a type is picked the form is one short
+          step and the error already sits right above, so it would only repeat it. */}
+      {touched && farError && type && <p className="text-sm text-[var(--accent-danger)]">{farError}</p>}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Link href={ROUTES.TEACHING.ASSIGNMENTS} className="btn-line">
