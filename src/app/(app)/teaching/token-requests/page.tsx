@@ -17,7 +17,7 @@ export default function TeacherTokenRequestsPage() {
       <div className="space-y-6">
         <TeacherQuotaPanel />
         <Panel>
-          <TokenBoostReviewList reviewer="TEACHER" scopeHint="Yêu cầu của học sinh các lớp bạn phụ trách và yêu cầu bạn gửi quản trị trường sẽ hiện ở đây." />
+          <TokenBoostReviewList reviewer="TEACHER" scopeHint="Gồm yêu cầu của học sinh lớp bạn và yêu cầu bạn gửi quản trị trường." />
         </Panel>
       </div>
     </SaasShell>

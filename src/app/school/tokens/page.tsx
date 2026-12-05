@@ -29,7 +29,7 @@ export default function SchoolTokensPage() {
 
         <Panel>
           <SectionHeading title={pending > 0 ? `Yêu cầu chờ duyệt (${pending})` : "Yêu cầu xin thêm token"} />
-          <TokenBoostReviewList reviewer="SCHOOL_ADMIN" scopeHint="Hiện chưa có yêu cầu nào. Khi có, bạn sẽ thấy ở đây để duyệt hoặc từ chối." />
+          <TokenBoostReviewList reviewer="SCHOOL_ADMIN" />
         </Panel>
 
         <TokenPurchasePanel schoolStatus={dashboard.data?.status} />

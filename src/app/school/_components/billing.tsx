@@ -141,7 +141,6 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
               {purchase.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CreditCard className="h-4 w-4" aria-hidden="true" />}
               Thanh toán qua PayOS
             </button>
-            <p className="text-center text-xs text-content-muted">Liên kết thanh toán có hiệu lực 15 phút.</p>
           </div>
         </div>
       )}

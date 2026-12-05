@@ -3,7 +3,6 @@
 import * as React from "react";
 import Image from "next/image";
 import {
-  Activity,
   BookOpen,
   CalendarDays,
   Coins,
@@ -440,10 +439,6 @@ export function SchoolAnalyticsSection() {
         </Panel>
       </div>
 
-      <p className="flex items-center gap-1.5 text-[11px] text-content-muted">
-        <Activity className="h-3 w-3" aria-hidden="true" />
-        Biểu đồ, token theo vai trò và top người dùng tính trong khoảng thời gian đã chọn; các số còn lại là tổng hiện tại.
-      </p>
     </div>
   );
 }

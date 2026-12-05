@@ -63,7 +63,7 @@ export function TeacherLatestAssignments({ classIds }: { classIds: string[] }) {
           ))
         ) : upcoming.length === 0 ? (
           <div className="col-span-full flex flex-col items-start gap-3 rounded-xl border border-dashed border-[var(--border-strong)] p-4 sm:flex-row sm:items-center sm:justify-between">
-            <p className="text-sm text-content-muted">Không có bài nào đang mở. Giao bài mới để học sinh có việc cần làm.</p>
+            <p className="text-sm text-content-muted">Không có bài nào đang mở.</p>
             <Link href={ROUTES.TEACHING.ASSIGNMENT_NEW} className="btn-crimson shrink-0">
               <Plus className="h-4 w-4" aria-hidden="true" /> Giao bài tập
             </Link>

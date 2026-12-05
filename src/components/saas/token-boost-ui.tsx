@@ -94,7 +94,7 @@ type Action = "APPROVE" | "REJECT" | "ESCALATE";
  * Tickets a reviewer can act on. Teacher: students of their classes + their own tickets; approving takes from the
  * teacher's daily limit. School Admin: the whole school; approving takes from the shared pool.
  */
-export function TokenBoostReviewList({ reviewer, scopeHint }: { reviewer: BoostReviewer; scopeHint: string }) {
+export function TokenBoostReviewList({ reviewer, scopeHint }: { reviewer: BoostReviewer; scopeHint?: string }) {
   const isTeacher = reviewer === "TEACHER";
   const [status, setStatus] = React.useState<TokenBoostStatus>(TABS[reviewer][0]);
   // 0-based like every other FE list; withServerPage() turns it into the BE's 1-based `page`
@@ -442,7 +442,7 @@ export function TeacherQuotaPanel() {
             )}
           </p>
           <p className="text-xs text-content-muted">
-            Dùng chung cho trò chuyện AI của bạn và phần cấp cho học sinh. Làm mới lúc 00:00; số dư cập nhật sau mỗi lần bạn chat hoặc cấp token.
+            Dùng chung cho chat AI của bạn và phần cấp cho học sinh · làm mới lúc 00:00
           </p>
         </div>
       </div>

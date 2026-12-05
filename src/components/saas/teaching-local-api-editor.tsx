@@ -431,7 +431,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     ...(item ? [{ label: docCount ? `${docCount} tài liệu` : "Chưa có tài liệu", done: docCount > 0, tab: "rag" as Tab }] : []),
   ];
   const statusText = !item
-    ? `Điền thông tin rồi bấm “Tạo ${label}”`
+    ? ""
     : state === "PUBLISHED"
       ? `Đang hiển thị cho học sinh · cập nhật ${formatDate(item.updatedAt)}`
       : state === "HIDDEN"

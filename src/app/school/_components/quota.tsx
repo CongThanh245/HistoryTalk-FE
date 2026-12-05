@@ -220,18 +220,11 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
             Đã dùng <b className="text-content-heading">{formatNumber(used)}</b> / {formatNumber(total)} token (
             {pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%)
           </p>
-          {worstDays != null && (
+          {/* Only when the fund may run out before the year ends; when it lasts there is nothing to act on. */}
+          {worstDays != null && !(left != null && left > 0 && worstDays >= left) && !(left == null && worstDays > 365) && (
             <p className="text-xs text-content-muted">
-              {left != null && left > 0 && worstDays >= left ? (
-                "Với hạn mức hiện tại, quỹ đủ dùng đến hết năm học."
-              ) : left == null && worstDays > 365 ? (
-                "Với hạn mức hiện tại, quỹ đủ dùng dài hạn."
-              ) : (
-                <>
-                  Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
-                  <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>.
-                </>
-              )}
+              Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
+              <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>.
             </p>
           )}
           <PoolAlert quota={quota} />

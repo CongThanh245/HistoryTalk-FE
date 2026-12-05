@@ -116,7 +116,7 @@ function useCatalogMutation<V>(fn: (vars: V) => Promise<unknown>, success: strin
 export const useCreateMembershipTier = () =>
   useCatalogMutation((p: TierPayload) => membershipService.createTier(p), "Đã tạo hạng gói", "Tạo hạng gói thất bại");
 export const useUpdateMembershipTier = () =>
-  useCatalogMutation(({ id, payload }: { id: string; payload: TierPayload }) => membershipService.updateTier(id, payload), "Đã lưu hạng gói", "Lưu hạng gói thất bại");
+  useCatalogMutation(({ id, payload }: { id: string; payload: TierPayload }) => membershipService.updateTier(id, payload), "Đã lưu hạng gói · áp dụng từ lần dùng kế tiếp của khách hàng", "Lưu hạng gói thất bại");
 export const useSetTierFeatures = () =>
   useCatalogMutation(({ id, codes }: { id: string; codes: FeatureCode[] }) => membershipService.setFeatures(id, codes), "Đã lưu tính năng", "Lưu tính năng thất bại");
 export const useDeleteMembershipTier = () =>

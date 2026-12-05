@@ -76,7 +76,7 @@ export function MembershipTierManager({ tiers, isFetching }: { tiers: Membership
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-content-heading">Hạng gói và gói thời hạn</h2>
           <p className="text-sm text-content-muted">
-            {tiers.length} hạng gói · tính năng có hiệu lực ngay ở lần dùng kế tiếp của khách hàng
+            {tiers.length} hạng gói
             {isFetching && <FetchingBadge active />}
           </p>
         </div>

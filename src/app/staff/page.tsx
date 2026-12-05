@@ -257,7 +257,7 @@ export default function StaffPage() {
           note={`${fmt(questionTotal)} câu hỏi`}
           loading={loading}
         />
-        <StatTile icon={Clapperboard} label="Kịch bản kể chuyện" total={stories.length} published={storiesPublished} href={ROUTES.STAFF.CONTEXTS} note={`/${fmt(contexts.length)} sự kiện lịch sử`} loading={loading} />
+        <StatTile icon={Clapperboard} label="Kịch bản kể chuyện" total={stories.length} published={storiesPublished} href={ROUTES.STAFF.CONTEXTS} note={`có ở ${fmt(stories.length)}/${fmt(contexts.length)} sự kiện`} loading={loading} />
       </div>
 
       <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
