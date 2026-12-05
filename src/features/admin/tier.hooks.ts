@@ -36,7 +36,7 @@ export function useAdminCreateTier() {
     mutationFn: (payload: CreateTierPayload) => adminTierService.createTier(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: TIER_KEYS.all });
-      toast.success("Tạo gói dịch vụ thành công");
+      toast.success("Đã tạo gói dịch vụ");
     },
     onError: (err: unknown) => {
       const error = err as { response?: { data?: { message?: string } }; message?: string } | null;
@@ -54,7 +54,7 @@ export function useAdminUpdateTier() {
     onSuccess: (_data, { id }) => {
       qc.invalidateQueries({ queryKey: TIER_KEYS.all });
       qc.invalidateQueries({ queryKey: TIER_KEYS.byId(id) });
-      toast.success("Cập nhật gói dịch vụ thành công");
+      toast.success("Đã cập nhật gói dịch vụ");
     },
     onError: (err: unknown) => {
       const error = err as { response?: { data?: { message?: string } }; message?: string } | null;

@@ -299,6 +299,8 @@ export function TablePagination({
   onPageChange: (index: number) => void;
   onPageSizeChange: (size: number) => void;
 }) {
+  // Everything fits on one page even at the smallest page size: no pager ("Hiển thị 1–1 / 1 · Mỗi trang 5").
+  if (pageIndex === 0 && total <= Math.min(pageSize, ...pageSizeOptions)) return null;
   const count = Math.max(1, Math.ceil(total / pageSize));
   const from = total === 0 ? 0 : pageIndex * pageSize + 1;
   const to = Math.min(total, (pageIndex + 1) * pageSize);

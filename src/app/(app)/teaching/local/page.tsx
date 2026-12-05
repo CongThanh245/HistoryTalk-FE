@@ -534,6 +534,11 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
     );
 
   const save = () => {
+    // Nothing changed: just close, rather than saving and toasting "Đã đổi…".
+    if (wide === savedWide && (wide || (ids.length === savedIds.length && ids.every((id) => savedIds.includes(id))))) {
+      setOpen(false);
+      return;
+    }
     if (!wide && ids.length === 0) {
       toast.error("Chọn ít nhất một lớp, hoặc chọn Toàn trường.");
       return;

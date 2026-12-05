@@ -119,7 +119,7 @@ export function useCreateCharacter() {
         (old: unknown) => prependCharacterToList(old, newChar),
       );
       qc.invalidateQueries({ queryKey: ["characters", "list"] });
-      toast.success("Tạo nhân vật thành công");
+      toast.success("Đã tạo nhân vật");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Tạo nhân vật thất bại"));
@@ -156,7 +156,7 @@ export function useUpdateCharacter() {
         },
       );
       qc.invalidateQueries({ queryKey: ["characters", "list"] });
-      toast.success("Cập nhật thành công");
+      toast.success("Đã lưu thay đổi");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Cập nhật thất bại"));
@@ -235,7 +235,7 @@ export function useMapContextToCharacter() {
         },
       );
       qc.invalidateQueries({ queryKey: queryKeys.characters.byContext(contextId) });
-      toast.success("Liên kết sự kiện lịch sử thành công");
+      toast.success("Đã liên kết sự kiện lịch sử");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Liên kết sự kiện lịch sử thất bại"));
@@ -291,7 +291,7 @@ export function useUploadCharacterMedia() {
       );
       qc.invalidateQueries({ queryKey: queryKeys.characters.detail(characterId) });
       qc.invalidateQueries({ queryKey: queryKeys.characters.all });
-      toast.success("Đã tải lên media thành công");
+      toast.success("Đã tải lên media");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Tải lên media thất bại"));
@@ -340,7 +340,7 @@ export function useUnmapContextFromCharacter() {
         },
       );
       qc.invalidateQueries({ queryKey: queryKeys.characters.byContext(contextId) });
-      toast.success("Gỡ liên kết sự kiện lịch sử thành công");
+      toast.success("Đã gỡ liên kết sự kiện lịch sử");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Gỡ liên kết sự kiện lịch sử thất bại"));

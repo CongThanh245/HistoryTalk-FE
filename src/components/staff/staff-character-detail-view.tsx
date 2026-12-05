@@ -1298,7 +1298,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                     setSelectedContextId(newCtx.id);
                                     setQuickCreateOpen(false);
                                     resetQuickCtx();
-                                    toast.success("Tạo sự kiện lịch sử thành công!");
+                                    toast.success("Đã tạo sự kiện lịch sử");
                                   },
                                 },
                               );

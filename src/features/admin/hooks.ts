@@ -91,7 +91,7 @@ export function useAdminCreateUser() {
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.users(variables.roleName) });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.users() });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.stats });
-      toast.success("Tạo tài khoản thành công");
+      toast.success("Đã tạo tài khoản");
     },
     onError: (err: unknown) => {
       const error = err as { response?: { data?: { message?: string } }; message?: string } | null;
@@ -111,7 +111,7 @@ export function useAdminUpdateUser() {
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.users(updatedUser.role) });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.userById(updatedUser.uid) });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.stats });
-      toast.success("Cập nhật tài khoản thành công");
+      toast.success("Đã cập nhật tài khoản");
     },
     onError: (err: unknown) => {
       const error = err as { message?: string } | null;
@@ -184,7 +184,7 @@ export function useAdminRestoreUser() {
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.users() });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.userById(restoredUser.uid) });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.stats });
-      toast.success("Đã khôi phục tài khoản thành công");
+      toast.success("Đã khôi phục tài khoản");
     },
     onError: (err: unknown) => {
       const error = err as { message?: string } | null;

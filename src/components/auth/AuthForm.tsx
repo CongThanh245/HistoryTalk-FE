@@ -230,7 +230,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
         { userName, email, password, confirmPassword },
         {
           onSuccess: () => {
-            toast.success("Đăng ký thành công", {
+            toast.success("Đã đăng ký tài khoản", {
               description: "Vui lòng kiểm tra hộp thư Gmail để xác thực tài khoản.",
             });
             router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
