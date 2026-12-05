@@ -363,7 +363,7 @@ export function AcademicRolloverButton() {
 
   return (
     <>
-      <button type="button" className="archive-link text-xs text-content-muted" onClick={() => setOpen(true)}>
+      <button type="button" className="archive-link text-xs text-content-muted hover:text-content-heading" onClick={() => setOpen(true)}>
         <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Kết thúc năm học…
       </button>
       <Dialog open={open} onOpenChange={setOpen}>

@@ -223,7 +223,7 @@ function TierCard({
                   className={cn(
                     "flex items-center gap-1.5 rounded-sm border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
                     on
-                      ? "border-[var(--accent-gold)] bg-[color-mix(in_srgb,var(--accent-gold)_10%,transparent)] text-content-heading"
+                      ? "border-[var(--accent-gold)] bg-[color-mix(in_srgb,var(--accent-gold)_10%,transparent)] text-content-heading hover:bg-[color-mix(in_srgb,var(--accent-gold)_18%,transparent)]"
                       : "border-[var(--border-default)] text-content-muted hover:border-[var(--border-strong)] hover:text-content-heading",
                   )}
                 >

@@ -1459,6 +1459,15 @@ body {
   body {
     @apply bg-background text-foreground;
   }
+  /* Tailwind v4 no longer gives buttons a pointer cursor; bring it back everywhere so every clickable thing feels the same. */
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"],
+  summary,
+  label[for],
+  select {
+    cursor: pointer;
+  }
 }
 
 /* First-visit welcome screen */

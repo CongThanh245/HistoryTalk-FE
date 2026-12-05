@@ -537,11 +537,11 @@ export default function StaffDocumentsPage() {
         cell: ({ row }) => (
           <button
             type="button"
-            className="w-[200px] text-left min-[1400px]:w-[340px]"
+            className="group w-[200px] text-left min-[1400px]:w-[340px]"
             onClick={() => setSelectedKey(row.original.key)}
           >
             {/* Fixed width + truncate: a long title or first line stretched the table past the panel. */}
-            <p className="truncate text-sm font-semibold text-content-heading">
+            <p className="truncate text-sm font-semibold text-content-heading underline-offset-2 group-hover:underline">
               {row.original.document.title || "Tài liệu chưa đặt tên"}
             </p>
             <p className="mt-0.5 truncate text-xs text-content-muted">
