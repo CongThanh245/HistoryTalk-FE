@@ -38,7 +38,7 @@ export function AssignmentScenarioPicker({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-2xl">
+      <DialogContent className="rounded-xl sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>Chọn sự kiện lịch sử để trò chuyện với {characterName}</DialogTitle>
           <DialogDescription className="text-sm leading-relaxed text-content-text">

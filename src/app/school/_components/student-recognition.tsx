@@ -436,7 +436,7 @@ function StudentRecognitionDetailDialog({
   if (!student) {
     return (
       <Dialog open={false} onOpenChange={onOpenChange}>
-        <DialogContent />
+        <DialogContent className="rounded-xl" />
       </Dialog>
     );
   }
@@ -450,7 +450,7 @@ function StudentRecognitionDetailDialog({
 
   return (
     <Dialog open={!!student} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="rounded-xl sm:max-w-xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <UserCheck className="h-5 w-5 text-[var(--accent-gold)]" aria-hidden="true" />

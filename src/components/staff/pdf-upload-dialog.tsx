@@ -116,7 +116,7 @@ export function PdfUploadDialog({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="!w-[95vw] !max-w-2xl max-h-[90vh] overflow-hidden p-0">
+      <DialogContent className="rounded-xl !w-[95vw] !max-w-2xl max-h-[90vh] overflow-hidden p-0">
         <DialogHeader className="px-6 pt-6 pb-4 border-b border-card-light-border">
           <div className="flex items-center gap-2">
             <div

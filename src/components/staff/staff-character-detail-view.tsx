@@ -1445,7 +1445,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
       {/* Document edit — header/footer stay fixed, only the middle scrolls,
           so "Lưu thay đổi" never needs a scroll-to-find on long content. */}
       <Dialog open={!!editingDocument} onOpenChange={(open) => !open && closeDocumentEdit()}>
-        <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+        <DialogContent className="rounded-xl flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
           <DialogHeader className="shrink-0 border-b px-6 py-4 border-[var(--card-light-border)]">
             <DialogTitle>Sửa tài liệu</DialogTitle>
           </DialogHeader>

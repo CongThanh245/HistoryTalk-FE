@@ -211,7 +211,7 @@ export function ClassStudentsTokenDialog({
 
   return (
     <Dialog open={!!classroom} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] overflow-hidden sm:max-w-3xl">
+      <DialogContent className="rounded-xl max-h-[85vh] overflow-hidden sm:max-w-3xl">
         <DialogHeader>
           <DialogTitle>Token lớp {classroom?.className}</DialogTitle>
           <DialogDescription>

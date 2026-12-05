@@ -802,7 +802,7 @@ export default function StaffDocumentsPage() {
         >
           {/* Header fixed, body scrolls without padding of its own, so the panels' sticky Hủy/Lưu bars sit flush
               on the dialog's bottom edge instead of floating above text that still shows under them. */}
-          <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+          <DialogContent className="rounded-xl flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
             <DialogHeader className="shrink-0 border-b border-card-light-border px-6 py-4">
               <DialogTitle>
                 {editingRow

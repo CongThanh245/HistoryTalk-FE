@@ -129,7 +129,7 @@ export function PdfViewerDialog({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       {/* A flex column of a set height: the viewer takes all the room left under the header (no gap, no cut). */}
-      <DialogContent className="!w-[95vw] !max-w-6xl h-[90vh] !flex flex-col !gap-0 overflow-hidden p-0">
+      <DialogContent className="rounded-xl !w-[95vw] !max-w-6xl h-[90vh] !flex flex-col !gap-0 overflow-hidden p-0">
         <DialogHeader className="shrink-0 border-b border-card-light-border py-4 pl-6 pr-14">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex min-w-0 items-center gap-2">

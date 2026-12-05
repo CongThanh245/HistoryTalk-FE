@@ -367,7 +367,7 @@ export function AcademicRolloverButton() {
         <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Kết thúc năm học…
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Kết thúc năm học</DialogTitle>
             <DialogDescription>
