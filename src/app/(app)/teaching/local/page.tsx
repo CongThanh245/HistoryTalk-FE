@@ -155,24 +155,12 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
         <TableShell className="[&_td]:px-3 [&_th]:px-3">
           <thead>
             <tr>
-              <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
-              {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
+              <th className={TH}>{kind === "CONTEXT" ? "Sự kiện lịch sử" : "Nhân vật"}</th>
               <th className={TH}>Trạng thái</th>
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
               <th className={TH}>Lớp</th>
-              {kind === "CONTEXT" ? (
-                <>
-                  <th className={TH}>Thời đại</th>
-                  <th className={TH}>Năm</th>
-                  <th className={TH}>Địa điểm</th>
-                </>
-              ) : (
-                <>
-                  <th className={TH}>Sự kiện lịch sử</th>
-                  <th className={TH}>Thời gian sống</th>
-                </>
-              )}
-              <th className={TH}>Cập nhật</th>
+              {/* Merged cells (picture with name, era · year with place, lifespan under the name) keep it in the panel. */}
+              <th className={TH}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
               {/* Last and pinned right, as in the Content Admin tables: the action stays in view when the row scrolls. */}
               <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
@@ -198,17 +186,19 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               return (
                 <tr key={c.id} className={TR}>
                   {kind === "CONTEXT" ? (
-                    <>
-                      <td className={TD}>{thumb}</td>
-                      <td className={TD}>
-                        <Link href={href} className="block w-[190px] truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
-                          {c.name}
-                        </Link>
-                        <p className="mt-0.5 w-[190px] truncate text-xs text-content-muted" title={c.description}>
-                          {c.description || "—"}
-                        </p>
-                      </td>
-                    </>
+                    <td className={TD}>
+                      <div className="flex items-center gap-3">
+                        {thumb}
+                        <div className="w-[160px] min-w-0">
+                          <Link href={href} className="block truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
+                            {c.name}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs text-content-muted" title={c.description}>
+                            {c.description || "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
                   ) : (
                     <td className={TD}>
                       <div className="flex items-center gap-3">
@@ -217,12 +207,16 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                           <Link href={href} className="block truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
                             {c.name}
                           </Link>
-                          <p className="mt-0.5 truncate text-xs text-content-muted">{c.title || "—"}</p>
+                          <p className="mt-0.5 truncate text-xs text-content-muted">{[c.title, lifeYears(c)].filter(Boolean).join(" · ") || "—"}</p>
                         </div>
                       </div>
                     </td>
                   )}
-                  <td className={TD}>{owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}</td>
+                  <td className={TD}>
+                    {owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}
+                    {/* Last edit under the status, as in the Content Admin tables. */}
+                    <p className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-content-muted">Sửa {formatDate(c.updatedAt)}</p>
+                  </td>
                   {kind === "CONTEXT" && (
                     <td className={TD}>
                       <LocalStoryBadge item={c} editable={owner === "MINE"} />
@@ -242,24 +236,17 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     )}
                   </td>
                   {kind === "CONTEXT" ? (
-                    <>
-                      <td className={cn(TD, "text-[13px] text-content-text")}>{c.era ? ERA_LABEL[c.era] : "—"}</td>
-                      <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{localYears(c) ?? "—"}</td>
-                      <td className={TD}>
-                        <span className="block max-w-[120px] truncate text-[13px] text-content-muted" title={c.location ?? undefined}>{c.location || "—"}</span>
-                      </td>
-                    </>
+                    <td className={TD}>
+                      <p className="whitespace-nowrap text-[13px] text-content-text">
+                        {[c.era ? ERA_LABEL[c.era] : null, localYears(c)].filter(Boolean).join(" · ") || "—"}
+                      </p>
+                      <p className="mt-0.5 max-w-[140px] truncate text-xs text-content-muted" title={c.location ?? undefined}>{c.location || "—"}</p>
+                    </td>
                   ) : (
-                    <>
-                      <td className={TD}>
-                        <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctxNames.join(", ")}>{ctxNames.length ? ctxNames.join(", ") : "—"}</span>
-                      </td>
-                      <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{lifeYears(c) ?? "—"}</td>
-                    </>
+                    <td className={TD}>
+                      <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctxNames.join(", ")}>{ctxNames.length ? ctxNames.join(", ") : "—"}</span>
+                    </td>
                   )}
-                  <td className={cn(TD, "whitespace-nowrap text-xs tabular-nums text-content-muted")}>
-                    {formatDate(c.updatedAt)}
-                  </td>
                   {owner === "OTHERS" && <td className={cn(TD, "text-[13px] text-content-muted")}>{c.createdBy?.fullName ?? "—"}</td>}
                   <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>
                     <div className="flex items-center gap-1.5">

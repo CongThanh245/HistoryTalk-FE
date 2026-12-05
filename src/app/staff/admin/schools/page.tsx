@@ -164,9 +164,6 @@ function SchoolsContent() {
                     <TableHead className={cn("px-3", STICKY, "z-20")} aria-sort={ariaSort("name")}>
                       <SortHeader label="Trường" column="name" {...sortProps} />
                     </TableHead>
-                    <TableHead className="px-3" aria-sort={ariaSort("schoolCode")}>
-                      <SortHeader label="Mã trường" column="schoolCode" {...sortProps} />
-                    </TableHead>
                     <TableHead className="px-3">
                       <PlainHeader>Gói</PlainHeader>
                     </TableHead>
@@ -176,18 +173,16 @@ function SchoolsContent() {
                     <TableHead className="px-3">
                       <PlainHeader>Liên hệ</PlainHeader>
                     </TableHead>
+                    {/* School code under the name and creation date under the status: seven columns overflowed. */}
                     <TableHead className="px-3" aria-sort={ariaSort("createdAt")}>
-                      <SortHeader label="Ngày tạo" column="createdAt" {...sortProps} />
-                    </TableHead>
-                    <TableHead className="px-3">
-                      <PlainHeader>Trạng thái</PlainHeader>
+                      <SortHeader label="Trạng thái · Ngày tạo" column="createdAt" {...sortProps} />
                     </TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {rows.length === 0 ? (
                     <TableRow className="hover:bg-transparent">
-                      <TableCell colSpan={7} className="p-0">
+                      <TableCell colSpan={5} className="p-0">
                         {searching ? (
                           <NoResults onReset={() => setSearch("")} message={`Không có trường nào khớp “${debouncedSearch}”.`} />
                         ) : (
@@ -214,7 +209,7 @@ function SchoolsContent() {
                           className="cursor-pointer border-b border-[var(--border-default)] last:border-b-0 hover:bg-[var(--status-neutral-bg)]"
                         >
                           <TableCell className={cn("px-3 py-2.5", STICKY)}>
-                            <div className="min-w-[180px] max-w-[280px] whitespace-normal">
+                            <div className="min-w-[180px] max-w-[240px] whitespace-normal">
                               <Link
                                 href={ROUTES.STAFF.ADMIN.SCHOOL_DETAIL(s.id)}
                                 onClick={(e) => e.stopPropagation()}
@@ -222,11 +217,11 @@ function SchoolsContent() {
                               >
                                 {s.name}
                               </Link>
-                              {s.address && <p className="truncate text-xs text-content-muted" title={s.address}>{s.address}</p>}
+                              <p className="truncate text-xs text-content-muted" title={s.address ?? undefined}>
+                                <span className="font-mono">{s.schoolCode}</span>
+                                {s.address && ` · ${s.address}`}
+                              </p>
                             </div>
-                          </TableCell>
-                          <TableCell className="px-3 py-2.5">
-                            <span className="font-mono text-xs">{s.schoolCode}</span>
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
                             <PackageCell pkg={s.packageType} schoolPool={s.totalSchoolTokenQuota} />
@@ -242,7 +237,7 @@ function SchoolsContent() {
                             </div>
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
-                            <div className="max-w-[220px] text-sm">
+                            <div className="max-w-[180px] text-sm">
                               <p className="truncate" title={s.contactEmail}>
                                 {s.contactEmail}
                               </p>
@@ -250,10 +245,8 @@ function SchoolsContent() {
                             </div>
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
-                            <span className="whitespace-nowrap text-xs tabular-nums">{formatDateTime(s.createdAt)}</span>
-                          </TableCell>
-                          <TableCell className="px-3 py-2.5">
                             <SchoolStatusPill status={s.status} />
+                            <p className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-content-muted">Tạo {formatDateTime(s.createdAt)}</p>
                           </TableCell>
                         </TableRow>
                       );

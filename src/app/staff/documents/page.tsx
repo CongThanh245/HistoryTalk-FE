@@ -537,13 +537,14 @@ export default function StaffDocumentsPage() {
         cell: ({ row }) => (
           <button
             type="button"
-            className="min-w-[260px] text-left"
+            className="w-[240px] text-left xl:w-[340px]"
             onClick={() => setSelectedKey(row.original.key)}
           >
-            <p className="text-sm font-semibold line-clamp-1 text-content-heading">
+            {/* Fixed width + truncate: a long title or first line stretched the table past the panel. */}
+            <p className="truncate text-sm font-semibold text-content-heading">
               {row.original.document.title || "Tài liệu chưa đặt tên"}
             </p>
-            <p className="mt-0.5 max-w-[420px] truncate text-xs text-content-muted">
+            <p className="mt-0.5 truncate text-xs text-content-muted">
               {/* Chỉ đưa đoạn đầu vào DOM — `truncate` chỉ ẩn bằng CSS, nội dung đầy đủ
                   (cả file PDF) vẫn bị render vào từng dòng nếu không cắt. */}
               {row.original.document.content?.slice(0, 160) || "Chưa có nội dung"}
@@ -577,24 +578,10 @@ export default function StaffDocumentsPage() {
                 {isCharacter ? <User className="h-3 w-3" /> : <Scroll className="h-3 w-3" />}
                 {isCharacter ? "Nhân vật" : "Sự kiện lịch sử"}
               </span>
-            </div>
-          );
-        },
-      },
-      {
-        id: "linkedCharacters",
-        header: "Nhân vật sử dụng",
-        cell: ({ row }) => {
-          const linkedCharacters = row.original.linkedCharacters;
-          return (
-            <div className="min-w-[220px]">
-              {linkedCharacters.length ? (
-                <p className="text-xs line-clamp-2 text-content-muted">
-                  {linkedCharacters.map((character) => character.name).join(", ")}
-                </p>
-              ) : (
-                <p className="text-xs text-content-muted">
-                  Chưa có nhân vật liên quan
+              {/* Characters using it here: as a column of its own it sat under the pinned actions, unseen. */}
+              {row.original.linkedCharacters.length > 0 && (
+                <p className="mt-1 max-w-[320px] truncate text-xs text-content-muted" title={row.original.linkedCharacters.map((c) => c.name).join(", ")}>
+                  Dùng bởi: {row.original.linkedCharacters.map((c) => c.name).join(", ")}
                 </p>
               )}
             </div>

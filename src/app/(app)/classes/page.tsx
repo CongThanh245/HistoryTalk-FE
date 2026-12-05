@@ -7,7 +7,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { SaasShell } from "@/components/saas/saas-ui";
 import { StudentWorkspace } from "@/components/saas/student-workspace";
 import { ApiClassroomCard, ClassroomCardsSkeleton, ClassroomLoadError } from "@/components/saas/api-classroom-ui";
-import { SegmentedFilter } from "@/components/saas/teaching-ui";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { useRole } from "@/features/auth/usePermission";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
 
@@ -65,16 +65,17 @@ function MyClasses({ role }: { role: string | null }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <SegmentedFilter
-          variant="pills"
-          label="Trạng thái lớp học"
+        {/* A drop-down like every other status filter. */}
+        <StaffFormSelect
           value={statusFilter}
-          onChange={setStatusFilter}
+          onValueChange={(v) => setStatusFilter(v as typeof statusFilter)}
           options={[
-            { value: "ACTIVE", label: "Đang hoạt động", count: activeCount },
-            { value: "ARCHIVED", label: "Đã lưu trữ", count: archivedCount },
-            { value: "ALL", label: "Tất cả", count: classes.length },
+            { value: "ACTIVE", label: `Đang hoạt động (${activeCount})` },
+            { value: "ARCHIVED", label: `Đã lưu trữ (${archivedCount})` },
+            { value: "ALL", label: `Mọi trạng thái (${classes.length})` },
           ]}
+          searchable={false}
+          className="w-full sm:w-[220px]"
         />
       </div>
 
