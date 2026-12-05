@@ -176,7 +176,7 @@ function Dashboard() {
               onValueChange={setYearFilter}
               options={yearOptions}
               searchable={false}
-              className="w-full sm:w-[190px]"
+              className="w-full sm:w-[210px]"
             />
             <StaffFormSelect
               value={statusFilter}

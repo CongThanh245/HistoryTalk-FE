@@ -393,7 +393,7 @@ export default function StaffQuestsPageContent() {
             <StaffStatCard label="Đang hoạt động" value={activeCount} icon={<CheckCircle className="h-5 w-5" />} tone="green" />
             <StaffStatCard
               label="Tổng thưởng/ngày"
-              value={totalRewardPool.toLocaleString()}
+              value={totalRewardPool.toLocaleString("vi-VN")}
               icon={<Coins className="h-5 w-5" />}
               tone="gold"
             />

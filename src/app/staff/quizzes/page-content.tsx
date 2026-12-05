@@ -405,7 +405,7 @@ export default function StaffQuizzesPage() {
             </p>
           )}
           <p className="mt-0.5 text-[11px] text-content-subtle">
-            {r.original.questions.length} câu hỏi · {r.original.playCount.toLocaleString()} lần làm
+            {r.original.questions.length} câu hỏi · {r.original.playCount.toLocaleString("vi-VN")} lần làm
             {(() => {
               const types = new Set(r.original.questions.map((q) => q.questionType));
               return types.size > 1 ? ` · ${[...types].map((t) => QUESTION_TYPE_LABELS[t]).join(", ")}` : "";
@@ -822,30 +822,20 @@ export default function StaffQuizzesPage() {
     >
       <section className="rounded-xl border p-6 space-y-5 bg-[var(--bg-surface)] border-border-card">
         {/* No stat cards: the other staff lists don't have them, and per-page totals were misleading. Totals live on "Tổng quan". */}
-        <div className="flex flex-col sm:flex-row gap-4 sm:items-center sm:justify-between px-1">
-          <div className="flex items-center gap-3">
+        {/* Same header as the other staff lists: title and count, actions right, search on its own row. */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
             <h2 className="text-base font-semibold text-content-heading">
               {showTrash ? "Thùng rác bộ đề" : "Danh sách bộ đề"}
-              {!showTrash && totalItems > 0 && (
-                <span className="ml-2 text-sm font-normal text-content-muted">{totalItems}</span>
-              )}
             </h2>
+            {!showTrash && <p className="text-sm text-content-muted">{totalItems} bộ đề</p>}
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <div className="relative w-full sm:w-[280px]">
-              <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 opacity-40" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm bộ đề..."
-                className="pl-9 h-9 rounded-sm border-0 bg-[var(--status-neutral-bg)] placeholder:text-[11px]"
-              />
-            </div>
             {showTrash && (
               <Button
                 variant="outline"
-                className="h-9 rounded-sm px-4 font-semibold border-accent-danger text-accent-danger bg-[var(--status-danger-bg)]"
+                className="h-10 rounded-sm px-4 font-semibold border-accent-danger text-accent-danger bg-[var(--status-danger-bg)]"
                 onClick={() => setShowTrash(false)}
               >
                 <ArrowLeft className="h-3.5 w-3.5 mr-1.5" /> Danh sách
@@ -854,7 +844,7 @@ export default function StaffQuizzesPage() {
             {!showTrash && (
               <Button
                 variant="outline"
-                className="h-9 rounded-sm px-4 font-semibold border-card-light-border text-content-heading"
+                className="h-10 rounded-sm px-4 font-semibold border-card-light-border text-content-heading"
                 onClick={() => setView("bank")}
               >
                 <Library className="h-3.5 w-3.5 mr-1.5" />
@@ -865,7 +855,7 @@ export default function StaffQuizzesPage() {
               <>
                 <Button
                   variant="outline"
-                  className="h-9 rounded-sm px-4 font-semibold gap-1.5 border-card-light-border text-content-heading"
+                  className="h-10 rounded-sm px-4 font-semibold gap-1.5 border-card-light-border text-content-heading"
                   onClick={() => setShowTrash(true)}
                 >
                   <Trash2 className="h-3.5 w-3.5" />
@@ -874,7 +864,7 @@ export default function StaffQuizzesPage() {
                 {/* CSV import + template live on the create page itself. */}
                 <Button
                   size="sm"
-                  className="h-9 rounded-sm px-4 font-semibold gap-1.5 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)]"
+                  className="h-10 rounded-sm px-4 font-semibold gap-1.5 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)]"
                   onClick={openCreate}
                 >
                   <Plus className="h-4 w-4" />
@@ -883,6 +873,15 @@ export default function StaffQuizzesPage() {
               </>
             )}
           </div>
+        </div>
+        <div className="relative w-full">
+          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-subtle" />
+          <Input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Tìm bộ đề theo tên, sự kiện lịch sử..."
+            className="h-10 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10"
+          />
         </div>
 
         <div className="space-y-2">

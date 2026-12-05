@@ -132,44 +132,32 @@ export default function StaffContextsPage() {
 
   const columns = React.useMemo<ColumnDef<HistoricalEvent>[]>(
     () => [
-      {
-        accessorKey: "imageUrl",
-        header: "Ảnh",
-        cell: ({ row }) => (
-          <StaffImageHoverPreview
-            src={row.original.imageUrl}
-            alt={row.original.title || "Ảnh sự kiện lịch sử"}
-            thumbClassName="h-14 w-20 rounded-sm border"
-            previewClassName="h-48 w-72"
-            sizes="80px"
-            previewSizes="288px"
-            fallback={<Image className="h-5 w-5" />}
-          />
-        ),
-        enableSorting: false,
-      },
+      // Picture and title in one (pinned) column, as in the character table: a separate picture column cost the
+      // room the place / date columns needed.
       {
         accessorKey: "title",
-        header: "Tiêu đề",
+        header: "Sự kiện lịch sử",
         cell: ({ row }) => {
           const summary = row.original.summary || "";
-          const truncatedSummary =
-            summary.length > 60 ? summary.slice(0, 60) + "..." : summary;
-
           return (
-            <div className="w-[220px]">
-              <p
-                className="truncate text-sm font-semibold text-content-heading"
-                title={row.original.title}
-              >
-                {row.original.title}
-              </p>
-              <p
-                className="text-xs mt-0.5 truncate text-content-muted"
-                title={summary}
-              >
-                {truncatedSummary}
-              </p>
+            <div className="flex w-[280px] items-center gap-3">
+              <StaffImageHoverPreview
+                src={row.original.imageUrl}
+                alt={row.original.title || "Ảnh sự kiện lịch sử"}
+                thumbClassName="h-11 w-16 shrink-0 rounded-sm border"
+                previewClassName="h-48 w-72"
+                sizes="64px"
+                previewSizes="288px"
+                fallback={<Image className="h-5 w-5" />}
+              />
+              <div className="min-w-0">
+                <p className="truncate text-sm font-semibold text-content-heading" title={row.original.title}>
+                  {row.original.title}
+                </p>
+                <p className="mt-0.5 truncate text-xs text-content-muted" title={summary}>
+                  {summary}
+                </p>
+              </div>
             </div>
           );
         },
@@ -182,6 +170,7 @@ export default function StaffContextsPage() {
         cell: ({ row }) => {
           const isDraft = !row.original.isPublished;
           return (
+            <div className="space-y-1">
             <div
               className={cn(
                 "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
@@ -193,48 +182,49 @@ export default function StaffContextsPage() {
               <Eye className="h-3 w-3" />
               {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
             </div>
+            {/* Last edit under the status: a separate "Cập nhật" column pushed the table past the panel. */}
+            <p className="whitespace-nowrap text-[11px] text-content-muted">
+              Sửa {formatDate(row.original.updatedDate)} · {getCreatorName(row.original.createdBy)}
+            </p>
+            </div>
           );
         },
       },
+      // Story and battle map stacked in one column (both are status links to their editors), to keep the table
+      // inside the panel.
       {
         id: "story",
-        header: "Kịch bản",
+        header: "Kịch bản · Lược đồ",
         accessorFn: (row) => storyStateOf(row),
         cell: ({ row }) => {
           const state = storyStateOf(row.original);
-          return (
-            <Link
-              href={ROUTES.STAFF.STORY_EDITOR(row.original.id)}
-              title={state === "none" ? "Soạn kịch bản kể chuyện" : "Mở trình soạn kịch bản"}
-              className={cn(
-                "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-[var(--text-primary)]",
-                state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
-                state === "draft" && "border-[var(--border-strong)] text-[var(--content-heading)]",
-                state === "none" && "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
-              )}
-            >
-              {STORY_CELL_LABEL[state]}
-            </Link>
-          );
-        },
-      },
-      {
-        id: "battle",
-        header: "Lược đồ",
-        accessorFn: (row) => (hasBattleMap(row) ? 1 : 0),
-        cell: ({ row }) => {
           const has = hasBattleMap(row.original);
+          const pill = "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-[var(--text-primary)]";
           return (
-            <Link
-              href={ROUTES.STAFF.BATTLE_EDITOR(row.original.id, ROUTES.STAFF.CONTEXTS)}
-              title={has ? "Mở trình soạn lược đồ" : "Soạn lược đồ trận đánh"}
-              className={cn(
-                "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold transition-colors hover:border-[var(--text-primary)]",
-                has ? "border-[var(--border-strong)] text-[var(--content-heading)]" : "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
-              )}
-            >
-              {has ? "Đã có lược đồ" : "+ Soạn lược đồ"}
-            </Link>
+            <div className="flex flex-col items-start gap-1.5">
+              <Link
+                href={ROUTES.STAFF.STORY_EDITOR(row.original.id)}
+                title={state === "none" ? "Soạn kịch bản kể chuyện" : "Mở trình soạn kịch bản"}
+                className={cn(
+                  pill,
+                  state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
+                  state === "draft" && "border-[var(--border-strong)] text-[var(--content-heading)]",
+                  state === "none" && "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
+                )}
+              >
+                {STORY_CELL_LABEL[state]}
+              </Link>
+              <Link
+                href={ROUTES.STAFF.BATTLE_EDITOR(row.original.id, ROUTES.STAFF.CONTEXTS)}
+                title={has ? "Mở trình soạn lược đồ" : "Soạn lược đồ trận đánh"}
+                className={cn(
+                  pill,
+                  has ? "border-[var(--border-strong)] text-[var(--content-heading)]" : "border-dashed border-[var(--border-strong)] text-[var(--text-tertiary)]",
+                )}
+              >
+                {has ? "Đã có lược đồ" : "+ Soạn lược đồ"}
+              </Link>
+            </div>
           );
         },
       },
@@ -279,59 +269,25 @@ export default function StaffContextsPage() {
           </div>
         ),
       },
+      // Era, year and place in one column, updated date and author in another: eleven columns overflowed the table.
       {
         accessorKey: "era",
-        header: "Thời đại",
+        header: "Thời gian · Địa điểm",
         cell: ({ row }) => {
           const eraRaw = row.original.era;
           const era = eraRaw?.toLowerCase() as EventEra | undefined;
-          const label =
-            era && era in ERA_CONFIG ? ERA_CONFIG[era]?.label : undefined;
+          const label = era && era in ERA_CONFIG ? ERA_CONFIG[era]?.label : undefined;
+          const year =
+            row.original.year < 0 || row.original.beforeTCN ? `${Math.abs(row.original.year)} TCN` : row.original.year;
           return (
-            <span className="text-xs font-medium text-content-text">
-              {label ?? "—"}
-            </span>
+            <div className="max-w-[180px] text-xs">
+              <p className="font-medium text-content-text">{[label, year].filter((v) => v !== undefined && v !== null && v !== "").join(" · ") || "—"}</p>
+              <p className="mt-0.5 truncate text-content-muted" title={row.original.location || undefined}>
+                {row.original.location || "—"}
+              </p>
+            </div>
           );
         },
-      },
-      {
-        accessorKey: "year",
-        header: "Năm",
-        cell: ({ row }) => (
-          <span className="text-xs text-content-muted">
-            {row.original.year < 0 || row.original.beforeTCN
-              ? `${Math.abs(row.original.year)} TCN`
-              : row.original.year}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "location",
-        header: "Địa điểm",
-        cell: ({ row }) => (
-          <span className="block max-w-[140px] truncate text-xs text-content-muted">
-            {row.original.location || "—"}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "updatedDate",
-        header: "Cập nhật",
-        cell: ({ row }) => (
-          <div className="text-xs text-content-muted">
-            <p>{formatDate(row.original.updatedDate)}</p>
-            <p className="mt-0.5 opacity-70">Tạo: {formatDate(row.original.createdDate)}</p>
-          </div>
-        ),
-      },
-      {
-        accessorKey: "createdBy",
-        header: "Người tạo",
-        cell: ({ row }) => (
-          <span className="text-xs text-content-muted">
-            {getCreatorName(row.original.createdBy)}
-          </span>
-        ),
       },
     ],
     [router],
@@ -464,8 +420,9 @@ export default function StaffContextsPage() {
       accent="var(--accent-gold)"
     >
       <section className="rounded-xl border p-6 space-y-5 bg-[var(--bg-surface)] border-border-card">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div className="space-y-1">
+        {/* Title, count and actions on top; search and filters on their own row, so nothing is squeezed. */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
             <h2 className="text-base font-semibold text-content-heading">
               {showTrash ? "Thùng rác" : "Danh sách sự kiện lịch sử"}
             </h2>
@@ -481,8 +438,35 @@ export default function StaffContextsPage() {
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row gap-2 sm:items-center w-full sm:w-auto">
-            <div className="relative w-full sm:w-[340px]">
+          <div className="flex flex-wrap gap-2">
+            <Button
+              variant="outline"
+              className={cn(
+                "h-10 rounded-sm px-4 font-semibold",
+                showTrash
+                  ? "border-accent-danger text-accent-danger bg-[var(--status-danger-bg)]"
+                  : "border-card-light-border text-content-heading bg-transparent"
+              )}
+              onClick={() => setShowTrash(!showTrash)}
+            >
+              {showTrash ? (
+                <><RotateCcw className="h-4 w-4 mr-1.5" /> Danh sách</>
+              ) : (
+                <><Trash2 className="h-4 w-4 mr-1.5" /> Thùng rác {trashItems.length > 0 && `(${trashItems.length})`}</>
+              )}
+            </Button>
+            {!showTrash && (
+              <Button
+                className="h-10 rounded-sm px-4 font-semibold border-0 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)] transition-all duration-200 active:translate-y-0 cursor-pointer"
+                onClick={() => router.push("/staff/contexts/create")}
+              >
+                <Plus className="h-4 w-4 mr-1.5" /> Tạo sự kiện lịch sử
+              </Button>
+            )}
+          </div>
+        </div>
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <div className="relative w-full sm:min-w-[260px] sm:flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-content-subtle" />
               <Input
                 value={search}
@@ -521,31 +505,6 @@ export default function StaffContextsPage() {
               ]}
               className="w-full rounded-sm sm:w-[150px]"
             />
-            <Button
-              variant="outline"
-              className={cn(
-                "h-10 rounded-sm px-4 font-semibold",
-                showTrash
-                  ? "border-accent-danger text-accent-danger bg-[var(--status-danger-bg)]"
-                  : "border-card-light-border text-content-heading bg-transparent"
-              )}
-              onClick={() => setShowTrash(!showTrash)}
-            >
-              {showTrash ? (
-                <><RotateCcw className="h-4 w-4 mr-1.5" /> Danh sách</>
-              ) : (
-                <><Trash2 className="h-4 w-4 mr-1.5" /> Thùng rác {trashItems.length > 0 && `(${trashItems.length})`}</>
-              )}
-            </Button>
-            {!showTrash && (
-              <Button
-                className="h-10 rounded-sm px-4 font-semibold border-0 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)] transition-all duration-200 active:translate-y-0 cursor-pointer"
-                onClick={() => router.push("/staff/contexts/create")}
-              >
-                <Plus className="h-4 w-4 mr-1.5" /> Tạo sự kiện lịch sử
-              </Button>
-            )}
-          </div>
         </div>
 
         {showTrash ? (

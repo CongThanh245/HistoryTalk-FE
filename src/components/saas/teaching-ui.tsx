@@ -159,7 +159,8 @@ export function KpiTile({
   accent?: string;
 }) {
   return (
-    <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
+    // A soft tile, no border: it usually sits inside a framed panel, and a border there made boxes in boxes.
+    <div className="rounded-sm bg-[var(--bg-main)] p-4">
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">{label}</p>
         {icon}

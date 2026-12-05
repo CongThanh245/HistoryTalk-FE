@@ -6,7 +6,6 @@ import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, Map as MapIcon
 
 import { TablePagination } from "@/components/saas/accounts-table";
 import { SearchInput, SectionHeading, normalizeText } from "@/components/saas/saas-ui";
-import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ClassroomLoadError, NoDataYet } from "@/components/saas/api-classroom-ui";
 import { ROUTES } from "@/constants/routes";
@@ -349,31 +348,29 @@ export function TeacherClassAssignments({
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <SegmentedFilter
-              variant="pills"
-              label="Lọc theo dạng bài tập"
+          {/* Search and drop-down filters, like every other list: six type tabs overflowed the row. */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên bài tập..." className="sm:w-auto sm:min-w-[240px] sm:flex-1" />
+            <StaffFormSelect
               value={typeFilter}
-              onChange={setTypeFilter}
+              onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}
               options={[
-                { value: "ALL", label: "Tất cả", count: matchesStatusAndSearch.length },
+                { value: "ALL", label: `Mọi dạng bài (${matchesStatusAndSearch.length})` },
                 ...ASSIGNMENT_TYPES.map((t) => ({
                   value: t,
-                  label: ASSIGNMENT_TYPE_META[t].label,
-                  count: matchesStatusAndSearch.filter((a) => a.assignmentType === t).length,
+                  label: `${ASSIGNMENT_TYPE_META[t].label} (${matchesStatusAndSearch.filter((a) => a.assignmentType === t).length})`,
                 })),
               ]}
+              searchable={false}
+              className="w-full sm:w-[240px]"
             />
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <StaffFormSelect
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-                options={STATUS_SELECT_OPTIONS}
-                searchable={false}
-                className="w-full sm:w-[190px]"
-              />
-              <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên bài tập..." className="sm:w-56" />
-            </div>
+            <StaffFormSelect
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              options={STATUS_SELECT_OPTIONS}
+              searchable={false}
+              className="w-full sm:w-[190px]"
+            />
           </div>
 
           {paged.length === 0 ? (

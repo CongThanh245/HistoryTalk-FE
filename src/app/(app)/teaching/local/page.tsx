@@ -23,7 +23,8 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
 import { SaasShell, SearchInput, formatDate, normalizeText } from "@/components/saas/saas-ui";
 import { ERA_LABEL, LocalReviewBadge, QueryState, REVIEW_STATE_LABELS, lifeYears, reviewState, type LocalReviewState } from "@/components/saas/local-content-ui";
-import { SegmentedFilter, TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
+import { TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
@@ -69,26 +70,26 @@ function LocalHistory({ kind }: { kind: LocalKind }) {
   const contextNames = React.useMemo(() => new Map(api.contexts.map((c) => [c.id, c.name])), [api.contexts]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
-          {LOCAL_KIND_LABELS[kind]}
-          <span className="text-sm font-normal tabular-nums text-content-subtle">{counts[kind]}</span>
-        </h2>
-        <div className="flex gap-2">
-          <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line" aria-label="Thùng rác" title="Thùng rác">
-            <Trash2 className="h-4 w-4" aria-hidden="true" /> <span className="hidden lg:inline">Thùng rác</span>
-          </Link>
-          <Link href={ROUTES.TEACHING.LOCAL_NEW(kind)} className="btn-crimson flex-1 sm:flex-none">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Soạn {LOCAL_KIND_LABELS[kind].toLowerCase()} mới
-          </Link>
-        </div>
-      </div>
+    <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
+      <ListHeader
+        title={`Danh sách ${LOCAL_KIND_LABELS[kind].toLowerCase()}`}
+        count={`${counts[kind]} ${LOCAL_KIND_LABELS[kind].toLowerCase()} của trường`}
+        actions={
+          <>
+            <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line w-full sm:w-auto">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Thùng rác
+            </Link>
+            <Link href={ROUTES.TEACHING.LOCAL_NEW(kind)} className="btn-crimson w-full sm:w-auto">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Soạn {LOCAL_KIND_LABELS[kind].toLowerCase()} mới
+            </Link>
+          </>
+        }
+      />
 
       <QueryState isLoading={api.isLoading} isError={api.isError} error={api.error} onRetry={api.refetch}>
         <ApiList key={kind} kind={kind} items={kind === "CONTEXT" ? api.contexts : api.characters} truncated={api.truncated} contextNames={contextNames} />
       </QueryState>
-    </div>
+    </section>
   );
 }
 
@@ -114,19 +115,18 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SegmentedFilter
-          variant="pills"
-          label="Người soạn"
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." className={LIST_SEARCH_CLASS} />
+        <StaffFormSelect
           value={owner}
-          onChange={setOwner}
+          onValueChange={(v) => setOwner(v as Owner)}
+          className="w-full sm:w-[220px]"
           options={[
-            { value: "MINE", label: "Tôi soạn", count: mine.length },
-            { value: "OTHERS", label: "Giáo viên khác soạn", count: others.length },
-            { value: "HISTORYTALK", label: "HistoryTalk", count: library },
+            { value: "MINE", label: `Tôi soạn (${mine.length})` },
+            { value: "OTHERS", label: `Giáo viên khác soạn (${others.length})` },
+            { value: "HISTORYTALK", label: library == null ? "HistoryTalk" : `HistoryTalk (${library})` },
           ]}
         />
-        <div className="hidden flex-1 sm:block" />
         {owner !== "HISTORYTALK" && (
         <StaffFormSelect
           value={state}
@@ -138,7 +138,6 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
           ]}
         />
         )}
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." />
       </div>
 
       {truncated && owner !== "HISTORYTALK" && <p className="text-xs text-content-muted">Đang hiển thị 100 mục mới nhất mỗi loại.</p>}
@@ -160,7 +159,6 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
               <th className={TH}>Trạng thái</th>
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
-              <th className={TH}>Thao tác</th>
               <th className={TH}>Lớp</th>
               {kind === "CONTEXT" ? (
                 <>
@@ -176,6 +174,8 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               )}
               <th className={TH}>Cập nhật</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
+              {/* Last and pinned right, as in the Content Admin tables: the action stays in view when the row scrolls. */}
+              <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -229,17 +229,6 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     </td>
                   )}
                   <td className={TD}>
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href={href}
-                        className="inline-flex h-8 items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-content-heading transition-colors hover:border-[var(--border-strong)]"
-                      >
-                        {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
-                      </Link>
-                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
-                    </div>
-                  </td>
-                  <td className={TD}>
                     {owner === "MINE" ? (
                       <ClassPicker item={c} classes={classes} />
                     ) : (
@@ -272,6 +261,17 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     {formatDate(c.updatedAt)}
                   </td>
                   {owner === "OTHERS" && <td className={cn(TD, "text-[13px] text-content-muted")}>{c.createdBy?.fullName ?? "—"}</td>}
+                  <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={href}
+                        className="inline-flex h-8 items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-content-heading transition-colors hover:border-[var(--border-strong)]"
+                      >
+                        {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
+                      </Link>
+                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -366,7 +366,6 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
               <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
               <th className={TH}>Nguồn</th>
-              <th className={TH}>Thao tác</th>
               <th className={TH}>Lớp</th>
               {kind === "CONTEXT" ? (
                 <>
@@ -380,6 +379,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                   <th className={TH}>Thời gian sống</th>
                 </>
               )}
+              <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -394,13 +394,13 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                       <p className="mt-0.5 w-[190px] truncate text-xs text-content-muted" title={e.summary}>{e.summary || "—"}</p>
                     </td>
                     <td className={TD}>{source}</td>
-                    <td className={TD}>{actions(e.id, ROUTES.EVENT_DETAIL(e.id))}</td>
                     <td className={TD}>{everyClass}</td>
                     <td className={cn(TD, "text-[13px] text-content-text")}>{eraLabel(e.era)}</td>
                     <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{e.yearLabel ?? yearText(e.year) ?? "—"}</td>
                     <td className={TD}>
                       <span className="block max-w-[120px] truncate text-[13px] text-content-muted" title={e.location}>{e.location || "—"}</span>
                     </td>
+                    <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>{actions(e.id, ROUTES.EVENT_DETAIL(e.id))}</td>
                   </tr>
                 ))
               : shownCharacters.map((c) => {
@@ -419,12 +419,12 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                         </div>
                       </td>
                       <td className={TD}>{source}</td>
-                      <td className={TD}>{actions(c.id, ROUTES.CHAT(c.id))}</td>
                       <td className={TD}>{everyClass}</td>
                       <td className={TD}>
                         <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctx.join(", ")}>{ctx.length ? ctx.join(", ") : "—"}</span>
                       </td>
                       <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{lifeYears(c) ?? "—"}</td>
+                      <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>{actions(c.id, ROUTES.CHAT(c.id))}</td>
                     </tr>
                   );
                 })}

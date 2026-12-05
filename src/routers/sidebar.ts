@@ -76,7 +76,7 @@ export interface SidebarSection {
 
 export const CUSTOMER_SIDEBAR: SidebarSection[] = [
   {
-    title: "Menu",
+    title: "Khám phá",
     items: [
       { icon: House, label: "Trang chủ", href: ROUTES.HOME },
       { icon: Landmark, label: "Sự kiện lịch sử", href: ROUTES.EVENTS },
@@ -91,7 +91,7 @@ export const CUSTOMER_SIDEBAR: SidebarSection[] = [
     ],
   },
   {
-    title: "Account",
+    title: "Tài khoản",
     items: [
       { icon: ChartColumn, label: "Tiến độ học tập", href: ROUTES.GRADES },
       { icon: User, label: "Hồ sơ", href: ROUTES.PROFILE },
@@ -116,7 +116,7 @@ const HISTORYTALK_LIBRARY: SidebarSection = {
 };
 
 const SCHOOL_ACCOUNT: SidebarSection = {
-  title: "Account",
+  title: "Tài khoản",
   items: [
     { icon: MessageCircle, label: "Lịch sử trò chuyện", href: ROUTES.CHAT_HISTORY },
     { icon: User, label: "Hồ sơ", href: ROUTES.PROFILE },
@@ -227,7 +227,7 @@ export const STAFF_SIDEBAR: SidebarSection[] = [
 
 export const SYSTEM_ADMIN_SIDEBAR: SidebarSection[] = [
   {
-    title: "Dashboard",
+    title: "Bảng điều khiển",
     items: [
       { icon: Gauge, label: "Tổng quan", href: ROUTES.STAFF.ADMIN.HOME, exact: true },
     ],
@@ -235,7 +235,7 @@ export const SYSTEM_ADMIN_SIDEBAR: SidebarSection[] = [
   {
     title: "Tài khoản",
     items: [
-      { icon: Users, label: "Customer", href: ROUTES.STAFF.ADMIN.ACCOUNTS.CUSTOMER },
+      { icon: Users, label: "Khách hàng", href: ROUTES.STAFF.ADMIN.ACCOUNTS.CUSTOMER },
       { icon: User, label: "Content Admin", href: ROUTES.STAFF.ADMIN.ACCOUNTS.CONTENT_ADMIN },
     ],
   },

@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
 import type { ListParams } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 
 export type SortDirection = NonNullable<ListParams["sortDirection"]>;
 
@@ -76,34 +77,15 @@ const ACTIVE_OPTIONS: { value: ActiveFilter; label: string }[] = [
   { value: "LOCKED", label: "Đã khóa" },
 ];
 
-/** Segmented "Tất cả / Đang hoạt động / Đã khóa" filter. */
+/** Status filter: a drop-down like every other list filter (Content Admin lists set the standard). */
 export function ActiveFilterTabs({ value, onChange, className }: { value: ActiveFilter; onChange: (v: ActiveFilter) => void; className?: string }) {
   return (
-    <div
-      role="group"
-      aria-label="Lọc theo trạng thái"
-      className={cn(
-        "grid h-10 grid-cols-3 gap-0.5 rounded-lg bg-[var(--status-neutral-bg)] p-0.5 sm:inline-grid sm:w-auto",
-        className,
-      )}
-    >
-      {ACTIVE_OPTIONS.map((o) => (
-        <button
-          key={o.value}
-          type="button"
-          aria-pressed={value === o.value}
-          onClick={() => onChange(o.value)}
-          className={cn(
-            "whitespace-nowrap rounded-md px-2 text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-[var(--accent-gold)] sm:px-3",
-            value === o.value
-              ? "bg-[var(--bg-elevated)] font-semibold text-[var(--text-primary)] shadow-[0_1px_2px_rgba(0,0,0,0.08)]"
-              : "font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)]",
-          )}
-        >
-          {o.label}
-        </button>
-      ))}
-    </div>
+    <StaffFormSelect
+      value={value}
+      onValueChange={(v) => onChange(v as ActiveFilter)}
+      options={ACTIVE_OPTIONS.map((o) => ({ value: o.value, label: o.value === "ALL" ? "Mọi trạng thái" : o.label }))}
+      className={cn("w-full sm:w-[170px]", className)}
+    />
   );
 }
 

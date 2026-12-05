@@ -160,7 +160,7 @@ function TierCard({ tier, onEdit }: TierCardProps) {
             </span>
           </div>
           <p className="text-lg font-bold tabular-nums text-content-heading">
-            {tier.limitedToken.toLocaleString()}
+            {tier.limitedToken.toLocaleString("vi-VN")}
           </p>
         </div>
       </div>

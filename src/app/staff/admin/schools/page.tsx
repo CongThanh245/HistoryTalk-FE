@@ -9,6 +9,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { NoResults, TableEmpty, TablePagination, TableSkeleton } from "@/components/saas/accounts-table";
 import { ErrorRetry, PackageCell, SchoolStatusPill, useDebouncedValue } from "@/components/saas/admin-school-shared";
 import { Panel, SaasShell, SearchInput, TokenBar, formatNumber } from "@/components/saas/saas-ui";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
+
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useApiSchools } from "@/features/saas/hooks-api";
 import { formatDateTime, schoolPool } from "@/features/saas/admin-schools";
@@ -118,19 +120,24 @@ function SchoolsContent() {
   return (
     <div className="space-y-6">
       <Panel>
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên trường, mã trường, email liên hệ..." className="sm:w-[360px]" />
-          <Link href={ROUTES.STAFF.ADMIN.SCHOOL_NEW} className="btn-crimson w-full sm:w-auto">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Thêm trường
-          </Link>
-        </div>
-
-        {!isLoading && !isError && (
-          <p className="flex items-center gap-2 text-sm text-content-muted" aria-live="polite">
-            {searching ? `${formatNumber(total)} trường khớp “${debouncedSearch}”` : `${formatNumber(total)} trường`}
-            {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
-          </p>
-        )}
+        <ListHeader
+          title="Danh sách trường"
+          count={
+            isLoading || isError ? null : (
+              <span className="inline-flex items-center gap-2">
+                {searching ? `${formatNumber(total)} trường khớp “${debouncedSearch}”` : `${formatNumber(total)} trường`}
+                {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
+              </span>
+            )
+          }
+          actions={
+            <Link href={ROUTES.STAFF.ADMIN.SCHOOL_NEW} className="btn-crimson w-full sm:w-auto">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm trường
+            </Link>
+          }
+        >
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên trường, mã trường, email liên hệ..." className={LIST_SEARCH_CLASS} />
+        </ListHeader>
 
         {isLoading ? (
           <TableSkeleton rows={size > 10 ? 10 : size} cols={7} />

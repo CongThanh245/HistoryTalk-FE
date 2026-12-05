@@ -104,6 +104,7 @@ export function StudentPersonalDashboard() {
           {data.recentQuizzes.length === 0 ? (
             <EmptyState mascot="idle"
               size="sm"
+              className="border-0"
               title="Chưa làm quiz nào"
               action={
                 <Link href={ROUTES.QUIZ} className="btn-crimson">
@@ -143,7 +144,7 @@ export function StudentPersonalDashboard() {
         <Panel>
           <SectionHeading title="Bài tập sắp đến hạn" />
           {upcoming.length === 0 ? (
-            <EmptyState mascot="happy" size="sm" title="Không có bài tập sắp đến hạn" />
+            <EmptyState mascot="happy" size="sm" className="border-0" title="Không có bài tập sắp đến hạn" />
           ) : (
             <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
               {upcoming.map((a) => (

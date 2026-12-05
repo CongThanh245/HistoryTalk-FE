@@ -38,6 +38,7 @@ import {
   type ActiveFilter,
 } from "../_components/account-list";
 import { CopyTag, ErrorBlock, SchoolShell, useDebouncedValue } from "../_components/shared";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { FetchingBadge, FetchingBar } from "@/components/commons/fetching-indicator";
 
 type SortBy = "fullName" | "userName" | "email" | "createdAt";
@@ -160,14 +161,25 @@ function TeachersContent() {
   return (
     <div className="space-y-6">
       <Panel>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm họ tên, tên tài khoản, email..." />
+        <ListHeader
+          title="Danh sách giáo viên"
+          count={
+            <>
+              <b className="tabular-nums text-content-heading">{teachers.isPending ? "…" : total}</b> giáo viên
+              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
+              {debounced ? ` khớp “${debounced}”` : ""}
+              <FetchingBadge active={teachers.isFetching} />
+            </>
+          }
+          actions={
+            <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setCreateOpen(true)}>
+              <Plus className="h-4 w-4" aria-hidden="true" /> Thêm giáo viên
+            </button>
+          }
+        >
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm họ tên, tên tài khoản, email..." className={LIST_SEARCH_CLASS} />
           <ActiveFilterTabs value={filter} onChange={setFilter} />
-          <div className="hidden flex-1 sm:block" />
-          <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setCreateOpen(true)}>
-            <Plus className="h-4 w-4" aria-hidden="true" /> Thêm giáo viên
-          </button>
-        </div>
+        </ListHeader>
 
         {teachers.isPending ? (
           <TableSkeleton rows={6} cols={5} />
@@ -175,13 +187,6 @@ function TeachersContent() {
           <ErrorBlock error={teachers.error} fallback="Không tải được danh sách giáo viên." onRetry={() => void teachers.refetch()} />
         ) : (
           <>
-            <p className="text-sm text-content-muted" aria-live="polite">
-              <b className="tabular-nums text-content-heading">{total}</b> giáo viên
-              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
-              {debounced ? ` khớp “${debounced}”` : ""}
-              <FetchingBadge active={teachers.isFetching} />
-            </p>
-
             <BulkActionBar
               count={selectedOnPage}
               total={rows.length}

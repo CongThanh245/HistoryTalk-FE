@@ -221,7 +221,7 @@ export function TokenBoostReviewList({ reviewer, scopeHint }: { reviewer: BoostR
           </button>
         </div>
       ) : rows.length === 0 ? (
-        <EmptyState size="sm" title={status.startsWith("PENDING") ? "Không có yêu cầu nào đang chờ" : "Chưa có yêu cầu nào"} description={scopeHint} />
+        <EmptyState size="sm" className="border-0" title={status.startsWith("PENDING") ? "Không có yêu cầu nào đang chờ" : "Chưa có yêu cầu nào"} description={scopeHint} />
       ) : (
         <ul className="divide-y divide-[var(--border-default)] border-y border-border-card">
           {rows.map((r) => (

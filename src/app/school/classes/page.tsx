@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils/cn";
 import { ClassStatusBadge } from "../_components/classroom";
 import { AcademicRolloverButton } from "../_components/token-policy";
 import { CopyTag, ErrorBlock, SchoolShell, useDebouncedValue } from "../_components/shared";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { FetchingBadge, FetchingBar } from "@/components/commons/fetching-indicator";
 
 const ALL = "ALL";
@@ -38,7 +39,10 @@ const STATUS_OPTIONS = [
 /** School Admin: classrooms of the school (GET /school-admin/classrooms + classroom CRUD). */
 export default function SchoolClassesPage() {
   return (
-    <SchoolShell title="Lớp học" description="Tạo lớp theo năm học, phân công giáo viên phụ trách và quản lý trạng thái lớp.">
+    <SchoolShell
+      title="Lớp học"
+      description="Tạo lớp theo năm học, phân công giáo viên phụ trách và quản lý trạng thái lớp."
+    >
       <ClassesContent />
     </SchoolShell>
   );
@@ -96,9 +100,42 @@ function ClassesContent() {
   ];
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên lớp, mã lớp..." />
+    <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
+      <ListHeader
+        title="Danh sách lớp"
+        count={
+          <>
+            <b className="tabular-nums text-content-heading">{classes.isPending ? "…" : total}</b> lớp
+            <FetchingBadge active={classes.isFetching} />
+          </>
+        }
+        actions={
+          <>
+            <AcademicRolloverButton />
+            <button
+              type="button"
+              className="btn-line w-full sm:w-auto"
+              onClick={() => {
+                setPromoteSource(null);
+                setPromoteOpen(true);
+              }}
+            >
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
+            </button>
+            <button
+              type="button"
+              className="btn-crimson w-full sm:w-auto"
+              onClick={() => {
+                setEditing(null);
+                setFormOpen(true);
+              }}
+            >
+              <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
+            </button>
+          </>
+        }
+      >
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên lớp, mã lớp..." className={LIST_SEARCH_CLASS} />
         <StaffFormSelect
           value={grade}
           onValueChange={setGrade}
@@ -108,28 +145,7 @@ function ClassesContent() {
         <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full sm:w-52" />
         <StaffFormSelect value={status} onValueChange={setStatus} options={STATUS_OPTIONS} searchable={false} className="w-full sm:w-44" />
         <StaffFormSelect value={sort} onValueChange={setSort} options={SORTS} className="w-full sm:w-44" />
-        <div className="hidden flex-1 sm:block" />
-        <button
-          type="button"
-          className="btn-line w-full sm:w-auto"
-          onClick={() => {
-            setPromoteSource(null);
-            setPromoteOpen(true);
-          }}
-        >
-          <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
-        </button>
-        <button
-          type="button"
-          className="btn-crimson w-full sm:w-auto"
-          onClick={() => {
-            setEditing(null);
-            setFormOpen(true);
-          }}
-        >
-          <Plus className="h-4 w-4" aria-hidden="true" /> Tạo lớp
-        </button>
-      </div>
+      </ListHeader>
 
       {classes.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Đang tải danh sách lớp">
@@ -141,14 +157,6 @@ function ClassesContent() {
         <ErrorBlock error={classes.error} fallback="Không tải được danh sách lớp." onRetry={() => void classes.refetch()} />
       ) : (
         <>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-sm text-content-muted" aria-live="polite">
-              <b className="tabular-nums text-content-heading">{total}</b> lớp
-              <FetchingBadge active={classes.isFetching} />
-            </p>
-            <AcademicRolloverButton />
-          </div>
-
           {rows.length === 0 ? (
             <div className="rounded-sm border border-dashed border-[var(--border-strong)]">
               {filtered ? (
@@ -311,6 +319,6 @@ function ClassesContent() {
           });
         }}
       />
-    </div>
+    </section>
   );
 }

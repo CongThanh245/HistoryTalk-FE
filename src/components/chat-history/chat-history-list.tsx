@@ -21,11 +21,15 @@ export function ChatHistoryList({
   onDeleteSession,
   deletingSessionId = null,
 }: ChatHistoryListProps) {
+  // Groups are per character; two characters may share a name (a school's own and HistoryTalk's).
+  const nameCount = new Map<string, number>();
+  groups.forEach((g) => nameCount.set(g.contextName, (nameCount.get(g.contextName) ?? 0) + 1));
   return (
     <div className="space-y-6 pb-10 md:space-y-8 md:pb-16">
       {groups.map((group) => (
         <EventGroup
           key={group.contextId}
+          showContext={(nameCount.get(group.contextName) ?? 0) > 1}
           group={group}
           onSelectSession={onSelectSession}
           onDeleteSession={onDeleteSession}

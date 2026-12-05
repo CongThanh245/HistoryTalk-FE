@@ -36,6 +36,7 @@ import {
 import { useRouter } from "next/navigation";
 import { StaffShell } from "@/components/staff/staff-shell";
 import { StaffDataTable } from "@/components/staff/staff-data-table";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -737,47 +738,13 @@ export default function StaffDocumentsPage() {
       accent="var(--accent-blue)"
     >
       <section className="rounded-xl border p-6 bg-[var(--bg-surface)] border-border-card">
-        {/* One row: the filter tabs carry the counts (they used to repeat three stat cards), search and add. */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((item) => {
-              const active = filter === item.value;
-              const count =
-                item.value === "all"
-                  ? rows.length
-                  : item.value === "character"
-                    ? characterDocumentCount
-                    : rows.length - characterDocumentCount;
-              return (
-                <Button
-                  key={item.value}
-                  type="button"
-                  variant={active ? "default" : "outline"}
-                  size="sm"
-                  className={active ? "" : "bg-transparent"}
-                  aria-pressed={active}
-                  onClick={() => setFilter(item.value)}
-                >
-                  {item.label}
-                  <span className={cn("ml-1.5 tabular-nums", active ? "opacity-80" : "text-content-muted")}>
-                    {count.toLocaleString("vi-VN")}
-                  </span>
-                </Button>
-              );
-            })}
+        {/* Same header as the other staff lists: title and count, the add action right, search and filter below. */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-base font-semibold text-content-heading">Danh sách tài liệu</h2>
+            <p className="text-sm text-content-muted">{rows.length.toLocaleString("vi-VN")} tài liệu</p>
           </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-[320px]">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted" />
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm tài liệu, nhân vật, sự kiện lịch sử..."
-                className="h-10 rounded-sm pl-9"
-              />
-            </div>
-            <DropdownMenu>
+          <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
@@ -805,9 +772,27 @@ export default function StaffDocumentsPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
         </div>
-
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-subtle" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Tìm tài liệu, nhân vật, sự kiện lịch sử..."
+              className="h-10 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10"
+            />
+          </div>
+          <StaffFormSelect
+            value={filter}
+            onValueChange={(v) => setFilter(v as typeof filter)}
+            options={FILTERS.map((item) => ({
+              value: item.value,
+              label: `${item.value === "all" ? "Mọi loại" : item.label} (${(item.value === "all" ? rows.length : item.value === "character" ? characterDocumentCount : rows.length - characterDocumentCount).toLocaleString("vi-VN")})`,
+            }))}
+            className="w-full rounded-sm sm:w-[200px]"
+          />
+        </div>
 
         {/* PDF Viewer Dialog */}
         <PdfViewerDialog

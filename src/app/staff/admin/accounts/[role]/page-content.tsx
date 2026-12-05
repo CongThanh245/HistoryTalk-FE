@@ -1,5 +1,6 @@
 "use client";
 
+import { ListHeader } from "@/components/commons/list-header";
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { formatVietnamDate, parseUtcDate } from "@/lib/utils/datetime";
@@ -339,7 +340,7 @@ export default function AdminAccountsPage() {
           <div className="flex items-center gap-1.5">
             <Coins className="h-3.5 w-3.5 text-accent-gold" />
             <span className="text-sm font-semibold text-content-heading">
-              {row.original.token.toLocaleString()}
+              {row.original.token.toLocaleString("vi-VN")}
             </span>
           </div>
         ),
@@ -470,7 +471,7 @@ export default function AdminAccountsPage() {
           {meta.showToken && (
             <StaffStatCard
               label="Tổng token còn lại"
-              value={allUsers.reduce((s, u) => s + (u.token || 0), 0).toLocaleString()}
+              value={allUsers.reduce((s, u) => s + (u.token || 0), 0).toLocaleString("vi-VN")}
               icon={<Coins className="w-5 h-5" />}
               tone="gold"
             />
@@ -479,39 +480,22 @@ export default function AdminAccountsPage() {
       )}
       {/* Main table card */}
       <section className="p-6 space-y-5 border rounded-xl bg-[var(--bg-surface)] border-border-card">
-        {/* Header row */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          {/* Count info */}
-          <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-content-heading">
-              {`Danh sách ${meta.label}`}
-            </h2>
-            <p className="text-sm text-content-muted">
-              {isLoading ? (
-                "Đang tải..."
-              ) : (
-                <>
-                  {filtered.length} tài khoản
-                  {isFetching && (
-                    <FetchingBadge active />
-                  )}
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* Controls */}
-          <div className="flex flex-col w-full gap-2 sm:flex-row sm:items-center sm:w-auto">
-            {/* Search */}
-            <div className="relative w-full sm:w-[280px]">
-              <Search className="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-content-subtle" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm tên, email..."
-                className="pl-10 h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)]"
-              />
-            </div>
+        {/* Same list header as every other list: title and count, actions right, search on its own row. */}
+        <ListHeader
+          title={`Danh sách ${meta.label}`}
+          count={
+            isLoading ? (
+              "Đang tải..."
+            ) : (
+              <>
+                {filtered.length} tài khoản
+                {isFetching && <FetchingBadge active />}
+              </>
+            )
+          }
+          actions={
+            (lockedInView.length > 0 || canCreate) && (
+              <>
             {lockedInView.length > 0 && (
               <Button
                 variant="outline"
@@ -532,8 +516,20 @@ export default function AdminAccountsPage() {
                 Tạo tài khoản
               </Button>
             )}
-          </div>
-        </div>
+              </>
+            )
+          }
+        >
+            <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+              <Search className="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-content-subtle" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm tên, email..."
+                className="pl-10 h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)]"
+              />
+            </div>
+        </ListHeader>
 
         {/* Table */}
         <StaffDataTable

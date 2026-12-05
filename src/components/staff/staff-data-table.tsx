@@ -52,7 +52,7 @@ function getStickyColumnClass(columnId: string) {
   }
   // Cot thao tac luon nhin thay khi bang cuon ngang.
   if (columnId === "actions") {
-    return "sticky right-0 z-20 border-l bg-inherit";
+    return "sticky right-0 z-20 border-l bg-inherit shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]";
   }
 
   return "";
@@ -75,9 +75,16 @@ export function StaffDataTable<TData>({
     return sortByPublishedStatus(data, currentSort.desc);
   }, [data, sorting]);
 
+  // The actions column is pinned to the right edge, so it has to be the last one: placed mid-list it pushed the
+  // columns after it past the edge of the table.
+  const orderedColumns = React.useMemo(() => {
+    const isActions = (c: ColumnDef<TData, unknown>) => (c as { id?: string }).id === "actions";
+    return [...columns.filter((c) => !isActions(c)), ...columns.filter(isActions)];
+  }, [columns]);
+
   const table = useReactTable({
     data: displayData,
-    columns,
+    columns: orderedColumns,
     state: { sorting },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),

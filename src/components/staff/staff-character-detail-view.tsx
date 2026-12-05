@@ -560,7 +560,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={31}
                         value={draft.bornDay}
                         onChange={(e) => set("bornDay")(e.target.value)}
-                        placeholder="Ngày"
+                        placeholder="dd"
+                        aria-label="Ngày"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -569,7 +570,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={12}
                         value={draft.bornMonth}
                         onChange={(e) => set("bornMonth")(e.target.value)}
-                        placeholder="Tháng"
+                        placeholder="mm"
+                        aria-label="Tháng"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -600,7 +602,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={31}
                         value={draft.deathDay}
                         onChange={(e) => set("deathDay")(e.target.value)}
-                        placeholder="Ngày"
+                        placeholder="dd"
+                        aria-label="Ngày"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -609,7 +612,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={12}
                         value={draft.deathMonth}
                         onChange={(e) => set("deathMonth")(e.target.value)}
-                        placeholder="Tháng"
+                        placeholder="mm"
+                        aria-label="Tháng"
                         disabled={!isEditing}
                       />
                       <StaffFormInput

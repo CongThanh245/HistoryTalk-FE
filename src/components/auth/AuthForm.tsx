@@ -66,6 +66,8 @@ declare global {
               shape?: "rectangular" | "pill" | "circle" | "square";
               text?: "signin_with" | "signup_with" | "continue_with";
               width?: number;
+              /** Button language (Google Identity Services); without it the browser's language is used. */
+              locale?: string;
             },
           ) => void;
         };
@@ -179,6 +181,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
         shape: "rectangular",
         text: isRegister ? "signup_with" : "signin_with",
         width: buttonWidth,
+        locale: "vi",
       });
     }
 
@@ -377,7 +380,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                   className="h-12 w-full rounded-sm border text-sm font-semibold shadow-none bg-[var(--bg-elevated)] border-[var(--text-primary)] text-content-text hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
                   variant="outline"
                 >
-                  Continue with Google
+                  Tiếp tục với Google
                 </Button>
               ) : GOOGLE_CLIENT_ID ? (
                 <div ref={googleButtonRef} className={loading ? "opacity-60" : ""} />

@@ -11,7 +11,8 @@ import { ArrowRight, ClipboardList, Plus } from "lucide-react";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { SaasShell, SearchInput, normalizeText } from "@/components/saas/saas-ui";
-import { ALL, SegmentedFilter, TD, TH, TR, TableShell } from "@/components/saas/teaching-ui";
+import { ALL, TD, TH, TR, TableShell } from "@/components/saas/teaching-ui";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { ClassroomCardsSkeleton, ClassroomLoadError } from "@/components/saas/api-classroom-ui";
 import { relativeTime } from "@/components/saas/student-assignment-card";
 import {
@@ -131,29 +132,36 @@ function AssignmentList() {
   const newHref = newAssignmentHref(classId === ALL ? null : classId);
 
   return (
-    <div className="space-y-5">
-      <SegmentedFilter label="Lọc theo trạng thái bài" value={status} onChange={setStatus} options={statusTabs} />
-
-      <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
-          <StaffFormSelect
-            value={classId}
-            onValueChange={setClass}
-            options={[{ value: ALL, label: "Tất cả lớp" }, ...classes.map((c) => ({ value: c.id, label: `Lớp ${c.className}` }))]}
-            className="w-full sm:w-[200px]"
-          />
-          <StaffFormSelect
-            value={type}
-            onValueChange={setType}
-            options={[{ value: ALL, label: "Mọi loại bài" }, ...ASSIGNMENT_TYPES.map((t) => ({ value: t, label: ASSIGNMENT_TYPE_META[t].label }))]}
-            className="w-full sm:w-[180px]"
-          />
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên bài, nội dung..." />
-        </div>
-        <Link href={newHref} className="btn-crimson w-full shrink-0 self-start sm:w-auto lg:self-auto">
-          <Plus className="h-4 w-4" aria-hidden="true" /> Giao bài tập
-        </Link>
-      </div>
+    <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
+      <ListHeader
+        title="Danh sách bài tập"
+        count={loading ? "Đang tải..." : `${rows.length} bài tập`}
+        actions={
+          <Link href={newHref} className="btn-crimson w-full sm:w-auto">
+            <Plus className="h-4 w-4" aria-hidden="true" /> Giao bài tập
+          </Link>
+        }
+      >
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên bài, nội dung..." className={LIST_SEARCH_CLASS} />
+        <StaffFormSelect
+          value={status}
+          onValueChange={(v) => setStatus(v as typeof status)}
+          options={statusTabs.map((t) => ({ value: t.value, label: t.count == null ? t.label : `${t.label} (${t.count})` }))}
+          className="w-full sm:w-[170px]"
+        />
+        <StaffFormSelect
+          value={classId}
+          onValueChange={setClass}
+          options={[{ value: ALL, label: "Tất cả lớp" }, ...classes.map((c) => ({ value: c.id, label: `Lớp ${c.className}` }))]}
+          className="w-full sm:w-[170px]"
+        />
+        <StaffFormSelect
+          value={type}
+          onValueChange={setType}
+          options={[{ value: ALL, label: "Mọi loại bài" }, ...ASSIGNMENT_TYPES.map((t) => ({ value: t, label: ASSIGNMENT_TYPE_META[t].label }))]}
+          className="w-full sm:w-[180px]"
+        />
+      </ListHeader>
 
       {failed.length > 0 && (
         <ClassroomLoadError
@@ -239,6 +247,6 @@ function AssignmentList() {
           {truncated && "Chỉ tải 100 lớp đầu tiên."}
         </p>
       )}
-    </div>
+    </section>
   );
 }

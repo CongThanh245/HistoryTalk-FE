@@ -29,6 +29,7 @@ import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
 import type { LocalItem, LocalKind, LocalScope, LocalStatus } from "@/services/local-content.service";
 import { cn } from "@/lib/utils/cn";
 import { LocalContextStory } from "@/components/saas/local-context-story";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 
 /** School Admin: oversee the local history content teachers publish themselves (Role Matrix row 13, Sprint 6 API v3). */
 export default function SchoolContentPage() {
@@ -186,72 +187,45 @@ function ContentReview() {
 
   return (
     <div className="space-y-5">
-      {/* Tabs + filters share one solid panel so they stay readable over the page texture. */}
-      <div className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)]">
-        <div
-          role="tablist"
-          aria-label="Trạng thái nội dung"
-          className="flex overflow-x-auto overflow-y-hidden px-2 shadow-[inset_0_-1px_0_var(--border-default)] [scrollbar-width:none]"
-        >
-          {TABS.map((t) => {
-            const active = t === tab;
-            return (
+      {/* The school's list layout (as Học sinh / Giáo viên): filters, then the count, then the table. */}
+      <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
+        <ListHeader
+          title="Danh sách nội dung giáo viên"
+          count={
+            <>
+              <b className="tabular-nums text-content-heading">{isLoading ? "…" : filtered.length}</b> nội dung
+              {truncated && " · đang hiển thị 100 mục mới nhất mỗi loại"}
+            </>
+          }
+          actions={
+            selectable &&
+            visibleChecked.length > 0 && (
               <button
-                key={t}
                 type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => changeTab(t)}
-                className={cn(
-                  "inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap border-b-2 px-3 py-3 text-sm transition-colors",
-                  active
-                    ? "border-[var(--accent-gold)] font-semibold text-[var(--text-primary)]"
-                    : "border-transparent font-medium text-[var(--text-tertiary)] hover:text-[var(--text-primary)]",
-                )}
+                className="btn-ink w-full disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+                disabled={setStatus.isPending}
+                onClick={() => ask("HIDE", visibleChecked)}
               >
-                {REVIEW_STATE_LABELS[t]}
-                <span className="text-xs font-normal tabular-nums text-content-subtle">
-                  {counts[t]}
-                </span>
+                <EyeOff className="h-4 w-4" aria-hidden="true" /> Ẩn {visibleChecked.length} mục đã chọn
               </button>
-            );
-          })}
-        </div>
-
-        <div className="flex flex-col gap-2 p-3 sm:flex-row sm:flex-wrap sm:items-center sm:p-4">
-          <SearchInput
-            value={search}
-            onChange={setSearch}
-            placeholder="Tìm theo tên sự kiện lịch sử, nhân vật..."
-            className="sm:w-auto sm:min-w-[260px] sm:flex-1"
+            )
+          }
+        >
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên sự kiện lịch sử, nhân vật..." className={LIST_SEARCH_CLASS} />
+          <StaffFormSelect
+            value={tab}
+            onValueChange={(v) => changeTab(v as Tab)}
+            options={TABS.map((t) => ({ value: t, label: `${REVIEW_STATE_LABELS[t]} (${counts[t]})` }))}
+            className="w-full sm:w-[170px]"
           />
-          <StaffFormSelect value={kind} onValueChange={setKind} options={kindOptions} className="w-full sm:w-40" />
-          <StaffFormSelect value={scope} onValueChange={setScope} options={scopeOptions} className="w-full sm:w-44" />
-          <StaffFormSelect value={author} onValueChange={setAuthor} options={authorOptions} className="w-full sm:w-52" />
-        </div>
-      </div>
+          <StaffFormSelect value={kind} onValueChange={setKind} options={kindOptions} className="w-full sm:w-[150px]" />
+          <StaffFormSelect value={scope} onValueChange={setScope} options={scopeOptions} className="w-full sm:w-[150px]" />
+          <StaffFormSelect value={author} onValueChange={setAuthor} options={authorOptions} className="w-full sm:w-[170px]" />
+        </ListHeader>
 
       <QueryState isLoading={isLoading} isError={isError} error={error} onRetry={refetch}>
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <p className="text-sm text-content-muted">
-            {filtered.length} nội dung
-            {truncated && " · đang hiển thị 100 mục mới nhất mỗi loại"}
-          </p>
-          {selectable && (
-            <button
-              type="button"
-              className="btn-ink w-full disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
-              disabled={!visibleChecked.length || setStatus.isPending}
-              onClick={() => ask("HIDE", visibleChecked)}
-            >
-              <EyeOff className="h-4 w-4" aria-hidden="true" /> Ẩn các mục đã chọn
-              {visibleChecked.length > 0 && <span className="tabular-nums">({visibleChecked.length})</span>}
-            </button>
-          )}
-        </div>
-
         {filtered.length === 0 ? (
-          <EmptyState title={EMPTY[tab]} description="Đổi bộ lọc hoặc chuyển sang thẻ khác." />
+          <EmptyState title={EMPTY[tab]} description="Đổi bộ lọc hoặc chọn trạng thái khác." />
         ) : (
           <div className="overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]">
             <Table className="min-w-[860px]">
@@ -318,6 +292,7 @@ function ContentReview() {
           </div>
         )}
       </QueryState>
+      </section>
 
       <ReviewSheet item={selected} scopeLabel={selected ? scopeLabel(selected) : undefined} busy={setStatus.isPending} onOpenChange={(o) => !o && setSelectedId(null)} onAction={handleAction} />
 
@@ -396,9 +371,15 @@ function ReviewSheet({
               <ReviewNote item={item} />
 
               {/* The context's story, drafts included, to check it before (or after) students hear it. */}
-              {item.type === "CONTEXT" && <LocalContextStory item={item} viewer="schoolAdmin" includeDraft height={360} portal={false} />}
+              {item.type === "CONTEXT" && (
+                <section className="space-y-2">
+                  <h4 className="text-[13px] font-semibold text-[var(--text-tertiary)]">Học sinh sẽ thấy</h4>
+                  <LocalContextStory item={item} viewer="schoolAdmin" includeDraft portal={false} />
+                </section>
+              )}
 
-              <LocalItemPreview item={item} />
+              {/* The cover above already shows a context's picture. */}
+              <LocalItemPreview item={item} hideImage={item.type === "CONTEXT"} />
 
               <ReviewDocuments item={item} />
             </div>
@@ -430,6 +411,7 @@ function ReviewSheet({
 /** Documents the teacher attached for the AI, so the admin can check the sources. */
 function ReviewDocuments({ item }: { item: LocalItem }) {
   const query = useSchoolLocalDocuments(item.type, item.id);
+  const [open, setOpen] = React.useState<string | null>(null);
   const docs = query.data ?? [];
   return (
     <div className="space-y-2">
@@ -447,7 +429,17 @@ function ReviewDocuments({ item }: { item: LocalItem }) {
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
               <div className="min-w-0 flex-1 space-y-0.5">
                 <p className="font-semibold text-content-heading">{d.title}</p>
-                <p className="line-clamp-3 whitespace-pre-line text-xs text-content-muted">{d.content}</p>
+                <p className={cn("whitespace-pre-line text-content-muted", open === d.docId ? "text-sm leading-relaxed" : "line-clamp-3 text-xs")}>{d.content}</p>
+                {d.content && d.content.length > 200 && (
+                  <button
+                    type="button"
+                    onClick={() => setOpen(open === d.docId ? null : d.docId)}
+                    aria-expanded={open === d.docId}
+                    className="archive-link text-xs"
+                  >
+                    {open === d.docId ? "Thu gọn" : "Đọc toàn bộ"}
+                  </button>
+                )}
                 {d.fileUrl && (
                   <a href={d.fileUrl} target="_blank" rel="noreferrer" className="archive-link break-all text-xs">
                     {d.fileUrl}

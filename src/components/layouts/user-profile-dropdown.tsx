@@ -156,7 +156,7 @@ export function UserProfileDropdown({
                     <span className="font-semibold text-[var(--gold-leaf)]">
                       {todayQuota.used.toLocaleString("vi-VN")} / {todayQuota.quota.toLocaleString("vi-VN")}
                     </span>{" "}
-                    · reset 00:00
+                    · làm mới lúc 00:00
                   </p>
                 )}
               </div>

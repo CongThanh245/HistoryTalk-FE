@@ -35,6 +35,8 @@ const TABS: {
   label: string;
   color: string;
   icon: typeof ClipboardList;
+  /** Empty state: a title that says what is (not) there, then a short line. */
+  emptyTitle: string;
   empty: string;
 }[] = [
   {
@@ -42,6 +44,7 @@ const TABS: {
     label: "Cần làm",
     color: "var(--accent-gold)",
     icon: ClipboardList,
+    emptyTitle: "Không còn bài cần làm",
     empty: "Bạn đã làm hết bài được giao. Tuyệt vời!",
   },
   {
@@ -49,28 +52,32 @@ const TABS: {
     label: "Sắp hết hạn",
     color: "var(--gold-leaf)",
     icon: Hourglass,
-    empty: "Không có bài nào hết hạn trong 48 giờ tới.",
+    emptyTitle: "Không có bài sắp hết hạn",
+    empty: "Trong 48 giờ tới không có hạn nộp nào.",
   },
   {
     id: "DONE",
     label: "Đã nộp",
     color: "var(--jade)",
     icon: CheckCircle2,
-    empty: "Chưa có bài nào được nộp.",
+    emptyTitle: "Chưa nộp bài nào",
+    empty: "Bài bạn nộp sẽ hiện ở đây.",
   },
   {
     id: "OVERDUE",
     label: "Quá hạn",
     color: "var(--accent-danger)",
     icon: TimerOff,
-    empty: "Không có bài nào quá hạn.",
+    emptyTitle: "Không có bài quá hạn",
+    empty: "Bạn đang nộp bài đúng hạn.",
   },
   {
     id: "EXEMPTED",
     label: "Được miễn",
     color: "var(--men-lam)",
     icon: ShieldCheck,
-    empty: "Bạn không được miễn bài nào.",
+    emptyTitle: "Không có bài được miễn",
+    empty: "Bài thầy cô miễn cho bạn sẽ hiện ở đây.",
   },
 ];
 
@@ -226,7 +233,7 @@ function AssignmentsBoard() {
         {shown.length === 0 ? (
           <EmptyState
             icon={active.icon}
-            title={active.label}
+            title={active.emptyTitle}
             description={active.empty}
             size="sm"
           />
