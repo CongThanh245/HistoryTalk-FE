@@ -9,7 +9,7 @@ export interface LegalSection {
 /** Shared layout of the legal pages (/terms, /privacy). */
 export function LegalPage({ title, updated, intro, sections }: { title: string; updated: string; intro: string; sections: LegalSection[] }) {
   return (
-    <Container className="py-12 md:py-16">
+    <Container className="pb-12 pt-28 md:pb-16 md:pt-32">
       <article className="mx-auto max-w-3xl">
         <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-gold)]">HistoryTalk</p>
         <h1 className="archive-title mt-2 text-3xl md:text-4xl">{title}</h1>

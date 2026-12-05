@@ -27,6 +27,13 @@ import {
 } from "@/services/b2b-quote.service";
 
 const CALC_DEBOUNCE_MS = 300;
+
+/**
+ * Plan highlights come from the backend as written ("435,750,000 tokens"); shown the way the rest of the page
+ * writes numbers (435.750.000 token).
+ */
+const viHighlight = (text: string) =>
+  text.replace(/\d{1,3}(?:,\d{3})+/g, (n) => n.replace(/,/g, ".")).replace(/\btokens\b/g, "token");
 const planIcons = [School, Building2, Users];
 
 const formatTokens = (n: number) => n.toLocaleString("vi-VN");
@@ -348,7 +355,7 @@ export default function ForSchoolsPage() {
                           className={cn("flex items-start gap-2.5 border-b py-2.5 text-sm leading-relaxed", isInk ? "border-[var(--text-inverse)]/15" : "border-[var(--border-default)]")}
                         >
                           <Check className={cn("mt-0.5 h-4 w-4 shrink-0", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--accent-gold)]")} />
-                          {text}
+                          {viHighlight(text)}
                         </li>
                       ))}
                     </ul>
