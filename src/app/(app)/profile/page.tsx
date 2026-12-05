@@ -1035,6 +1035,8 @@ export default function ProfilePage() {
             return (
               <button
                 key={key}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => handleTabChange(key)}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] transition-colors duration-200",

@@ -485,7 +485,7 @@ function ShareWithClass({ item, forClass, what, onShared }: { item: LocalItem; f
       { id: item.id, payload: { contentScope: "CLASS_ONLY", classIds: [...(item.classIds ?? []), forClass.id] } },
       {
         onSuccess: () => {
-          toast.success(`Lớp ${forClass.name} đã được xem “${item.name}”`);
+          toast.success(`Đã cho lớp ${forClass.name} xem “${item.name}”`);
           onShared();
         },
         onError: (error) => toast.error(apiErrorMessage(error, "Không thêm được lớp. Vui lòng thử lại.")),

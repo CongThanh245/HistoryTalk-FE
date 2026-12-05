@@ -452,7 +452,7 @@ export default function ForSchoolsPage() {
               </div>
 
               <details className="group border-t border-[var(--border-default)] pt-5">
-                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
+                <summary className="flex cursor-pointer list-none flex-wrap items-center justify-between gap-2 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)] transition-colors hover:text-[var(--text-primary)]">
                   Hạn mức sử dụng
                   <span className="flex items-center gap-1.5 font-medium normal-case tracking-normal text-[var(--text-muted)]">
                     HS {formatTokens(settings.studentDailyTokenLimit)} × {settings.studentDaysPerWeek} ngày · GV{" "}

@@ -47,7 +47,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Mặc định toàn trường: ${formatNumber(n)} token / học sinh / ngày`);
+          toast.success(`Đã đặt mặc định toàn trường: ${formatNumber(n)} token / học sinh / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
@@ -59,7 +59,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Hạn mức giáo viên: ${formatNumber(n)} token / ngày`);
+          toast.success(`Đã đặt hạn mức giáo viên: ${formatNumber(n)} token / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
@@ -71,7 +71,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Cả khối ${grade}: ${formatNumber(n)} token / học sinh / ngày`);
+          toast.success(`Đã đặt cho cả khối ${grade}: ${formatNumber(n)} token / học sinh / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
