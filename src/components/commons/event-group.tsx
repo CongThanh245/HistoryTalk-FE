@@ -23,11 +23,15 @@ export function EventGroup({
   deletingSessionId = null,
   showContext = false,
 }: EventGroupProps) {
-  const contexts = showContext ? [...new Set(group.sessions.map((s) => s.contextName).filter(Boolean))] : [];
+  // Prefer who made the character (BE schoolContent); without it, the events tell the groups apart.
+  const source =
+    !showContext || group.schoolContent === undefined ? null : group.schoolContent ? "Của trường" : "HistoryTalk";
+  const contexts = showContext && !source ? [...new Set(group.sessions.map((s) => s.contextName).filter(Boolean))] : [];
   return (
     <section className="space-y-3" aria-label={group.contextName}>
       <div className="flex items-baseline gap-2">
         <h2 className="text-lg font-semibold text-content-heading">{group.contextName}</h2>
+        {source && <span className="text-sm text-content-muted">· {source}</span>}
         {contexts.length > 0 && <span className="text-sm text-content-muted">· {contexts.join(", ")}</span>}
         <span className="text-sm tabular-nums text-content-subtle">{group.sessions.length}</span>
       </div>

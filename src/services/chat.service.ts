@@ -95,6 +95,8 @@ export interface ChatHistorySession {
 export interface ChatHistoryGroup {
   contextId: string;
   contextName: string; // ← đổi từ eventTitle
+  /** The character is a school's own (BE schoolContent); undefined from a backend that does not send it yet. */
+  schoolContent?: boolean;
   sessions: ChatHistorySession[];
 }
 
