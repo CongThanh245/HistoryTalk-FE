@@ -132,7 +132,9 @@ export function MascotCompanion() {
   const peeking = tucked && !cheer;
 
   const mood: MascotMood = cheer || hover ? "happy" : "idle";
-  const showBubble = !offPage && (open || !!cheer);
+  // Home's hero has its own "Hỏi thử" card bottom-right, which the tip bubble covered: no tip there, cheers only.
+  const quietTip = pathname.startsWith("/home");
+  const showBubble = !offPage && ((open && !quietTip) || !!cheer);
 
   return (
     <>
