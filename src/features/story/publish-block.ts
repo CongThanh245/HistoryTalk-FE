@@ -24,8 +24,8 @@ export type PublishBlock =
 const REASONS: { match: RegExp; reason: string; fix: string; section?: CharacterSection }[] = [
   {
     match: /phạm vi lớp hẹp hơn/i,
-    reason: "Chỉ giao cho một số lớp, thiếu lớp của sự kiện",
-    fix: "Gán thêm lớp hoặc đổi sang Toàn trường",
+    reason: "Nhân vật cho ít lớp xem hơn sự kiện, nên một số lớp không thấy nhân vật này",
+    fix: "Thêm các lớp đó cho nhân vật, hoặc đổi sang Toàn trường",
     section: "classes",
   },
   { match: /chưa liên kết/i, reason: "Chưa liên kết với sự kiện này", fix: "Liên kết nhân vật với sự kiện", section: "context" },

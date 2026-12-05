@@ -8,7 +8,8 @@
 import { ROUTES } from "@/constants/routes";
 import { characterService } from "@/services/character.service";
 import { eventService, type HistoricalEvent } from "@/services/event.service";
-import { localContentService } from "@/services/local-content.service";
+import { localContentService, type LocalItem } from "@/services/local-content.service";
+import { schoolService } from "@/services/school.service";
 import { imagesInDocuments, registerCharacters, type DocumentImage } from "./story-assets";
 import { documentService } from "@/services/document.service";
 import { docToScript, isStoryScript, newStoryDoc, scriptToDoc } from "./story-script";
@@ -73,6 +74,12 @@ export type StoryRepo = {
   backLabel: string;
   /** Page of a story character (to fix what blocks a publish), at an optional editor section. */
   characterHref?: (characterId: string, section?: string) => string;
+  /**
+   * Who sees a character vs who sees the story's context, in plain words, for the "classes" publish block
+   * ("Ngô Quyền hiện chỉ cho lớp 10A1 xem, nhưng sự kiện … cho toàn trường xem") and what to change.
+   * Only school content has class scopes, so only the teacher repo has it.
+   */
+  describeAudience?: (characterId: string) => Promise<{ sentence: string; fix: string } | null>;
 };
 
 export const storyRepo = {
@@ -154,6 +161,29 @@ export function localStoryRepo(contextId: string): StoryRepo {
     backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT", "story"),
     backLabel: "Về sự kiện lịch sử",
     characterHref: (characterId, section) => ROUTES.TEACHING.LOCAL_EDIT(characterId, "CHARACTER", section),
+
+    async describeAudience(characterId) {
+      const [character, context, classes] = await Promise.all([
+        localContentService.get("CHARACTER", characterId),
+        localContentService.get("CONTEXT", contextId),
+        schoolService.listTeacherClassrooms({ page: 0, size: 100 }).catch(() => null),
+      ]);
+      const names = new Map((classes?.items ?? []).map((c) => [c.id, c.className] as const));
+      const listClasses = (ids: string[]) => {
+        const known = ids.map((id) => names.get(id)).filter((n): n is string => !!n);
+        const others = ids.length - known.length;
+        const parts = [...known.map((n) => `lớp ${n}`), ...(others > 0 ? [`${others} lớp khác`] : [])];
+        return parts.length ? parts.join(", ") : "chưa lớp nào";
+      };
+      const audience = (item: LocalItem) => (item.contentScope === "SCHOOL_WIDE" ? "toàn trường" : listClasses(item.classIds ?? []));
+      const sentence = `${character.name} hiện chỉ cho ${audience(character)} xem, nhưng sự kiện “${context.name}” cho ${audience(context)} xem, nên học sinh ở đó sẽ không thấy ${character.name} trong kịch bản.`;
+      const missing = (context.classIds ?? []).filter((id) => !(character.classIds ?? []).includes(id));
+      const fix =
+        context.contentScope === "SCHOOL_WIDE" || missing.length === 0
+          ? `Đổi ${character.name} sang Toàn trường`
+          : `Thêm ${listClasses(missing)} cho ${character.name}`;
+      return { sentence, fix };
+    },
 
     async load(id) {
       const [context, characters] = await Promise.all([localContentService.get("CONTEXT", id), loadLocalContextCharacters(id)]);

@@ -30,6 +30,8 @@ const HIDDEN_ON = [
   /^\/teaching$/,
   /^\/teaching\/assignments\/new$/,
   /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i,
+  // The story and battle-map editors under a context fill the screen with their own side panels.
+  /^\/teaching\/local\/[0-9a-f-]{36}\/(story|map)/i,
   /^\/teaching\/local\/quizzes\/(new|[0-9a-f-]{36})$/i,
   // The profile form's "Lưu thay đổi" sits bottom-right too.
   /^\/profile/,

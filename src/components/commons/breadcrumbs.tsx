@@ -49,6 +49,7 @@ const routeLabels: Record<string, string> = {
   new: "Tạo mới",
   "token-requests": "Yêu cầu token",
   trash: "Thùng rác",
+  story: "Kịch bản",
   // Quan tri HistoryTalk
   documents: "Tài liệu",
   quests: "Nhiệm vụ hằng ngày",
