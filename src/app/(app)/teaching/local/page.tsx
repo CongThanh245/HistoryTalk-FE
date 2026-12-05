@@ -49,7 +49,7 @@ export default function LocalHistoryPage() {
     <SaasShell
       variant="app"
       title="Soạn tư liệu"
-      description="Sự kiện lịch sử và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
+      description="Sự kiện lịch sử và nhân vật bạn soạn cho lớp."
     >
       <React.Suspense fallback={null}>
         <LocalHistoryFromUrl />

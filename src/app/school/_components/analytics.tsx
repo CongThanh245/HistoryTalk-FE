@@ -143,7 +143,7 @@ export function SchoolAnalyticsSection() {
     <div className="space-y-6">
       <SectionHeading
         title="Mức độ sử dụng toàn trường"
-        description="Xu hướng hoạt động AI và khai thác nội dung địa phương theo khoảng thời gian bạn chọn."
+        description="Hoạt động AI và nội dung của trường theo thời gian."
       />
 
       {/* ── Khoảng thời gian ── */}

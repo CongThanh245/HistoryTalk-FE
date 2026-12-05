@@ -380,7 +380,7 @@ export default function AdminDashboardPage() {
     <StaffShell
       title="Tổng quan hệ thống"
       label="Quản trị"
-      description="Trung tâm điều khiển và giám sát chỉ số tài chính, nội dung và tăng trưởng HistoryTalk."
+      description="Tài chính, nội dung và tăng trưởng của HistoryTalk."
       icon={Gauge}
       accent="var(--accent-gold)"
     >

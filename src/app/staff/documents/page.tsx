@@ -720,7 +720,7 @@ export default function StaffDocumentsPage() {
     <StaffShell
       title="Quản lý tài liệu"
       label="Tài liệu"
-      description="Tài liệu AI dựa vào để trả lời khi học sinh hỏi nhân vật hoặc sự kiện lịch sử. Bấm một dòng để xem nội dung."
+      description="Tài liệu AI dựa vào để trả lời. Bấm một dòng để xem nội dung."
       icon={BookOpen}
       accent="var(--accent-blue)"
     >

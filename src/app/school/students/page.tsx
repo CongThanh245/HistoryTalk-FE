@@ -102,7 +102,7 @@ export default function SchoolStudentsPage() {
   return (
     <SchoolShell
       title="Học sinh"
-      description="Tài khoản học sinh của trường: nhập từ CSV, khóa / mở khóa, đặt lại mật khẩu, vô hiệu hóa khi ra trường hoặc chuyển trường."
+      description="Tài khoản học sinh của trường."
     >
       <StudentsContent />
     </SchoolShell>

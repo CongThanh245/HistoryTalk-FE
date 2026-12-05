@@ -141,7 +141,7 @@ export function QuotaPanel({ title = "Quỹ token chung của trường", footer
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeading
           title={title}
-          description="Toàn bộ token của trường nằm trong một quỹ chung. Học sinh chat tới đâu trừ thẳng vào quỹ tới đó, trong giới hạn hạn mức mỗi ngày."
+          description="Quỹ token chung của trường; mỗi người dùng trong hạn mức ngày."
         />
         {q.data && <PackageBadge packageType={q.data.packageType} />}
       </div>

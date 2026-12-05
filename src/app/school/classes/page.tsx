@@ -41,7 +41,7 @@ export default function SchoolClassesPage() {
   return (
     <SchoolShell
       title="Lớp học"
-      description="Tạo lớp theo năm học, phân công giáo viên phụ trách và quản lý trạng thái lớp."
+      description="Lớp theo năm học và giáo viên phụ trách."
     >
       <ClassesContent />
     </SchoolShell>

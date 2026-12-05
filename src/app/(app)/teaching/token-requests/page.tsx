@@ -12,7 +12,7 @@ export default function TeacherTokenRequestsPage() {
     <SaasShell
       variant="app"
       title="Yêu cầu token"
-      description="Học sinh xin thêm token, bạn cấp từ hạn mức hôm nay của mình. Khi hạn mức của bạn hết, chuyển yêu cầu lên quản trị trường để cấp từ quỹ chung."
+      description="Cấp từ hạn mức hôm nay của bạn; hết thì chuyển lên quản trị trường."
     >
       <div className="space-y-6">
         <TeacherQuotaPanel />

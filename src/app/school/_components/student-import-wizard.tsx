@@ -244,9 +244,7 @@ export function StudentImportWizard({ open, onOpenChange }: { open: boolean; onO
           <DialogHeader className="pr-8">
             <DialogTitle className={DIALOG_TITLE_CLASS}>Nhập học sinh hàng loạt</DialogTitle>
             <DialogDescription className="text-content-muted">
-              {quota.data
-                ? `${quota.data.schoolName} · học sinh dùng quỹ token chung của trường theo hạn mức ngày`
-                : "Tạo tài khoản học sinh của trường."}
+              {quota.data?.schoolName ?? "Tạo tài khoản học sinh của trường."}
             </DialogDescription>
           </DialogHeader>
 
@@ -490,18 +488,18 @@ function UploadStep({
         <button type="button" className="archive-link" onClick={() => void downloadStudentTemplate()}>
           <Download className="h-3.5 w-3.5" aria-hidden="true" /> Tải file mẫu
         </button>
-        <div className="space-y-1.5 rounded-sm border border-[var(--border-default)] p-3 text-xs text-content-muted">
-          <p className="flex items-center gap-1.5 font-semibold text-content-heading">
-            <Info className="h-3.5 w-3.5" aria-hidden="true" /> Lưu từ Excel đúng cách
-          </p>
-          <ol className="list-decimal space-y-1 pl-4">
+        <details className="group text-xs text-content-muted">
+          <summary className="flex cursor-pointer list-none items-center gap-1.5 font-semibold text-content-muted hover:text-content-heading [&::-webkit-details-marker]:hidden">
+            <Info className="h-3.5 w-3.5" aria-hidden="true" /> Lỗi font khi lưu từ Excel?
+          </summary>
+          <ol className="mt-1.5 list-decimal space-y-1 pl-4">
             <li>Mở danh sách trong Excel, chọn Tệp → Lưu thành (Save As).</li>
             <li>
               Ở “Kiểu tệp” chọn <b className="text-content-text">CSV UTF-8 (Comma delimited) (*.csv)</b>.
             </li>
             <li>Google Sheets: Tệp → Tải xuống → Giá trị được phân tách bằng dấu phẩy (.csv).</li>
           </ol>
-        </div>
+        </details>
       </aside>
     </div>
   );

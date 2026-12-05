@@ -219,9 +219,8 @@ export function ClassFormDialog({
         <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
             <DialogTitle className={DIALOG_TITLE_CLASS}>{editing ? `Sửa lớp ${editing.className}` : "Tạo lớp mới"}</DialogTitle>
-            <DialogDescription className="text-content-muted">
-              {editing ? "Mã lớp giữ nguyên khi đổi thông tin." : "Mã lớp (ví dụ CVA-10A1-2026) được hệ thống tạo tự động."}
-            </DialogDescription>
+            {/* Screen readers only: the class code is generated, nothing on screen needs explaining. */}
+            <DialogDescription className="sr-only">{editing ? "Sửa thông tin lớp." : "Điền thông tin lớp mới."}</DialogDescription>
           </DialogHeader>
 
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-6 pb-5">
@@ -269,7 +268,7 @@ export function ClassFormDialog({
                 ? "Không tải được danh sách giáo viên."
                 : currentTeacher
                   ? "Có thể chuyển sang giáo viên khác; máy chủ chưa hỗ trợ bỏ phân công."
-                  : "Giáo viên được chọn sẽ thấy lớp trong mục “Lớp của tôi”."
+                  : undefined
             }
           >
             <StaffFormSelect

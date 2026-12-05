@@ -73,7 +73,7 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
       <div id={TOKEN_PURCHASE_ANCHOR} className="scroll-mt-24">
         <SectionHeading
           title="Mua thêm token"
-          description="Thanh toán qua PayOS (quét VietQR hoặc chuyển khoản). Token được cộng thẳng vào quỹ chung ngay khi thanh toán thành công, không cần chờ duyệt."
+          description="Thanh toán qua PayOS; token cộng vào quỹ ngay khi thanh toán xong."
         />
       </div>
 

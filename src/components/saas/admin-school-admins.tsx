@@ -772,7 +772,7 @@ function EditAdminDrawer({ admin, onClose }: { admin: ApiSchoolAdmin | null; onC
               aria-invalid={!!err("email")}
             />
           </Field>
-          <Field label="Số điện thoại" error={err("phoneNumber")} htmlFor={`${EDIT_PREFIX}-phoneNumber`} hint="Không bắt buộc. Để trống để xóa số đã lưu.">
+          <Field label="Số điện thoại" error={err("phoneNumber")} htmlFor={`${EDIT_PREFIX}-phoneNumber`} hint={admin?.phoneNumber && !values.phoneNumber.trim() ? "Số điện thoại đã lưu sẽ bị xóa khi lưu." : undefined}>
             <StaffFormInput
               id={`${EDIT_PREFIX}-phoneNumber`}
               type="tel"

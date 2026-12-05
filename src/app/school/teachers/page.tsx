@@ -48,7 +48,7 @@ export default function SchoolTeachersPage() {
   return (
     <SchoolShell
       title="Giáo viên"
-      description="Tạo, sửa, khóa / mở khóa và đặt lại mật khẩu tài khoản giáo viên. Phân công giáo viên phụ trách lớp ở trang Lớp học."
+      description="Tài khoản giáo viên. Phân công lớp ở trang Lớp học."
     >
       <TeachersContent />
     </SchoolShell>

@@ -90,7 +90,7 @@ export function DailyQuotaPolicyPanel({
     <Panel>
       <SectionHeading
         title="Hạn mức token mỗi ngày"
-        description="Số token được dùng cho trò chuyện AI mỗi ngày, làm mới lúc 00:00. Hết hạn mức chỉ khóa AI; quiz, tài liệu và bài tập vẫn dùng bình thường."
+        description="Làm mới lúc 00:00. Hết hạn mức chỉ khóa chat AI."
       />
 
       <div className="grid gap-3 md:grid-cols-2">

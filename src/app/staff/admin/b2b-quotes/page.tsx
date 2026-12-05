@@ -57,7 +57,7 @@ export default function AdminB2bQuotesPage() {
   return (
     <SaasShell
       title="Yêu cầu báo giá trường học"
-      description="Các trường gửi yêu cầu từ trang Bảng giá trường học. Liên hệ, thống nhất chiết khấu, rồi duyệt để tự tạo trường và tài khoản quản trị trường."
+      description="Yêu cầu từ trang Bảng giá; duyệt để tạo trường và tài khoản quản trị."
       fallback={<TableSkeleton rows={8} cols={7} />}
     >
       <QuotesContent />

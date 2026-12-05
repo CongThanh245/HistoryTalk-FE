@@ -373,7 +373,7 @@ export default function AdminSubscriptionsPageContent() {
       <StaffShell
         title="Quản lý Gói dịch vụ"
         label="Thanh toán"
-        description="Hạng gói (Free, Plus, Pro...) với token mỗi ngày và tính năng; gói thời hạn 1 hoặc 12 tháng là thứ khách mua."
+        description="Hạng gói và gói thời hạn 1 hoặc 12 tháng khách mua."
         icon={CreditCard}
         accent="var(--accent-gold)"
       >

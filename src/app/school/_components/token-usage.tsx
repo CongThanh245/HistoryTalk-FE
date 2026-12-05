@@ -66,7 +66,7 @@ export function ClassTokenUsagePanel() {
     <Panel>
       <SectionHeading
         title="Thi đua học tập & sử dụng AI giữa các lớp"
-        description="So sánh tỷ lệ hoàn thành bài tập, điểm trung bình và mức độ dùng AI giữa các lớp. Bấm vào một lớp để xem từng học sinh."
+        description="Bấm vào một lớp để xem từng học sinh."
         actions={
           <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
             <StaffFormSelect

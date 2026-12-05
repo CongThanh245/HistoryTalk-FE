@@ -19,7 +19,7 @@ export default function SchoolTokensPage() {
   return (
     <SchoolShell
       title="Hạn mức token"
-      description="Duyệt yêu cầu xin thêm token, mua thêm token cho quỹ chung và đặt hạn mức ngày cho học sinh, giáo viên."
+      description="Duyệt yêu cầu, mua thêm token và đặt hạn mức ngày."
     >
       <div className="space-y-6">
         <Suspense>

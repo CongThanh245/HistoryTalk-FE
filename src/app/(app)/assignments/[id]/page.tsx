@@ -109,7 +109,7 @@ export default function MyAssignmentDetailPage() {
     <SaasShell
       variant="app"
       title="Làm bài tập"
-      description="Hoàn thành bài trước hạn nộp. Điểm do hệ thống tự chấm khi bạn nộp bài."
+      description="Điểm được tự chấm khi bạn nộp bài."
       hideHeading={takingQuiz}
     >
       {role === "SCHOOL_STUDENT" ? (

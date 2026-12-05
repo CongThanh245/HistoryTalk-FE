@@ -384,7 +384,7 @@ export default function StaffQuestsPageContent() {
     <StaffShell
       title="Nhiệm vụ hằng ngày"
       label="Nội dung"
-      description="Chỉnh phần thưởng, mục tiêu và trạng thái của các nhiệm vụ hằng ngày có sẵn (gamification)."
+      description="Phần thưởng, mục tiêu và trạng thái nhiệm vụ hằng ngày."
       icon={Flame}
       accent="var(--accent-gold)"
     >
