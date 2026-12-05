@@ -313,6 +313,8 @@ export default function StaffQuestsPageContent() {
       {
         accessorKey: "order",
         header: "Thứ tự",
+        // Display order is secondary: shown from 1400px, so the table fits a 1280px screen.
+        meta: { wideOnly: true },
         cell: ({ row: r }) => <span className="text-xs text-content-muted">{r.original.order}</span>,
       },
       {

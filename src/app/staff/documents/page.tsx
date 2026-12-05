@@ -537,7 +537,7 @@ export default function StaffDocumentsPage() {
         cell: ({ row }) => (
           <button
             type="button"
-            className="w-[240px] text-left xl:w-[340px]"
+            className="w-[200px] text-left min-[1400px]:w-[340px]"
             onClick={() => setSelectedKey(row.original.key)}
           >
             {/* Fixed width + truncate: a long title or first line stretched the table past the panel. */}
@@ -580,7 +580,7 @@ export default function StaffDocumentsPage() {
               </span>
               {/* Characters using it here: as a column of its own it sat under the pinned actions, unseen. */}
               {row.original.linkedCharacters.length > 0 && (
-                <p className="mt-1 max-w-[320px] truncate text-xs text-content-muted" title={row.original.linkedCharacters.map((c) => c.name).join(", ")}>
+                <p className="mt-1 max-w-[220px] truncate text-xs text-content-muted min-[1400px]:max-w-[320px]" title={row.original.linkedCharacters.map((c) => c.name).join(", ")}>
                   Dùng bởi: {row.original.linkedCharacters.map((c) => c.name).join(", ")}
                 </p>
               )}

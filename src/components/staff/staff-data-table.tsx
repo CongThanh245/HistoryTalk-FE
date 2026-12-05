@@ -46,6 +46,14 @@ function sortByPublishedStatus<TData>(data: TData[], desc: boolean) {
     .map(({ item }) => item);
 }
 
+/**
+ * A column with `meta: { wideOnly: true }` is secondary: hidden under 1400px wide, where the sidebar leaves too
+ * little room, so the table fits without scrolling sideways.
+ */
+function wideOnly(def: { meta?: unknown }) {
+  return (def.meta as { wideOnly?: boolean } | undefined)?.wideOnly ? "hidden min-[1400px]:table-cell" : "";
+}
+
 function getStickyColumnClass(columnId: string) {
   if (columnId === "title" || columnId === "name") {
     return "sticky left-0 z-20 border-r bg-inherit";
@@ -120,7 +128,7 @@ export function StaffDataTable<TData>({
                 return (
                   <TableHead
                     key={header.id}
-                    className={cn("h-12 px-4 border-[var(--border-default)]", getStickyColumnClass(header.column.id))}
+                    className={cn("h-12 px-4 border-[var(--border-default)]", getStickyColumnClass(header.column.id), wideOnly(header.column.columnDef))}
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                   >
                     {header.isPlaceholder ? null : canSort ? (
@@ -179,7 +187,7 @@ export function StaffDataTable<TData>({
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className={cn("px-4 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id))}
+                    className={cn("px-4 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id), wideOnly(cell.column.columnDef))}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>

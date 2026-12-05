@@ -273,6 +273,7 @@ export default function StaffContextsPage() {
       {
         accessorKey: "era",
         header: "Thời gian · Địa điểm",
+        meta: { wideOnly: true },
         cell: ({ row }) => {
           const eraRaw = row.original.era;
           const era = eraRaw?.toLowerCase() as EventEra | undefined;

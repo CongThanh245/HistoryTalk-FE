@@ -160,7 +160,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
               <th className={TH}>Lớp</th>
               {/* Merged cells (picture with name, era · year with place, lifespan under the name) keep it in the panel. */}
-              <th className={TH}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
+              <th className={cn(TH, "hidden min-[1400px]:table-cell")}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
               {/* Last and pinned right, as in the Content Admin tables: the action stays in view when the row scrolls. */}
               <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
@@ -236,14 +236,14 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     )}
                   </td>
                   {kind === "CONTEXT" ? (
-                    <td className={TD}>
+                    <td className={cn(TD, "hidden min-[1400px]:table-cell")}>
                       <p className="whitespace-nowrap text-[13px] text-content-text">
                         {[c.era ? ERA_LABEL[c.era] : null, localYears(c)].filter(Boolean).join(" · ") || "—"}
                       </p>
                       <p className="mt-0.5 max-w-[140px] truncate text-xs text-content-muted" title={c.location ?? undefined}>{c.location || "—"}</p>
                     </td>
                   ) : (
-                    <td className={TD}>
+                    <td className={cn(TD, "hidden min-[1400px]:table-cell")}>
                       <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctxNames.join(", ")}>{ctxNames.length ? ctxNames.join(", ") : "—"}</span>
                     </td>
                   )}

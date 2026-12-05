@@ -445,6 +445,7 @@ export default function PaymentHistory({ variant = "customer" }: PaymentHistoryP
       {
         accessorKey: "createdAt",
         header: "Thời gian",
+        meta: { wideOnly: true },
         cell: ({ row }) => (
           <div className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
             <p>Tạo {formatDate(row.original.createdAt)}</p>

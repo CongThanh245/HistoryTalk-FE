@@ -170,7 +170,7 @@ function SchoolsContent() {
                     <TableHead className="px-3" aria-sort={ariaSort("totalSchoolTokenQuota")}>
                       <SortHeader label="Quỹ token đã phân bổ" column="totalSchoolTokenQuota" {...sortProps} />
                     </TableHead>
-                    <TableHead className="px-3">
+                    <TableHead className="hidden px-3 min-[1400px]:table-cell">
                       <PlainHeader>Liên hệ</PlainHeader>
                     </TableHead>
                     {/* School code under the name and creation date under the status: seven columns overflowed. */}
@@ -236,7 +236,7 @@ function SchoolsContent() {
                               <p className="text-[11px] text-content-muted">Còn {formatNumber(pool.unallocated)} chưa phân bổ</p>
                             </div>
                           </TableCell>
-                          <TableCell className="px-3 py-2.5">
+                          <TableCell className="hidden px-3 py-2.5 min-[1400px]:table-cell">
                             <div className="max-w-[180px] text-sm">
                               <p className="truncate" title={s.contactEmail}>
                                 {s.contactEmail}
