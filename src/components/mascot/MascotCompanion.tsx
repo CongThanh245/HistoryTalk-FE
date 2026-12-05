@@ -31,6 +31,8 @@ const HIDDEN_ON = [
   /^\/teaching\/assignments\/new$/,
   /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i,
   /^\/teaching\/local\/quizzes\/(new|[0-9a-f-]{36})$/i,
+  // The profile form's "Lưu thay đổi" sits bottom-right too.
+  /^\/profile/,
 ];
 
 const TIPS: { match: RegExp; text: string }[] = [

@@ -1006,7 +1006,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="px-3 py-6 md:px-6 md:py-8">
+    <div className="py-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* ── Page Header ── */}
         <div className="relative">

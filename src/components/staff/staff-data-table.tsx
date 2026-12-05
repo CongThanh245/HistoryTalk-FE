@@ -128,7 +128,7 @@ export function StaffDataTable<TData>({
                 return (
                   <TableHead
                     key={header.id}
-                    className={cn("h-12 px-4 border-[var(--border-default)]", getStickyColumnClass(header.column.id), wideOnly(header.column.columnDef))}
+                    className={cn("h-12 px-3 border-[var(--border-default)]", getStickyColumnClass(header.column.id), wideOnly(header.column.columnDef))}
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                   >
                     {header.isPlaceholder ? null : canSort ? (
@@ -187,7 +187,7 @@ export function StaffDataTable<TData>({
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className={cn("px-4 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id), wideOnly(cell.column.columnDef))}
+                    className={cn("px-3 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id), wideOnly(cell.column.columnDef))}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>
