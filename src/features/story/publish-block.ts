@@ -41,7 +41,7 @@ function explain(name: string, raw: string): PublishProblem {
 }
 
 export function parsePublishBlock(message: string): PublishBlock {
-  if (/xuất bản bối cảnh trước/i.test(message)) {
+  if (/xuất bản (bối cảnh|sự kiện lịch sử) trước/i.test(message)) {
     return { kind: "context", message: "Sự kiện lịch sử này chưa xuất bản. Hãy xuất bản sự kiện trước, rồi bật Xuất bản kịch bản." };
   }
 
