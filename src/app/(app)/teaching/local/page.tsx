@@ -121,8 +121,8 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
           value={owner}
           onChange={setOwner}
           options={[
-            { value: "MINE", label: "Chỉ mình tôi", count: mine.length },
-            { value: "OTHERS", label: "Trường của tôi", count: others.length },
+            { value: "MINE", label: "Tôi soạn", count: mine.length },
+            { value: "OTHERS", label: "Giáo viên khác soạn", count: others.length },
             { value: "HISTORYTALK", label: "HistoryTalk", count: library },
           ]}
         />
@@ -284,7 +284,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
 
 /* ───────────────────────── HistoryTalk library ───────────────────────── */
 
-/** Chỉ mình tôi / Trường của tôi (giáo viên khác chia sẻ toàn trường) / HistoryTalk (thư viện chính thức, chỉ xem và giao). */
+/** Tôi soạn / Giáo viên khác soạn (giáo viên khác chia sẻ toàn trường) / HistoryTalk (thư viện chính thức, chỉ xem và giao). */
 type Owner = "MINE" | "OTHERS" | "HISTORYTALK";
 
 /** Cung tham so voi o chon noi dung cua trang giao bai nen dung chung cache. */
@@ -310,7 +310,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
   const shownCharacters = (characters.data?.content ?? []).filter((c) => !q || normalizeText(`${c.name} ${c.title ?? ""}`).includes(q));
   const empty = kind === "CONTEXT" ? shownEvents.length === 0 : shownCharacters.length === 0;
 
-  // Same columns as "Chỉ mình tôi" / "Trường của tôi"; where those show the draft / published state, the official
+  // Same columns as "Tôi soạn" / "Giáo viên khác soạn"; where those show the draft / published state, the official
   // library shows where the content comes from (always published, read-only for teachers).
   const source = (
     <span

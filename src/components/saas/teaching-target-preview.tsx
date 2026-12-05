@@ -33,7 +33,7 @@ export interface PreviewTarget {
   preview?: TargetPreview;
 }
 
-const SCOPE_LABELS = { CLASS_ONLY: "Chỉ mình tôi", SCHOOL_WIDE: "Toàn trường" } as const;
+const SCOPE_LABELS = { CLASS_ONLY: "Riêng lớp", SCHOOL_WIDE: "Toàn trường" } as const;
 
 export const yearText = (year?: number | null, bc?: boolean | null) =>
   year ? `${Math.abs(year)}${bc || year < 0 ? " TCN" : ""}` : null;
