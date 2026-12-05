@@ -396,6 +396,7 @@ export default function AdminDashboardPage() {
                 key={opt.value}
                 type="button"
                 title={opt.hint}
+                aria-pressed={scope === opt.value}
                 onClick={() => changeScope(opt.value)}
                 className={cn(
                   "rounded-sm px-3 py-1 text-[11px] font-bold transition-all duration-200",
@@ -552,6 +553,7 @@ export default function AdminDashboardPage() {
                   type="button"
                   disabled={yearDisabled}
                   title={yearDisabled ? "Chọn khoảng thời gian từ 2 năm trở lên để xem theo năm" : undefined}
+                  aria-pressed={granularity === g}
                   onClick={() => setGranularity(g)}
                   className={cn(
                     "rounded-sm px-3 py-1 text-[11px] font-bold transition-all duration-200",
@@ -1198,6 +1200,7 @@ export default function AdminDashboardPage() {
                         <button
                           key={tab}
                           type="button"
+                          aria-pressed={charTab === tab}
                           onClick={() => setCharTab(tab)}
                           className={cn(
                             "rounded-sm px-2.5 py-0.5 text-[11px] font-bold transition-all duration-200",

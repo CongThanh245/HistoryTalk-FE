@@ -89,6 +89,7 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
                 <button
                   key={p}
                   type="button"
+                  aria-pressed={tokens === p}
                   onClick={() => setText(String(p))}
                   className={cn(
                     "rounded-sm border px-3 py-1.5 text-sm font-semibold tabular-nums motion-safe:transition-colors",
