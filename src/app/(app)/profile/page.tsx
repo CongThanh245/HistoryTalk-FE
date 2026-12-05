@@ -951,7 +951,7 @@ function AccountSessionSection() {
             <UserX className="h-4 w-4" /> Vô hiệu hoá tài khoản
           </p>
           <p className="mt-1.5 text-sm text-text-secondary">
-            Tài khoản sẽ bị khoá và bạn bị đăng xuất ngay. Gói đang dùng không được hoàn tiền. Muốn dùng lại, bạn cần liên hệ quản trị
+            Tài khoản sẽ bị khóa và bạn bị đăng xuất ngay. Gói đang dùng không được hoàn tiền. Muốn dùng lại, bạn cần liên hệ quản trị
             HistoryTalk để khôi phục.
           </p>
           <Button

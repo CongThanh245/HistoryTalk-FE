@@ -202,12 +202,12 @@ export function useAdminRestoreUsersBatch() {
       qc.invalidateQueries({ queryKey: ["admin", "users"] });
       qc.invalidateQueries({ queryKey: ADMIN_KEYS.stats });
       const failed = res.failedUserIds?.length ?? 0;
-      if (failed > 0) toast.warning(`Đã mở khoá ${res.restoredCount} tài khoản, ${failed} tài khoản không mở khoá được`);
-      else toast.success(`Đã mở khoá ${res.restoredCount} tài khoản`);
+      if (failed > 0) toast.warning(`Đã mở khóa ${res.restoredCount} tài khoản, ${failed} tài khoản không mở khóa được`);
+      else toast.success(`Đã mở khóa ${res.restoredCount} tài khoản`);
     },
     onError: (err: unknown) => {
       const error = err as { message?: string } | null;
-      toast.error(error?.message ?? "Mở khoá hàng loạt thất bại");
+      toast.error(error?.message ?? "Mở khóa hàng loạt thất bại");
     },
   });
 }

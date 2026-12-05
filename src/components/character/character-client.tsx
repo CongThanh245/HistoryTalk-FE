@@ -288,7 +288,7 @@ export function CharactersClient() {
         {!isLoading && !isError && data?.content.length === 0 && (
           <div className="rounded-xl border border-dashed border-[var(--border-strong)] py-16 text-center">
             <p className="text-base font-semibold text-content-heading">Không tìm thấy nhân vật nào</p>
-            <p className="text-sm mt-1 text-content-muted">Thử thay đổi bộ lọc hoặc từ khoá tìm kiếm</p>
+            <p className="text-sm mt-1 text-content-muted">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</p>
           </div>
         )}
 

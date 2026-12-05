@@ -69,7 +69,7 @@ const ROLE_META: Record<string, RoleMeta> = {
     label: "Khách hàng",
     icon: Users,
     accent: "var(--accent-blue)",
-    description: "Quản lý tài khoản khách hàng: xem danh sách, chỉnh sửa hồ sơ và khoá tài khoản.",
+    description: "Tài khoản khách hàng cá nhân.",
     showToken: true,
     showTier: true,
   },
@@ -77,7 +77,7 @@ const ROLE_META: Record<string, RoleMeta> = {
     label: "Content Admin",
     icon: User,
     accent: "var(--accent-bronze)",
-    description: "Quản lý tài khoản biên tập viên nội dung.",
+    description: "Tài khoản biên tập viên nội dung.",
     showToken: false,
     showTier: false,
   },
@@ -189,7 +189,7 @@ export default function AdminAccountsPage() {
     );
   }, [allUsers, search]);
 
-  // Tài khoản đang khoá trong danh sách đang xem (đúng vai trò + từ khoá tìm kiếm) — dùng cho mở khoá hàng loạt.
+  // Tài khoản đang khóa trong danh sách đang xem (đúng vai trò + từ khóa tìm kiếm) — dùng cho mở khóa hàng loạt.
   const lockedInView = React.useMemo(() => filtered.filter(isUserDeleted), [filtered]);
 
 
@@ -463,7 +463,7 @@ export default function AdminAccountsPage() {
             tone="green"
           />
           <StaffStatCard
-            label="Đang bị khoá"
+            label="Đang bị khóa"
             value={allUsers.filter((u) => isUserDeleted(u)).length}
             icon={<LockKeyhole className="w-5 h-5" />}
             tone="red"
@@ -504,7 +504,7 @@ export default function AdminAccountsPage() {
                 className="h-10 shrink-0 gap-1.5 rounded-sm border-[var(--status-success-border)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)]"
               >
                 <LockKeyholeOpen className="w-4 h-4" />
-                Mở khoá {lockedInView.length} tài khoản
+                Mở khóa {lockedInView.length} tài khoản
               </Button>
             )}
             {canCreate && (
@@ -720,13 +720,13 @@ export default function AdminAccountsPage() {
       <ConfirmDialog
         open={batchOpen}
         onOpenChange={setBatchOpen}
-        title={`Mở khoá ${lockedInView.length} tài khoản?`}
+        title={`Mở khóa ${lockedInView.length} tài khoản?`}
         description={
           search.trim()
-            ? `Các tài khoản ${meta.label} đang khoá khớp với "${search.trim()}" sẽ được kích hoạt trở lại.`
-            : `Mọi tài khoản ${meta.label} đang khoá sẽ được kích hoạt trở lại.`
+            ? `Các tài khoản ${meta.label} đang khóa khớp với "${search.trim()}" sẽ được kích hoạt trở lại.`
+            : `Mọi tài khoản ${meta.label} đang khóa sẽ được kích hoạt trở lại.`
         }
-        confirmLabel="Mở khoá tất cả"
+        confirmLabel="Mở khóa tất cả"
         isPending={restoreBatch.isPending}
         onConfirm={() =>
           restoreBatch.mutate(

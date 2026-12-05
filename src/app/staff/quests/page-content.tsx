@@ -100,7 +100,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
         <DialogHeader>
           <DialogTitle className="text-content-heading">Chỉnh sửa nhiệm vụ</DialogTitle>
           <DialogDescription className="text-content-muted">
-            {quest?.questId} — mã nhiệm vụ không thể thay đổi vì là khoá liên kết với lịch sử tiến độ của user.
+            {quest?.questId} — mã nhiệm vụ không thể thay đổi vì là khóa liên kết với lịch sử tiến độ của user.
           </DialogDescription>
         </DialogHeader>
 
