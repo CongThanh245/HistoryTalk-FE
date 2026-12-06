@@ -30,6 +30,7 @@ import { QUESTION_TYPE_LABELS } from "@/features/quiz/question-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -666,22 +667,40 @@ export default function StaffQuizzesPage() {
 
             {editorMode === "edit" && originalQuiz && (() => {
               const currentPublished = publishedOverrides[originalQuiz.quizId] ?? originalQuiz.isPublished;
-              const StatusIcon = currentPublished ? EyeOff : Eye;
+              const StatusIcon = currentPublished ? Eye : EyeOff;
+              // A switch shows the current state at a glance; flipping it still asks for confirmation.
               return (
-                <Button
-                  type="button"
-                  variant="outline"
+                <div
                   className={cn(
-                    "w-full font-semibold gap-1.5 bg-transparent",
+                    "flex items-center gap-3 rounded-md border px-3 py-2.5 transition-colors",
                     currentPublished
-                      ? "border-accent-danger text-accent-danger"
-                      : "border-[var(--accent-teal)] text-[var(--accent-teal)]"
+                      ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)]"
+                      : "border-border-card bg-transparent",
                   )}
-                  onClick={() => setPublishTarget({ ...originalQuiz, isPublished: currentPublished })}
                 >
-                  <StatusIcon className="h-4 w-4" />
-                  {currentPublished ? "Ngừng xuất bản" : "Xuất bản"}
-                </Button>
+                  <StatusIcon
+                    className={cn(
+                      "h-4 w-4 shrink-0",
+                      currentPublished ? "text-[var(--status-success)]" : "text-content-muted",
+                    )}
+                  />
+                  <div className="min-w-0 flex-1">
+                    <Label htmlFor="quiz-published" className="text-sm font-semibold text-content-heading">
+                      {currentPublished ? "Đã xuất bản" : "Chưa xuất bản"}
+                    </Label>
+                    <p className="text-xs text-content-muted">
+                      {currentPublished ? "Người dùng đang thấy bộ đề này." : "Chỉ biên tập viên thấy bộ đề này."}
+                    </p>
+                  </div>
+                  <Switch
+                    id="quiz-published"
+                    checked={currentPublished}
+                    disabled={updateQuiz.isPending}
+                    onCheckedChange={() => setPublishTarget({ ...originalQuiz, isPublished: currentPublished })}
+                    className="data-[state=checked]:bg-[var(--status-success)]"
+                    aria-label="Xuất bản bộ đề"
+                  />
+                </div>
               );
             })()}
 
