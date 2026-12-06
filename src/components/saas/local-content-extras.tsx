@@ -169,7 +169,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
               </span>
             </div>
             <p className="text-sm text-content-muted">
-              {stats.lines} lời thoại · {stats.interactions} tương tác · ~{Math.max(1, Math.round(stats.seconds / 60))} phút
+              {stats.lines} lời thoại · {stats.interactions} tương tác · khoảng {Math.max(1, Math.round(stats.seconds / 60))} phút
             </p>
             {status.hint && <p className="text-xs text-content-muted">{status.hint}</p>}
           </div>

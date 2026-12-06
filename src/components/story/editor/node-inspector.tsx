@@ -518,7 +518,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         {[
           [String(stats.lines), "lời thoại"],
           [String(stats.interactions), "tương tác"],
-          stats.seconds < 60 ? [`${stats.seconds}s`, "ước tính"] : [`~${Math.round(stats.seconds / 60)}`, "phút"],
+          stats.seconds < 60 ? [`${stats.seconds}s`, "ước tính"] : [`${Math.round(stats.seconds / 60)}`, "phút ước tính"],
         ].map(([value, label]) => (
           <div key={label} className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-2.5 text-center">
             <p className="font-display text-[20px] font-bold leading-none">{value}</p>
