@@ -80,7 +80,7 @@ export function StaffPublishToggle({
               {showBlocked
                 ? (blockedMessage ?? "⚠ Cần hoàn tất thông tin bắt buộc trước khi xuất bản.")
                 : isPublished
-                  ? `${entityLabel} đang hiển thị công khai cho người dùng.`
+                  ? `${entityLabel.charAt(0).toUpperCase()}${entityLabel.slice(1)} đang hiển thị công khai cho người dùng.`
                   : `Bật để hiển thị ${entityLabel} cho người dùng.`}
             </p>
           )}

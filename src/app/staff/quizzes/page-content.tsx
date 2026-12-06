@@ -30,7 +30,7 @@ import { QUESTION_TYPE_LABELS } from "@/features/quiz/question-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Switch } from "@/components/ui/switch";
+import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -362,22 +362,25 @@ export default function StaffQuizzesPage() {
 
   const handleToggleActive = () => {
     if (!publishTarget) return;
-    const nextPublished = !publishTarget.isPublished;
+    setQuizPublished(publishTarget, !publishTarget.isPublished);
+  };
+
+  const setQuizPublished = (quiz: StaffQuizSet, nextPublished: boolean) => {
     updateQuiz.mutate(
       {
-        quizId: publishTarget.quizId,
+        quizId: quiz.quizId,
         payload: { isPublished: nextPublished },
       },
       {
         onSuccess: () => {
           toast.success(
             nextPublished
-              ? `Đã xuất bản bộ đề "${publishTarget.title}" cho người dùng.`
-              : `Đã ẩn bộ đề "${publishTarget.title}" khỏi người dùng.`,
+              ? `Đã xuất bản bộ đề "${quiz.title}" cho người dùng.`
+              : `Đã ẩn bộ đề "${quiz.title}" khỏi người dùng.`,
           );
           setPublishedOverrides((prev) => ({
             ...prev,
-            [publishTarget.quizId]: nextPublished,
+            [quiz.quizId]: nextPublished,
           }));
           refetchQuizzes();
           setPublishTarget(null);
@@ -667,40 +670,15 @@ export default function StaffQuizzesPage() {
 
             {editorMode === "edit" && originalQuiz && (() => {
               const currentPublished = publishedOverrides[originalQuiz.quizId] ?? originalQuiz.isPublished;
-              const StatusIcon = currentPublished ? Eye : EyeOff;
-              // A switch shows the current state at a glance; flipping it still asks for confirmation.
+              // Same switch as characters, events and stories, so publish state reads the same everywhere.
               return (
-                <div
-                  className={cn(
-                    "flex items-center gap-3 rounded-md border px-3 py-2.5 transition-colors",
-                    currentPublished
-                      ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)]"
-                      : "border-border-card bg-transparent",
-                  )}
-                >
-                  <StatusIcon
-                    className={cn(
-                      "h-4 w-4 shrink-0",
-                      currentPublished ? "text-[var(--status-success)]" : "text-content-muted",
-                    )}
-                  />
-                  <div className="min-w-0 flex-1">
-                    <Label htmlFor="quiz-published" className="text-sm font-semibold text-content-heading">
-                      {currentPublished ? "Đã xuất bản" : "Chưa xuất bản"}
-                    </Label>
-                    <p className="text-xs text-content-muted">
-                      {currentPublished ? "Người dùng đang thấy bộ đề này." : "Chỉ biên tập viên thấy bộ đề này."}
-                    </p>
-                  </div>
-                  <Switch
-                    id="quiz-published"
-                    checked={currentPublished}
-                    disabled={updateQuiz.isPending}
-                    onCheckedChange={() => setPublishTarget({ ...originalQuiz, isPublished: currentPublished })}
-                    className="data-[state=checked]:bg-[var(--status-success)]"
-                    aria-label="Xuất bản bộ đề"
-                  />
-                </div>
+                <StaffPublishToggle
+                  isPublished={currentPublished}
+                  disabled={updateQuiz.isPending}
+                  entityLabel="bộ đề"
+                  onPublish={() => setQuizPublished(originalQuiz, true)}
+                  onUnpublish={() => setQuizPublished(originalQuiz, false)}
+                />
               );
             })()}
 

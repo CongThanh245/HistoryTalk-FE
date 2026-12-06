@@ -107,12 +107,13 @@ export function LocalContextStory({
 
   return (
     <>
+      {/* Above the cover, not on it: an overlay here would sit on the cover's own heading. */}
+      {isDraft && (
+        <p className="mb-2 w-fit rounded-sm bg-[var(--status-warning-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--status-warning)]">
+          Kịch bản nháp · học sinh chưa thấy
+        </p>
+      )}
       <div className="relative overflow-hidden rounded-sm border border-[var(--text-primary)]" style={{ height }}>
-        {isDraft && (
-          <span className="absolute left-3 top-3 z-20 rounded-sm bg-[#D9B25C] px-2 py-0.5 text-[11px] font-bold text-[#111]">
-            Kịch bản nháp · học sinh chưa thấy
-          </span>
-        )}
         <ContextIntroCover
           event={asEvent(item)}
           script={script}

@@ -50,21 +50,21 @@ export function ContextIntroCover({
   const cover = event.imageUrl ? `url("${event.imageUrl}") center/cover no-repeat` : findBackground(firstBackground(script)).css;
 
   return (
-    <div className="relative flex h-full w-full flex-col overflow-hidden bg-black text-[#F5F2EA]">
+    <div className="@container relative flex h-full w-full flex-col overflow-hidden bg-black text-[#F5F2EA]">
       <div className="absolute inset-0 scale-105" style={{ background: cover }} />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0.2)_30%,rgba(0,0,0,0.88)_75%,rgba(0,0,0,0.95)_100%)]" />
       {script && narrator?.imageUrl && (
         <img
           src={narrator.imageUrl}
           alt=""
-          className="story-portrait-in pointer-events-none absolute bottom-0 right-[3%] h-[78%] w-auto object-contain object-bottom opacity-90 drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)] max-md:hidden"
+          className="story-portrait-in pointer-events-none absolute bottom-0 right-[3%] h-[78%] w-auto object-contain object-bottom opacity-90 drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)] @max-3xl:hidden"
         />
       )}
 
-      <div className="relative z-10 mt-auto flex w-full max-w-[560px] flex-col gap-4 overflow-y-auto p-5 pt-16 md:p-10">
+      <div className="relative z-10 mt-auto flex w-full max-w-[560px] flex-col gap-4 overflow-y-auto p-5 pt-16 @2xl:p-10">
         <div>
           <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Tìm hiểu sự kiện lịch sử</p>
-          <h2 className="mt-1 font-display text-[30px] font-bold leading-[1.05] drop-shadow-lg md:text-[40px]">{event.title}</h2>
+          <h2 className="mt-1 font-display text-[30px] font-bold leading-[1.05] drop-shadow-lg @2xl:text-[40px]">{event.title}</h2>
         </div>
 
         <div className="flex flex-col gap-2.5">
@@ -73,14 +73,14 @@ export function ContextIntroCover({
               type="button"
               autoFocus
               onClick={onStory}
-              className="group flex w-full cursor-pointer items-center gap-4 rounded-md border border-[#D9B25C]/70 bg-[rgba(20,16,12,0.78)] p-4 text-left backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#D9B25C] hover:bg-[rgba(32,25,16,0.9)] md:p-5"
+              className="group flex w-full cursor-pointer items-center gap-4 rounded-md border border-[#D9B25C]/70 bg-[rgba(20,16,12,0.78)] p-4 text-left backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-[#D9B25C] hover:bg-[rgba(32,25,16,0.9)] @2xl:p-5"
             >
               <span className="grid size-12 shrink-0 place-items-center rounded-sm bg-[var(--accent-gold)] text-white transition-transform group-hover:scale-105">
                 <BookOpenText className="size-6" />
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  <span className="text-[16px] font-bold md:text-[17px]">
+                  <span className="text-[16px] font-bold @2xl:text-[17px]">
                     {narrator ? `Nghe ${narrator.name} kể chuyện` : "Nghe kể chuyện"}
                   </span>
                   <span className="shrink-0 whitespace-nowrap rounded-sm bg-[#D9B25C] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
@@ -103,7 +103,7 @@ export function ContextIntroCover({
               className={
                 script
                   ? "group flex w-full cursor-pointer items-center gap-3 rounded-md border border-white/20 bg-black/45 px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-white/60"
-                  : "group flex w-full cursor-pointer items-center gap-4 rounded-md border border-white/40 bg-[rgba(20,16,12,0.78)] p-4 text-left backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-white md:p-5"
+                  : "group flex w-full cursor-pointer items-center gap-4 rounded-md border border-white/40 bg-[rgba(20,16,12,0.78)] p-4 text-left backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-white @2xl:p-5"
               }
             >
               <span
