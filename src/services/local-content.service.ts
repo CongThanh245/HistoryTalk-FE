@@ -116,7 +116,7 @@ export interface LocalContextPayload {
   /** Update only; null deletes the story. */
   storyScript?: StoryScript | null;
   contentScope?: LocalScope;
-  /** Replaces the class assignments; an empty list keeps the current ones (backend skips it). */
+  /** Replaces the class assignments; an empty list clears them (e.g. when switching to school-wide). */
   classIds?: string[];
   /** Create: defaults to true (published at once), false = draft. Update: true = publish, false = back to draft, omitted = keep. */
   isPublished?: boolean;
@@ -142,7 +142,7 @@ export interface LocalCharacterPayload {
   /** On update: replaces the links; [] clears them. */
   contextIds?: string[];
   contentScope?: LocalScope;
-  /** Replaces the class assignments; an empty list keeps the current ones (backend skips it). */
+  /** Replaces the class assignments; an empty list clears them (e.g. when switching to school-wide). */
   classIds?: string[];
   /** Create: defaults to true (published at once), false = draft. Update: true = publish, false = back to draft, omitted = keep. */
   isPublished?: boolean;
