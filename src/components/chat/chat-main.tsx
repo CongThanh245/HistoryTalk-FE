@@ -178,6 +178,11 @@ interface ChatMainProps {
   onOpenCitation?: (quote: string) => void;
   isTokenExhausted?: boolean;
   onTokenExhausted?: () => void;
+  /**
+   * The author's test chat in an editor (Content Admin, teacher): the learner's first-chat warning dialog is not
+   * shown there, it covered the form being edited as soon as the page opened. The inline AI footer stays.
+   */
+  authorPreview?: boolean;
 }
 
 export function ChatMain({
@@ -194,6 +199,7 @@ export function ChatMain({
   onOpenCitation,
   isTokenExhausted: isTokenExhaustedFromParent = false,
   onTokenExhausted,
+  authorPreview = false,
 }: ChatMainProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -1461,7 +1467,8 @@ export function ChatMain({
       <AiDisclaimerFooter />
       {/* Content authors test their own characters all day; the acknowledgement is for learners and teachers. */}
       {/* Wait for auth hydration so the dialog never flashes before the role is known. */}
-      {authHydrated && !isStaffOrAdmin && !pathname?.startsWith("/staff") && (
+      {/* A teacher test-chatting the character they are editing is an author too (authorPreview). */}
+      {authHydrated && !isStaffOrAdmin && !authorPreview && !pathname?.startsWith("/staff") && (
         <AiFirstChatNotice characterId={character.id} characterName={character.name} userId={user?.uid} />
       )}
 

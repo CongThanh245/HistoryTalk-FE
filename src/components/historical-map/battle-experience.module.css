@@ -626,6 +626,11 @@
   box-shadow: 4px 4px 0 rgba(0, 0, 0, .16);
   animation: caption-fade 300ms ease;
 }
+/* The image credit is a strip under the map: the caption sits above it instead of covering it. */
+.immersiveScene:has([data-map-source]) .sceneCaption,
+.previewScene:has([data-map-source]) .sceneCaption { bottom: 52px; max-height: calc(100% - 68px); }
+/* The character card sits bottom-right over the map: a long legend stops above it (and scrolls) instead of running under it. */
+.immersiveScene:has(.immersiveCharWrap) [data-map-legend] { max-height: max(160px, calc(100% - 270px)); }
 .sceneEyebrow { font-size: 10.5px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--gold-on-light); }
 .sceneCaption h2 { font-family: var(--font-display), var(--font-title), system-ui, sans-serif; font-size: 24px; font-weight: 800; line-height: 1.05; text-transform: uppercase; text-wrap: balance; color: var(--text-primary); }
 .sceneCaption p { font-size: 13.5px; line-height: 1.6; color: var(--text-tertiary); }

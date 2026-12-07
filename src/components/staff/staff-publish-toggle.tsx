@@ -20,6 +20,11 @@ interface StaffPublishToggleProps {
   onBlockedAttempt?: () => void;
   /** Smaller variant with no description text, for embedding in a page header */
   compact?: boolean;
+  /**
+   * Who sees it once published. HistoryTalk content is public ("người dùng"); a school's content only reaches its
+   * students, so its editors say so instead of "công khai cho người dùng".
+   */
+  audience?: string;
   className?: string;
 }
 
@@ -40,7 +45,10 @@ export function StaffPublishToggle({
   onBlockedAttempt,
   compact = false,
   className,
+  audience,
 }: StaffPublishToggleProps) {
+  const shownTo = audience ? `cho ${audience}` : "công khai cho người dùng";
+  const hiddenFrom = audience ?? "người dùng";
   const [pendingAction, setPendingAction] = React.useState<"publish" | "unpublish" | null>(null);
 
   const handleConfirm = () => {
@@ -80,8 +88,8 @@ export function StaffPublishToggle({
               {showBlocked
                 ? (blockedMessage ?? "⚠ Cần hoàn tất thông tin bắt buộc trước khi xuất bản.")
                 : isPublished
-                  ? `${entityLabel.charAt(0).toUpperCase()}${entityLabel.slice(1)} đang hiển thị công khai cho người dùng.`
-                  : `Bật để hiển thị ${entityLabel} cho người dùng.`}
+                  ? `${entityLabel.charAt(0).toUpperCase()}${entityLabel.slice(1)} đang hiển thị ${shownTo}.`
+                  : `Bật để hiển thị ${entityLabel} ${shownTo}.`}
             </p>
           )}
         </div>
@@ -119,13 +127,13 @@ export function StaffPublishToggle({
       <ConfirmDialog
         open={pendingAction !== null}
         onOpenChange={(open) => !open && setPendingAction(null)}
-        title={pendingAction === "unpublish" ? `Ẩn ${entityLabel} khỏi người dùng?` : `Xác nhận xuất bản ${entityLabel}?`}
+        title={pendingAction === "unpublish" ? `Ẩn ${entityLabel} khỏi ${hiddenFrom}?` : `Xác nhận xuất bản ${entityLabel}?`}
         description={
           pendingAction === "unpublish"
-            ? `Thao tác này sẽ ẩn ${entityLabel} khỏi người dùng. Bạn có thể xuất bản lại bất cứ lúc nào.`
-            : `Khi xuất bản, ${entityLabel} này sẽ được hiển thị công khai cho người dùng.`
+            ? `Thao tác này sẽ ẩn ${entityLabel} khỏi ${hiddenFrom}. Bạn có thể xuất bản lại bất cứ lúc nào.`
+            : `Khi xuất bản, ${entityLabel} này sẽ được hiển thị ${shownTo}.`
         }
-        confirmLabel={pendingAction === "unpublish" ? "Ẩn khỏi người dùng" : "Đồng ý, xuất bản"}
+        confirmLabel={pendingAction === "unpublish" ? (audience ? "Ẩn với học sinh" : "Ẩn khỏi người dùng") : "Đồng ý, xuất bản"}
         variant={pendingAction === "unpublish" ? "warning" : "primary"}
         onConfirm={handleConfirm}
       />

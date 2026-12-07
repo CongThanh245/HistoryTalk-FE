@@ -35,7 +35,6 @@ const TOOL_KEYS: Record<string, BattleSymbolType> = {
 /** Guided tour state per browser: "done" (finished) or "skipped". */
 const TOUR_KEY = "ht.battleEditor.tour";
 /** One-step spotlight on the phase bar, shown once to people who skipped the tour. */
-const PHASE_COACH_KEY = "ht.battleEditor.phaseCoach";
 /** Short walkthrough of "Thử thách trí nhớ", once per browser. */
 const PRACTICE_TOUR_KEY = "ht.battlePractice.tour";
 /** Short walkthrough of "Tự vẽ lược đồ", once per browser. */
@@ -51,7 +50,9 @@ const fingerprint = (text: string) => {
   return `${text.length}:${h >>> 0}`;
 };
 
-/** New maps start with two editable sides so admins can place symbols right away. */
+const DEFAULT_FACTION_NAMES = ["Quân ta", "Quân địch"];
+
+/** New maps start with two editable sides so admins can place symbols right away (replaced by the first real ones). */
 function withDefaultFactions(map: BattleMap): BattleMap {
   if (map.factions.length > 0) return map;
   return { ...map, factions: [
@@ -171,8 +172,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const [showPast, setShowPast] = useState(true);
   /** "Phân giai đoạn": every symbol shown with its phase number, for grouping after placing them all. */
   const [sorting, setSorting] = useState(false);
-  /** Spotlight tour on screen: the full first-visit walkthrough, or the single phase-bar step. */
-  const [tour, setTour] = useState<"full" | "phase" | null>(null);
+  /** Spotlight tour on screen (first visit, or reopened with the ? button). */
+  const [tour, setTour] = useState<"full" | null>(null);
   // First visit: walk through drawing → grouping into phases → narration → preview (skippable).
   const tourKey = practice ? PRACTICE_TOUR_KEY : sketch ? SKETCH_TOUR_KEY : TOUR_KEY;
   useEffect(() => {
@@ -180,13 +181,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     const t = window.setTimeout(() => setTour("full"), 700);
     return () => window.clearTimeout(t);
   }, []);
-  /** After skipping the tour, the first phase created gets one spotlight on the phase bar instead. */
-  const coachFirstPhase = () => {
-    if (readStore(tourKey) === "skipped" && !readStore(PHASE_COACH_KEY)) setTour("phase");
-  };
+  // A teacher who skipped the tour is not stopped again by a modal when creating the first phase: the phase bar
+  // carries its own hint, and the ? button reopens the walkthrough.
   const closeTour = (finished: boolean) => {
-    if (tour === "full") writeStore(tourKey, finished ? "done" : "skipped");
-    else writeStore(PHASE_COACH_KEY, "1");
+    writeStore(tourKey, finished ? "done" : "skipped");
     setTour(null);
   };
   /** List row being dragged, and where it would land (row id + side, or a phase button). */
@@ -284,14 +282,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const addPhase = () => {
     const phase = newPhase();
     update({ phases: [...phases, phase] });
-    if (phases.length === 0) coachFirstPhase();
     setPhaseId(phase.id); setSelectedId(null);
   };
   /** Moves symbols into a phase (null = background, "new" = a phase created for them). */
   const assignPhase = (ids: string[], target: string | null | "new") => {
     if (!ids.length) return;
     const created = target === "new" ? newPhase() : null;
-    if (created && phases.length === 0) coachFirstPhase();
     const id = created ? created.id : target;
     update({
       ...(created && { phases: [...phases, created] }),
@@ -347,7 +343,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     update({ phases: next });
     setPhaseId(next[0].id);
     setTab("symbols");
-    coachFirstPhase();
   };
   const activeIndex = activePhase ? phases.indexOf(activePhase) : -1;
   /** Practice on a map with phases: the battle is redrawn step by step (null = starting positions, then each phase). */
@@ -433,37 +428,40 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     },
   ];
 
-  const tourSteps: TourStep[] = tour === "phase" ? [{
-    target: '[data-tour="phase-bar"]',
-    title: "Thanh giai đoạn",
-    body: <>Bấm số để soạn từng giai đoạn. Muốn đưa ký hiệu vào giai đoạn: <b>kéo chuột khoanh vùng</b> (hoặc <kbd>Shift</kbd> + bấm) trên lược đồ, rồi chọn số trên thanh nhỏ hiện ngay cạnh. Nhãn ①② cho biết ký hiệu thuộc bước nào.</>,
-  }] : [
+  // A map without a background cannot take symbols yet ("Cần có ảnh nền…"): the walkthrough starts there.
+  const authorSteps: TourStep[] = [
+    ...(value.imageUrl ? [] : [{
+      target: '[data-tour="settings"]', before: () => setTab("image"),
+      title: "Thêm ảnh nền",
+      body: <>Dán đường dẫn hoặc tải lên ảnh nền của trận (lược đồ trống, bản đồ vùng…) và ghi nguồn ảnh. Có ảnh nền rồi mới đặt được ký hiệu.</>,
+    }]),
     {
       target: '[data-tour="settings"]', before: () => setTab("symbols"),
-      title: "1. Đặt ký hiệu",
+      title: "Đặt ký hiệu",
       body: <>Chọn phe và một ký hiệu (quân, mũi tên tiến công…) rồi bấm lên lược đồ. Với mũi tên: nhấn giữ và kéo theo đường đi.</>,
     },
     {
       target: '[data-tour="canvas"]',
-      title: "2. Vẽ hết diễn biến trước",
+      title: "Vẽ hết diễn biến trước",
       body: <>Cứ đặt toàn bộ ký hiệu của trận, chưa cần nghĩ tới thứ tự. Ký hiệu chưa chia sẽ hiện suốt trận («Luôn hiện»).</>,
     },
     {
       target: '[data-tour="canvas"]',
-      title: "3. Gom thành giai đoạn",
+      title: "Gom thành giai đoạn",
       body: <><b>Kéo chuột khoanh vùng</b> (hoặc <kbd>Shift</kbd> + bấm) các ký hiệu cùng một bước. Một thanh nhỏ hiện ngay cạnh: bấm <b>Tạo giai đoạn</b> hoặc số giai đoạn. Ký hiệu sẽ mang nhãn ①②.</>,
     },
     {
       target: '[data-tour="inspector"]',
-      title: "4. Viết lời thuyết minh",
+      title: "Viết lời thuyết minh",
       body: <>Mỗi giai đoạn có tên và lời thuyết minh ở cột này (khi đang chọn ký hiệu, cột này hiện cài đặt của ký hiệu; bỏ chọn để quay lại giai đoạn). Khi phát, ký hiệu của giai đoạn hiện dần theo giọng đọc.</>,
     },
     {
       target: '[data-tour="preview"]',
-      title: "5. Xem trước",
+      title: "Xem trước",
       body: <>Phát thử đúng như người học sẽ xem, trước khi bấm Lưu. Mở lại hướng dẫn này bất cứ lúc nào bằng nút <b>?</b>.</>,
     },
   ];
+  const tourSteps: TourStep[] = authorSteps.map((step, i) => ({ ...step, title: `${i + 1}. ${step.title}` }));
   const pickPhase = (id: string | null) => { setPhaseId(id); setSelectedId(null); setDrawingFrame(false); };
   const setCamera = (phase: BattlePhase, camera: BattlePhase["camera"]) => {
     changePhase(phase.id, { camera });
@@ -715,7 +713,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
             </ul>
             <form className={styles.factionRow} onSubmit={e => {
               e.preventDefault(); if (!newName.trim()) return;
-              const id = crypto.randomUUID(); update({ factions: [...value.factions, { id, name: newName.trim(), color: newColor }] }); setFactionId(id); setNewName("");
+              const id = crypto.randomUUID();
+              const faction = { id, name: newName.trim(), color: newColor };
+              // "Quân ta" / "Quân địch" only let a blank map start drawing: a real side replaces the first one still unused.
+              const spare = value.factions.find(f => DEFAULT_FACTION_NAMES.includes(f.name) && !value.symbols.some(s => s.factionId === f.id));
+              update({ factions: spare ? value.factions.map(f => f.id === spare.id ? faction : f) : [...value.factions, faction] });
+              setFactionId(id); setNewName("");
             }}>
               <input type="color" aria-label="Màu phe mới" value={newColor} onChange={e => setNewColor(e.target.value)} />
               <input aria-label="Tên phe mới" placeholder="Thêm phe, ví dụ: Quân Nguyên" value={newName} maxLength={80} onChange={e => setNewName(e.target.value)} />

@@ -573,7 +573,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
         </div>
       </>}
     </div>
-    {showSymbols && legendEntries.length > 0 && <section className={styles.legendCard} data-open={legendOpen} aria-label="Chú giải">
+    {showSymbols && legendEntries.length > 0 && <section className={styles.legendCard} data-open={legendOpen} data-map-legend aria-label="Chú giải">
       <header>
         <h3>{legendTitle || "Chú giải"}</h3>
         <button type="button" onClick={() => setLegendOpen(o => !o)} aria-expanded={legendOpen} aria-label={legendOpen ? "Thu gọn chú giải" : "Mở chú giải"}>
@@ -587,6 +587,6 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
       </ul>}
     </section>}
     </div>
-    {value.imageSource && <p className={styles.source}>Nguồn ảnh: {value.imageSource}</p>}
+    {value.imageSource && <p className={styles.source} data-map-source>Nguồn ảnh: {value.imageSource}</p>}
   </div>;
 }

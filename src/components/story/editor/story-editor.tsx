@@ -583,6 +583,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             canPublish={errorCount === 0}
             onBlockedAttempt={publish}
             entityLabel="kịch bản"
+            audience={repo.audienceLabel}
             onPublish={publish}
             onUnpublish={unpublish}
           />

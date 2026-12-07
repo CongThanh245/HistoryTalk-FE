@@ -1,7 +1,8 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- context covers and portraits come from any host */
-import { BookOpenText, ChevronRight, Clapperboard, Clock, GitBranch, CircleHelp, Play, Users } from "lucide-react";
+import Link from "next/link";
+import { BookOpenText, ChevronRight, Clapperboard, Clock, GitBranch, CircleHelp, Map as MapIcon, Play, Users } from "lucide-react";
 import { storyStats } from "@/features/story/graph-utils";
 import { findBackground } from "@/features/story/story-assets";
 import type { StoryScript } from "@/features/story/types";
@@ -31,6 +32,7 @@ export function ContextIntroCover({
   onStory,
   onVideo,
   onCharacters,
+  mapHref,
 }: {
   event: HistoricalEvent;
   script: StoryScript | null;
@@ -38,6 +40,8 @@ export function ContextIntroCover({
   onStory: () => void;
   onVideo: () => void;
   onCharacters: () => void;
+  /** The context's battle map page, when it has one: otherwise learners had to find it themselves under "Bản đồ". */
+  mapHref?: string;
 }) {
   const hasVideo = !!event.videoUrl;
   const counts = script
@@ -121,6 +125,19 @@ export function ContextIntroCover({
               </span>
               <Play className="size-4 shrink-0 fill-current opacity-70" />
             </button>
+          )}
+
+          {mapHref && (
+            <Link
+              href={mapHref}
+              className="group flex w-full items-center gap-3 rounded-md border border-white/20 bg-black/45 px-4 py-3 text-left backdrop-blur-md transition-colors hover:border-white/60"
+            >
+              <span className="grid size-9 shrink-0 place-items-center rounded-sm border border-white/30">
+                <MapIcon className="size-4" />
+              </span>
+              <span className="min-w-0 flex-1 text-[14px] font-semibold">Xem lược đồ trận đánh</span>
+              <ChevronRight className="size-4 shrink-0 opacity-70" />
+            </Link>
           )}
         </div>
 

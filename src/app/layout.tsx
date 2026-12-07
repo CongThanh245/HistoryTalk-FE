@@ -177,10 +177,11 @@ export default function RootLayout({
           <SchoolLockDialog />
           <AiJobWatcher />
           <Toaster
-            position="top-right"
+            position="top-center"
             // Top of the screen keeps toasts clear of the sticky save bars, the chat input and the mascot;
-            // 72px top leaves the modal close (X) button uncovered.
-            offset={{ top: 72, right: 24 }}
+            // centred, they no longer cover the page-header actions on the right ("Xem như học sinh", close X)
+            // or the title of a right-hand detail panel. 72px top leaves the modal close (X) button uncovered.
+            offset={{ top: 72 }}
             mobileOffset={{ top: 72 }}
             duration={4000}
             visibleToasts={3}

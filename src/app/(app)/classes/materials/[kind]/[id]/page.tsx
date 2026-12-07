@@ -12,6 +12,7 @@ import { EventDetailModal } from "@/components/event/event-detail-drawer";
 import { LocalScopeTag, QueryState, lifeYears } from "@/components/saas/local-content-ui";
 import { NeutralBadge, Panel, SaasShell } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
+import { isBattleMap } from "@/components/historical-map/battle-map.types";
 import { useRole } from "@/features/auth/usePermission";
 import { useLocalDocuments, useLocalItem, useStudentLocalContent, useStudentLocalItem, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import type { LocalItem, LocalKind } from "@/services/local-content.service";
@@ -172,6 +173,7 @@ function LocalContextDetail({ item, teacher }: { item: LocalItem; teacher?: bool
       documents={documents}
       onSelectCharacter={(id) => router.push(ROUTES.CHAT(id))}
       showQuiz={false}
+      mapHref={isBattleMap(item.battleMap) && item.battleMap.imageUrl ? `${ROUTES.CLASS_MAP}?battle=${item.id}&view=detail` : undefined}
       onClose={() => router.push(ROUTES.CLASS_MATERIALS)}
     />
   );

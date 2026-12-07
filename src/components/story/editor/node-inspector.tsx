@@ -480,7 +480,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
           <label className="flex cursor-pointer items-start justify-between gap-3 rounded-sm border border-[var(--border-strong)] p-3">
             <span>
               <span className="block text-[13px] font-semibold">Mở trò chuyện với nhân vật</span>
-              <span className="block text-[11.5px] text-[var(--text-muted)]">Như khi xem xong video giới thiệu hiện nay.</span>
+              <span className="block text-[11.5px] text-[var(--text-muted)]">Màn kết thúc có nút trò chuyện với các nhân vật của sự kiện lịch sử.</span>
             </span>
             <Switch checked={d.unlockCharacters} onCheckedChange={(unlockCharacters) => set({ unlockCharacters })} />
           </label>

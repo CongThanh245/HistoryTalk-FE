@@ -80,6 +80,8 @@ export type StoryRepo = {
    * Only school content has class scopes, so only the teacher repo has it.
    */
   describeAudience?: (characterId: string) => Promise<{ sentence: string; fix: string } | null>;
+  /** Who sees the published story, for the publish switch; omitted = HistoryTalk content, public to every user. */
+  audienceLabel?: string;
 };
 
 export const storyRepo = {
@@ -160,6 +162,7 @@ export function localStoryRepo(contextId: string): StoryRepo {
   return {
     backHref: ROUTES.TEACHING.LOCAL_EDIT(contextId, "CONTEXT", "story"),
     backLabel: "Về sự kiện lịch sử",
+    audienceLabel: "học sinh của trường",
     characterHref: (characterId, section) => ROUTES.TEACHING.LOCAL_EDIT(characterId, "CHARACTER", section),
 
     async describeAudience(characterId) {

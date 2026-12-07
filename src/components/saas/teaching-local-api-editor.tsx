@@ -469,6 +469,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                   disabled={busy}
                   canPublish
                   entityLabel={label}
+                  audience={form.scope === "SCHOOL_WIDE" ? "cả trường" : "học sinh các lớp được chọn"}
                   onPublish={() => setPublishOnCreate(true)}
                   onUnpublish={() => setPublishOnCreate(false)}
                 />
@@ -482,6 +483,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                     disabled={busy}
                     canPublish={form.scope === "SCHOOL_WIDE" || form.classIds.length > 0}
                     entityLabel={label}
+                    audience={form.scope === "SCHOOL_WIDE" ? "cả trường" : "học sinh các lớp được chọn"}
                     onPublish={() => saveChecked(true)}
                     onUnpublish={hideChecked}
                     onBlockedAttempt={() => {
@@ -639,7 +641,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className="relative flex w-[600px] shrink-0 flex-col border-r border-[var(--card-light-border)]" style={{ width: formResize.width }}>
             {formResize.handle}
             <div className="shrink-0 border-b border-[var(--card-light-border)] px-6">
-              <TabsList className="flex h-11 w-full justify-start gap-4 overflow-x-auto overflow-y-hidden px-0 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:text-[13px]">
+              {/* Wraps instead of scrolling: with a hidden scrollbar the last tab was cut ("6. Người xe") with no hint. */}
+              <TabsList className="flex h-auto min-h-11 w-full flex-wrap justify-start gap-x-4 gap-y-0 px-0 py-0 [&>button]:h-11 [&>button]:text-[13px]">
                 {tabItems}
               </TabsList>
             </div>

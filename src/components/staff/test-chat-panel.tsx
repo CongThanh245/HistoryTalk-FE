@@ -115,6 +115,7 @@ export function TestChatPanel({
           sessionId={chat.sessionId}
           onSessionCreated={chat.onSessionCreated}
           initializingLabel={chat.initializingLabel}
+          authorPreview
         />
       ) : (
         <div className="relative flex flex-1 flex-col items-center justify-center p-12">

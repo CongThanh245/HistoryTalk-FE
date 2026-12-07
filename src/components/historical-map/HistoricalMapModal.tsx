@@ -369,7 +369,10 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
     if (!isAdmin || !activeContextId) return;
     setPanelDismissed(false);
     setSelectedPin(null);
-    setDraftCoordinates(null);
+    // Moving a place starts from where it is: the panel shows its coordinates (not "Tìm địa danh…" as if there
+    // were none) and the map flies there, so the author sees what they are moving.
+    setDraftCoordinates(pin ? { latitude: pin.latitude, longitude: pin.longitude } : null);
+    if (pin) setSearchFocus({ key: `pin:${pin.pinId}:${Date.now()}`, latitude: pin.latitude, longitude: pin.longitude, zoom: 9 });
     setEditingPin(pin);
     setIsAdding(true);
     setNoteEditor(null);
