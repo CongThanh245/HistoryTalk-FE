@@ -139,7 +139,9 @@ export interface ApiSchool {
   baseCustomTokenQuota?: number | null;
   maxStudents?: number | null;
   maxTeachers?: number | null;
+  /** Accepted by the school's own School Admin on first sign-in, not when the school is created. */
   localHistoryPolicyAccepted: boolean;
+  localHistoryPolicyAcceptedAt?: string | null;
   status: SchoolStatus;
   createdAt: string;
 }
@@ -150,8 +152,6 @@ export interface CreateSchoolPayload {
   contactEmail: string;
   contactPhone?: string;
   packageType: EnterprisePackage;
-  /** Must be true. */
-  localHistoryPolicyAccepted: boolean;
 }
 
 export interface CreateSchoolAdminPayload {
@@ -431,6 +431,15 @@ export const schoolService = {
   },
 
   // School Admin
+  getMySchool: async (): Promise<ApiSchool> => {
+    const res = await axiosClient.get("/school-admin/my-school");
+    return res.data.data;
+  },
+  /** The School Admin accepts the teacher-content commitment for the school (asked on first sign-in). */
+  acceptLocalHistoryPolicy: async (): Promise<ApiSchool> => {
+    const res = await axiosClient.post("/school-admin/my-school/local-history-policy");
+    return res.data.data;
+  },
   getTokenQuota: async (): Promise<SchoolTokenQuota> => {
     const res = await axiosClient.get("/school-admin/token-quota");
     return res.data.data;

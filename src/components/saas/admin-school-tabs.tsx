@@ -40,10 +40,13 @@ export function SchoolInfoTab({ school }: { school: ApiSchool }) {
             {school.localHistoryPolicyAccepted ? (
               <span className="inline-flex items-center gap-1.5 text-[var(--status-success)]">
                 <Check className="h-4 w-4" aria-hidden="true" /> Đã đồng ý
+                {school.localHistoryPolicyAcceptedAt && (
+                  <span className="tabular-nums text-content-muted">· {formatDateTime(school.localHistoryPolicyAcceptedAt)}</span>
+                )}
               </span>
             ) : (
-              <span className="inline-flex items-center gap-1.5 text-[var(--accent-danger)]">
-                <X className="h-4 w-4" aria-hidden="true" /> Chưa đồng ý
+              <span className="inline-flex items-center gap-1.5 text-[var(--status-warning)]">
+                <X className="h-4 w-4" aria-hidden="true" /> Chờ quản trị trường xác nhận khi đăng nhập lần đầu
               </span>
             )}
           </InfoItem>

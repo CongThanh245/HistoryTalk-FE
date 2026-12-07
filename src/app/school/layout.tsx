@@ -6,6 +6,7 @@ import React from "react";
 import SchoolSidebar from "@/components/layouts/sidebar/school-sidebar";
 import { SidebarProvider } from "@/components/layouts/sidebar/sidebar-context";
 import { ForcedPasswordChangeGuard } from "@/components/auth/ForcedPasswordChangeGuard";
+import { SchoolPolicyConsent } from "@/components/saas/school-policy-consent";
 
 /** School Admin workspace (gói trường học). Access is enforced by the auth middleware. */
 export default function SchoolLayout({ children }: { children: React.ReactNode }) {
@@ -24,6 +25,7 @@ export default function SchoolLayout({ children }: { children: React.ReactNode }
             >
               {children}
             </main>
+            <SchoolPolicyConsent />
           </div>
         </div>
       </SidebarProvider>
