@@ -46,7 +46,7 @@ export async function provision(): Promise<Fixtures> {
 
   const school = await api<{ id: string; schoolCode: string; name: string }>("POST", "/admin/schools", {
     token: sys.accessToken,
-    body: { name: `E2E School ${stamp}`, contactEmail: `contact.${stamp}@${domain}`, packageType: "ENTERPRISE_SMALL", localHistoryPolicyAccepted: true },
+    body: { name: `E2E School ${stamp}`, contactEmail: `contact.${stamp}@${domain}`, packageType: "ENTERPRISE_SMALL" },
   });
 
   const adminEmail = `admin.${stamp}@${domain}`;
@@ -55,6 +55,9 @@ export async function provision(): Promise<Fixtures> {
     body: { schoolId: school.id, fullName: `E2E Quản Trị ${stamp}`, email: adminEmail },
   });
   const sa = await loginAndSettlePassword(adminEmail, admin.initialPassword, E2E_PASSWORD);
+  // The School Admin accepts the teacher-content commitment on first sign-in; otherwise its dialog covers every
+  // school page and teachers cannot create local content. An older BE (no endpoint) already accepted it on creation.
+  await api("POST", "/school-admin/my-school/local-history-policy", { token: sa.accessToken }).catch(() => undefined);
 
   const teacherEmail = `gv.${stamp}@${domain}`;
   const teacher = await api<{ uid: string; initialPassword: string }>("POST", "/school-admin/teachers", {
