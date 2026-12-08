@@ -87,7 +87,16 @@ function ToolButton({ label, onClick, disabled, children }: { label: string; onC
   );
 }
 
-function SaveStatus({ saving, savedAt, storage, failed }: { saving: boolean; savedAt: Date | null; storage: StoryStorage; failed: boolean }) {
+function SaveStatus({ saving, savedAt, storage, failed, held }: { saving: boolean; savedAt: Date | null; storage: StoryStorage; failed: boolean; held: boolean }) {
+  if (held)
+    return (
+      <span
+        className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-gold)]"
+        title="Kịch bản đang xuất bản nên chỉ lưu khi không còn lỗi. Học sinh vẫn xem bản đã lưu trước đó. Muốn lưu nháp khi còn lỗi: gỡ xuất bản."
+      >
+        <CloudOff className="size-3.5" /> Chưa lưu · sửa hết lỗi để cập nhật bản xuất bản
+      </span>
+    );
   if (saving)
     return (
       <span className="flex items-center gap-1.5 text-[12px] text-[var(--text-muted)]">
@@ -191,6 +200,8 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const pendingRef = useRef(false);
   /** Message of the last failed save (the server says why a publish was refused). */
   const lastErrorRef = useRef("");
+  /** True while the story is published and has errors: changes stay in the editor, not on the server. */
+  const holdRef = useRef(false);
   const [publishBlock, setPublishBlock] = useState<string | null>(null);
   const cast = useStoryEditor((s) => s.cast);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -248,6 +259,11 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
 
   /** Saves the current story; saves run one after another so an older one never lands last. */
   const saveNow = useCallback((opts?: { quiet?: boolean }): Promise<StoryStorage | null> => {
+    // A published story with errors is not sent: students keep the last good version until the errors are fixed.
+    if (holdRef.current) {
+      pendingRef.current = true;
+      return Promise.resolve(null);
+    }
     pendingRef.current = false;
     const run = async () => {
       const doc = toDoc();
@@ -338,6 +354,12 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   );
   const errorCount = issues.filter((i) => i.level === "error").length;
   const warningCount = issues.length - errorCount;
+  const held = meta?.status === "published" && errorCount > 0;
+  // Once the errors are fixed, send what was held back.
+  useEffect(() => {
+    holdRef.current = held;
+    if (!held && pendingRef.current && status === "ready") void saveNow();
+  }, [held, status, saveNow]);
   const selected = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   // Vừa xem vừa sửa: clicking a card while the docked preview is open plays from that card (the start card
   // plays from the beginning).
@@ -483,6 +505,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
 
   const unpublish = () => {
     updateMeta({ status: "draft" });
+    holdRef.current = false;
     void saveNow().then((where) => {
       if (where) toast.success("Đã gỡ xuất bản", { description: "Học sinh sẽ thấy lại video giới thiệu (nếu có)." });
     });
@@ -496,6 +519,10 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
+        if (holdRef.current) {
+          toast.error("Chưa lưu: kịch bản đang xuất bản còn lỗi", { description: "Sửa hết lỗi ở bảng bên phải, hoặc gỡ xuất bản để lưu nháp." });
+          return;
+        }
         void saveNow().then((where) => where && toast.success("Đã lưu"));
         return;
       }
@@ -572,7 +599,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </div>
             <div className="flex items-center gap-3 px-1.5">
               <span className="truncate text-[12px] text-[var(--text-muted)]">{meta?.contextName}</span>
-              <SaveStatus saving={saving} savedAt={savedAt} storage={storage} failed={saveFailed} />
+              <SaveStatus saving={saving} savedAt={savedAt} storage={storage} failed={saveFailed} held={held} />
             </div>
           </div>
 
