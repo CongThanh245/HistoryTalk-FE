@@ -55,6 +55,10 @@ export function StaffPublishToggle({
   const hiddenFrom = audience ?? "người dùng";
   const [pendingAction, setPendingAction] = React.useState<"publish" | "unpublish" | null>(null);
   const [saveChanges, setSaveChanges] = React.useState(true);
+  // The dialog keeps its text while it fades out: reading pendingAction (null once closed) flashed the
+  // "xuất bản" wording after "Hủy" on the hide dialog.
+  const [shownAction, setShownAction] = React.useState<"publish" | "unpublish">("publish");
+  if (pendingAction && pendingAction !== shownAction) setShownAction(pendingAction);
 
   const handleConfirm = () => {
     if (pendingAction === "publish") onPublish();
@@ -133,17 +137,17 @@ export function StaffPublishToggle({
       <ConfirmDialog
         open={pendingAction !== null}
         onOpenChange={(open) => !open && setPendingAction(null)}
-        title={pendingAction === "unpublish" ? `Ẩn ${entityLabel} khỏi ${hiddenFrom}?` : `Xác nhận xuất bản ${entityLabel}?`}
+        title={shownAction === "unpublish" ? `Ẩn ${entityLabel} khỏi ${hiddenFrom}?` : `Xác nhận xuất bản ${entityLabel}?`}
         description={
-          pendingAction === "unpublish"
+          shownAction === "unpublish"
             ? `Thao tác này sẽ ẩn ${entityLabel} khỏi ${hiddenFrom}. Bạn có thể xuất bản lại bất cứ lúc nào.`
             : `Khi xuất bản, ${entityLabel} này sẽ được hiển thị ${shownTo}.`
         }
-        confirmLabel={pendingAction === "unpublish" ? (audience ? "Ẩn với học sinh" : "Ẩn khỏi người dùng") : "Đồng ý, xuất bản"}
-        variant={pendingAction === "unpublish" ? "warning" : "primary"}
+        confirmLabel={shownAction === "unpublish" ? (audience ? "Ẩn với học sinh" : "Ẩn khỏi người dùng") : "Đồng ý, xuất bản"}
+        variant={shownAction === "unpublish" ? "warning" : "primary"}
         onConfirm={handleConfirm}
       >
-        {pendingAction === "unpublish" && unsavedChanges && (
+        {shownAction === "unpublish" && unsavedChanges && (
           <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm">
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent-gold)]" checked={saveChanges} onChange={(e) => setSaveChanges(e.target.checked)} />
             <span>

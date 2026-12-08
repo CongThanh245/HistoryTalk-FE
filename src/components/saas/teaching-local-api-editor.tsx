@@ -365,7 +365,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     try {
       await mutations.remove.mutateAsync({ kind, id: item.id });
       toast.success(`Đã chuyển “${item.name}” vào thùng rác`);
-      router.push(ROUTES.TEACHING.LOCAL);
+      router.push(`${ROUTES.TEACHING.LOCAL}?kind=${kind}`);
     } catch (error) {
       toast.error(apiErrorMessage(error, "Không xóa được nội dung. Vui lòng thử lại."));
     }
@@ -452,7 +452,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const headerRow = (
     <>
           <Link
-            href={ROUTES.TEACHING.LOCAL}
+            href={`${ROUTES.TEACHING.LOCAL}?kind=${kind}`}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-content-muted transition-colors hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
             aria-label="Về Soạn tư liệu"
           >
@@ -774,7 +774,7 @@ function LocalReadOnlyView({ kind, item, myUid }: { kind: LocalKind; item: Local
 
   return (
     <div className="space-y-5">
-      <Link href={ROUTES.TEACHING.LOCAL} className="archive-link text-sm">
+      <Link href={`${ROUTES.TEACHING.LOCAL}?kind=${kind}`} className="archive-link text-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Soạn tư liệu
       </Link>
 
