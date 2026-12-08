@@ -536,8 +536,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
             {docked && (
-              <div className="mt-6 border-t border-[var(--border-default)] pt-5">
-                <ContentChecklist items={checklist} onGo={goTo} columns />
+              <div className="mt-4 border-t border-[var(--border-default)] pt-3">
+                <ContentChecklist items={checklist} onGo={goTo} />
               </div>
             )}
           </StaffFormSection>
@@ -723,33 +723,38 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 }
 
 /** "Tình trạng nội dung": what is still missing, each line jumps to its section. */
-function ContentChecklist({
-  items,
-  onGo,
-  columns = false,
-}: {
-  items: { label: string; done: boolean; tab: Tab }[];
-  onGo: (tab: Tab) => void;
-  /** Two columns, inside the form (beside the docked chat), like the Content Admin's. */
-  columns?: boolean;
-}) {
+/** Compact: a heading with the count, then one wrapping row of small chips (missing ones first, in amber). */
+function ContentChecklist({ items, onGo }: { items: { label: string; done: boolean; tab: Tab }[]; onGo: (tab: Tab) => void }) {
+  const done = items.filter((c) => c.done).length;
+  const ordered = [...items.filter((c) => !c.done), ...items.filter((c) => c.done)];
   return (
     <>
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">Tình trạng nội dung</p>
-      <ul className={cn("mt-3", columns ? "grid gap-x-6 gap-y-1 sm:grid-cols-2" : "space-y-1")}>
-        {items.map((c) => (
+      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">
+        Tình trạng nội dung ·{" "}
+        <span className={done === items.length ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}>
+          {done}/{items.length} xong
+        </span>
+      </p>
+      <ul className="mt-2 flex flex-wrap gap-1.5">
+        {ordered.map((c) => (
           <li key={c.label}>
             <button
               type="button"
               onClick={() => onGo(c.tab)}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
+              title={c.done ? "Đã có · bấm để xem" : "Còn thiếu · bấm để bổ sung"}
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors",
+                c.done
+                  ? "border-[var(--border-default)] text-content-text hover:bg-[var(--status-neutral-bg)]"
+                  : "border-[var(--status-warning)] bg-[var(--status-warning-bg)] font-semibold text-[var(--status-warning)] hover:brightness-95",
+              )}
             >
               {c.done ? (
-                <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
+                <Check className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
               ) : (
-                <CircleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-label="Còn thiếu" />
+                <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-label="Còn thiếu" />
               )}
-              <span className={c.done ? "text-content-heading" : "text-content-text"}>{c.label}</span>
+              {c.label}
             </button>
           </li>
         ))}
