@@ -612,8 +612,8 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
   // An empty one invites the action itself, so it reads as a button rather than a status.
   const label =
-    // Plain states like the "Trạng thái" column; who sees it is in the hint (and the "Người xem" column).
-    state === "published" ? "Đã xuất bản" : state === "draft" ? "Bản nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
+    // Not "Đã xuất bản": the "Trạng thái" column next to it already says that about the event itself.
+    state === "published" ? "Có kịch bản" : state === "draft" ? "Kịch bản nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
   const hint =
     state === "published"
       ? "Học sinh xem kịch bản này thay cho video giới thiệu."
