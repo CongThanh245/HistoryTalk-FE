@@ -10,11 +10,14 @@ export const metadata = pageMetadata(
   "Câu chuyện, sứ mệnh và đội ngũ đứng sau HistoryTalk: nền tảng học Lịch sử Việt Nam bằng trò chuyện với nhân vật lịch sử được tái hiện bằng AI.",
 );
 
-/**
- * Team members, shown as cards once filled in (name, role, optional photo). Until then the team section shows the
- * team's make-up only, never invented names.
- */
-const TEAM: { name: string; role: string; group: "dev" | "design"; photo?: string }[] = [];
+/** Team members, shown as portrait cards under the team's make-up. Roles are only written when known. */
+const TEAM: { name: string; role?: string; group: "dev" | "design"; photo?: string }[] = [
+  { name: "Nguyễn Công Thành", group: "dev", photo: "/team/nguyen-cong-thanh.webp" },
+  { name: "Nguyễn Minh Trí", group: "dev", photo: "/team/nguyen-minh-tri.webp" },
+  { name: "Võ Đồng Đức Khải", group: "dev", photo: "/team/vo-dong-duc-khai.webp" },
+  { name: "Trần Quốc Dinh", group: "dev", photo: "/team/tran-quoc-dinh.webp" },
+  { name: "Đỗ Quốc Bảo", group: "dev", photo: "/team/do-quoc-bao.webp" },
+];
 
 const VALUES = [
   {
@@ -174,7 +177,7 @@ export default function AboutPage() {
               count={5}
               title="Thành viên phát triển"
               body="Thiết kế sản phẩm, xây dựng web, mobile, máy chủ và dịch vụ AI."
-              members={developers}
+              members={[]}
             />
             <TeamGroup
               icon={Palette}
@@ -184,6 +187,24 @@ export default function AboutPage() {
               members={designers}
             />
           </div>
+
+          {developers.length > 0 && (
+            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+              {developers.map((m) => (
+                <li key={m.name} className="overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-main)">
+                  <div className="relative aspect-[3/4] bg-(--bg-deep)">
+                    {m.photo && (
+                      <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw" className="object-cover object-top" />
+                    )}
+                  </div>
+                  <div className="border-t border-(--text-primary) px-3 py-2.5">
+                    <p className="font-display text-[15px] font-extrabold leading-tight">{m.name}</p>
+                    <p className="mt-0.5 text-[13px] text-(--text-muted)">{m.role ?? "Thành viên phát triển"}</p>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
         </Container>
       </section>
 
