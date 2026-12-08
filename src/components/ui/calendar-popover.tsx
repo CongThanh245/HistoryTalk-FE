@@ -164,7 +164,8 @@ export function partOfDay(hour: number): string {
   if (hour < 18) return "chiều";
   return "tối";
 }
-const MINUTES = ["00", "05", "10", "15", "20", "25", "30", "35", "40", "45", "50", "55", "59"];
+// Every minute (00–59): a deadline like 21:56 is picked, not only typed.
+const MINUTES = Array.from({ length: 60 }, (_, i) => String(i).padStart(2, "0"));
 
 /** Hour and minute columns for a 24h "HH:mm" time; any minute can still be typed in the field. */
 export function TimePopover({

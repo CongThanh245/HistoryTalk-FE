@@ -223,7 +223,9 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
 
   const Field = component ?? "input";
   return (
-    <div className={cn("grid grid-cols-[minmax(0,1fr)_8.5rem] gap-2", wrapperClassName)}>
+    // items-start: the "Buổi …" caption makes the time column taller; stretched, the date field's box grew too and
+    // its calendar icon (centred in that box) dropped below the input.
+    <div className={cn("grid grid-cols-[minmax(0,1fr)_8.5rem] items-start gap-2", wrapperClassName)}>
       <DateInput
         id={id}
         value={date}
@@ -250,7 +252,7 @@ export function DateTimeInput({ value, onValueChange, component, className, wrap
           aria-label="Giờ (24h)"
           value={time}
           disabled={disabled}
-          className={cn("pr-[4.5rem] tabular-nums", className)}
+          className={cn("pr-9 tabular-nums", className)}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
             const t = maskTime(e.target.value);
             setTime(t);
