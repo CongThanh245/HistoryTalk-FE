@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
 import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
@@ -251,6 +251,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const { classes } = useMyApiClassrooms("TEACHER");
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
+  /** The form as last saved (or loaded): "Lưu thay đổi" is only lit when the form differs from it. */
+  const [savedForm, setSavedForm] = React.useState(() => JSON.stringify(initialForm(item)));
   /** Create mode: starts hidden (draft) like the Content Admin; the toggle publishes on create. */
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /**
@@ -315,6 +317,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       toast.error(found[1]);
       return false;
     }
+    const submitted = JSON.stringify(form);
     try {
       let saved: LocalItem;
       if (kind === "CONTEXT") {
@@ -342,7 +345,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         }
       }
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
-      else setShowErrors(false);
+      else {
+        setShowErrors(false);
+        setSavedForm(submitted);
+      }
       return true;
     } catch (error) {
       toast.error(apiErrorMessage(error, "Không lưu được nội dung. Vui lòng thử lại."));
@@ -388,41 +394,28 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     storyChecked && sharingDirty ? void cascade.guard([item!.id], "lưu", () => void save(publish)) : void save(publish);
 
   // Uploads only fill the form: say which button at the bottom keeps them (it differs between create and edit).
-  const saveHint = !item
-    ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.`
-    : published || state === "HIDDEN"
-      ? "Bấm «Lưu thay đổi» ở cuối trang để cập nhật."
-      : "Bấm «Lưu & xuất bản» ở cuối trang để cập nhật.";
+  const saveHint = !item ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.` : "Bấm «Lưu thay đổi» ở cuối trang để cập nhật.";
+  /** Unsaved form changes: lights "Lưu thay đổi"; links to the full-screen story editor ask before leaving them. */
+  const formDirty = JSON.stringify(form) !== savedForm;
+  // Editing only saves: the status stays as it is (publishing / hiding is the header switch, which also saves).
+  const saveButton = (
+    <button type="button" className="btn-crimson disabled:opacity-50" onClick={() => saveChecked()} disabled={busy || !formDirty}>
+      {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : formDirty ? <Save className="h-4 w-4" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
+      {saving ? "Đang lưu..." : formDirty ? "Lưu thay đổi" : "Đã lưu"}
+    </button>
+  );
 
-  const actions = published ? (
-    <>
-      <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
-        <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
-      </button>
-    </>
-  ) : !item ? (
+  const actions = !item ? (
     // Creating publishes to the classes picked in "Người xem", unless the header switch was turned off (draft).
     <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(publishOnCreate)} disabled={busy}>
       {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
       {saving ? "Đang tạo..." : `Tạo ${label}`}
     </button>
   ) : (
-    <>
-      {/* Hidden items may be edited without showing them again; old drafts just get published. */}
-      {state === "HIDDEN" && (
-        <button type="button" className="btn-line disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
-          <Save className="h-4 w-4" aria-hidden="true" /> Lưu thay đổi
-        </button>
-      )}
-      <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(true)} disabled={busy}>
-        <Send className="h-4 w-4" aria-hidden="true" /> {saving ? "Đang lưu..." : state === "HIDDEN" ? "Lưu & hiện lại" : "Lưu & xuất bản"}
-      </button>
-    </>
+    saveButton
   );
 
   const sectionNo = (t: Tab) => tabs.indexOf(t) + 1;
-  /** Unsaved form changes: links to the full-screen story editor ask before leaving them behind. */
-  const formDirty = JSON.stringify(form) !== JSON.stringify(initialForm(item));
   const docCount = documents.data?.length ?? 0;
   const ctxForm = form.ctx;
   // "Tình trạng nội dung", like the Content Admin's: what is still missing, each line jumps to its section.
@@ -445,8 +438,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     : state === "PUBLISHED"
       ? `Đang hiển thị cho học sinh · cập nhật ${formatDate(item.updatedAt)}`
       : state === "HIDDEN"
-        ? "Đang ẩn với học sinh"
-        : "Chưa xuất bản";
+        ? "Đang ẩn với học sinh · bật Xuất bản ở đầu trang để hiện lại"
+        : "Bản nháp · bật Xuất bản ở đầu trang khi sẵn sàng";
 
   // Pieces shared by the two layouts below.
   const headerRow = (
@@ -510,6 +503,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             <p className="flex items-center gap-1.5 truncate text-xs text-content-muted">
               {form.scope === "SCHOOL_WIDE" ? <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               Học sinh thấy: {audience}
+              <span aria-hidden="true">·</span>
+              <ContentStatus items={checklist} onGo={goTo} />
             </p>
           </div>
           {canTestChat && !showChat && (
@@ -535,11 +530,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     <>
           <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
-            {docked && (
-              <div className="mt-4 border-t border-[var(--border-default)] pt-3">
-                <ContentChecklist items={checklist} onGo={goTo} />
-              </div>
-            )}
           </StaffFormSection>
 
           {/* Same order as the Content Admin's form (Cơ bản · Media · Nội dung · Tài liệu · Sự kiện lịch sử), then
@@ -691,7 +681,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
       <div className="grid w-full flex-1 items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">{formSections}</div>
-        {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
+        {/* ── Right: cover, pinned under the sticky header (the content status is in the header) ── */}
         <aside className="space-y-4 lg:sticky lg:top-[124px]">
           <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
             {isValidUrl(imageUrl) ? (
@@ -707,9 +697,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               </button>
             )}
           </div>
-          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
-            <ContentChecklist items={checklist} onGo={goTo} />
-          </div>
         </aside>
       </div>
 
@@ -723,43 +710,29 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 }
 
 /** "Tình trạng nội dung": what is still missing, each line jumps to its section. */
-/** Compact: a heading with the count, then one wrapping row of small chips (missing ones first, in amber). */
-function ContentChecklist({ items, onGo }: { items: { label: string; done: boolean; tab: Tab }[]; onGo: (tab: Tab) => void }) {
-  const done = items.filter((c) => c.done).length;
-  const ordered = [...items.filter((c) => !c.done), ...items.filter((c) => c.done)];
+/**
+ * The content status in the page header, beside "Học sinh thấy": "Đủ nội dung 4/4", or what is still missing.
+ * A click opens the first missing part; the tooltip lists every part.
+ */
+function ContentStatus({ items, onGo }: { items: { label: string; done: boolean; tab: Tab }[]; onGo: (tab: Tab) => void }) {
+  const missing = items.filter((c) => !c.done);
+  const done = items.length - missing.length;
+  const title = items.map((c) => `${c.done ? "✓" : "!"} ${c.label}`).join("\n");
   return (
-    <>
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">
-        Tình trạng nội dung ·{" "}
-        <span className={done === items.length ? "text-[var(--status-success)]" : "text-[var(--status-warning)]"}>
-          {done}/{items.length} xong
-        </span>
-      </p>
-      <ul className="mt-2 flex flex-wrap gap-1.5">
-        {ordered.map((c) => (
-          <li key={c.label}>
-            <button
-              type="button"
-              onClick={() => onGo(c.tab)}
-              title={c.done ? "Đã có · bấm để xem" : "Còn thiếu · bấm để bổ sung"}
-              className={cn(
-                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs transition-colors",
-                c.done
-                  ? "border-[var(--border-default)] text-content-text hover:bg-[var(--status-neutral-bg)]"
-                  : "border-[var(--status-warning)] bg-[var(--status-warning-bg)] font-semibold text-[var(--status-warning)] hover:brightness-95",
-              )}
-            >
-              {c.done ? (
-                <Check className="h-3.5 w-3.5 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
-              ) : (
-                <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-label="Còn thiếu" />
-              )}
-              {c.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
+    <button
+      type="button"
+      onClick={() => onGo((missing[0] ?? items[0]).tab)}
+      title={title}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1 truncate rounded-full px-1.5 font-semibold hover:underline",
+        missing.length ? "text-[var(--status-warning)]" : "text-[var(--status-success)]",
+      )}
+    >
+      {missing.length ? <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+      <span className="truncate">
+        {missing.length ? `Còn thiếu: ${missing.map((c) => c.label).join(", ")} (${done}/${items.length})` : `Đủ nội dung ${done}/${items.length}`}
+      </span>
+    </button>
   );
 }
 

@@ -54,12 +54,9 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
     });
   };
 
+  // Sits under the form's own "Sự kiện lịch sử" section title: no card, no second heading.
   return (
-    <Panel>
-      <SectionHeading
-        title="Sự kiện lịch sử liên kết"
-        description="Nhân vật xuất hiện trong các sự kiện lịch sử này. Học sinh chọn sự kiện lịch sử để trò chuyện với nhân vật trong đúng sự kiện."
-      />
+    <div className="space-y-4">
       {linked.isPending ? (
         <p className="text-sm text-content-muted">Đang tải...</p>
       ) : linked.isError ? (
@@ -116,7 +113,7 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
         </div>
       )}
       {cascade.dialog}
-    </Panel>
+    </div>
   );
 }
 
