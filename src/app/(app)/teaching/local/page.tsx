@@ -580,16 +580,24 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
             classes.map((c) => (
               <DropdownMenuCheckboxItem
                 key={c.id}
-                checked={wide || ids.includes(c.id)}
-                disabled={wide}
-                onCheckedChange={(v) => setIds((prev) => (v ? [...prev, c.id] : prev.filter((x) => x !== c.id)))}
+                // Picking a class while "Toàn trường" is on switches to just that class: the classes used to be
+                // greyed out until "Toàn trường" was unticked first, which nobody guessed.
+                checked={!wide && ids.includes(c.id)}
+                onCheckedChange={(v) => {
+                  if (wide) {
+                    setWide(false);
+                    setIds([c.id]);
+                  } else setIds((prev) => (v ? [...prev, c.id] : prev.filter((x) => x !== c.id)));
+                }}
                 onSelect={(e) => e.preventDefault()}
               >
                 Lớp {c.className}
               </DropdownMenuCheckboxItem>
             ))
           )}
-          {wide && <p className="px-2 pb-1 text-[11px] text-content-muted">Toàn trường: mọi lớp của trường đều thấy.</p>}
+          <p className="px-2 pb-1 text-[11px] text-content-muted">
+            {wide ? "Toàn trường: mọi lớp của trường đều thấy. Bấm một lớp để chỉ lớp đó xem." : "Chỉ học sinh các lớp được tick mới thấy."}
+          </p>
           <DropdownMenuSeparator />
           <div className="flex justify-end gap-2 p-1.5">
             <button type="button" className="btn-line h-8 px-3 text-xs" onClick={() => setOpen(false)}>
