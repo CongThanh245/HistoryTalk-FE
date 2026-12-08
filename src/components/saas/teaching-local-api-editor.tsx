@@ -306,13 +306,14 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
 
   /** `publish`: create → published or draft; edit → true publishes, undefined keeps the current status. */
-  const save = async (publish?: boolean) => {
+  /** True when it saved. */
+  const save = async (publish?: boolean): Promise<boolean> => {
     setShowErrors(true);
     const found = Object.entries(validate(kind, form)).find(([, v]) => v);
     if (found) {
       setTab(FIELD_TAB[found[0]] ?? "basic");
       toast.error(found[1]);
-      return;
+      return false;
     }
     try {
       let saved: LocalItem;
@@ -342,8 +343,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       }
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
       else setShowErrors(false);
+      return true;
     } catch (error) {
       toast.error(apiErrorMessage(error, "Không lưu được nội dung. Vui lòng thử lại."));
+      return false;
     }
   };
 
@@ -492,7 +495,9 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                     entityLabel={label}
                     audience={form.scope === "SCHOOL_WIDE" ? "cả trường" : "học sinh các lớp được chọn"}
                     onPublish={() => saveChecked(true)}
-                    onUnpublish={hideChecked}
+                    unsavedChanges={formDirty}
+                    // Hiding only changes the status; with "Lưu luôn" ticked the edits are saved first.
+                    onUnpublish={(opts) => (opts?.saveChanges ? void save().then((ok) => ok && hideChecked()) : hideChecked())}
                     onBlockedAttempt={() => {
                       goTo("classes");
                       toast.error("Chọn lớp được xem (hoặc toàn trường) trước khi xuất bản.");

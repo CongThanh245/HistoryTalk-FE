@@ -15,7 +15,10 @@ interface StaffPublishToggleProps {
   /** Noun used in the confirm-dialog copy, e.g. "nhân vật", "sự kiện lịch sử", "quiz" */
   entityLabel?: string;
   onPublish: () => void;
-  onUnpublish: () => void;
+  /** `saveChanges`: the author ticked "Lưu luôn các thay đổi" (only offered when `unsavedChanges`). */
+  onUnpublish: (opts?: { saveChanges: boolean }) => void;
+  /** The form has edits not saved yet: hiding asks whether to save them too (ticked by default). */
+  unsavedChanges?: boolean;
   /** Fired when the user tries to publish while canPublish is false */
   onBlockedAttempt?: () => void;
   /** Smaller variant with no description text, for embedding in a page header */
@@ -46,14 +49,16 @@ export function StaffPublishToggle({
   compact = false,
   className,
   audience,
+  unsavedChanges = false,
 }: StaffPublishToggleProps) {
   const shownTo = audience ? `cho ${audience}` : "công khai cho người dùng";
   const hiddenFrom = audience ?? "người dùng";
   const [pendingAction, setPendingAction] = React.useState<"publish" | "unpublish" | null>(null);
+  const [saveChanges, setSaveChanges] = React.useState(true);
 
   const handleConfirm = () => {
     if (pendingAction === "publish") onPublish();
-    if (pendingAction === "unpublish") onUnpublish();
+    if (pendingAction === "unpublish") onUnpublish(unsavedChanges ? { saveChanges } : undefined);
     setPendingAction(null);
   };
 
@@ -106,6 +111,7 @@ export function StaffPublishToggle({
               }
               setPendingAction("publish");
             } else {
+              setSaveChanges(true);
               setPendingAction("unpublish");
             }
           }}
@@ -136,7 +142,17 @@ export function StaffPublishToggle({
         confirmLabel={pendingAction === "unpublish" ? (audience ? "Ẩn với học sinh" : "Ẩn khỏi người dùng") : "Đồng ý, xuất bản"}
         variant={pendingAction === "unpublish" ? "warning" : "primary"}
         onConfirm={handleConfirm}
-      />
+      >
+        {pendingAction === "unpublish" && unsavedChanges && (
+          <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent-gold)]" checked={saveChanges} onChange={(e) => setSaveChanges(e.target.checked)} />
+            <span>
+              <span className="font-semibold text-content-heading">Lưu luôn các thay đổi bạn vừa sửa</span>
+              <span className="block text-xs text-content-muted">Bỏ chọn thì chỉ ẩn; phần vừa sửa vẫn còn trên form, bấm «Lưu thay đổi» sau cũng được.</span>
+            </span>
+          </label>
+        )}
+      </ConfirmDialog>
     </>
   );
 }
