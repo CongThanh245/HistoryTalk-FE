@@ -2,7 +2,9 @@
 
 import { useCallback, useState } from "react";
 import { useRouter } from "next/navigation";
-import { GraduationCap, MessagesSquare, ScrollText } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, FileText, GraduationCap, MessagesSquare, ScrollText } from "lucide-react";
+import { documentService, type RagDocument } from "@/services/document.service";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthRequiredNavigation } from "@/features/auth/use-auth-required-navigation";
 import { CHAT_MODE_LABELS } from "@/services/chat.service";
@@ -39,6 +41,72 @@ export function chatModeHref(target: ChatModeTarget, mode: "chat" | "exam", ques
   if (target.contextId) params.set("contextId", target.contextId);
   if (mode === "exam" && questions) params.set("questions", String(questions));
   return `/chat/${target.id}?${params}`;
+}
+
+/** Plain text of a document's start (markdown marks and image links dropped), for a one-line preview. */
+const excerpt = (doc: RagDocument, length: number) =>
+  doc.content
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, "")
+    .replace(/[#*_>`|-]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, length);
+
+/**
+ * "Nguồn tư liệu": the documents the character answers from, shown before the chat so the learner sees what the
+ * answers rest on. Three at first, the rest on demand; a click opens a longer excerpt. Hidden when there are none.
+ */
+function CharacterSources({ characterId }: { characterId: string }) {
+  const { data: docs = [] } = useQuery({
+    queryKey: ["character-sources", characterId],
+    queryFn: () => documentService.getPublicCharacterDocuments(characterId),
+    staleTime: 5 * 60 * 1000,
+  });
+  const [all, setAll] = useState(false);
+  const [openId, setOpenId] = useState<string | null>(null);
+  const list = docs.filter((d) => d.title.trim() && !d.deletedAt);
+  if (!list.length) return null;
+  const shown = all ? list : list.slice(0, 3);
+  return (
+    <section className="min-w-0">
+      <p className="mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">Nguồn tư liệu</p>
+      <ul className="divide-y divide-[var(--border-default)] rounded-sm border border-border-card bg-[var(--bg-surface)]">
+        {shown.map((doc, i) => {
+          const id = doc.id ?? String(i);
+          const open = openId === id;
+          return (
+            <li key={id}>
+              <button
+                type="button"
+                onClick={() => setOpenId(open ? null : id)}
+                aria-expanded={open}
+                className="flex w-full min-w-0 items-start gap-3 px-3 py-2.5 text-left hover:bg-[var(--bg-elevated)]"
+              >
+                <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-semibold text-content-heading">{doc.title}</span>
+                  <span className="block truncate text-xs text-content-muted">
+                    {doc.type === "PDF" ? "PDF" : "Văn bản"}
+                    {!open && excerpt(doc, 90) ? ` · ${excerpt(doc, 90)}` : ""}
+                  </span>
+                  {open && <span className="mt-1.5 block text-[13px] leading-6 text-[var(--text-secondary)]">{excerpt(doc, 600)}…</span>}
+                </span>
+                <ChevronDown className={cn("mt-0.5 h-4 w-4 shrink-0 text-content-muted transition-transform", open && "rotate-180")} aria-hidden="true" />
+              </button>
+            </li>
+          );
+        })}
+        {list.length > 3 && (
+          <li>
+            <button type="button" onClick={() => setAll((v) => !v)} className="w-full px-3 py-2.5 text-left text-sm font-semibold text-content-heading hover:bg-[var(--bg-elevated)]">
+              {all ? "Thu gọn" : `Tất cả ${list.length} nguồn tư liệu`}
+            </button>
+          </li>
+        )}
+      </ul>
+      <p className="mt-1.5 text-xs text-content-muted">Nhân vật trả lời dựa trên các tư liệu này và trích dẫn nguồn trong cuộc trò chuyện.</p>
+    </section>
+  );
 }
 
 /**
@@ -138,6 +206,8 @@ export function ChatModeDialog({
                   </button>
                 ))}
               </div>
+
+              <CharacterSources characterId={target.id} />
             </>
           )}
         </DialogContent>
