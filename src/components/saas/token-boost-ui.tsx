@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { StaffFormInput, StaffFormTextarea } from "@/components/staff/staff-form";
 import { EmptyState } from "@/components/ui/empty-state";
 import { DIALOG_CLASS, DIALOG_TITLE_CLASS, Field, Panel, formatDate, formatNumber } from "@/components/saas/saas-ui";
+import { formatTeacherLabel } from "@/components/saas/api-classroom-ui";
 import { useTeacherClassroomDashboard } from "@/features/dashboard/hooks";
 import { useProfile } from "@/features/profile/hooks";
 import { useApiTokenQuota } from "@/features/saas/hooks-api";
@@ -347,7 +348,8 @@ export function TokenBoostReviewList({ reviewer, scopeHint }: { reviewer: BoostR
 
 /** Who gets the tokens. */
 function who(r: TokenBoostRequest) {
-  if (isTeacherSelfTicket(r)) return `GV ${r.requesterName ?? r.studentName ?? ""}`.trim();
+  // The name may already start with "GV" ("GV Nguyễn Thị Lan"): no "GV GV".
+  if (isTeacherSelfTicket(r)) return formatTeacherLabel(r.requesterName ?? r.studentName ?? "");
   return r.studentName ?? "Học sinh";
 }
 

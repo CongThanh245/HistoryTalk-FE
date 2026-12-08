@@ -13,6 +13,27 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { type SidebarSection, type SidebarMenuItem, type SidebarSubItem } from "@/routers/sidebar";
+import { ROUTES } from "@/constants/routes";
+import { useTokenBoostsForReview, type BoostReviewer } from "@/features/saas/hooks-school-token";
+
+/** Token requests waiting for this reviewer: a count on their menu item, so a new request is not missed. */
+const PENDING_BADGE: Record<string, { reviewer: BoostReviewer; status: "PENDING" | "PENDING_ADMIN" }> = {
+  [ROUTES.SCHOOL.TOKENS]: { reviewer: "SCHOOL_ADMIN", status: "PENDING_ADMIN" },
+  [ROUTES.TEACHING.TOKEN_REQUESTS]: { reviewer: "TEACHER", status: "PENDING" },
+};
+
+function PendingBadge({ href, dot }: { href: string; dot: boolean }) {
+  const cfg = PENDING_BADGE[href];
+  const { data } = useTokenBoostsForReview(cfg.reviewer, { status: cfg.status, page: 0, limit: 1 });
+  const count = data?.totalElements ?? 0;
+  if (!count) return null;
+  if (dot) return <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent-danger)]" aria-label={`${count} yêu cầu chờ duyệt`} />;
+  return (
+    <span className="ml-auto rounded-full bg-[var(--accent-danger)] px-1.5 text-[11px] font-bold leading-[18px] text-white tabular-nums" title={`${count} yêu cầu chờ bạn duyệt`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 export type CatalogPath = "/characters" | "/events";
 
@@ -98,6 +119,7 @@ function NavItem({
           {item.label}
         </span>
       )}
+      {item.href in PENDING_BADGE && <PendingBadge href={item.href} dot={!isExpanded} />}
     </Link>
   );
 
