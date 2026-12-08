@@ -7,7 +7,7 @@ import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, BookOpenText, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, BookOpenText, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound, Volume2 } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -159,6 +159,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               <th className={TH}>Trạng thái</th>
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
               <th className={TH}>Người xem</th>
+              {kind === "CHARACTER" && <th className={cn(TH, "hidden xl:table-cell")}>Khi trò chuyện</th>}
               {/* Merged cells (picture with name, era · year with place, lifespan under the name) keep it in the panel. */}
               <th className={cn(TH, "hidden min-[1400px]:table-cell")}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
@@ -235,6 +236,19 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     </span>
                     )}
                   </td>
+                  {kind === "CHARACTER" && (
+                    <td className={cn(TD, "hidden xl:table-cell")}>
+                      {/* How the character comes across in a chat: voice, how it speaks, a 3D model for calls. */}
+                      <p className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-content-text" title="Giọng đọc">
+                        <Volume2 className="h-3.5 w-3.5 shrink-0 text-content-muted" aria-hidden="true" />
+                        {c.voiceId || "Giọng mặc định"}
+                      </p>
+                      <p className="mt-0.5 whitespace-nowrap text-xs text-content-muted">
+                        Xưng “{c.selfPronoun || "ta"}” · gọi “{c.addressPronoun || "ngươi"}”
+                        {c.modelUrl ? " · có 3D" : ""}
+                      </p>
+                    </td>
+                  )}
                   {kind === "CONTEXT" ? (
                     <td className={cn(TD, "hidden min-[1400px]:table-cell")}>
                       <p className="whitespace-nowrap text-[13px] text-content-text">
