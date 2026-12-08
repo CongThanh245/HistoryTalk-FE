@@ -41,7 +41,8 @@ import type { Character } from "@/services/character.service";
 import type { HistoricalEvent } from "@/services/event.service";
 import { BattleDetailView } from "./BattleDetailView";
 import { PlaceSearchField } from "./PlaceSearchField";
-import type { PlaceResult } from "@/features/map/place-search";
+import { reverseProvince, type PlaceResult } from "@/features/map/place-search";
+import { useQuery } from "@tanstack/react-query";
 import type { BattleSite } from "./LeafletMap";
 import type { BattleOverviewItem, MapOverlay, OverlayPin, StudyNoteSummary } from "./map-overlay.types";
 import {
@@ -921,6 +922,7 @@ function BattleContextPanel({
       {isAdmin && pin && (
         <p className="shrink-0 border-b border-[var(--border-default)] px-4 py-1.5 text-[11px] tabular-nums text-[var(--text-muted)]">
           {places.length > 1 ? `Địa điểm ${placeNumber}` : "Ghim"}: {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)} · năm {formatYear(pin.pinYear)}
+          <PinProvince latitude={pin.latitude} longitude={pin.longitude} />
         </p>
       )}
 
@@ -1211,4 +1213,19 @@ function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, yea
       </div>
     </form>
   );
+}
+
+/**
+ * " · thuộc Hải Phòng": today's province of a pin, so an author can check it against the "Địa điểm" they typed
+ * (the map draws no province areas, and a pin dropped in the wrong province went unnoticed).
+ */
+function PinProvince({ latitude, longitude }: { latitude: number; longitude: number }) {
+  const q = useQuery({
+    queryKey: ["map", "reverse-province", latitude.toFixed(3), longitude.toFixed(3)],
+    queryFn: ({ signal }) => reverseProvince(latitude, longitude, signal),
+    staleTime: Infinity,
+    retry: false,
+  });
+  if (!q.data) return null;
+  return <span className="font-semibold text-[var(--text-secondary)]"> · thuộc {q.data}</span>;
 }

@@ -89,6 +89,23 @@ function zoomFor(rank?: number) {
   return 13; // village, landmark
 }
 
+/**
+ * Today's province (or centrally-run city) of a point, from Nominatim's reverse geocoding, so a pin's panel can say
+ * where it really is: a pin dropped in the wrong province was invisible on the map (it has no province areas).
+ * Shares the 1-request-a-second spacing of {@link searchPlaces}.
+ */
+export async function reverseProvince(latitude: number, longitude: number, signal?: AbortSignal): Promise<string | null> {
+  const wait = lastRequestAt + MIN_GAP_MS - Date.now();
+  if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+  lastRequestAt = Date.now();
+  const params = new URLSearchParams({ lat: String(latitude), lon: String(longitude), format: "jsonv2", zoom: "8", "accept-language": "vi" });
+  const res = await fetch(`https://nominatim.openstreetmap.org/reverse?${params}`, { signal, headers: { Accept: "application/json" } });
+  if (!res.ok) return null;
+  const row = (await res.json()) as { address?: Record<string, string> };
+  const a = row.address ?? {};
+  return a.state ?? a.province ?? a.city ?? a.region ?? null;
+}
+
 export async function searchPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const q = query.trim();
   if (q.length < 2) return [];

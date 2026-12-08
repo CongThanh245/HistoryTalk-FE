@@ -14,6 +14,7 @@ import { storyStats } from "@/features/story/graph-utils";
 import { isStoryScript } from "@/features/story/story-script";
 import type { StoryScript } from "@/features/story/types";
 import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
+import { ROUTES } from "@/constants/routes";
 import { useCharacterDocuments, useHistoricalDocuments } from "@/features/documents/hooks";
 import { useEventDetail } from "@/features/events/hooks";
 import { QUESTION_TYPE_LABELS } from "@/features/quiz/question-data";
@@ -339,7 +340,7 @@ function FocusBlock({
         {playing && (
           // Inside the drawer: a modal drawer makes everything outside it inert.
           <div className="fixed inset-0 z-[90] bg-black text-[#F5F2EA]" role="dialog" aria-modal="true" aria-label={script.title}>
-            <ContextStoryIntro script={script} contextTitle={title} characters={cast} onFinish={() => setPlaying(false)} onOpenChat={() => {}} autoStart />
+            <ContextStoryIntro script={script} contextTitle={title} characters={cast} onFinish={() => setPlaying(false)} onOpenChat={(id) => window.open(ROUTES.CHAT(id), "_blank", "noopener")} autoStart />
             <button type="button" className="btn-line absolute right-4 top-4 z-[95] bg-white/90" onClick={() => setPlaying(false)}>
               Đóng xem thử
             </button>
