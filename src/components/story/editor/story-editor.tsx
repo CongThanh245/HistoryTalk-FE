@@ -33,6 +33,7 @@ import {
   Redo2,
   Sparkles,
   Undo2,
+  Save,
   X,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -87,14 +88,34 @@ function ToolButton({ label, onClick, disabled, children }: { label: string; onC
   );
 }
 
-function SaveStatus({ saving, savedAt, storage, failed, held }: { saving: boolean; savedAt: Date | null; storage: StoryStorage; failed: boolean; held: boolean }) {
-  if (held)
+function SaveStatus({
+  saving,
+  savedAt,
+  storage,
+  failed,
+  held,
+  unsaved,
+}: {
+  saving: boolean;
+  savedAt: Date | null;
+  storage: StoryStorage;
+  failed: boolean;
+  held: boolean;
+  unsaved: boolean;
+}) {
+  if (held && unsaved)
     return (
       <span
         className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-gold)]"
-        title="Kịch bản đang xuất bản nên chỉ lưu khi không còn lỗi. Học sinh vẫn xem bản đã lưu trước đó. Muốn lưu nháp khi còn lỗi: gỡ xuất bản."
+        title="Kịch bản đang xuất bản nên chỉ lưu được khi không còn lỗi. Học sinh vẫn xem bản đã lưu trước đó. Muốn lưu nháp khi còn lỗi: gỡ xuất bản."
       >
-        <CloudOff className="size-3.5" /> Chưa lưu · sửa hết lỗi để cập nhật bản xuất bản
+        <CloudOff className="size-3.5" /> Chưa lưu · sửa hết lỗi rồi bấm Lưu
+      </span>
+    );
+  if (unsaved && !saving)
+    return (
+      <span className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-gold)]" title="Học sinh vẫn xem bản đã lưu trước đó cho tới khi bấm Lưu.">
+        <CloudOff className="size-3.5" /> Có thay đổi chưa lưu
       </span>
     );
   if (saving)
@@ -202,6 +223,8 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const lastErrorRef = useRef("");
   /** True while the story is published and has errors: changes stay in the editor, not on the server. */
   const holdRef = useRef(false);
+  /** Changes not on the server yet (drafts autosave; a published story waits for "Lưu"). */
+  const [dirty, setDirty] = useState(false);
   const [publishBlock, setPublishBlock] = useState<string | null>(null);
   const cast = useStoryEditor((s) => s.cast);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -268,12 +291,15 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     const run = async () => {
       const doc = toDoc();
       if (!doc) return null;
+      const savedRevision = useStoryEditor.getState().revision;
       setSaving(true);
       try {
         const where = await repo.save(doc);
         setStorage(where);
         setSaveFailed(false);
         setSavedAt(new Date());
+        // A change made while this save was in flight is still unsaved.
+        if (useStoryEditor.getState().revision === savedRevision) setDirty(false);
         return where;
       } catch (e) {
         lastErrorRef.current = getApiErrorMessage(e, "Vui lòng thử lại.");
@@ -291,12 +317,17 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     return next;
   }, [toDoc, repo]);
 
-  // Autosave a moment after the last change (each save is a request, so not on every keystroke).
+  // A draft autosaves a moment after the last change (each save is a request, so not on every keystroke).
+  // A published story is what students see: it changes only when the author presses "Lưu".
+  const isPublished = meta?.status === "published";
   useEffect(() => {
     if (status !== "ready" || revision === 0) return;
     pendingRef.current = true;
+    setDirty(true);
+    if (isPublished) return;
     const t = window.setTimeout(() => void saveNow(), 1200);
     return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only on a content change, not on publishing
   }, [revision, status, saveNow]);
 
   // Leaving with a change not yet sent: send it, and warn on a tab close.
@@ -355,11 +386,22 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const errorCount = issues.filter((i) => i.level === "error").length;
   const warningCount = issues.length - errorCount;
   const held = meta?.status === "published" && errorCount > 0;
-  // Once the errors are fixed, send what was held back.
   useEffect(() => {
     holdRef.current = held;
-    if (!held && pendingRef.current && status === "ready") void saveNow();
-  }, [held, status, saveNow]);
+  }, [held]);
+  /** The "Lưu" button and Ctrl S. */
+  const saveByHand = () => {
+    if (holdRef.current) {
+      select(null);
+      toast.error(`Chưa lưu: còn ${errorCount} lỗi`, { description: "Kịch bản đang xuất bản nên phải sửa hết lỗi mới lưu được. Muốn lưu nháp thì gỡ xuất bản." });
+      return;
+    }
+    void saveNow().then((where) => where && toast.success(isPublished ? "Đã lưu và cập nhật bản học sinh đang xem" : "Đã lưu"));
+  };
+  const saveByHandRef = useRef(saveByHand);
+  useEffect(() => {
+    saveByHandRef.current = saveByHand;
+  });
   const selected = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   // Vừa xem vừa sửa: clicking a card while the docked preview is open plays from that card (the start card
   // plays from the beginning).
@@ -519,11 +561,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
       const mod = e.ctrlKey || e.metaKey;
       if (mod && e.key.toLowerCase() === "s") {
         e.preventDefault();
-        if (holdRef.current) {
-          toast.error("Chưa lưu: kịch bản đang xuất bản còn lỗi", { description: "Sửa hết lỗi ở bảng bên phải, hoặc gỡ xuất bản để lưu nháp." });
-          return;
-        }
-        void saveNow().then((where) => where && toast.success("Đã lưu"));
+        saveByHandRef.current();
         return;
       }
       if (typing || (preview && !preview.docked)) return;
@@ -599,9 +637,30 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </div>
             <div className="flex items-center gap-3 px-1.5">
               <span className="truncate text-[12px] text-[var(--text-muted)]">{meta?.contextName}</span>
-              <SaveStatus saving={saving} savedAt={savedAt} storage={storage} failed={saveFailed} held={held} />
+              <SaveStatus saving={saving} savedAt={savedAt} storage={storage} failed={saveFailed} held={held} unsaved={isPublished && dirty} />
             </div>
           </div>
+
+          <button
+            type="button"
+            onClick={saveByHand}
+            disabled={!meta || saving || !dirty}
+            title={
+              held
+                ? "Còn lỗi: sửa hết lỗi mới lưu được bản đang xuất bản"
+                : isPublished
+                  ? "Lưu và cập nhật bản học sinh đang xem (Ctrl S)"
+                  : "Lưu ngay (bản nháp cũng tự lưu sau mỗi lần sửa) · Ctrl S"
+            }
+            className={cn(
+              "flex h-9 shrink-0 cursor-pointer items-center gap-1.5 rounded-sm px-3 text-[13px] font-semibold disabled:cursor-default disabled:opacity-45",
+              isPublished && dirty && !held
+                ? "bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)]"
+                : "border border-[var(--border-strong)] hover:bg-[var(--bg-deep)]",
+            )}
+          >
+            <Save className="size-4" /> Lưu
+          </button>
 
           {/* Same publish switch (with confirm) as the context and character forms, in line with the tools. */}
           <StaffPublishToggle
