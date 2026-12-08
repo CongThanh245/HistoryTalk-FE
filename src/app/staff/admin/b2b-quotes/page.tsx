@@ -10,6 +10,9 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "
 import { NoResults, TableEmpty, TablePagination, TableSkeleton } from "@/components/saas/accounts-table";
 import { ErrorRetry, useDebouncedValue } from "@/components/saas/admin-school-shared";
 import { Panel, SaasShell, SearchInput, formatNumber } from "@/components/saas/saas-ui";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
+import { StaffFormSelect } from "@/components/staff/staff-form";
+
 import { CredentialsDialog } from "@/components/saas/accounts-credentials";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { StaffFormTextarea } from "@/components/staff/staff-form";
@@ -54,7 +57,7 @@ export default function AdminB2bQuotesPage() {
   return (
     <SaasShell
       title="Yêu cầu báo giá trường học"
-      description="Các trường gửi yêu cầu từ trang Bảng giá trường học. Liên hệ, thống nhất chiết khấu, rồi duyệt để tự tạo trường và tài khoản quản trị trường."
+      description="Yêu cầu từ trang Bảng giá; duyệt để tạo trường và tài khoản quản trị."
       fallback={<TableSkeleton rows={8} cols={7} />}
     >
       <QuotesContent />
@@ -89,40 +92,30 @@ function QuotesContent() {
   return (
     <div className="space-y-6">
       <Panel>
-        <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+        <ListHeader
+          title="Danh sách yêu cầu báo giá"
+          count={
+            isLoading || isError ? null : (
+              <span className="inline-flex items-center gap-2">
+                {formatNumber(total)} yêu cầu
+                {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
+              </span>
+            )
+          }
+        >
           <SearchInput
             value={search}
             onChange={setSearch}
             placeholder="Tìm mã báo giá, tên trường, email, số điện thoại..."
-            className="lg:w-[380px]"
+            className={LIST_SEARCH_CLASS}
           />
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Lọc theo trạng thái">
-            {STATUS_FILTERS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                role="radio"
-                aria-checked={status === s}
-                onClick={() => setStatus(s)}
-                className={cn(
-                  "h-9 rounded-sm border px-3 text-xs font-semibold transition-colors",
-                  status === s
-                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
-                    : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--text-primary)]",
-                )}
-              >
-                {s === "ALL" ? "Tất cả" : B2B_QUOTE_STATUS_LABELS[s]}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {!isLoading && !isError && (
-          <p className="flex items-center gap-2 text-sm text-content-muted" aria-live="polite">
-            {formatNumber(total)} yêu cầu
-            {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
-          </p>
-        )}
+          <StaffFormSelect
+            value={status}
+            onValueChange={(v) => setStatus(v as typeof status)}
+            options={STATUS_FILTERS.map((s) => ({ value: s, label: s === "ALL" ? "Mọi trạng thái" : B2B_QUOTE_STATUS_LABELS[s] }))}
+            className="w-full sm:w-[180px]"
+          />
+        </ListHeader>
 
         {isLoading ? (
           <TableSkeleton rows={size > 10 ? 10 : size} cols={7} />

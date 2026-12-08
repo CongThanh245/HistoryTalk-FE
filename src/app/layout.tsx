@@ -178,8 +178,8 @@ export default function RootLayout({
           <AiJobWatcher />
           <Toaster
             position="top-right"
-            // Top of the screen keeps toasts clear of the sticky save bars, the chat input and the mascot;
-            // 72px top leaves the modal close (X) button uncovered.
+            // One fixed place for every notice: top right, under the top bar (72px), like most apps. The top keeps
+            // toasts clear of the sticky save bars at the bottom, the chat input and the mascot.
             offset={{ top: 72, right: 24 }}
             mobileOffset={{ top: 72 }}
             duration={4000}

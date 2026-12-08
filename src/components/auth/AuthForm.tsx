@@ -13,6 +13,10 @@ import { useGoogleLogin, useLogin, useRegister, useResendVerification } from "@/
 import { BrandLogo } from "@/components/commons/brand-logo";
 import { cn } from "@/lib/utils/cn";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordForm";
+import { refreshAccessToken } from "@/configs/axios.client";
+import { useAuthStore } from "@/store/auth.store";
+import { getRoleHome } from "@/constants/roles";
+import { safeNextPath } from "@/lib/utils/safe-next-path";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -66,6 +70,8 @@ declare global {
               shape?: "rectangular" | "pill" | "circle" | "square";
               text?: "signin_with" | "signup_with" | "continue_with";
               width?: number;
+              /** Button language (Google Identity Services); without it the browser's language is used. */
+              locale?: string;
             },
           ) => void;
         };
@@ -83,6 +89,18 @@ const GOOGLE_OAUTH_START_URL =
     process.env.NEXT_PUBLIC_API_BASE_PATH ?? "/api/v1"
   ).replace(/\/api\/v1\/?$/, "")}/oauth2/authorization/google`;
 
+/** Google's "G" in its four brand colours (kept as is on hover, like Google's own button). */
+function GoogleIcon() {
+  return (
+    <svg viewBox="0 0 48 48" className="h-5 w-5 shrink-0" aria-hidden="true">
+      <path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.6-.4-3.5z" />
+      <path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z" />
+      <path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z" />
+      <path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.5z" />
+    </svg>
+  );
+}
+
 export default function AuthForm({ mode, nextPath }: AuthFormProps) {
   const router = useRouter();
   const googleButtonRef = useRef<HTMLDivElement | null>(null);
@@ -97,6 +115,23 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
   const [forgotOpen, setForgotOpen] = useState(false);
 
   const isRegister = mode === "register";
+
+  // Sent here by the server because the session cookie is gone, while this browser still holds the old session:
+  // try its refresh token. Still valid → straight back to the page; refused → refreshAccessToken() raises the
+  // "Phiên đăng nhập đã hết hạn" dialog, and its button clears the old session and leaves this form.
+  useEffect(() => {
+    if (mode !== "login") return;
+    const restore = () => {
+      const { tokens, user } = useAuthStore.getState();
+      if (!tokens?.refreshToken || !user) return;
+      refreshAccessToken()
+        .then(() => router.replace(safeNextPath(nextPath) ?? getRoleHome(user.role)))
+        .catch(() => {});
+    };
+    if (useAuthStore.persist.hasHydrated()) restore();
+    else return useAuthStore.persist.onFinishHydration(restore);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   const login = useLogin();
   const googleLogin = useGoogleLogin();
@@ -179,6 +214,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
         shape: "rectangular",
         text: isRegister ? "signup_with" : "signin_with",
         width: buttonWidth,
+        locale: "vi",
       });
     }
 
@@ -227,7 +263,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
         { userName, email, password, confirmPassword },
         {
           onSuccess: () => {
-            toast.success("Đăng ký thành công", {
+            toast.success("Đã đăng ký tài khoản", {
               description: "Vui lòng kiểm tra hộp thư Gmail để xác thực tài khoản.",
             });
             router.push(`/verify-email?email=${encodeURIComponent(email.trim())}`);
@@ -377,7 +413,8 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                   className="h-12 w-full rounded-sm border text-sm font-semibold shadow-none bg-[var(--bg-elevated)] border-[var(--text-primary)] text-content-text hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
                   variant="outline"
                 >
-                  Continue with Google
+                  <GoogleIcon />
+                  Tiếp tục với Google
                 </Button>
               ) : GOOGLE_CLIENT_ID ? (
                 <div ref={googleButtonRef} className={loading ? "opacity-60" : ""} />

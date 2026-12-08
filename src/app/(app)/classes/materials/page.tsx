@@ -132,7 +132,7 @@ function Materials() {
             <EmptyState mascot="thinking"
               size="sm"
               title="Không tìm thấy tư liệu"
-              description={ofKind.length ? "Thử từ khoá khác." : `Thầy cô chưa đăng ${KIND_LABEL[kind].toLowerCase()} nào.`}
+              description={ofKind.length ? "Thử từ khóa khác." : `Thầy cô chưa đăng ${KIND_LABEL[kind].toLowerCase()} nào.`}
               action={
                 <button
                   type="button"

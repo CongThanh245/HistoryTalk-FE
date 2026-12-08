@@ -128,6 +128,14 @@ export function useLocalContentMutations() {
         qc.removeQueries({ queryKey: localKeys.item(kind, id) });
         qc.invalidateQueries({ queryKey: localKeys.trash(kind) });
       },
+      // 404: the item is already gone (deleted in another tab, or a stale list). Reload the lists so it does not
+      // stay on screen looking deletable; the caller still shows the server's message.
+      onError: (error, { kind }) => {
+        if ((error as { response?: { status?: number } })?.response?.status === 404) {
+          refresh();
+          qc.invalidateQueries({ queryKey: localKeys.trash(kind) });
+        }
+      },
     }),
   };
 }

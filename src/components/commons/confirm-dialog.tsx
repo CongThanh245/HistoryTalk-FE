@@ -1,6 +1,7 @@
 "use client";
 
 import type * as React from "react";
+import { usePathname } from "next/navigation";
 
 import {
   AlertDialog,
@@ -47,6 +48,8 @@ export function ConfirmDialog({
   children,
   confirmDisabled = false,
 }: ConfirmDialogProps) {
+  // Match the area's dialogs: rounded panels in the school / teacher / staff tools, sharp archive corners elsewhere.
+  const b2b = /^\/(staff|school|teaching|classes)(\/|$)/.test(usePathname() ?? "");
   const confirmStyles =
     variant === "danger"
       ? { backgroundColor: "var(--accent-danger)", color: "#FFFFFF" }
@@ -63,7 +66,7 @@ export function ConfirmDialog({
       }}
     >
       <AlertDialogContent
-        className="max-w-[420px] gap-5 rounded-md border bg-card-bg border-border-card shadow-[var(--shadow-strong)]"
+        className={cn("max-w-[420px] gap-5 border bg-card-bg border-border-card shadow-[var(--shadow-strong)]", b2b ? "rounded-xl" : "rounded-sm")}
       >
         <AlertDialogHeader className="space-y-2">
           <AlertDialogTitle className="text-content-heading">

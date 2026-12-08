@@ -15,11 +15,19 @@ interface StaffPublishToggleProps {
   /** Noun used in the confirm-dialog copy, e.g. "nhân vật", "sự kiện lịch sử", "quiz" */
   entityLabel?: string;
   onPublish: () => void;
-  onUnpublish: () => void;
+  /** `saveChanges`: the author ticked "Lưu luôn các thay đổi" (only offered when `unsavedChanges`). */
+  onUnpublish: (opts?: { saveChanges: boolean }) => void;
+  /** The form has edits not saved yet: hiding asks whether to save them too (ticked by default). */
+  unsavedChanges?: boolean;
   /** Fired when the user tries to publish while canPublish is false */
   onBlockedAttempt?: () => void;
   /** Smaller variant with no description text, for embedding in a page header */
   compact?: boolean;
+  /**
+   * Who sees it once published. HistoryTalk content is public ("người dùng"); a school's content only reaches its
+   * students, so its editors say so instead of "công khai cho người dùng".
+   */
+  audience?: string;
   className?: string;
 }
 
@@ -40,12 +48,21 @@ export function StaffPublishToggle({
   onBlockedAttempt,
   compact = false,
   className,
+  audience,
+  unsavedChanges = false,
 }: StaffPublishToggleProps) {
+  const shownTo = audience ? `cho ${audience}` : "công khai cho người dùng";
+  const hiddenFrom = audience ?? "người dùng";
   const [pendingAction, setPendingAction] = React.useState<"publish" | "unpublish" | null>(null);
+  const [saveChanges, setSaveChanges] = React.useState(true);
+  // The dialog keeps its text while it fades out: reading pendingAction (null once closed) flashed the
+  // "xuất bản" wording after "Hủy" on the hide dialog.
+  const [shownAction, setShownAction] = React.useState<"publish" | "unpublish">("publish");
+  if (pendingAction && pendingAction !== shownAction) setShownAction(pendingAction);
 
   const handleConfirm = () => {
     if (pendingAction === "publish") onPublish();
-    if (pendingAction === "unpublish") onUnpublish();
+    if (pendingAction === "unpublish") onUnpublish(unsavedChanges ? { saveChanges } : undefined);
     setPendingAction(null);
   };
 
@@ -80,8 +97,8 @@ export function StaffPublishToggle({
               {showBlocked
                 ? (blockedMessage ?? "⚠ Cần hoàn tất thông tin bắt buộc trước khi xuất bản.")
                 : isPublished
-                  ? `${entityLabel} đang hiển thị công khai cho người dùng.`
-                  : `Bật để hiển thị ${entityLabel} cho người dùng.`}
+                  ? `${entityLabel.charAt(0).toUpperCase()}${entityLabel.slice(1)} đang hiển thị ${shownTo}.`
+                  : `Bật để hiển thị ${entityLabel} ${shownTo}.`}
             </p>
           )}
         </div>
@@ -98,6 +115,7 @@ export function StaffPublishToggle({
               }
               setPendingAction("publish");
             } else {
+              setSaveChanges(true);
               setPendingAction("unpublish");
             }
           }}
@@ -119,16 +137,26 @@ export function StaffPublishToggle({
       <ConfirmDialog
         open={pendingAction !== null}
         onOpenChange={(open) => !open && setPendingAction(null)}
-        title={pendingAction === "unpublish" ? `Ẩn ${entityLabel} khỏi người dùng?` : `Xác nhận xuất bản ${entityLabel}?`}
+        title={shownAction === "unpublish" ? `Ẩn ${entityLabel} khỏi ${hiddenFrom}?` : `Xác nhận xuất bản ${entityLabel}?`}
         description={
-          pendingAction === "unpublish"
-            ? `Thao tác này sẽ ẩn ${entityLabel} khỏi người dùng. Bạn có thể xuất bản lại bất cứ lúc nào.`
-            : `Khi xuất bản, ${entityLabel} này sẽ được hiển thị công khai cho người dùng.`
+          shownAction === "unpublish"
+            ? `Thao tác này sẽ ẩn ${entityLabel} khỏi ${hiddenFrom}. Bạn có thể xuất bản lại bất cứ lúc nào.`
+            : `Khi xuất bản, ${entityLabel} này sẽ được hiển thị ${shownTo}.`
         }
-        confirmLabel={pendingAction === "unpublish" ? "Ẩn khỏi người dùng" : "Đồng ý, xuất bản"}
-        variant={pendingAction === "unpublish" ? "warning" : "primary"}
+        confirmLabel={shownAction === "unpublish" ? (audience ? "Ẩn với học sinh" : "Ẩn khỏi người dùng") : "Đồng ý, xuất bản"}
+        variant={shownAction === "unpublish" ? "warning" : "primary"}
         onConfirm={handleConfirm}
-      />
+      >
+        {shownAction === "unpublish" && unsavedChanges && (
+          <label className="flex cursor-pointer items-start gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm">
+            <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent-gold)]" checked={saveChanges} onChange={(e) => setSaveChanges(e.target.checked)} />
+            <span>
+              <span className="font-semibold text-content-heading">Lưu luôn các thay đổi bạn vừa sửa</span>
+              <span className="block text-xs text-content-muted">Bỏ chọn thì chỉ ẩn; phần vừa sửa vẫn còn trên form, bấm «Lưu thay đổi» sau cũng được.</span>
+            </span>
+          </label>
+        )}
+      </ConfirmDialog>
     </>
   );
 }

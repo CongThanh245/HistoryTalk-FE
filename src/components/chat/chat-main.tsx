@@ -178,6 +178,11 @@ interface ChatMainProps {
   onOpenCitation?: (quote: string) => void;
   isTokenExhausted?: boolean;
   onTokenExhausted?: () => void;
+  /**
+   * The author's test chat in an editor (Content Admin, teacher): the learner's first-chat warning dialog is not
+   * shown there, it covered the form being edited as soon as the page opened. The inline AI footer stays.
+   */
+  authorPreview?: boolean;
 }
 
 export function ChatMain({
@@ -194,6 +199,7 @@ export function ChatMain({
   onOpenCitation,
   isTokenExhausted: isTokenExhaustedFromParent = false,
   onTokenExhausted,
+  authorPreview = false,
 }: ChatMainProps) {
   const router = useRouter();
   const pathname = usePathname();
@@ -278,6 +284,20 @@ export function ChatMain({
   const [speakingMessageId, setSpeakingMessageId] = useState<string | null>(null);
   const [contentWarning, setContentWarning] = useState<string | null>(null);
   const [restoredDraft, setRestoredDraft] = useState<{ text: string; key: number } | null>(null);
+  // ?q=… (a suggested question picked elsewhere, e.g. on Home) goes into the box, not sent: the learner reads it first
+  // and no tokens are spent by just opening a link. Taken once, then dropped from the URL.
+  const prefillTaken = useRef(false);
+  useEffect(() => {
+    const q = searchParams.get("q")?.trim();
+    if (prefillTaken.current || !q) return;
+    prefillTaken.current = true;
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- one-off hand-over from the URL
+    setRestoredDraft({ text: q.slice(0, 500), key: Date.now() });
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("q");
+    const rest = params.toString();
+    router.replace(rest ? `${pathname}?${rest}` : pathname, { scroll: false });
+  }, [searchParams, pathname, router]);
 
   const { data, isLoading } = useChatMessages(sessionId);
   const createSession = useCreateSession();
@@ -1447,7 +1467,8 @@ export function ChatMain({
       <AiDisclaimerFooter />
       {/* Content authors test their own characters all day; the acknowledgement is for learners and teachers. */}
       {/* Wait for auth hydration so the dialog never flashes before the role is known. */}
-      {authHydrated && !isStaffOrAdmin && !pathname?.startsWith("/staff") && (
+      {/* A teacher test-chatting the character they are editing is an author too (authorPreview). */}
+      {authHydrated && !isStaffOrAdmin && !authorPreview && !pathname?.startsWith("/staff") && (
         <AiFirstChatNotice characterId={character.id} characterName={character.name} userId={user?.uid} />
       )}
 

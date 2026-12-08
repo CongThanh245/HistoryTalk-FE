@@ -8,6 +8,10 @@ import { chatModeTargetOf, useChatModePicker } from "@/components/chat/chat-mode
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCharacters } from "@/features/characters/hooks";
 import { isValidUrl } from "@/lib/utils/url";
+import { ROUTES } from "@/constants/routes";
+
+/** Fits any figure; the AI answers in character. */
+const SAMPLE_QUESTION = "Quyết định khó khăn nhất trong đời ngài là gì?";
 
 /** So nhan vat noi bat lay tu GET /characters cho carousel trang chu. */
 const HERO_LIMIT = 5;
@@ -106,6 +110,17 @@ export function HomeBanner() {
                 <span className="archive-label">{pad(activeIndex + 1)} / {pad(heroes.length)}</span>
               </div>
               <button type="button" onClick={() => openChatModes(chatModeTargetOf(activeHero.character))} className="btn-crimson home-banner-cta">Bắt đầu trò chuyện<MessagesSquare size={17} aria-hidden="true" /></button>
+              {/* A ready question, one click into the chat (it lands in the box, not sent). */}
+              <Link
+                href={`${ROUTES.CHAT(activeHero.character.id)}?q=${encodeURIComponent(SAMPLE_QUESTION)}`}
+                className="group flex items-center gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[13px] text-content-text transition-colors hover:border-[var(--accent-gold)]"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--gold-on-light)]">Hỏi thử {activeHero.character.name}</span>
+                  <span className="block truncate">{SAMPLE_QUESTION}</span>
+                </span>
+                <ArrowUpRight className="h-4 w-4 shrink-0 text-content-muted transition-colors group-hover:text-[var(--accent-gold)]" aria-hidden="true" />
+              </Link>
             </div>
           ) : isLoading ? (
             <div className="home-banner-spotlight" aria-hidden="true">

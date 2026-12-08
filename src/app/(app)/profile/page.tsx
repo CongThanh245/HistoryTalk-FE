@@ -323,7 +323,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           {isSchoolAccount ? (
             <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               <School className="w-3.5 h-3.5 shrink-0" />
-              <span className="truncate">Gói của trường: {entitlements.planLabel}</span>
+              <span className="truncate">{entitlements.planLabel}</span>
             </span>
           ) : proUser ? (
             <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
@@ -951,7 +951,7 @@ function AccountSessionSection() {
             <UserX className="h-4 w-4" /> Vô hiệu hoá tài khoản
           </p>
           <p className="mt-1.5 text-sm text-text-secondary">
-            Tài khoản sẽ bị khoá và bạn bị đăng xuất ngay. Gói đang dùng không được hoàn tiền. Muốn dùng lại, bạn cần liên hệ quản trị
+            Tài khoản sẽ bị khóa và bạn bị đăng xuất ngay. Gói đang dùng không được hoàn tiền. Muốn dùng lại, bạn cần liên hệ quản trị
             HistoryTalk để khôi phục.
           </p>
           <Button
@@ -1006,7 +1006,7 @@ export default function ProfilePage() {
   };
 
   return (
-    <div className="px-3 py-6 md:px-6 md:py-8">
+    <div className="py-6">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* ── Page Header ── */}
         <div className="relative">
@@ -1035,6 +1035,8 @@ export default function ProfilePage() {
             return (
               <button
                 key={key}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => handleTabChange(key)}
                 className={cn(
                   "flex-1 flex items-center justify-center gap-2 px-3 py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] transition-colors duration-200",

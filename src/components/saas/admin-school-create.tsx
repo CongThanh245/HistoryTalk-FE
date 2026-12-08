@@ -6,7 +6,6 @@ import { AlertTriangle, ArrowLeft, ArrowRight, Check, CheckCircle2, Loader2 } fr
 import { toast } from "sonner";
 
 import { StaffFormInput } from "@/components/staff/staff-form";
-import { Checkbox } from "@/components/ui/checkbox";
 import { CredentialsDialog } from "@/components/saas/accounts-credentials";
 import { todayStamp, type CredentialRecord } from "@/components/saas/accounts-utils";
 import {
@@ -48,7 +47,6 @@ const emptySchool = () => ({
   contactEmail: "",
   contactPhone: "",
   packageType: "ENTERPRISE_SMALL" as EnterprisePackage,
-  localHistoryPolicyAccepted: false,
 });
 type SchoolForm = ReturnType<typeof emptySchool>;
 
@@ -63,7 +61,6 @@ function schoolErrors(f: SchoolForm): Record<SchoolFormField, string | null> {
     contactEmail: !f.contactEmail.trim() ? "Nhập email liên hệ" : isValidEmail(f.contactEmail) ? null : "Email không hợp lệ",
     contactPhone: f.contactPhone.trim() && !LOOSE_PHONE_PATTERN.test(f.contactPhone.trim()) ? "Số điện thoại không hợp lệ" : null,
     packageType: null,
-    localHistoryPolicyAccepted: f.localHistoryPolicyAccepted ? null : "Cần xác nhận cam kết để tạo trường",
   };
 }
 
@@ -166,7 +163,6 @@ export function CreateSchoolForm() {
         contactEmail: form.contactEmail.trim().toLowerCase(),
         contactPhone: form.contactPhone.trim() ? compactPhone(form.contactPhone.trim()) : undefined,
         packageType: form.packageType,
-        localHistoryPolicyAccepted: form.localHistoryPolicyAccepted,
       },
       {
         onSuccess: (created) => {
@@ -344,37 +340,6 @@ export function CreateSchoolForm() {
                   </p>
                 </fieldset>
 
-              </Panel>
-
-              <Panel>
-                <SectionHeading title="Cam kết" />
-                <div className="space-y-1.5">
-                  <div
-                    className={cn(
-                      "flex items-start gap-3 rounded-sm border p-3",
-                      e1("localHistoryPolicyAccepted") ? "border-[var(--accent-danger)]" : "border-[var(--border-strong)]",
-                    )}
-                  >
-                    <Checkbox
-                      id={ID("localHistoryPolicyAccepted")}
-                      checked={form.localHistoryPolicyAccepted}
-                      onCheckedChange={(v) => set("localHistoryPolicyAccepted", v === true)}
-                      aria-invalid={!!e1("localHistoryPolicyAccepted")}
-                      aria-describedby="lcs-policy-text"
-                      className="mt-0.5"
-                    />
-                    <div className="space-y-1">
-                      <label htmlFor={ID("localHistoryPolicyAccepted")} className="cursor-pointer text-sm font-semibold text-content-heading">
-                        Trường đồng ý cam kết nội dung do giáo viên soạn <span className="text-[var(--accent-danger)]">*</span>
-                      </label>
-                      <p id="lcs-policy-text" className="text-xs leading-relaxed text-content-muted">
-                        Sự kiện lịch sử, nhân vật do giáo viên của trường soạn phải chính xác, có nguồn và phù hợp chương trình; trường chịu trách
-                        nhiệm kiểm duyệt trước khi chia sẻ cho học sinh. Bắt buộc để tạo trường.
-                      </p>
-                    </div>
-                  </div>
-                  {e1("localHistoryPolicyAccepted") && <p className="text-[11px] text-[var(--accent-danger)]">{e1("localHistoryPolicyAccepted")}</p>}
-                </div>
               </Panel>
             </>
           ) : (

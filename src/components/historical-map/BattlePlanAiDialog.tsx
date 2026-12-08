@@ -192,7 +192,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className={cn(step === "anchors" ? "sm:max-w-5xl" : "sm:max-w-md")}>
+      <DialogContent className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto", step === "anchors" ? "sm:max-w-5xl" : "sm:max-w-md")}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" /> Tạo lược đồ bằng AI
@@ -246,9 +246,14 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
 
         {step === "anchors" && plan && (
           <div className="grid gap-4 md:grid-cols-[260px_1fr]">
-            <div className="space-y-3">
+            {/* The list scrolls by itself, so a long list never pushes the picture off screen. */}
+            <div className="space-y-3 md:max-h-[70dvh] md:overflow-y-auto md:pr-1">
               <p className="text-xs text-content-muted">
                 {plan.factions.length} phe · {plan.phases.length} giai đoạn · {symbolCount} ký hiệu · đã đặt {placed}/{plan.anchors.length} điểm mốc
+              </p>
+              <p className="text-xs text-content-muted">
+                Không rõ một điểm ở đâu? Bấm <b>AI đoán vị trí</b>, đặt gần đúng (kéo lại sau được), hoặc bỏ qua: chỉ những ký hiệu dựa vào
+                điểm đó là không được vẽ.
               </p>
               <ul className="space-y-1.5">
                 {plan.anchors.map(a => (
@@ -284,9 +289,10 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
             </div>
 
             {map.imageUrl ? (
-              <div className="relative cursor-crosshair select-none self-start border border-[var(--border-default)]" onClick={placeAt}>
+              // The picture fits the screen (a tall map no longer runs off it); the frame hugs it so clicks map to it.
+              <div className="relative mx-auto w-fit cursor-crosshair select-none self-start border border-[var(--border-default)]" onClick={placeAt}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- any URL or data: URL the author picked */}
-                <img src={map.imageUrl} alt="Ảnh nền lược đồ" className="block w-full" draggable={false} />
+                <img src={map.imageUrl} alt="Ảnh nền lược đồ" className="block max-h-[70dvh] w-auto max-w-full" draggable={false} />
                 {plan.anchors.filter(a => positions[a.id]).map(a => (
                   <span key={a.id} style={{ left: `${positions[a.id].x}%`, top: `${positions[a.id].y}%` }}
                     className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-1.5 py-0.5 text-[11px] font-semibold",

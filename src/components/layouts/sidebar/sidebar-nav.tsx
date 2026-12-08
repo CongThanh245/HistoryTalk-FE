@@ -13,6 +13,29 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { type SidebarSection, type SidebarMenuItem, type SidebarSubItem } from "@/routers/sidebar";
+import { ROUTES } from "@/constants/routes";
+import { useTokenBoostsForReview, type BoostReviewer } from "@/features/saas/hooks-school-token";
+import { useAuthRequiredNavigation } from "@/features/auth/use-auth-required-navigation";
+import { isLoginRequiredPath } from "@/constants/routes";
+
+/** Token requests waiting for this reviewer: a count on their menu item, so a new request is not missed. */
+const PENDING_BADGE: Record<string, { reviewer: BoostReviewer; status: "PENDING" | "PENDING_ADMIN" }> = {
+  [ROUTES.SCHOOL.TOKENS]: { reviewer: "SCHOOL_ADMIN", status: "PENDING_ADMIN" },
+  [ROUTES.TEACHING.TOKEN_REQUESTS]: { reviewer: "TEACHER", status: "PENDING" },
+};
+
+function PendingBadge({ href, dot }: { href: string; dot: boolean }) {
+  const cfg = PENDING_BADGE[href];
+  const { data } = useTokenBoostsForReview(cfg.reviewer, { status: cfg.status, page: 0, limit: 1 });
+  const count = data?.totalElements ?? 0;
+  if (!count) return null;
+  if (dot) return <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent-danger)]" aria-label={`${count} yêu cầu chờ duyệt`} />;
+  return (
+    <span className="ml-auto rounded-full bg-[var(--accent-danger)] px-1.5 text-[11px] font-bold leading-[18px] text-white tabular-nums" title={`${count} yêu cầu chờ bạn duyệt`}>
+      {count > 99 ? "99+" : count}
+    </span>
+  );
+}
 
 export type CatalogPath = "/characters" | "/events";
 
@@ -68,12 +91,24 @@ function NavItem({
 }) {
   const pathname = usePathname();
   const Icon = item.icon;
-
+  // A guest opening a page that needs an account gets the "sign in" popup (like the chat), not a jump to /login:
+  // they may not want to sign in yet.
+  const gate = useAuthRequiredNavigation({
+    title: `Bạn cần đăng nhập để mở ${item.label}`,
+    description: "Trang này lưu tiến độ và dữ liệu học tập của riêng bạn nên cần một tài khoản. Bạn vẫn xem được các trang khác mà không cần đăng nhập.",
+    loginNext: item.href,
+  });
+  const needsLogin = !gate.isAuthenticated && isLoginRequiredPath(item.href);
 
   const linkEl = (
     <Link
       href={href}
       onClick={(event) => {
+        if (needsLogin) {
+          event.preventDefault();
+          gate.runWithAuth(() => {});
+          return;
+        }
         if (pathname === item.href && (item.href === "/characters" || item.href === "/events")) {
           event.preventDefault();
         }
@@ -98,23 +133,32 @@ function NavItem({
           {item.label}
         </span>
       )}
+      {item.href in PENDING_BADGE && <PendingBadge href={item.href} dot={!isExpanded} />}
     </Link>
   );
 
   if (!isExpanded) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
-        <TooltipContent
-          side="right"
-          className="bg-[var(--text-primary)] border border-[var(--text-primary)] text-[var(--text-inverse)] text-xs"
-        >
-          {item.label}
-        </TooltipContent>
-      </Tooltip>
+      <>
+        <Tooltip>
+          <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
+          <TooltipContent
+            side="right"
+            className="bg-[var(--text-primary)] border border-[var(--text-primary)] text-[var(--text-inverse)] text-xs"
+          >
+            {item.label}
+          </TooltipContent>
+        </Tooltip>
+        {needsLogin && gate.authRequiredDialog}
+      </>
     );
   }
-  return linkEl;
+  return (
+    <>
+      {linkEl}
+      {needsLogin && gate.authRequiredDialog}
+    </>
+  );
 }
 
 /** The drop-down under a menu item: the entry matching the page (path, and query when it has one) is highlighted. */

@@ -56,9 +56,23 @@ export function schoolErrorCode(errorOrMessage: unknown): SchoolErrorCode | null
   return (message.match(CODE_PREFIX)?.[1] as SchoolErrorCode | undefined) ?? null;
 }
 
-/** Message without the leading code, for display. */
+/**
+ * The backend's words for things the interface names differently: it says "bối cảnh" where every screen says
+ * "sự kiện lịch sử", and still says local content needs School Admin approval (teachers publish it themselves).
+ */
+const VOCABULARY: [RegExp, string][] = [
+  [/chưa được School Admin phê duyệt/gi, "chưa được xuất bản"],
+  [/Bối cảnh địa phương/g, "Sự kiện lịch sử của trường"],
+  [/bối cảnh địa phương/g, "sự kiện lịch sử của trường"],
+  [/Bối cảnh/g, "Sự kiện lịch sử"],
+  [/bối cảnh/g, "sự kiện lịch sử"],
+  [/Nhân vật địa phương/g, "Nhân vật của trường"],
+];
+const inInterfaceWords = (message: string) => VOCABULARY.reduce((m, [from, to]) => m.replace(from, to), message);
+
+/** Message without the leading code, for display, in the interface's own words. */
 export function stripErrorCode(message: string): string {
-  return message.replace(CODE_PREFIX, "");
+  return inInterfaceWords(message.replace(CODE_PREFIX, ""));
 }
 
 export function getApiErrorMessage(error: unknown, fallback: string) {

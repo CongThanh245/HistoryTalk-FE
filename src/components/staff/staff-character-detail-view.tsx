@@ -87,8 +87,8 @@ export { EMPTY_CHARACTER_DRAFT } from "./staff-character-detail-view.types";
 const MEDIA_MAX_UPLOAD_MB = 50;
 const MEDIA_MAX_UPLOAD_BYTES = MEDIA_MAX_UPLOAD_MB * 1024 * 1024;
 const MEDIA_SIZE_HINT = `Tối đa ${MEDIA_MAX_UPLOAD_MB}MB`;
-// Backend: 2D images up to 20MB (DirectBinaryUploadStrategy, pending BE bump from 10MB); 3D models are bounded by the 50MB multipart cap.
-const IMAGE_MAX_UPLOAD_MB = 20;
+// Backend: 2D images up to 10MB (DirectBinaryUploadStrategy); 3D models are bounded by the 50MB multipart cap.
+const IMAGE_MAX_UPLOAD_MB = 10;
 
 /** Sentinel id for the not-yet-created document being composed in create mode — it reuses the same view/edit/delete dialogs as a real, already-imported RagDocument. */
 const PENDING_DOCUMENT_ID = "pending";
@@ -560,7 +560,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={31}
                         value={draft.bornDay}
                         onChange={(e) => set("bornDay")(e.target.value)}
-                        placeholder="Ngày"
+                        placeholder="dd"
+                        aria-label="Ngày"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -569,7 +570,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={12}
                         value={draft.bornMonth}
                         onChange={(e) => set("bornMonth")(e.target.value)}
-                        placeholder="Tháng"
+                        placeholder="mm"
+                        aria-label="Tháng"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -600,7 +602,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={31}
                         value={draft.deathDay}
                         onChange={(e) => set("deathDay")(e.target.value)}
-                        placeholder="Ngày"
+                        placeholder="dd"
+                        aria-label="Ngày"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -609,7 +612,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                         max={12}
                         value={draft.deathMonth}
                         onChange={(e) => set("deathMonth")(e.target.value)}
-                        placeholder="Tháng"
+                        placeholder="mm"
+                        aria-label="Tháng"
                         disabled={!isEditing}
                       />
                       <StaffFormInput
@@ -1294,7 +1298,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                     setSelectedContextId(newCtx.id);
                                     setQuickCreateOpen(false);
                                     resetQuickCtx();
-                                    toast.success("Tạo sự kiện lịch sử thành công!");
+                                    toast.success("Đã tạo sự kiện lịch sử");
                                   },
                                 },
                               );
@@ -1441,7 +1445,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
       {/* Document edit — header/footer stay fixed, only the middle scrolls,
           so "Lưu thay đổi" never needs a scroll-to-find on long content. */}
       <Dialog open={!!editingDocument} onOpenChange={(open) => !open && closeDocumentEdit()}>
-        <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+        <DialogContent className="rounded-xl flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
           <DialogHeader className="shrink-0 border-b px-6 py-4 border-[var(--card-light-border)]">
             <DialogTitle>Sửa tài liệu</DialogTitle>
           </DialogHeader>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import Image from "next/image";
 import {
   CircleAlert,
-  Clapperboard,
   Clock,
   HardDrive,
   Loader2,
@@ -29,11 +28,14 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { cn } from "@/lib/utils/cn";
+import { ArchiveHeading } from "@/components/commons/archive-heading";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { formatDuration, storyStats, validateStory } from "@/features/story/graph-utils";
 import { findBackground } from "@/features/story/story-assets";
 import type { StoryStorage } from "@/features/story/story-repo";
 import type { StoryScript } from "@/features/story/types";
+import { createPortal } from "react-dom";
 import { StoryPlayer } from "@/components/story/player/story-player";
 import { ScaledStage } from "@/components/story/player/scaled-stage";
 
@@ -259,14 +261,9 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
+      {/* Same page heading as the other staff pages (ArchiveHeading), with the page's action on the right. */}
       <div className="flex flex-wrap items-end gap-4">
-        <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.16em] text-[var(--accent-gold)]">
-            <Clapperboard className="size-4" /> {source.eyebrow}
-          </p>
-          <h1 className="mt-1 font-display text-[34px] font-extrabold leading-none">{source.title}</h1>
-          <p className="mt-2 max-w-2xl text-[14px] text-[var(--text-tertiary)]">{source.description}</p>
-        </div>
+        <ArchiveHeading as="h1" title={source.title} description={source.description} className="mb-0 min-w-0 flex-1" />
         {source.toolbar}
       </div>
 
@@ -280,7 +277,7 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
       )}
 
       <div className="mt-6 flex flex-wrap items-center gap-3">
-        <label className="relative min-w-[220px] flex-1 sm:max-w-sm">
+        <label className="relative min-w-[220px] flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-[var(--text-muted)]" />
           <input
             value={search}
@@ -289,23 +286,13 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
             className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-9 pr-3 text-[14px] outline-none hover:border-[var(--text-primary)] focus:border-[var(--text-primary)]"
           />
         </label>
-        <div className="flex flex-wrap gap-1.5">
-          {FILTERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              onClick={() => setFilter(f.id)}
-              className={cn(
-                "h-9 cursor-pointer rounded-sm border px-3 text-[13px] font-semibold",
-                filter === f.id
-                  ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
-                  : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
-              )}
-            >
-              {f.label} <span className="ml-1 opacity-60">{counts[f.id]}</span>
-            </button>
-          ))}
-        </div>
+        <StaffFormSelect
+          value={filter}
+          onValueChange={(v) => setFilter(v as Filter)}
+          options={FILTERS.map((f) => ({ value: f.id, label: `${f.label} (${counts[f.id]})` }))}
+          searchable={false}
+          className="w-full sm:w-[220px]"
+        />
       </div>
 
       {loadError ? (
@@ -321,7 +308,7 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
           {entries === null
             ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[340px] animate-pulse rounded-md bg-[var(--bg-deep)]" />)
             : visible.map((e) => (
-                <StoryCard key={e.id} entry={e} href={source.editorHref(e.id)} onPreview={() => void openPreview(e)} onDelete={() => setDeleting(e)} />
+                <StoryCard key={e.id} entry={e} href={`${source.editorHref(e.id)}?from=list`} onPreview={() => void openPreview(e)} onDelete={() => setDeleting(e)} />
               ))}
           {entries !== null && visible.length === 0 && (
             <p className="col-span-full py-10 text-center text-[14px] text-[var(--text-muted)]">{entries.length === 0 ? source.emptyText ?? "Chưa có sự kiện lịch sử nào." : "Không có sự kiện lịch sử nào khớp."}</p>
@@ -352,13 +339,17 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {preview?.script && (
-        <div className="fixed inset-0 z-[80] bg-[#0B0A09]/95 p-4 md:p-8">
+      {/* On <body>: inside the page, "fixed" sat under the top bar and beside the sidebar (the page wrapper
+          is transformed), so the player was cut off and off-centre. */}
+      {preview?.script &&
+        createPortal(
+        <div className="fixed inset-0 z-[120] bg-[#0B0A09]/95 p-4 md:p-8">
           <ScaledStage>
             <StoryPlayer nodes={preview.script.nodes} edges={preview.script.edges} title={preview.script.title} onClose={() => setPreview(null)} />
           </ScaledStage>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }

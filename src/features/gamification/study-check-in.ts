@@ -57,9 +57,13 @@ export function recordStudyActivity(queryClient: QueryClient) {
       markDoneToday(user.uid);
       if (!result.alreadyCheckedInToday) {
         const usesWallet = WALLET_ROLES.has(user.role);
-        toast.success(`Chuỗi ${result.streakCount} ngày học`, {
-          description: usesWallet && result.rewardTokens > 0 ? `+${result.rewardTokens.toLocaleString("vi-VN")} token thưởng điểm danh hôm nay` : undefined,
-        });
+        const reward = usesWallet && result.rewardTokens > 0;
+        // A first day with no reward says nothing new and would pop over the lesson just opened.
+        if (reward || result.streakCount >= 2) {
+          toast.success(`Chuỗi ${result.streakCount} ngày học liên tiếp`, {
+            description: reward ? `+${result.rewardTokens.toLocaleString("vi-VN")} token thưởng điểm danh hôm nay` : undefined,
+          });
+        }
         if (usesWallet) updateUser({ token: result.tokenBalance });
       }
       queryClient.invalidateQueries({ queryKey: queryKeys.gamification.today });

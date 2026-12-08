@@ -19,7 +19,7 @@ export default function SchoolTokensPage() {
   return (
     <SchoolShell
       title="Hạn mức token"
-      description="Duyệt yêu cầu xin thêm token, mua thêm token cho quỹ chung và đặt hạn mức ngày cho học sinh, giáo viên."
+      description="Duyệt yêu cầu, mua thêm token và đặt hạn mức ngày."
     >
       <div className="space-y-6">
         <Suspense>
@@ -29,7 +29,7 @@ export default function SchoolTokensPage() {
 
         <Panel>
           <SectionHeading title={pending > 0 ? `Yêu cầu chờ duyệt (${pending})` : "Yêu cầu xin thêm token"} />
-          <TokenBoostReviewList reviewer="SCHOOL_ADMIN" scopeHint="Hiện chưa có yêu cầu nào. Khi có, bạn sẽ thấy ở đây để duyệt hoặc từ chối." />
+          <TokenBoostReviewList reviewer="SCHOOL_ADMIN" />
         </Panel>
 
         <TokenPurchasePanel schoolStatus={dashboard.data?.status} />

@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { RotateCcw } from "lucide-react";
+import { Flame, RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatTime } from "./QuizProgressBar";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -25,12 +25,10 @@ interface QuizNavPanelProps {
 const RING_R = 32;
 const RING_C = 2 * Math.PI * RING_R;
 
-function moodLine(pct: number) {
-  if (pct === 0) return "Sẵn sàng chưa? Bắt đầu thôi! 🚀";
-  if (pct < 50) return "Khởi đầu tốt lắm! 👍";
-  if (pct < 80) return "Đã qua nửa chặng! 💪";
-  if (pct < 100) return "Sắp về đích rồi! 🏁";
-  return "Hoàn thành! Nộp bài nhé 🎉";
+function moodLine(answered: number, total: number) {
+  if (answered === 0) return "Chưa trả lời câu nào";
+  if (answered < total) return `Còn ${total - answered} câu chưa trả lời`;
+  return "Đã trả lời hết, có thể nộp bài";
 }
 
 /** Cot ben phai khi lam bai (man rong): dong ho, tien do, luoi cau hoi va nut nop bai luon trong tam mat. */
@@ -125,14 +123,14 @@ export function QuizNavPanel({
           </div>
           <div className="min-w-0 space-y-1.5">
             <p className="text-[14px] font-bold leading-snug text-content-heading">
-              {moodLine(pct)}
+              {moodLine(answeredCount, totalQuestions)}
             </p>
             {streak >= 2 && (
               <span
                 key={streak}
                 className="quiz-pop inline-flex items-center gap-1 rounded-full bg-[var(--accent-gold)] px-2.5 py-0.5 text-[12px] font-extrabold text-[#FFFFFF]"
               >
-                <span className="quiz-flame inline-block">🔥</span>
+                <Flame size={12} aria-hidden="true" />
                 Chuỗi x{streak}
               </span>
             )}
@@ -194,7 +192,7 @@ export function QuizNavPanel({
           {submitting
             ? "Đang nộp..."
             : allAnswered
-              ? "Nộp bài 🚀"
+              ? "Nộp bài"
               : `Nộp bài (còn ${totalQuestions - answeredCount} câu)`}
         </button>
 

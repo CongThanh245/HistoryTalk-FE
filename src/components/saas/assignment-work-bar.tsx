@@ -287,7 +287,7 @@ export function AssignmentWorkBar({
         variant="warning"
         title="Chưa đạt yêu cầu tối đa — vẫn nộp bài?"
         description={earlyDescription}
-        confirmLabel={`Nộp luôn (~${formatScore(estimatedScore)} điểm)`}
+        confirmLabel={`Nộp luôn (khoảng ${formatScore(estimatedScore)} điểm)`}
         cancelLabel="Tiếp tục làm"
         isPending={submitting}
         onConfirm={() => {

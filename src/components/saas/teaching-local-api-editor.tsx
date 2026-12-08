@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Send, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
 import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
@@ -20,7 +20,7 @@ import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-editor";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
-import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
+import { Field, IconAction, Panel, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
 import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
 import { ROUTES } from "@/constants/routes";
@@ -251,6 +251,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const { classes } = useMyApiClassrooms("TEACHER");
 
   const [form, setForm] = React.useState<FormState>(() => initialForm(item));
+  /** The form as last saved (or loaded): "Lưu thay đổi" is only lit when the form differs from it. */
+  const [savedForm, setSavedForm] = React.useState(() => JSON.stringify(initialForm(item)));
   /** Create mode: starts hidden (draft) like the Content Admin; the toggle publishes on create. */
   const [publishOnCreate, setPublishOnCreate] = React.useState(false);
   /**
@@ -306,14 +308,16 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
 
   /** `publish`: create → published or draft; edit → true publishes, undefined keeps the current status. */
-  const save = async (publish?: boolean) => {
+  /** True when it saved. */
+  const save = async (publish?: boolean): Promise<boolean> => {
     setShowErrors(true);
     const found = Object.entries(validate(kind, form)).find(([, v]) => v);
     if (found) {
       setTab(FIELD_TAB[found[0]] ?? "basic");
       toast.error(found[1]);
-      return;
+      return false;
     }
+    const submitted = JSON.stringify(form);
     try {
       let saved: LocalItem;
       if (kind === "CONTEXT") {
@@ -341,9 +345,14 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         }
       }
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
-      else setShowErrors(false);
+      else {
+        setShowErrors(false);
+        setSavedForm(submitted);
+      }
+      return true;
     } catch (error) {
       toast.error(apiErrorMessage(error, "Không lưu được nội dung. Vui lòng thử lại."));
+      return false;
     }
   };
 
@@ -362,7 +371,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     try {
       await mutations.remove.mutateAsync({ kind, id: item.id });
       toast.success(`Đã chuyển “${item.name}” vào thùng rác`);
-      router.push(ROUTES.TEACHING.LOCAL);
+      router.push(`${ROUTES.TEACHING.LOCAL}?kind=${kind}`);
     } catch (error) {
       toast.error(apiErrorMessage(error, "Không xóa được nội dung. Vui lòng thử lại."));
     }
@@ -384,35 +393,29 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const saveChecked = (publish?: boolean) =>
     storyChecked && sharingDirty ? void cascade.guard([item!.id], "lưu", () => void save(publish)) : void save(publish);
 
-  const actions = published ? (
-    <>
-      <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
-        <Save className="h-4 w-4" aria-hidden="true" /> {saving ? "Đang lưu..." : "Lưu thay đổi"}
-      </button>
-    </>
-  ) : !item ? (
+  // Uploads only fill the form: say which button at the bottom keeps them (it differs between create and edit).
+  const saveHint = !item ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.` : "Bấm «Lưu thay đổi» ở cuối trang để cập nhật.";
+  /** Unsaved form changes: lights "Lưu thay đổi"; links to the full-screen story editor ask before leaving them. */
+  const formDirty = JSON.stringify(form) !== savedForm;
+  // Editing only saves: the status stays as it is (publishing / hiding is the header switch, which also saves).
+  const saveButton = (
+    <button type="button" className="btn-crimson disabled:opacity-50" onClick={() => saveChecked()} disabled={busy || !formDirty}>
+      {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : formDirty ? <Save className="h-4 w-4" aria-hidden="true" /> : <Check className="h-4 w-4" aria-hidden="true" />}
+      {saving ? "Đang lưu..." : formDirty ? "Lưu thay đổi" : "Đã lưu"}
+    </button>
+  );
+
+  const actions = !item ? (
     // Creating publishes to the classes picked in "Người xem", unless the header switch was turned off (draft).
     <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(publishOnCreate)} disabled={busy}>
       {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Plus className="h-4 w-4" aria-hidden="true" />}
       {saving ? "Đang tạo..." : `Tạo ${label}`}
     </button>
   ) : (
-    <>
-      {/* Hidden items may be edited without showing them again; old drafts just get published. */}
-      {state === "HIDDEN" && (
-        <button type="button" className="btn-line disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
-          <Save className="h-4 w-4" aria-hidden="true" /> Lưu thay đổi
-        </button>
-      )}
-      <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked(true)} disabled={busy}>
-        <Send className="h-4 w-4" aria-hidden="true" /> {saving ? "Đang lưu..." : state === "HIDDEN" ? "Lưu & hiện lại" : "Lưu & xuất bản"}
-      </button>
-    </>
+    saveButton
   );
 
   const sectionNo = (t: Tab) => tabs.indexOf(t) + 1;
-  /** Unsaved form changes: links to the full-screen story editor ask before leaving them behind. */
-  const formDirty = JSON.stringify(form) !== JSON.stringify(initialForm(item));
   const docCount = documents.data?.length ?? 0;
   const ctxForm = form.ctx;
   // "Tình trạng nội dung", like the Content Admin's: what is still missing, each line jumps to its section.
@@ -431,18 +434,18 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     ...(item ? [{ label: docCount ? `${docCount} tài liệu` : "Chưa có tài liệu", done: docCount > 0, tab: "rag" as Tab }] : []),
   ];
   const statusText = !item
-    ? `Điền thông tin rồi bấm “Tạo ${label}”`
+    ? ""
     : state === "PUBLISHED"
       ? `Đang hiển thị cho học sinh · cập nhật ${formatDate(item.updatedAt)}`
       : state === "HIDDEN"
-        ? "Đang ẩn với học sinh"
-        : "Chưa xuất bản";
+        ? "Đang ẩn với học sinh · bật Xuất bản ở đầu trang để hiện lại"
+        : "Bản nháp · bật Xuất bản ở đầu trang khi sẵn sàng";
 
   // Pieces shared by the two layouts below.
   const headerRow = (
     <>
           <Link
-            href={ROUTES.TEACHING.LOCAL}
+            href={`${ROUTES.TEACHING.LOCAL}?kind=${kind}`}
             className="grid h-9 w-9 shrink-0 place-items-center rounded-lg text-content-muted transition-colors hover:bg-[var(--status-neutral-bg)] hover:text-content-heading"
             aria-label="Về Soạn tư liệu"
           >
@@ -469,6 +472,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                   disabled={busy}
                   canPublish
                   entityLabel={label}
+                  audience={form.scope === "SCHOOL_WIDE" ? "cả trường" : "học sinh các lớp được chọn"}
                   onPublish={() => setPublishOnCreate(true)}
                   onUnpublish={() => setPublishOnCreate(false)}
                 />
@@ -482,8 +486,11 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
                     disabled={busy}
                     canPublish={form.scope === "SCHOOL_WIDE" || form.classIds.length > 0}
                     entityLabel={label}
+                    audience={form.scope === "SCHOOL_WIDE" ? "cả trường" : "học sinh các lớp được chọn"}
                     onPublish={() => saveChecked(true)}
-                    onUnpublish={hideChecked}
+                    unsavedChanges={formDirty}
+                    // Hiding only changes the status; with "Lưu luôn" ticked the edits are saved first.
+                    onUnpublish={(opts) => (opts?.saveChanges ? void save().then((ok) => ok && hideChecked()) : hideChecked())}
                     onBlockedAttempt={() => {
                       goTo("classes");
                       toast.error("Chọn lớp được xem (hoặc toàn trường) trước khi xuất bản.");
@@ -496,6 +503,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             <p className="flex items-center gap-1.5 truncate text-xs text-content-muted">
               {form.scope === "SCHOOL_WIDE" ? <Globe className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
               Học sinh thấy: {audience}
+              <span aria-hidden="true">·</span>
+              <ContentStatus items={checklist} onGo={goTo} />
             </p>
           </div>
           {canTestChat && !showChat && (
@@ -521,11 +530,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     <>
           <StaffFormSection id="basic" index={sectionNo("basic")} title={TAB_LABEL.basic} hasError={tabHasError("basic")}>
             {kind === "CONTEXT" ? <ContextBasic f={form.ctx} patch={patchCtx} err={err} /> : <CharacterBasic f={form.chr} patch={patchChr} err={err} />}
-            {docked && (
-              <div className="mt-6 border-t border-[var(--border-default)] pt-5">
-                <ContentChecklist items={checklist} onGo={goTo} columns />
-              </div>
-            )}
           </StaffFormSection>
 
           {/* Same order as the Content Admin's form (Cơ bản · Media · Nội dung · Tài liệu · Sự kiện lịch sử), then
@@ -542,6 +546,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               }
               video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video sự kiện lịch sử" } : undefined}
               itemId={item?.id}
+              saveHint={saveHint}
             />
           </StaffFormSection>
 
@@ -639,7 +644,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className="relative flex w-[600px] shrink-0 flex-col border-r border-[var(--card-light-border)]" style={{ width: formResize.width }}>
             {formResize.handle}
             <div className="shrink-0 border-b border-[var(--card-light-border)] px-6">
-              <TabsList className="flex h-11 w-full justify-start gap-4 overflow-x-auto overflow-y-hidden px-0 py-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden [&>button]:text-[13px]">
+              {/* Wraps instead of scrolling: with a hidden scrollbar the last tab was cut ("6. Người xe") with no hint. */}
+              <TabsList className="flex h-auto min-h-11 w-full flex-wrap justify-start gap-x-4 gap-y-0 px-0 py-0 [&>button]:h-11 [&>button]:text-[13px]">
                 {tabItems}
               </TabsList>
             </div>
@@ -675,7 +681,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
       <div className="grid w-full flex-1 items-start gap-6 py-6 lg:grid-cols-[minmax(0,1fr)_300px]">
         <div className="min-w-0 space-y-8 rounded-sm border border-border-card bg-[var(--bg-surface)] p-5 md:p-6">{formSections}</div>
-        {/* ── Right: cover + content checklist, pinned under the sticky header ── */}
+        {/* ── Right: cover, pinned under the sticky header (the content status is in the header) ── */}
         <aside className="space-y-4 lg:sticky lg:top-[124px]">
           <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
             {isValidUrl(imageUrl) ? (
@@ -691,9 +697,6 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               </button>
             )}
           </div>
-          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
-            <ContentChecklist items={checklist} onGo={goTo} />
-          </div>
         </aside>
       </div>
 
@@ -707,38 +710,29 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 }
 
 /** "Tình trạng nội dung": what is still missing, each line jumps to its section. */
-function ContentChecklist({
-  items,
-  onGo,
-  columns = false,
-}: {
-  items: { label: string; done: boolean; tab: Tab }[];
-  onGo: (tab: Tab) => void;
-  /** Two columns, inside the form (beside the docked chat), like the Content Admin's. */
-  columns?: boolean;
-}) {
+/**
+ * The content status in the page header, beside "Học sinh thấy": "Đủ nội dung 4/4", or what is still missing.
+ * A click opens the first missing part; the tooltip lists every part.
+ */
+function ContentStatus({ items, onGo }: { items: { label: string; done: boolean; tab: Tab }[]; onGo: (tab: Tab) => void }) {
+  const missing = items.filter((c) => !c.done);
+  const done = items.length - missing.length;
+  const title = items.map((c) => `${c.done ? "✓" : "!"} ${c.label}`).join("\n");
   return (
-    <>
-      <p className="text-xs font-semibold uppercase tracking-[0.08em] text-content-muted">Tình trạng nội dung</p>
-      <ul className={cn("mt-3", columns ? "grid gap-x-6 gap-y-1 sm:grid-cols-2" : "space-y-1")}>
-        {items.map((c) => (
-          <li key={c.label}>
-            <button
-              type="button"
-              onClick={() => onGo(c.tab)}
-              className="flex w-full items-center gap-2 rounded-sm px-1.5 py-1 text-left text-sm transition-colors hover:bg-[var(--status-neutral-bg)]"
-            >
-              {c.done ? (
-                <Check className="h-4 w-4 shrink-0 text-[var(--status-success)]" aria-label="Đã có" />
-              ) : (
-                <CircleAlert className="h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-label="Còn thiếu" />
-              )}
-              <span className={c.done ? "text-content-heading" : "text-content-text"}>{c.label}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-    </>
+    <button
+      type="button"
+      onClick={() => onGo((missing[0] ?? items[0]).tab)}
+      title={title}
+      className={cn(
+        "inline-flex min-w-0 items-center gap-1 truncate rounded-full px-1.5 font-semibold hover:underline",
+        missing.length ? "text-[var(--status-warning)]" : "text-[var(--status-success)]",
+      )}
+    >
+      {missing.length ? <CircleAlert className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> : <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />}
+      <span className="truncate">
+        {missing.length ? `Còn thiếu: ${missing.map((c) => c.label).join(", ")} (${done}/${items.length})` : `Đủ nội dung ${done}/${items.length}`}
+      </span>
+    </button>
   );
 }
 
@@ -758,7 +752,7 @@ function LocalReadOnlyView({ kind, item, myUid }: { kind: LocalKind; item: Local
 
   return (
     <div className="space-y-5">
-      <Link href={ROUTES.TEACHING.LOCAL} className="archive-link text-sm">
+      <Link href={`${ROUTES.TEACHING.LOCAL}?kind=${kind}`} className="archive-link text-sm">
         <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Soạn tư liệu
       </Link>
 
@@ -910,12 +904,15 @@ function EditorPreview({
   image,
   video,
   itemId,
+  saveHint,
 }: {
   kind: LocalKind;
   form: FormState;
   err: ErrFn;
   image: UrlSlot;
   video?: UrlSlot;
+  /** What to press so an upload is kept. */
+  saveHint: string;
   /** Saved item: a context's video goes straight to it (old file replaced); a character's call portrait needs it. */
   itemId?: string;
 }) {
@@ -955,6 +952,7 @@ function EditorPreview({
           maxMb={IMAGE_MAX_MB}
           upload={(file, onProgress) => localContentService.uploadImage(file, onProgress)}
           onUploaded={image.onChange}
+          savedHint={saveHint}
         />
         {img && (
           <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)]" onClick={() => image.onChange("")}>
@@ -1021,6 +1019,8 @@ function EditorPreview({
                       itemId ? localContentService.uploadContextVideo(itemId, file, onProgress) : localContentService.uploadVideo(file, onProgress)
                     }
                     onUploaded={video.onChange}
+                    // A saved context gets its video straight away; a new one keeps it once created.
+                    savedHint={itemId ? "Video đã được lưu vào sự kiện lịch sử." : saveHint.replace("Ảnh", "Video")}
                   />
                   {videoUrl && (
                     <button
@@ -1222,7 +1222,7 @@ function CharacterContent({ f, patch, err }: { f: ChrForm; patch: (p: Partial<Ch
 
 type UrlSlot = { value: string; onChange: (v: string) => void; errKey: string; label: string };
 
-const IMAGE_MAX_MB = 2;
+const IMAGE_MAX_MB = 10;
 const VIDEO_MAX_MB = 50;
 
 /**
@@ -1237,6 +1237,7 @@ function UploadButton({
   upload,
   onUploaded,
   disabled,
+  savedHint,
 }: {
   label: string;
   accept: string;
@@ -1244,6 +1245,8 @@ function UploadButton({
   upload: (file: File, onProgress: (p: number) => void) => Promise<string>;
   onUploaded: (url: string) => void;
   disabled?: boolean;
+  /** Shown under "Đã tải lên": what keeps the file. */
+  savedHint?: string;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
@@ -1257,7 +1260,7 @@ function UploadButton({
     setProgress(0);
     try {
       onUploaded(await upload(file, setProgress));
-      toast.success("Đã tải lên", { description: "Bấm Lưu để cập nhật nội dung." });
+      toast.success("Đã tải lên", { description: savedHint });
     } catch (error) {
       toast.error(apiErrorMessage(error, error instanceof Error ? error.message : "Tải lên thất bại. Vui lòng thử lại."));
     } finally {
@@ -1408,10 +1411,11 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
 
   return (
     <section className="space-y-4">
-      <SectionHeading
-        title={`Tài liệu cho AI (${list.length})`}
-        description="Tư liệu tham khảo giúp AI trả lời chính xác hơn khi học sinh hỏi về nội dung này."
-      />
+      {/* Inside the "Tài liệu" form section: a small lead line, not a second page-size heading. */}
+      <p className="text-sm text-content-muted">
+        <span className="font-semibold text-content-heading">{list.length} tài liệu cho AI</span> · Tư liệu tham khảo giúp AI trả lời
+        chính xác hơn khi học sinh hỏi về nội dung này.
+      </p>
 
       {canEdit && !open && (
         <NewDocumentPanel

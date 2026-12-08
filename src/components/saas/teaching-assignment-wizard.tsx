@@ -4,7 +4,7 @@ import * as React from "react";
 import { useQueries } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Check, Eye, Loader2, Plus } from "lucide-react";
+import { AlertTriangle, ArrowRight, Check, Eye, Loader2, Plus } from "lucide-react";
 import { toast } from "sonner";
 
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
@@ -19,12 +19,12 @@ import {
 import { isBattleMap } from "@/components/historical-map/battle-map.types";
 import { isGradableMap } from "@/components/historical-map/battle-map-scoring";
 import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
-import { TargetPreviewDrawer, yearText, type PreviewTarget } from "@/components/saas/teaching-target-preview";
+import { TargetPreviewDrawer, yearText, type PreviewFocus, type PreviewTarget } from "@/components/saas/teaching-target-preview";
 import { ROUTES } from "@/constants/routes";
 import { useChatScenarios } from "@/features/chat/hooks";
 import { useEvents } from "@/features/events/hooks";
 import { useQuizSets } from "@/features/quiz/hooks";
-import { localKeys, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
+import { localKeys, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import { localQuizService } from "@/services/local-quiz.service";
 import { isHidden, type LocalItem } from "@/services/local-content.service";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
@@ -85,6 +85,8 @@ export function AssignmentWizard({
   const [source, setSource] = React.useState<TargetSource>(initialSource ?? "mine");
   const [target, setTarget] = React.useState<Target | null>(null);
   const [previewing, setPreviewing] = React.useState(false);
+  const chosenClass = classes.find((c) => c.id === classId);
+  const forClass = chosenClass ? { id: chosenClass.id, name: chosenClass.className } : null;
   // Trang soan bo de them &targetId= khi quay lai.
   const returnTo = `${ROUTES.TEACHING.ASSIGNMENT_NEW}?${new URLSearchParams({ ...(classId && { classId }), type: "QUIZ_TEST", source: "mine" })}`;
   const [title, setTitle] = React.useState("");
@@ -229,6 +231,7 @@ export function AssignmentWizard({
           )}
           <TargetPreviewDrawer target={previewing ? target : null} onClose={() => setPreviewing(false)} selected />
           <TargetPicker
+            forClass={forClass}
             type={type}
             source={source}
             onSourceChange={setSource}
@@ -329,7 +332,9 @@ export function AssignmentWizard({
         </Panel>
       )}
 
-      {touched && farError && <p className="text-sm text-[var(--accent-danger)]">{farError}</p>}
+      {/* A reminder by the button for errors scrolled out of view; before a type is picked the form is one short
+          step and the error already sits right above, so it would only repeat it. */}
+      {touched && farError && type && <p className="text-sm text-[var(--accent-danger)]">{farError}</p>}
 
       <div className="flex flex-wrap justify-end gap-2">
         <Link href={ROUTES.TEACHING.ASSIGNMENTS} className="btn-line">
@@ -350,8 +355,8 @@ export function AssignmentWizard({
 export type TargetSource = "mine" | "school" | "library";
 
 const SOURCE_TABS: { value: TargetSource; label: string; hint: string }[] = [
-  { value: "mine", label: "Chỉ mình tôi", hint: "Nội dung bạn tự soạn trong Soạn tư liệu." },
-  { value: "school", label: "Trường của tôi", hint: "Do giáo viên khác trong trường soạn và chia sẻ toàn trường. Bạn giao được nhưng không sửa được." },
+  { value: "mine", label: "Tôi soạn", hint: "Nội dung bạn tự soạn trong Soạn tư liệu." },
+  { value: "school", label: "Giáo viên khác soạn", hint: "Do giáo viên khác trong trường soạn và chia sẻ toàn trường. Bạn giao được nhưng không sửa được." },
   { value: "library", label: "HistoryTalk", hint: "Nội dung có sẵn do HistoryTalk biên soạn." },
 ];
 
@@ -381,7 +386,18 @@ function SourceTabs({ value, onChange }: { value: TargetSource; onChange: (v: Ta
   );
 }
 
-function TargetList({ options, selected, onSelect }: { options: Target[]; selected: Target | null; onSelect: (t: Target) => void }) {
+function TargetList({
+  options,
+  selected,
+  onSelect,
+  blocked = {},
+}: {
+  options: Target[];
+  selected: Target | null;
+  onSelect: (t: Target) => void;
+  /** Rows that cannot be chosen yet, with the notice (and fix) shown under them. */
+  blocked?: Record<string, React.ReactNode>;
+}) {
   const [search, setSearch] = React.useState("");
   const [previewing, setPreviewing] = React.useState<Target | null>(null);
   const q = normalizeText(search);
@@ -396,14 +412,17 @@ function TargetList({ options, selected, onSelect }: { options: Target[]; select
         {shown.length === 0 && <li className="p-3 text-sm text-content-muted">Không tìm thấy nội dung phù hợp.</li>}
         {shown.map((o) => {
           const active = selected?.id === o.id;
+          const notice = blocked[o.id];
           return (
-            <li key={o.id} className={cn("flex items-center", active ? "bg-[var(--accent-gold-active-bg)]" : "hover:bg-[var(--status-neutral-bg)]")}>
+            <li key={o.id} className={cn(active ? "bg-[var(--accent-gold-active-bg)]" : "hover:bg-[var(--status-neutral-bg)]")}>
+              <div className="flex items-center">
               <button
                 type="button"
                 role="radio"
                 aria-checked={active}
-                onClick={() => onSelect(o)}
-                className="flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left text-sm"
+                aria-disabled={notice ? true : undefined}
+                onClick={() => !notice && onSelect(o)}
+                className={cn("flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 text-left text-sm", notice && "cursor-not-allowed opacity-60")}
               >
                 <span
                   className={cn(
@@ -429,6 +448,8 @@ function TargetList({ options, selected, onSelect }: { options: Target[]; select
                   <Eye className="h-3.5 w-3.5" aria-hidden="true" /> Xem
                 </button>
               )}
+              </div>
+              {notice && <div className="px-3 pb-2.5 pl-10">{notice}</div>}
             </li>
           );
         })}
@@ -437,13 +458,52 @@ function TargetList({ options, selected, onSelect }: { options: Target[]; select
         target={previewing}
         onClose={() => setPreviewing(null)}
         selected={Boolean(previewing && selected?.id === previewing.id)}
-        onSelect={previewing ? () => onSelect(previewing) : undefined}
+        onSelect={previewing && !blocked[previewing.id] ? () => onSelect(previewing) : undefined}
       />
     </div>
   );
 }
 
 type PickerProps = { selected: Target | null; onSelect: (t: Target) => void };
+type ForClass = { id: string; name: string };
+
+/**
+ * School content set to "Lớp được chọn" opens only for the ticked classes, and an assignment does not widen that
+ * (the backend refuses it). Returns the item that has to be shared with `forClass`, or null when it is fine.
+ */
+function notSharedWith(item: LocalItem | undefined, forClass: ForClass | null): LocalItem | null {
+  if (!item || !forClass || item.contentScope !== "CLASS_ONLY") return null;
+  return (item.classIds ?? []).includes(forClass.id) ? null : item;
+}
+
+/** "Lớp 10A2 chưa được xem …" with a one-click fix: add the class to who sees the item, then pick it. */
+function ShareWithClass({ item, forClass, what, onShared }: { item: LocalItem; forClass: ForClass; what: string; onShared: () => void }) {
+  const m = useLocalContentMutations();
+  const update = item.type === "CONTEXT" ? m.updateContext : m.updateCharacter;
+  const share = () =>
+    update.mutate(
+      { id: item.id, payload: { contentScope: "CLASS_ONLY", classIds: [...(item.classIds ?? []), forClass.id] } },
+      {
+        onSuccess: () => {
+          toast.success(`Đã cho lớp ${forClass.name} xem “${item.name}”`);
+          onShared();
+        },
+        onError: (error) => toast.error(apiErrorMessage(error, "Không thêm được lớp. Vui lòng thử lại.")),
+      },
+    );
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-[var(--status-warning,var(--accent-gold))]">
+      <span className="inline-flex items-center gap-1.5">
+        <AlertTriangle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+        Lớp {forClass.name} chưa được xem {what}, học sinh sẽ không mở được bài.
+      </span>
+      <button type="button" onClick={share} disabled={update.isPending} className="btn-line h-7 px-2.5 text-xs">
+        {update.isPending ? <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" /> : <Plus className="h-3.5 w-3.5" aria-hidden="true" />}
+        Thêm lớp {forClass.name}
+      </button>
+    </div>
+  );
+}
 
 function ApiState({ loading, error, children }: { loading: boolean; error: unknown; children: React.ReactNode }) {
   if (loading)
@@ -493,7 +553,10 @@ export function TargetPicker({
   onSelect,
   returnTo,
   preselectId,
+  forClass = null,
 }: PickerProps & {
+  /** The class being assigned: school content not shared with it is flagged, its students could not open it. */
+  forClass?: ForClass | null;
   type: AssignmentType;
   source: TargetSource;
   onSourceChange: (s: TargetSource) => void;
@@ -512,13 +575,14 @@ export function TargetPicker({
       <SourceTabs value={source} onChange={onSourceChange} />
       {source !== "library" ? (
         type === "QUIZ_TEST" ? (
-          <SchoolQuizPicker key={owner} owner={owner} selected={selected} onSelect={onSelect} returnTo={returnTo} preselectId={preselectId} />
+          <SchoolQuizPicker key={owner} owner={owner} forClass={forClass} selected={selected} onSelect={onSelect} returnTo={returnTo} preselectId={preselectId} />
         ) : (
           <SchoolItemPicker
             key={`${owner}-${contextFilter}`}
             owner={owner}
             kind={isContextType ? "CONTEXT" : "CHARACTER"}
             contextFilter={contextFilter}
+            forClass={forClass}
             selected={selected}
             onSelect={onSelect}
           />
@@ -557,7 +621,8 @@ function SchoolItemPicker({
   contextFilter = "all",
   selected,
   onSelect,
-}: PickerProps & { kind: "CONTEXT" | "CHARACTER"; owner: Owner; contextFilter?: ContextFilter }) {
+  forClass = null,
+}: PickerProps & { kind: "CONTEXT" | "CHARACTER"; owner: Owner; contextFilter?: ContextFilter; forClass?: ForClass | null }) {
   const local = useTeacherLocalContent();
   const isMine = useIsMine();
   const all = (kind === "CONTEXT" ? local.contexts : local.characters).filter((item) => isMine(item.createdBy) === (owner === "mine"));
@@ -581,8 +646,15 @@ function SchoolItemPicker({
       .concat(owner === "others" ? [item.createdBy?.fullName || item.createdBy?.userName] : [])
       .filter(Boolean)
       .join(" · "),
-    preview: { kind: "local", item },
+    preview: { kind: "local", item, focus: previewFocus(contextFilter) },
   }));
+  const blocked: Record<string, React.ReactNode> = {};
+  options.forEach((o, i) => {
+    const item = notSharedWith(usable[i], forClass);
+    if (item && forClass) {
+      blocked[o.id] = <ShareWithClass item={item} forClass={forClass} what={kind === "CHARACTER" ? "nhân vật này" : "sự kiện này"} onShared={() => onSelect(o)} />;
+    }
+  });
 
   return (
     <ApiState loading={local.isLoading} error={local.isError ? local.error : null}>
@@ -609,7 +681,7 @@ function SchoolItemPicker({
         )
       ) : (
         <div className="space-y-2">
-          <TargetList options={options} selected={selected} onSelect={onSelect} />
+          <TargetList options={options} selected={selected} onSelect={onSelect} blocked={blocked} />
           {owner === "mine" && drafts > 0 && <p className="text-xs text-content-muted">{drafts} {noun} nháp / bị ẩn không hiện ở đây.</p>}
         </div>
       )}
@@ -621,23 +693,34 @@ function SchoolItemPicker({
  * Bo de cua truong: moi bo de gan voi mot boi canh cua truong
  * (POST /teacher/local-contents/contexts/{contextId}/quizzes). Ban nhap cua minh hien rieng de soan tiep.
  */
-function SchoolQuizPicker({
-  owner,
-  selected,
-  onSelect,
-  returnTo,
-  preselectId,
-}: PickerProps & { owner: Owner; returnTo: string; preselectId?: string | null }) {
+/** Every quiz of the school's own contexts (mine and other teachers'), one query per context, shared cache. */
+function useSchoolQuizzes() {
   const local = useTeacherLocalContent();
-  const isMine = useIsMine();
   const results = useQueries({
     queries: local.contexts.map((c) => ({
       queryKey: localKeys.contextQuizzes(c.id),
       queryFn: () => localQuizService.listForContext(c.id),
     })),
   });
-  const loading = local.isLoading || results.some((r) => r.isLoading);
-  const quizzes = results.flatMap((r) => r.data?.items ?? []).filter((z) => isMine(z.createdBy) === (owner === "mine"));
+  return {
+    local,
+    loading: local.isLoading || results.some((r) => r.isLoading),
+    quizzes: results.flatMap((r) => r.data?.items ?? []),
+  };
+}
+
+function SchoolQuizPicker({
+  owner,
+  selected,
+  onSelect,
+  returnTo,
+  preselectId,
+  forClass = null,
+}: PickerProps & { owner: Owner; returnTo: string; preselectId?: string | null; forClass?: ForClass | null }) {
+  const isMine = useIsMine();
+  const school = useSchoolQuizzes();
+  const { local, loading } = school;
+  const quizzes = school.quizzes.filter((z) => isMine(z.createdBy) === (owner === "mine"));
   const published = quizzes.filter((z) => z.isPublished);
   const drafts = owner === "mine" ? quizzes.filter((z) => !z.isPublished) : [];
   const options: Target[] = published.map((z) => ({
@@ -646,6 +729,16 @@ function SchoolQuizPicker({
     meta: [`${z.questions.length} câu`, z.contextTitle].filter(Boolean).join(" · "),
     preview: { kind: "localQuiz", quiz: z },
   }));
+  // A quiz follows who sees its context.
+  const blocked: Record<string, React.ReactNode> = {};
+  published.forEach((z, i) => {
+    const context = notSharedWith(local.contexts.find((c) => c.id === z.contextId), forClass);
+    if (context && forClass) {
+      blocked[z.quizId] = (
+        <ShareWithClass item={context} forClass={forClass} what={`sự kiện “${context.name}” của bộ đề này`} onShared={() => onSelect(options[i])} />
+      );
+    }
+  });
 
   // Quay lai tu trinh soan bo de: tu chon bo de vua soan.
   const preselected = React.useRef(false);
@@ -663,7 +756,7 @@ function SchoolQuizPicker({
       <div className="space-y-4">
         {owner === "mine" && <NewQuizForm contexts={local.contexts} returnTo={returnTo} />}
         {options.length > 0 ? (
-          <TargetList options={options} selected={selected} onSelect={onSelect} />
+          <TargetList options={options} selected={selected} onSelect={onSelect} blocked={blocked} />
         ) : owner === "mine" ? (
           local.contexts.length > 0 && <p className="text-sm text-content-muted">Bạn chưa có bộ đề nào đã xuất bản.</p>
         ) : (
@@ -719,6 +812,10 @@ function NewQuizForm({ contexts, returnTo }: { contexts: LocalItem[]; returnTo: 
   );
 }
 
+/** The drawer leads with what the assignment hands out: the story, the battle map, or the event (its video). */
+const previewFocus = (filter?: ContextFilter): PreviewFocus =>
+  filter === "battleMap" ? "map" : filter === "story" ? "story" : "context";
+
 /** GET /historical-contexts */
 function ContextPicker({
   contextFilter = "all",
@@ -732,7 +829,7 @@ function ContextPicker({
       id: e.id,
       title: e.title,
       meta: [e.yearLabel ?? (e.year ? (e.year < 0 ? `${-e.year} TCN` : String(e.year)) : null), e.location].filter(Boolean).join(" · "),
-      preview: { kind: "event", id: e.id },
+      preview: { kind: "event", id: e.id, focus: previewFocus(contextFilter) },
     }));
   return (
     <ApiState loading={q.isLoading} error={q.isError ? q.error : null}>
@@ -769,17 +866,22 @@ function CharacterPicker({ selected, onSelect }: PickerProps) {
   );
 }
 
-/** GET /quizzes — bo de HistoryTalk (Content Admin soan). */
+/**
+ * GET /quizzes — bo de HistoryTalk (Content Admin soan). The endpoint also returns the viewer's school quizzes (so
+ * students see them), which already sit in "Tôi soạn" / "Giáo viên khác soạn": they are left out here.
+ */
 function QuizPicker({ selected, onSelect }: PickerProps) {
   const q = useQuizSets();
-  const options: Target[] = (q.data?.content ?? []).map((z) => ({
+  const school = useSchoolQuizzes();
+  const schoolIds = new Set(school.quizzes.map((z) => z.quizId));
+  const options: Target[] = (q.data?.content ?? []).filter((z) => !schoolIds.has(z.quizId)).map((z) => ({
     id: z.quizId,
     title: z.title,
     meta: [z.contextTitle].filter(Boolean).join(" · "),
     preview: { kind: "quiz", quiz: z },
   }));
   return (
-    <ApiState loading={q.isLoading} error={q.isError ? q.error : null}>
+    <ApiState loading={q.isLoading || school.loading} error={q.isError ? q.error : null}>
       <TargetList options={options} selected={selected} onSelect={onSelect} />
     </ApiState>
   );

@@ -6,7 +6,6 @@ import { ArrowRight, BookOpenText, CalendarClock, ClipboardCheck, Map as MapIcon
 
 import { TablePagination } from "@/components/saas/accounts-table";
 import { SearchInput, SectionHeading, normalizeText } from "@/components/saas/saas-ui";
-import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ClassroomLoadError, NoDataYet } from "@/components/saas/api-classroom-ui";
 import { ROUTES } from "@/constants/routes";
@@ -237,9 +236,10 @@ export const newAssignmentHref = (classId?: string | null) =>
 const FETCH_SIZE = 100;
 const ASSIGNMENT_PAGE_SIZES = [5, 10, 20];
 
-export type AssignmentFilterStatus = "ALL" | "OPEN" | "OVERDUE" | "ARCHIVED" | "CANCELLED";
+export type AssignmentFilterStatus = "ACTIVE" | "ALL" | "OPEN" | "OVERDUE" | "ARCHIVED" | "CANCELLED";
 
 const STATUS_SELECT_OPTIONS: { value: AssignmentFilterStatus; label: string }[] = [
+  { value: "ACTIVE", label: "Đang giao" },
   { value: "ALL", label: "Mọi trạng thái" },
   { value: "OPEN", label: "Đang mở · còn hạn" },
   { value: "OVERDUE", label: "Đang mở · quá hạn" },
@@ -264,7 +264,7 @@ export function TeacherClassAssignments({
   const total = query.data?.totalElements ?? 0;
 
   const [typeFilter, setTypeFilter] = React.useState<AssignmentType | "ALL">("ALL");
-  const [statusFilter, setStatusFilter] = React.useState<AssignmentFilterStatus>("ALL");
+  const [statusFilter, setStatusFilter] = React.useState<AssignmentFilterStatus>("ACTIVE");
   const [search, setSearch] = React.useState("");
   const [page, setPage] = React.useState(0);
   const [size, setSize] = React.useState(ASSIGNMENT_PAGE_SIZES[0]);
@@ -288,6 +288,7 @@ export function TeacherClassAssignments({
 
   const matchesStatusAndSearch = items.filter((a) => {
     const dueMs = parseLocalDateTime(a.deadline)?.getTime();
+    if (statusFilter === "ACTIVE" && a.status !== "ACTIVE") return false;
     if (statusFilter === "OPEN" && !(a.status === "ACTIVE" && (dueMs == null || dueMs >= now))) return false;
     if (statusFilter === "OVERDUE" && !(a.status === "ACTIVE" && dueMs != null && dueMs < now)) return false;
     if (statusFilter === "ARCHIVED" && a.status !== "ARCHIVED") return false;
@@ -347,31 +348,29 @@ export function TeacherClassAssignments({
         />
       ) : (
         <>
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <SegmentedFilter
-              variant="pills"
-              label="Lọc theo dạng bài tập"
+          {/* Search and drop-down filters, like every other list: six type tabs overflowed the row. */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+            <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên bài tập..." className="sm:w-auto sm:min-w-[240px] sm:flex-1" />
+            <StaffFormSelect
               value={typeFilter}
-              onChange={setTypeFilter}
+              onValueChange={(v) => setTypeFilter(v as typeof typeFilter)}
               options={[
-                { value: "ALL", label: "Tất cả", count: matchesStatusAndSearch.length },
+                { value: "ALL", label: `Mọi dạng bài (${matchesStatusAndSearch.length})` },
                 ...ASSIGNMENT_TYPES.map((t) => ({
                   value: t,
-                  label: ASSIGNMENT_TYPE_META[t].label,
-                  count: matchesStatusAndSearch.filter((a) => a.assignmentType === t).length,
+                  label: `${ASSIGNMENT_TYPE_META[t].label} (${matchesStatusAndSearch.filter((a) => a.assignmentType === t).length})`,
                 })),
               ]}
+              searchable={false}
+              className="w-full sm:w-[240px]"
             />
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-              <StaffFormSelect
-                value={statusFilter}
-                onValueChange={setStatusFilter}
-                options={STATUS_SELECT_OPTIONS}
-                searchable={false}
-                className="w-full sm:w-[190px]"
-              />
-              <SearchInput value={search} onChange={setSearch} placeholder="Tìm tên bài tập..." className="sm:w-56" />
-            </div>
+            <StaffFormSelect
+              value={statusFilter}
+              onValueChange={setStatusFilter}
+              options={STATUS_SELECT_OPTIONS}
+              searchable={false}
+              className="w-full sm:w-[190px]"
+            />
           </div>
 
           {paged.length === 0 ? (

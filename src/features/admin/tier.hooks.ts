@@ -36,7 +36,7 @@ export function useAdminCreateTier() {
     mutationFn: (payload: CreateTierPayload) => adminTierService.createTier(payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: TIER_KEYS.all });
-      toast.success("Tạo gói dịch vụ thành công");
+      toast.success("Đã tạo gói dịch vụ");
     },
     onError: (err: unknown) => {
       const error = err as { response?: { data?: { message?: string } }; message?: string } | null;
@@ -54,7 +54,7 @@ export function useAdminUpdateTier() {
     onSuccess: (_data, { id }) => {
       qc.invalidateQueries({ queryKey: TIER_KEYS.all });
       qc.invalidateQueries({ queryKey: TIER_KEYS.byId(id) });
-      toast.success("Cập nhật gói dịch vụ thành công");
+      toast.success("Đã cập nhật gói dịch vụ");
     },
     onError: (err: unknown) => {
       const error = err as { response?: { data?: { message?: string } }; message?: string } | null;
@@ -116,7 +116,7 @@ function useCatalogMutation<V>(fn: (vars: V) => Promise<unknown>, success: strin
 export const useCreateMembershipTier = () =>
   useCatalogMutation((p: TierPayload) => membershipService.createTier(p), "Đã tạo hạng gói", "Tạo hạng gói thất bại");
 export const useUpdateMembershipTier = () =>
-  useCatalogMutation(({ id, payload }: { id: string; payload: TierPayload }) => membershipService.updateTier(id, payload), "Đã lưu hạng gói", "Lưu hạng gói thất bại");
+  useCatalogMutation(({ id, payload }: { id: string; payload: TierPayload }) => membershipService.updateTier(id, payload), "Đã lưu hạng gói · áp dụng từ lần dùng kế tiếp của khách hàng", "Lưu hạng gói thất bại");
 export const useSetTierFeatures = () =>
   useCatalogMutation(({ id, codes }: { id: string; codes: FeatureCode[] }) => membershipService.setFeatures(id, codes), "Đã lưu tính năng", "Lưu tính năng thất bại");
 export const useDeleteMembershipTier = () =>

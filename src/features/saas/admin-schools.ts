@@ -56,7 +56,7 @@ export function formatDateTime(value: string | null | undefined) {
 }
 
 /* ───────────────────────── Errors ───────────────────────── */
-export type SchoolFormField = "name" | "address" | "contactEmail" | "contactPhone" | "packageType" | "localHistoryPolicyAccepted";
+export type SchoolFormField = "name" | "address" | "contactEmail" | "contactPhone" | "packageType";
 export type AdminFormField = "fullName" | "email" | "phoneNumber";
 
 const FIELD_ERRORS = (error: unknown): Record<string, string> | undefined => {
@@ -108,7 +108,6 @@ export function schoolCreateError(error: unknown): MappedError<SchoolFormField> 
   let field: SchoolFormField | null = null;
   if (lower.includes("tên trường") || lower.includes("school name")) field = "name";
   else if (lower.includes("email")) field = "contactEmail";
-  else if (lower.includes("local history")) field = "localHistoryPolicyAccepted";
   return {
     status,
     field,

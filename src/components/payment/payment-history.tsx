@@ -1,5 +1,6 @@
 "use client";
 
+import { ListHeader } from "@/components/commons/list-header";
 import { useMemo, useState } from "react";
 import { useQuery, keepPreviousData } from "@tanstack/react-query";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -220,37 +221,32 @@ function AdminToolbar({
   total: number;
 }) {
   return (
-    <div className="flex flex-col gap-4 border-b border-[var(--border-default)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold text-content-heading">Danh sách giao dịch</h2>
-        <p className="text-sm text-[var(--text-tertiary)]">
+    // Same list header as every other list: title and count, the action right, search on its own row.
+    <ListHeader
+      title="Danh sách giao dịch"
+      count={
+        <>
           Hiển thị {count} giao dịch trên trang này · Tổng {total} giao dịch
           <FetchingBadge active={isFetching} />
-        </p>
-      </div>
-
-      <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
-        <div className="relative w-full sm:w-[320px]">
-          <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--text-muted)]" />
-          <Input
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Tìm mã đơn, email, người dùng..."
-            className="h-10 rounded-sm border pl-10 bg-[var(--bg-main)] border-[var(--border-strong)] text-[var(--text-primary)] focus-visible:border-[var(--text-primary)]"
-          />
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onRefresh}
-          disabled={isFetching}
-          className={`h-10 ${OUTLINE_BUTTON}`}
-        >
+        </>
+      }
+      actions={
+        <Button type="button" variant="outline" onClick={onRefresh} disabled={isFetching} className={`h-10 ${OUTLINE_BUTTON}`}>
           <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
           Làm mới
         </Button>
+      }
+    >
+      <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+        <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-subtle" />
+        <Input
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Tìm mã đơn, email, người dùng..."
+          className="h-10 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10 text-[var(--text-primary)] focus-visible:border-[var(--text-primary)]"
+        />
       </div>
-    </div>
+    </ListHeader>
   );
 }
 
@@ -421,7 +417,7 @@ export default function PaymentHistory({ variant = "customer" }: PaymentHistoryP
         accessorKey: "userEmail",
         header: "Khách hàng",
         cell: ({ row }) => (
-          <div className="min-w-[220px]">
+          <div className="min-w-[180px]">
             <p className="text-sm font-semibold text-[var(--text-primary)]">
               {row.original.userName || "Chưa có tên"}
             </p>
@@ -445,22 +441,16 @@ export default function PaymentHistory({ variant = "customer" }: PaymentHistoryP
         header: "Trạng thái",
         cell: ({ row }) => <StatusBadge status={row.original.status} />,
       },
+      // Created and paid in one column: two date columns pushed the table past the panel.
       {
         accessorKey: "createdAt",
-        header: "Ngày tạo",
+        header: "Thời gian",
+        meta: { wideOnly: true },
         cell: ({ row }) => (
-          <span className="text-xs text-[var(--text-tertiary)]">
-            {formatDate(row.original.createdAt)}
-          </span>
-        ),
-      },
-      {
-        accessorKey: "paidAt",
-        header: "Thanh toán",
-        cell: ({ row }) => (
-          <span className="text-xs text-[var(--text-tertiary)]">
-            {row.original.paidAt ? formatDate(row.original.paidAt) : "Chưa thanh toán"}
-          </span>
+          <div className="whitespace-nowrap text-xs text-[var(--text-tertiary)]">
+            <p>Tạo {formatDate(row.original.createdAt)}</p>
+            <p className="mt-0.5">{row.original.paidAt ? `Trả ${formatDate(row.original.paidAt)}` : "Chưa thanh toán"}</p>
+          </div>
         ),
       },
     ],

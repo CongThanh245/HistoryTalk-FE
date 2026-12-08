@@ -40,7 +40,7 @@ export default function TeachingDashboardPage() {
     <SaasShell
       variant="app"
       title="Tổng quan giảng dạy"
-      description="Theo dõi tiến độ nộp bài, kết quả học tập, học sinh cần hỗ trợ và lịch sử lớp bạn phụ trách."
+      description="Tiến độ, điểm và học sinh cần hỗ trợ ở lớp bạn phụ trách."
     >
       <React.Suspense fallback={null}>
         <Dashboard />
@@ -176,7 +176,7 @@ function Dashboard() {
               onValueChange={setYearFilter}
               options={yearOptions}
               searchable={false}
-              className="w-full sm:w-[190px]"
+              className="w-full sm:w-[210px]"
             />
             <StaffFormSelect
               value={statusFilter}
@@ -264,7 +264,7 @@ function Dashboard() {
           <div id="class-students" className="scroll-mt-6 space-y-4">
             <SectionHeading
               title={`Học sinh lớp ${current.className}`}
-              description="Tiến độ làm bài tập, điểm trung bình (thang 10) và mức độ tương tác của từng học sinh."
+              description="Tiến độ, điểm (thang 10) và tương tác của từng học sinh."
             />
             <TeacherClassStudents classId={current.id} externalFilter={studentFilterSignal} />
           </div>

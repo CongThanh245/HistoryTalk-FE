@@ -100,7 +100,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
         <DialogHeader>
           <DialogTitle className="text-content-heading">Chỉnh sửa nhiệm vụ</DialogTitle>
           <DialogDescription className="text-content-muted">
-            {quest?.questId} — mã nhiệm vụ không thể thay đổi vì là khoá liên kết với lịch sử tiến độ của user.
+            {quest?.questId} — mã nhiệm vụ không thể thay đổi vì là khóa liên kết với lịch sử tiến độ của user.
           </DialogDescription>
         </DialogHeader>
 
@@ -313,6 +313,8 @@ export default function StaffQuestsPageContent() {
       {
         accessorKey: "order",
         header: "Thứ tự",
+        // Display order is secondary: shown from 1400px, so the table fits a 1280px screen.
+        meta: { wideOnly: true },
         cell: ({ row: r }) => <span className="text-xs text-content-muted">{r.original.order}</span>,
       },
       {
@@ -382,7 +384,7 @@ export default function StaffQuestsPageContent() {
     <StaffShell
       title="Nhiệm vụ hằng ngày"
       label="Nội dung"
-      description="Chỉnh phần thưởng, mục tiêu và trạng thái của các nhiệm vụ hằng ngày có sẵn (gamification)."
+      description="Phần thưởng, mục tiêu và trạng thái nhiệm vụ hằng ngày."
       icon={Flame}
       accent="var(--accent-gold)"
     >
@@ -393,7 +395,7 @@ export default function StaffQuestsPageContent() {
             <StaffStatCard label="Đang hoạt động" value={activeCount} icon={<CheckCircle className="h-5 w-5" />} tone="green" />
             <StaffStatCard
               label="Tổng thưởng/ngày"
-              value={totalRewardPool.toLocaleString()}
+              value={totalRewardPool.toLocaleString("vi-VN")}
               icon={<Coins className="h-5 w-5" />}
               tone="gold"
             />

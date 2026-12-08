@@ -47,7 +47,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Mặc định toàn trường: ${formatNumber(n)} token / học sinh / ngày`);
+          toast.success(`Đã đặt mặc định toàn trường: ${formatNumber(n)} token / học sinh / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
@@ -59,7 +59,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Hạn mức giáo viên: ${formatNumber(n)} token / ngày`);
+          toast.success(`Đã đặt hạn mức giáo viên: ${formatNumber(n)} token / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
@@ -71,7 +71,7 @@ export function DailyQuotaPolicyPanel({
       {
         onSuccess: () => {
           done();
-          toast.success(`Cả khối ${grade}: ${formatNumber(n)} token / học sinh / ngày`);
+          toast.success(`Đã đặt cho cả khối ${grade}: ${formatNumber(n)} token / học sinh / ngày`);
         },
         onError: (e) => toast.error(policyErrorMessage(e)),
       },
@@ -90,7 +90,7 @@ export function DailyQuotaPolicyPanel({
     <Panel>
       <SectionHeading
         title="Hạn mức token mỗi ngày"
-        description="Số token được dùng cho trò chuyện AI mỗi ngày, làm mới lúc 00:00. Hết hạn mức chỉ khóa AI; quiz, tài liệu và bài tập vẫn dùng bình thường."
+        description="Làm mới lúc 00:00. Hết hạn mức chỉ khóa chat AI."
       />
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -363,11 +363,11 @@ export function AcademicRolloverButton() {
 
   return (
     <>
-      <button type="button" className="archive-link text-xs text-content-muted" onClick={() => setOpen(true)}>
+      <button type="button" className="archive-link text-xs text-content-muted hover:text-content-heading" onClick={() => setOpen(true)}>
         <Archive className="h-3.5 w-3.5" aria-hidden="true" /> Kết thúc năm học…
       </button>
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="rounded-xl sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Kết thúc năm học</DialogTitle>
             <DialogDescription>

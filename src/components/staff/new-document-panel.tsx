@@ -75,6 +75,7 @@ export function NewDocumentPanel({
   const [step, setStep] = React.useState<Step>(initialText ? "text" : "closed");
   /** Content editor layout: side by side when the column is wide enough (stacked otherwise), or one pane only. */
   const [contentView, setContentView] = React.useState<"split" | "edit" | "preview">("split");
+  const previewScrollRef = React.useRef<HTMLDivElement>(null);
   const [pdfPhase, setPdfPhase] = React.useState<PdfPhase>("pick");
   const [title, setTitle] = React.useState(initialText?.title ?? "");
   const [content, setContent] = React.useState(initialText?.content ?? "");
@@ -561,32 +562,45 @@ export function NewDocumentPanel({
 
             {showMarkdownPreview ? (
               // Side by side only when the column has room (the character form is ~600px wide): stacked otherwise.
-              <div className={cn("@container grid gap-2.5", contentView === "split" && "@2xl:grid-cols-2")}>
-                <div className={cn("flex flex-col", contentView === "preview" && "hidden")}>
-                  <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
-                    <FileText className="h-3 w-3" /> Văn bản thô
-                  </span>
-                  <StaffFormTextarea
-                    value={content}
-                    onChange={(e) => setContent(e.target.value)}
-                    placeholder={step === "pdf" ? "Nội dung trích xuất tự động..." : "Nhập nội dung tài liệu..."}
-                    style={{ minHeight: "280px", maxHeight: "460px" }}
-                    disabled={isBusy}
-                  />
-                </div>
-                <div className={cn("flex flex-col", contentView === "edit" && "hidden")}>
-                  <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
-                    <Eye className="h-3 w-3" /> Xem trước
-                  </span>
-                  <div
-                    className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-4 text-[13px] overflow-y-auto leading-relaxed"
-                    style={{ minHeight: "280px", maxHeight: "460px" }}
-                  >
-                    {deferredContent.trim() ? (
-                      <MarkdownMessage text={deferredContent} />
-                    ) : (
-                      <p className="italic text-content-muted">Chưa có nội dung để xem trước</p>
-                    )}
+              // The container query needs its own wrapper: @container does not apply to the element that declares it.
+              <div className="@container">
+                <div className={cn("grid gap-2.5", contentView === "split" && "@2xl:grid-cols-2")}>
+                  <div className={cn("flex min-w-0 flex-col", contentView === "preview" && "hidden")}>
+                    <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                      <FileText className="h-3 w-3" /> Văn bản thô
+                    </span>
+                    <StaffFormTextarea
+                      value={content}
+                      onChange={(e) => setContent(e.target.value)}
+                      // Side by side, the preview follows the text's scroll position.
+                      onScroll={(e) => {
+                        const preview = previewScrollRef.current;
+                        const t = e.currentTarget;
+                        if (contentView !== "split" || !preview) return;
+                        const ratio = t.scrollTop / Math.max(1, t.scrollHeight - t.clientHeight);
+                        preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+                      }}
+                      placeholder={step === "pdf" ? "Nội dung trích xuất tự động..." : "Nhập nội dung tài liệu..."}
+                      className="field-sizing-fixed"
+                      style={contentView === "split" ? { height: "460px" } : { minHeight: "280px", maxHeight: "460px" }}
+                      disabled={isBusy}
+                    />
+                  </div>
+                  <div className={cn("flex min-w-0 flex-col", contentView === "edit" && "hidden")}>
+                    <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                      <Eye className="h-3 w-3" /> Xem trước
+                    </span>
+                    <div
+                      ref={previewScrollRef}
+                      className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-4 text-[13px] overflow-y-auto leading-relaxed"
+                      style={contentView === "split" ? { height: "460px" } : { minHeight: "280px", maxHeight: "460px" }}
+                    >
+                      {deferredContent.trim() ? (
+                        <MarkdownMessage text={deferredContent} />
+                      ) : (
+                        <p className="italic text-content-muted">Chưa có nội dung để xem trước</p>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>

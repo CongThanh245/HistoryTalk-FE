@@ -1,5 +1,6 @@
 "use client";
 
+import { ListHeader } from "@/components/commons/list-header";
 import * as React from "react";
 import { useParams } from "next/navigation";
 import { formatVietnamDate, parseUtcDate } from "@/lib/utils/datetime";
@@ -68,7 +69,7 @@ const ROLE_META: Record<string, RoleMeta> = {
     label: "Khách hàng",
     icon: Users,
     accent: "var(--accent-blue)",
-    description: "Quản lý tài khoản khách hàng: xem danh sách, chỉnh sửa hồ sơ và khoá tài khoản.",
+    description: "Tài khoản khách hàng cá nhân.",
     showToken: true,
     showTier: true,
   },
@@ -76,7 +77,7 @@ const ROLE_META: Record<string, RoleMeta> = {
     label: "Content Admin",
     icon: User,
     accent: "var(--accent-bronze)",
-    description: "Quản lý tài khoản biên tập viên nội dung.",
+    description: "Tài khoản biên tập viên nội dung.",
     showToken: false,
     showTier: false,
   },
@@ -188,7 +189,7 @@ export default function AdminAccountsPage() {
     );
   }, [allUsers, search]);
 
-  // Tài khoản đang khoá trong danh sách đang xem (đúng vai trò + từ khoá tìm kiếm) — dùng cho mở khoá hàng loạt.
+  // Tài khoản đang khóa trong danh sách đang xem (đúng vai trò + từ khóa tìm kiếm) — dùng cho mở khóa hàng loạt.
   const lockedInView = React.useMemo(() => filtered.filter(isUserDeleted), [filtered]);
 
 
@@ -339,7 +340,7 @@ export default function AdminAccountsPage() {
           <div className="flex items-center gap-1.5">
             <Coins className="h-3.5 w-3.5 text-accent-gold" />
             <span className="text-sm font-semibold text-content-heading">
-              {row.original.token.toLocaleString()}
+              {row.original.token.toLocaleString("vi-VN")}
             </span>
           </div>
         ),
@@ -462,7 +463,7 @@ export default function AdminAccountsPage() {
             tone="green"
           />
           <StaffStatCard
-            label="Đang bị khoá"
+            label="Đang bị khóa"
             value={allUsers.filter((u) => isUserDeleted(u)).length}
             icon={<LockKeyhole className="w-5 h-5" />}
             tone="red"
@@ -470,7 +471,7 @@ export default function AdminAccountsPage() {
           {meta.showToken && (
             <StaffStatCard
               label="Tổng token còn lại"
-              value={allUsers.reduce((s, u) => s + (u.token || 0), 0).toLocaleString()}
+              value={allUsers.reduce((s, u) => s + (u.token || 0), 0).toLocaleString("vi-VN")}
               icon={<Coins className="w-5 h-5" />}
               tone="gold"
             />
@@ -479,39 +480,22 @@ export default function AdminAccountsPage() {
       )}
       {/* Main table card */}
       <section className="p-6 space-y-5 border rounded-xl bg-[var(--bg-surface)] border-border-card">
-        {/* Header row */}
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          {/* Count info */}
-          <div className="space-y-0.5">
-            <h2 className="text-base font-semibold text-content-heading">
-              {`Danh sách ${meta.label}`}
-            </h2>
-            <p className="text-sm text-content-muted">
-              {isLoading ? (
-                "Đang tải..."
-              ) : (
-                <>
-                  {filtered.length} tài khoản
-                  {isFetching && (
-                    <FetchingBadge active />
-                  )}
-                </>
-              )}
-            </p>
-          </div>
-
-          {/* Controls */}
-          <div className="flex flex-col w-full gap-2 sm:flex-row sm:items-center sm:w-auto">
-            {/* Search */}
-            <div className="relative w-full sm:w-[280px]">
-              <Search className="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-content-subtle" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Tìm tên, email..."
-                className="pl-10 h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)]"
-              />
-            </div>
+        {/* Same list header as every other list: title and count, actions right, search on its own row. */}
+        <ListHeader
+          title={`Danh sách ${meta.label}`}
+          count={
+            isLoading ? (
+              "Đang tải..."
+            ) : (
+              <>
+                {filtered.length} tài khoản
+                {isFetching && <FetchingBadge active />}
+              </>
+            )
+          }
+          actions={
+            (lockedInView.length > 0 || canCreate) && (
+              <>
             {lockedInView.length > 0 && (
               <Button
                 variant="outline"
@@ -520,7 +504,7 @@ export default function AdminAccountsPage() {
                 className="h-10 shrink-0 gap-1.5 rounded-sm border-[var(--status-success-border)] text-[var(--status-success)] hover:bg-[var(--status-success-bg)]"
               >
                 <LockKeyholeOpen className="w-4 h-4" />
-                Mở khoá {lockedInView.length} tài khoản
+                Mở khóa {lockedInView.length} tài khoản
               </Button>
             )}
             {canCreate && (
@@ -532,8 +516,20 @@ export default function AdminAccountsPage() {
                 Tạo tài khoản
               </Button>
             )}
-          </div>
-        </div>
+              </>
+            )
+          }
+        >
+            <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+              <Search className="absolute w-4 h-4 -translate-y-1/2 left-3 top-1/2 text-content-subtle" />
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                placeholder="Tìm tên, email..."
+                className="pl-10 h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)]"
+              />
+            </div>
+        </ListHeader>
 
         {/* Table */}
         <StaffDataTable
@@ -724,13 +720,13 @@ export default function AdminAccountsPage() {
       <ConfirmDialog
         open={batchOpen}
         onOpenChange={setBatchOpen}
-        title={`Mở khoá ${lockedInView.length} tài khoản?`}
+        title={`Mở khóa ${lockedInView.length} tài khoản?`}
         description={
           search.trim()
-            ? `Các tài khoản ${meta.label} đang khoá khớp với "${search.trim()}" sẽ được kích hoạt trở lại.`
-            : `Mọi tài khoản ${meta.label} đang khoá sẽ được kích hoạt trở lại.`
+            ? `Các tài khoản ${meta.label} đang khóa khớp với "${search.trim()}" sẽ được kích hoạt trở lại.`
+            : `Mọi tài khoản ${meta.label} đang khóa sẽ được kích hoạt trở lại.`
         }
-        confirmLabel="Mở khoá tất cả"
+        confirmLabel="Mở khóa tất cả"
         isPending={restoreBatch.isPending}
         onConfirm={() =>
           restoreBatch.mutate(

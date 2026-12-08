@@ -76,7 +76,7 @@ export function MembershipTierManager({ tiers, isFetching }: { tiers: Membership
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-content-heading">Hạng gói và gói thời hạn</h2>
           <p className="text-sm text-content-muted">
-            {tiers.length} hạng gói · tính năng có hiệu lực ngay ở lần dùng kế tiếp của khách hàng
+            {tiers.length} hạng gói
             {isFetching && <FetchingBadge active />}
           </p>
         </div>
@@ -223,11 +223,11 @@ function TierCard({
                   className={cn(
                     "flex items-center gap-1.5 rounded-sm border px-2.5 py-2 text-left text-xs font-semibold transition-colors",
                     on
-                      ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
+                      ? "border-[var(--accent-gold)] bg-[color-mix(in_srgb,var(--accent-gold)_10%,transparent)] text-content-heading hover:bg-[color-mix(in_srgb,var(--accent-gold)_18%,transparent)]"
                       : "border-[var(--border-default)] text-content-muted hover:border-[var(--border-strong)] hover:text-content-heading",
                   )}
                 >
-                  <span className={cn("grid h-3.5 w-3.5 shrink-0 place-items-center rounded-[3px] border", on ? "border-current" : "border-[var(--border-strong)]")}>
+                  <span className={cn("grid h-3.5 w-3.5 shrink-0 place-items-center rounded-[3px] border", on ? "border-[var(--accent-gold)] bg-[var(--accent-gold)] text-white" : "border-[var(--border-strong)]")}>
                     {on && <Check className="h-2.5 w-2.5" aria-hidden="true" />}
                   </span>
                   <span className="truncate">{featureName(code)}</span>
@@ -241,13 +241,13 @@ function TierCard({
         <div className="space-y-2.5">
           <p className="text-[13px] font-semibold text-content-heading">Gói thời hạn</p>
           {free ? (
-            <p className="rounded-sm border border-dashed border-[var(--border-default)] px-3 py-3 text-xs text-content-muted">
+            <p className="text-xs text-content-muted">
               Hạng miễn phí không có gói thời hạn: mọi khách chưa mua gói đều ở hạng này.
             </p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
               {tier.plans.map((plan) => (
-                <li key={plan.planId} className="flex items-center gap-3 rounded-sm border border-[var(--border-default)] px-3 py-2">
+                <li key={plan.planId} className="flex items-center gap-3 py-2">
                   <div className="min-w-0 flex-1">
                     <p className="flex flex-wrap items-center gap-x-2 text-sm">
                       <span className="font-semibold text-content-heading">{durationLabel(plan.durationMonths)}</span>
@@ -267,11 +267,11 @@ function TierCard({
                 </li>
               ))}
               {missing.length > 0 && (
-                <li>
+                <li className="py-2">
                   <button
                     type="button"
                     onClick={onAddPlan}
-                    className="flex w-full items-center justify-center gap-1.5 rounded-sm border border-dashed border-[var(--border-strong)] px-3 py-2 text-xs font-semibold text-content-muted hover:border-[var(--text-primary)] hover:text-content-heading"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--accent-gold)] hover:text-[var(--accent-bronze)]"
                   >
                     <Plus className="h-3.5 w-3.5" aria-hidden="true" /> Thêm gói {missing.map(durationLabel).join(" / ")}
                   </button>

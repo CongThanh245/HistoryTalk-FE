@@ -78,7 +78,7 @@ export function useUpdateProfile() {
       });
       // Invalidate cache profile để refetch dữ liệu đầy đủ
       qc.invalidateQueries({ queryKey: queryKeys.profile.me });
-      toast.success("Cập nhật hồ sơ thành công!");
+      toast.success("Đã lưu hồ sơ");
     },
     onError: (error: unknown) => {
       toast.error(getErrorMessage(error, "Cập nhật thất bại. Vui lòng thử lại."));
@@ -100,11 +100,11 @@ export function useChangePassword() {
         const { user, tokens } = await authApi.login({ email, password: payload.newPassword });
         useAuthStore.getState().setAuth(user, tokens);
         persistAuthCookies(tokens.accessToken, user.role, tokens.expiresIn);
-        toast.success("Đổi mật khẩu thành công!");
+        toast.success("Đã đổi mật khẩu");
         // Reload so cached profile/queries (still flagged mustChangePassword) are fetched again with the new session.
         window.location.reload();
       } catch {
-        toast.success("Đổi mật khẩu thành công! Vui lòng đăng nhập lại bằng mật khẩu mới.");
+        toast.success("Đã đổi mật khẩu. Vui lòng đăng nhập lại bằng mật khẩu mới.");
         resetClientAuth();
         window.location.replace("/login");
       }

@@ -61,7 +61,7 @@ export function StudentPersonalDashboard() {
     <section className="space-y-6" aria-label="Tổng quan học tập">
       <div className="grid gap-4 sm:grid-cols-3">
         {/* Scores first: that is what this page is opened for; tokens are also in the sidebar. */}
-        <KpiTile
+        <KpiTile framed
           label="Điểm TB quiz"
           value={
             data.totalQuizzesAttempted
@@ -75,13 +75,13 @@ export function StudentPersonalDashboard() {
           }
           accent="text-[var(--jade)]"
         />
-        <KpiTile
+        <KpiTile framed
           label="Quiz đã làm"
           value={formatNumber(data.totalQuizzesAttempted)}
           hint={data.recentQuizzes[0] ? `Gần nhất: ${data.recentQuizzes[0].quizTitle}` : undefined}
           accent="text-[var(--men-lam)]"
         />
-        <KpiTile
+        <KpiTile framed
           label="Token còn dùng hôm nay"
           value={formatNumber(data.currentTokens)}
           hint={
@@ -104,6 +104,7 @@ export function StudentPersonalDashboard() {
           {data.recentQuizzes.length === 0 ? (
             <EmptyState mascot="idle"
               size="sm"
+              className="border-0"
               title="Chưa làm quiz nào"
               action={
                 <Link href={ROUTES.QUIZ} className="btn-crimson">
@@ -143,7 +144,7 @@ export function StudentPersonalDashboard() {
         <Panel>
           <SectionHeading title="Bài tập sắp đến hạn" />
           {upcoming.length === 0 ? (
-            <EmptyState mascot="happy" size="sm" title="Không có bài tập sắp đến hạn" />
+            <EmptyState mascot="happy" size="sm" className="border-0" title="Không có bài tập sắp đến hạn" />
           ) : (
             <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
               {upcoming.map((a) => (

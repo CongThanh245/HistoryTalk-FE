@@ -7,7 +7,7 @@ import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, BookOpenText, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -23,7 +23,8 @@ import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils/cn";
 import { SaasShell, SearchInput, formatDate, normalizeText } from "@/components/saas/saas-ui";
 import { ERA_LABEL, LocalReviewBadge, QueryState, REVIEW_STATE_LABELS, lifeYears, reviewState, type LocalReviewState } from "@/components/saas/local-content-ui";
-import { SegmentedFilter, TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
+import { TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
@@ -48,7 +49,7 @@ export default function LocalHistoryPage() {
     <SaasShell
       variant="app"
       title="Soạn tư liệu"
-      description="Sự kiện lịch sử và nhân vật bạn soạn cho lớp. Tạo xong là học sinh thấy và bạn giao bài được ngay."
+      description="Sự kiện lịch sử và nhân vật bạn soạn cho lớp."
     >
       <React.Suspense fallback={null}>
         <LocalHistoryFromUrl />
@@ -69,26 +70,26 @@ function LocalHistory({ kind }: { kind: LocalKind }) {
   const contextNames = React.useMemo(() => new Map(api.contexts.map((c) => [c.id, c.name])), [api.contexts]);
 
   return (
-    <div className="space-y-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
-          {LOCAL_KIND_LABELS[kind]}
-          <span className="text-sm font-normal tabular-nums text-content-subtle">{counts[kind]}</span>
-        </h2>
-        <div className="flex gap-2">
-          <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line" aria-label="Thùng rác" title="Thùng rác">
-            <Trash2 className="h-4 w-4" aria-hidden="true" /> <span className="hidden lg:inline">Thùng rác</span>
-          </Link>
-          <Link href={ROUTES.TEACHING.LOCAL_NEW(kind)} className="btn-crimson flex-1 sm:flex-none">
-            <Plus className="h-4 w-4" aria-hidden="true" /> Soạn {LOCAL_KIND_LABELS[kind].toLowerCase()} mới
-          </Link>
-        </div>
-      </div>
+    <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
+      <ListHeader
+        title={`Danh sách ${LOCAL_KIND_LABELS[kind].toLowerCase()}`}
+        count={`${counts[kind]} ${LOCAL_KIND_LABELS[kind].toLowerCase()} của trường`}
+        actions={
+          <>
+            <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line w-full sm:w-auto">
+              <Trash2 className="h-4 w-4" aria-hidden="true" /> Thùng rác
+            </Link>
+            <Link href={ROUTES.TEACHING.LOCAL_NEW(kind)} className="btn-crimson w-full sm:w-auto">
+              <Plus className="h-4 w-4" aria-hidden="true" /> Soạn {LOCAL_KIND_LABELS[kind].toLowerCase()} mới
+            </Link>
+          </>
+        }
+      />
 
       <QueryState isLoading={api.isLoading} isError={api.isError} error={api.error} onRetry={api.refetch}>
         <ApiList key={kind} kind={kind} items={kind === "CONTEXT" ? api.contexts : api.characters} truncated={api.truncated} contextNames={contextNames} />
       </QueryState>
-    </div>
+    </section>
   );
 }
 
@@ -114,19 +115,18 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
 
   return (
     <div className="space-y-3">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <SegmentedFilter
-          variant="pills"
-          label="Người soạn"
+      <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." className={LIST_SEARCH_CLASS} />
+        <StaffFormSelect
           value={owner}
-          onChange={setOwner}
+          onValueChange={(v) => setOwner(v as Owner)}
+          className="w-full sm:w-[220px]"
           options={[
-            { value: "MINE", label: "Chỉ mình tôi", count: mine.length },
-            { value: "OTHERS", label: "Trường của tôi", count: others.length },
-            { value: "HISTORYTALK", label: "HistoryTalk", count: library },
+            { value: "MINE", label: `Tôi soạn (${mine.length})` },
+            { value: "OTHERS", label: `Giáo viên khác soạn (${others.length})` },
+            { value: "HISTORYTALK", label: library == null ? "HistoryTalk" : `HistoryTalk (${library})` },
           ]}
         />
-        <div className="hidden flex-1 sm:block" />
         {owner !== "HISTORYTALK" && (
         <StaffFormSelect
           value={state}
@@ -138,7 +138,6 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
           ]}
         />
         )}
-        <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." />
       </div>
 
       {truncated && owner !== "HISTORYTALK" && <p className="text-xs text-content-muted">Đang hiển thị 100 mục mới nhất mỗi loại.</p>}
@@ -156,26 +155,15 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
         <TableShell className="[&_td]:px-3 [&_th]:px-3">
           <thead>
             <tr>
-              <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
-              {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
+              <th className={TH}>{kind === "CONTEXT" ? "Sự kiện lịch sử" : "Nhân vật"}</th>
               <th className={TH}>Trạng thái</th>
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
-              <th className={TH}>Thao tác</th>
-              <th className={TH}>Lớp</th>
-              {kind === "CONTEXT" ? (
-                <>
-                  <th className={TH}>Thời đại</th>
-                  <th className={TH}>Năm</th>
-                  <th className={TH}>Địa điểm</th>
-                </>
-              ) : (
-                <>
-                  <th className={TH}>Sự kiện lịch sử</th>
-                  <th className={TH}>Thời gian sống</th>
-                </>
-              )}
-              <th className={TH}>Cập nhật</th>
+              <th className={TH}>Người xem</th>
+              {/* Merged cells (picture with name, era · year with place, lifespan under the name) keep it in the panel. */}
+              <th className={cn(TH, "hidden min-[1400px]:table-cell")}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
+              {/* Last and pinned right, as in the Content Admin tables: the action stays in view when the row scrolls. */}
+              <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -198,17 +186,19 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               return (
                 <tr key={c.id} className={TR}>
                   {kind === "CONTEXT" ? (
-                    <>
-                      <td className={TD}>{thumb}</td>
-                      <td className={TD}>
-                        <Link href={href} className="block w-[190px] truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
-                          {c.name}
-                        </Link>
-                        <p className="mt-0.5 w-[190px] truncate text-xs text-content-muted" title={c.description}>
-                          {c.description || "—"}
-                        </p>
-                      </td>
-                    </>
+                    <td className={TD}>
+                      <div className="flex items-center gap-3">
+                        {thumb}
+                        <div className="w-[160px] min-w-0">
+                          <Link href={href} className="block truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
+                            {c.name}
+                          </Link>
+                          <p className="mt-0.5 truncate text-xs text-content-muted" title={c.description}>
+                            {c.description || "—"}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
                   ) : (
                     <td className={TD}>
                       <div className="flex items-center gap-3">
@@ -217,28 +207,21 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                           <Link href={href} className="block truncate font-semibold text-content-heading hover:text-[var(--accent-gold)]" title={c.name}>
                             {c.name}
                           </Link>
-                          <p className="mt-0.5 truncate text-xs text-content-muted">{c.title || "—"}</p>
+                          <p className="mt-0.5 truncate text-xs text-content-muted">{[c.title, lifeYears(c)].filter(Boolean).join(" · ") || "—"}</p>
                         </div>
                       </div>
                     </td>
                   )}
-                  <td className={TD}>{owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}</td>
+                  <td className={TD}>
+                    {owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}
+                    {/* Last edit under the status, as in the Content Admin tables. */}
+                    <p className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-content-muted">Sửa {formatDate(c.updatedAt)}</p>
+                  </td>
                   {kind === "CONTEXT" && (
                     <td className={TD}>
                       <LocalStoryBadge item={c} editable={owner === "MINE"} />
                     </td>
                   )}
-                  <td className={TD}>
-                    <div className="flex items-center gap-1.5">
-                      <Link
-                        href={href}
-                        className="inline-flex h-8 items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-content-heading transition-colors hover:border-[var(--border-strong)]"
-                      >
-                        {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
-                      </Link>
-                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
-                    </div>
-                  </td>
                   <td className={TD}>
                     {owner === "MINE" ? (
                       <ClassPicker item={c} classes={classes} />
@@ -253,25 +236,29 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                     )}
                   </td>
                   {kind === "CONTEXT" ? (
-                    <>
-                      <td className={cn(TD, "text-[13px] text-content-text")}>{c.era ? ERA_LABEL[c.era] : "—"}</td>
-                      <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{localYears(c) ?? "—"}</td>
-                      <td className={TD}>
-                        <span className="block max-w-[120px] truncate text-[13px] text-content-muted" title={c.location ?? undefined}>{c.location || "—"}</span>
-                      </td>
-                    </>
+                    <td className={cn(TD, "hidden min-[1400px]:table-cell")}>
+                      <p className="whitespace-nowrap text-[13px] text-content-text">
+                        {[c.era ? ERA_LABEL[c.era] : null, localYears(c)].filter(Boolean).join(" · ") || "—"}
+                      </p>
+                      <p className="mt-0.5 max-w-[140px] truncate text-xs text-content-muted" title={c.location ?? undefined}>{c.location || "—"}</p>
+                    </td>
                   ) : (
-                    <>
-                      <td className={TD}>
-                        <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctxNames.join(", ")}>{ctxNames.length ? ctxNames.join(", ") : "—"}</span>
-                      </td>
-                      <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{lifeYears(c) ?? "—"}</td>
-                    </>
+                    <td className={cn(TD, "hidden min-[1400px]:table-cell")}>
+                      <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctxNames.join(", ")}>{ctxNames.length ? ctxNames.join(", ") : "—"}</span>
+                    </td>
                   )}
-                  <td className={cn(TD, "whitespace-nowrap text-xs tabular-nums text-content-muted")}>
-                    {formatDate(c.updatedAt)}
-                  </td>
                   {owner === "OTHERS" && <td className={cn(TD, "text-[13px] text-content-muted")}>{c.createdBy?.fullName ?? "—"}</td>}
+                  <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>
+                    <div className="flex items-center gap-1.5">
+                      <Link
+                        href={href}
+                        className="inline-flex h-8 items-center rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 text-[13px] font-semibold text-content-heading transition-colors hover:border-[var(--border-strong)]"
+                      >
+                        {owner === "MINE" ? "Chỉnh sửa" : "Xem"}
+                      </Link>
+                      {owner === "MINE" && <RowMenu item={c} kind={kind} />}
+                    </div>
+                  </td>
                 </tr>
               );
             })}
@@ -284,7 +271,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
 
 /* ───────────────────────── HistoryTalk library ───────────────────────── */
 
-/** Chỉ mình tôi / Trường của tôi (giáo viên khác chia sẻ toàn trường) / HistoryTalk (thư viện chính thức, chỉ xem và giao). */
+/** Tôi soạn / Giáo viên khác soạn (giáo viên khác chia sẻ toàn trường) / HistoryTalk (thư viện chính thức, chỉ xem và giao). */
 type Owner = "MINE" | "OTHERS" | "HISTORYTALK";
 
 /** Cung tham so voi o chon noi dung cua trang giao bai nen dung chung cache. */
@@ -310,7 +297,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
   const shownCharacters = (characters.data?.content ?? []).filter((c) => !q || normalizeText(`${c.name} ${c.title ?? ""}`).includes(q));
   const empty = kind === "CONTEXT" ? shownEvents.length === 0 : shownCharacters.length === 0;
 
-  // Same columns as "Chỉ mình tôi" / "Trường của tôi"; where those show the draft / published state, the official
+  // Same columns as "Tôi soạn" / "Giáo viên khác soạn"; where those show the draft / published state, the official
   // library shows where the content comes from (always published, read-only for teachers).
   const source = (
     <span
@@ -366,8 +353,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
               <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
               <th className={TH}>Nguồn</th>
-              <th className={TH}>Thao tác</th>
-              <th className={TH}>Lớp</th>
+              <th className={TH}>Người xem</th>
               {kind === "CONTEXT" ? (
                 <>
                   <th className={TH}>Thời đại</th>
@@ -380,6 +366,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                   <th className={TH}>Thời gian sống</th>
                 </>
               )}
+              <th className={cn(TH, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-deep)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>Thao tác</th>
             </tr>
           </thead>
           <tbody>
@@ -394,13 +381,13 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                       <p className="mt-0.5 w-[190px] truncate text-xs text-content-muted" title={e.summary}>{e.summary || "—"}</p>
                     </td>
                     <td className={TD}>{source}</td>
-                    <td className={TD}>{actions(e.id, ROUTES.EVENT_DETAIL(e.id))}</td>
                     <td className={TD}>{everyClass}</td>
                     <td className={cn(TD, "text-[13px] text-content-text")}>{eraLabel(e.era)}</td>
                     <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{e.yearLabel ?? yearText(e.year) ?? "—"}</td>
                     <td className={TD}>
                       <span className="block max-w-[120px] truncate text-[13px] text-content-muted" title={e.location}>{e.location || "—"}</span>
                     </td>
+                    <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>{actions(e.id, ROUTES.EVENT_DETAIL(e.id))}</td>
                   </tr>
                 ))
               : shownCharacters.map((c) => {
@@ -419,12 +406,12 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
                         </div>
                       </td>
                       <td className={TD}>{source}</td>
-                      <td className={TD}>{actions(c.id, ROUTES.CHAT(c.id))}</td>
                       <td className={TD}>{everyClass}</td>
                       <td className={TD}>
                         <span className="block max-w-[170px] truncate text-[13px] text-content-text" title={ctx.join(", ")}>{ctx.length ? ctx.join(", ") : "—"}</span>
                       </td>
                       <td className={cn(TD, "whitespace-nowrap text-[13px] tabular-nums text-content-muted")}>{lifeYears(c) ?? "—"}</td>
+                      <td className={cn(TD, "sticky right-0 z-10 border-l border-[var(--border-default)] bg-[var(--bg-surface)] shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]")}>{actions(c.id, ROUTES.CHAT(c.id))}</td>
                     </tr>
                   );
                 })}
@@ -547,6 +534,11 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
     );
 
   const save = () => {
+    // Nothing changed: just close, rather than saving and toasting "Đã đổi…".
+    if (wide === savedWide && (wide || (ids.length === savedIds.length && ids.every((id) => savedIds.includes(id))))) {
+      setOpen(false);
+      return;
+    }
     if (!wide && ids.length === 0) {
       toast.error("Chọn ít nhất một lớp, hoặc chọn Toàn trường.");
       return;
@@ -588,16 +580,24 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
             classes.map((c) => (
               <DropdownMenuCheckboxItem
                 key={c.id}
-                checked={wide || ids.includes(c.id)}
-                disabled={wide}
-                onCheckedChange={(v) => setIds((prev) => (v ? [...prev, c.id] : prev.filter((x) => x !== c.id)))}
+                // Picking a class while "Toàn trường" is on switches to just that class: the classes used to be
+                // greyed out until "Toàn trường" was unticked first, which nobody guessed.
+                checked={!wide && ids.includes(c.id)}
+                onCheckedChange={(v) => {
+                  if (wide) {
+                    setWide(false);
+                    setIds([c.id]);
+                  } else setIds((prev) => (v ? [...prev, c.id] : prev.filter((x) => x !== c.id)));
+                }}
                 onSelect={(e) => e.preventDefault()}
               >
                 Lớp {c.className}
               </DropdownMenuCheckboxItem>
             ))
           )}
-          {wide && <p className="px-2 pb-1 text-[11px] text-content-muted">Toàn trường: mọi lớp của trường đều thấy.</p>}
+          <p className="px-2 pb-1 text-[11px] text-content-muted">
+            {wide ? "Toàn trường: mọi lớp của trường đều thấy. Bấm một lớp để chỉ lớp đó xem." : "Chỉ học sinh các lớp được tick mới thấy."}
+          </p>
           <DropdownMenuSeparator />
           <div className="flex justify-end gap-2 p-1.5">
             <button type="button" className="btn-line h-8 px-3 text-xs" onClick={() => setOpen(false)}>
@@ -614,31 +614,47 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
   );
 }
 
-/** Story of a local context (one per context): links to the story editor for the teacher's own contexts. */
+/**
+ * Story of a local context (one per context): its title, as a link to the story editor for the teacher's own
+ * contexts (the arrow says it opens another page). A draft is marked "Nháp"; none invites writing one.
+ */
 function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolean }) {
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
-  // An empty one invites the action itself, so it reads as a button rather than a status.
-  const label =
-    state === "published" ? "Học sinh đang xem" : state === "draft" ? "Đang soạn · HS chưa thấy" : editable ? "+ Soạn kịch bản" : "Chưa có";
+  const title = script?.title?.trim() || "Kịch bản chưa đặt tên";
   const hint =
     state === "published"
-      ? "Học sinh xem kịch bản này thay cho video giới thiệu."
+      ? `${title} · đã xuất bản: học sinh xem kịch bản này thay cho video giới thiệu.`
       : state === "draft"
-        ? "Kịch bản chưa xuất bản nên học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong."
+        ? `${title} · bản nháp: học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong.`
         : "Soạn kịch bản kể chuyện cho sự kiện lịch sử này.";
-  const cls = cn(
-    "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-    state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
-    state === "draft" && "border-[var(--border-strong)] text-content-heading",
-    state === "none" && "border-dashed border-[var(--border-strong)] text-content-muted",
+  if (state === "none") {
+    const cls = "inline-flex whitespace-nowrap rounded-full border border-dashed border-[var(--border-strong)] px-2.5 py-0.5 text-xs font-semibold text-content-muted";
+    return editable ? (
+      <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "transition-colors hover:border-[var(--text-primary)] hover:text-content-heading")}>
+        + Soạn kịch bản
+      </Link>
+    ) : (
+      <span className={cls}>Chưa có</span>
+    );
+  }
+  const body = (
+    <>
+      <BookOpenText className="size-4 shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
+      <span className="truncate">{title}</span>
+      {state === "draft" && (
+        <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1 text-[10.5px] font-semibold text-content-muted">Nháp</span>
+      )}
+      {editable && <ArrowUpRight className="size-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
+    </>
   );
+  const cls = "flex max-w-[220px] items-center gap-1.5 text-[13px] font-semibold text-content-heading";
   return editable ? (
-    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "transition-colors hover:border-[var(--text-primary)]")}>
-      {label}
+    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "group hover:text-[var(--accent-gold)] hover:underline underline-offset-4")}>
+      {body}
     </Link>
   ) : (
-    <span className={cls}>{label}</span>
+    <span className={cls} title={hint}>{body}</span>
   );
 }
 

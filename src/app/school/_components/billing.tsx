@@ -73,7 +73,7 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
       <div id={TOKEN_PURCHASE_ANCHOR} className="scroll-mt-24">
         <SectionHeading
           title="Mua thêm token"
-          description="Thanh toán qua PayOS (quét VietQR hoặc chuyển khoản). Token được cộng thẳng vào quỹ chung ngay khi thanh toán thành công, không cần chờ duyệt."
+          description="Thanh toán qua PayOS; token cộng vào quỹ ngay khi thanh toán xong."
         />
       </div>
 
@@ -89,6 +89,7 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
                 <button
                   key={p}
                   type="button"
+                  aria-pressed={tokens === p}
                   onClick={() => setText(String(p))}
                   className={cn(
                     "rounded-sm border px-3 py-1.5 text-sm font-semibold tabular-nums motion-safe:transition-colors",
@@ -141,7 +142,6 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
               {purchase.isPending ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <CreditCard className="h-4 w-4" aria-hidden="true" />}
               Thanh toán qua PayOS
             </button>
-            <p className="text-center text-xs text-content-muted">Liên kết thanh toán có hiệu lực 15 phút.</p>
           </div>
         </div>
       )}

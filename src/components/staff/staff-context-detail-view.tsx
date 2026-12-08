@@ -65,8 +65,8 @@ const ERA_OPTIONS = [
 const MEDIA_MAX_UPLOAD_MB = 50;
 const MEDIA_MAX_UPLOAD_BYTES = MEDIA_MAX_UPLOAD_MB * 1024 * 1024;
 const MEDIA_SIZE_HINT = `Tối đa ${MEDIA_MAX_UPLOAD_MB}MB`;
-// Backend: 2D images up to 20MB (DirectBinaryUploadStrategy, pending BE bump from 10MB), videos up to 50MB (also the multipart cap).
-const IMAGE_MAX_UPLOAD_MB = 20;
+// Backend: 2D images up to 10MB (DirectBinaryUploadStrategy), videos up to 50MB (also the multipart cap).
+const IMAGE_MAX_UPLOAD_MB = 10;
 
 /** Sentinel id for the not-yet-created document being composed in create mode — it reuses the same view/edit/delete dialogs as a real, already-imported RagDocument. */
 const PENDING_DOCUMENT_ID = "pending";
@@ -1032,7 +1032,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {/* Image lightbox */}
       <Dialog open={imageLightboxOpen} onOpenChange={setImageLightboxOpen}>
         {/* Dialog shrinks to the image itself, so no modal surface shows around a non-16:9 picture. */}
-        <DialogContent className="w-auto! max-w-[92vw]! overflow-hidden border-none p-0">
+        <DialogContent className="rounded-xl w-auto! max-w-[92vw]! overflow-hidden border-none p-0">
           <DialogTitle className="sr-only">Xem đầy đủ ảnh sự kiện lịch sử</DialogTitle>
           {imagePreviewSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- intrinsic size is unknown; the box must hug the image
@@ -1047,7 +1047,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
 
       {/* Video lightbox */}
       <Dialog open={videoLightboxOpen} onOpenChange={setVideoLightboxOpen}>
-        <DialogContent className="max-w-5xl! w-[92vw] max-h-[90vh] overflow-hidden border-none bg-black p-0">
+        <DialogContent className="rounded-xl max-w-5xl! w-[92vw] max-h-[90vh] overflow-hidden border-none bg-black p-0">
           <DialogTitle className="sr-only">Xem đầy đủ video sự kiện lịch sử</DialogTitle>
           <div className="aspect-video w-full">
             {videoLightboxOpen && youtubeVideoEmbedUrl ? (
@@ -1110,7 +1110,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       {/* Document edit — header/footer stay fixed, only the middle scrolls,
           so "Lưu thay đổi" never needs a scroll-to-find on long content. */}
       <Dialog open={!!editingDocument} onOpenChange={(open) => !open && closeDocumentEdit()}>
-        <DialogContent className="flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+        <DialogContent className="rounded-xl flex max-h-[85vh] w-full flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
           <DialogHeader className="shrink-0 border-b px-6 py-4 border-[var(--card-light-border)]">
             <DialogTitle>Sửa tài liệu</DialogTitle>
           </DialogHeader>

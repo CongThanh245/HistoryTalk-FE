@@ -84,7 +84,7 @@
 .modeCard input { position: absolute; left: 12px; top: 13px; width: 16px !important; }
 .modeCard strong { font-size: 13px; }
 .modeCard span { font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.modeCardActive { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); box-shadow: inset 3px 0 0 var(--accent-gold); }
+.modeCardActive { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
 
 .divider { display: flex; align-items: center; gap: 10px; font-size: 10px; font-weight: 700; color: var(--text-tertiary); }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--border-default); }
@@ -172,7 +172,8 @@
 .plane .symbol { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; min-height: 0; gap: 0; border: 0; border-radius: 0; line-height: 1.2; background: transparent; touch-action: none; cursor: grab; }
 .plane .symbol:hover:not(:disabled) { background: transparent; }
 .symbol svg { width: 100%; height: auto; flex-shrink: 0; filter: drop-shadow(0 1px 1px #fff); }
-.symbol span { font-size: clamp(10px, 1vw, 16px); font-weight: 750; background: #fffffff0; padding: 2px 4px; max-width: 180%; overflow-wrap: anywhere; line-height: 1.3; }
+/* A place name sizes to its text: capped at the symbol's width it broke "Sông Bạch Đằng" into one word per line. */
+.symbol span { font-size: clamp(10px, 1vw, 16px); font-weight: 750; background: #fffffff0; padding: 2px 4px; width: max-content; max-width: 16em; text-align: center; overflow-wrap: normal; line-height: 1.3; }
 .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage > .viewport { flex: 1; }
 .ambient { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(36px) saturate(1.2); opacity: .5; transform: scale(1.08); pointer-events: none; }
@@ -294,7 +295,7 @@
 /* Phase cards in the "Diễn biến" tab */
 .phaseList { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .phaseCard { border: 1px solid var(--border-strong); border-radius: 2px; background: var(--bg-elevated); }
-.phaseCardActive { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); box-shadow: inset 3px 0 0 var(--accent-gold); }
+.phaseCardActive { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
 .editor .phaseHead, .editor .phaseHead:hover:not(:disabled) { border-color: transparent; }
 .editor .phaseHead { width: 100%; justify-content: flex-start; gap: 10px; border: 0; background: transparent; text-align: left; padding: 9px 10px; }
 .editor .phaseHead:hover:not(:disabled) { background: transparent; }
@@ -369,7 +370,7 @@
 .aiNotice button { display: inline-flex; padding: 2px; cursor: pointer; background: transparent; border: 0; color: inherit; }
 
 /* Memory challenge on a map with phases: one narrated step at a time above the canvas. */
-.storyStep { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-strong); border-left: 3px solid var(--accent-gold); background: var(--bg-surface); }
+.storyStep { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border: 1px solid var(--border-strong); background: var(--bg-surface); }
 .storyNav { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 12px; }
 .editor .storySteps button:last-child { color: inherit; }
 .editor .storySteps button[aria-pressed=true]:last-child { color: var(--text-inverse); }

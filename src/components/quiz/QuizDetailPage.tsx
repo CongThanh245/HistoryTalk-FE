@@ -2,13 +2,52 @@
 
 import React, { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Star } from "lucide-react";
+import Link from "next/link";
+import { ArrowLeft, ArrowUpRight, CheckCircle2, ListChecks, LogIn, MapPin, Send, Star } from "lucide-react";
 import type { QuizSet } from "@/services/quiz.service";
 import { cn } from "@/lib/utils/cn";
 import { useAuthStore } from "@/store/auth.store";
 import { useMyQuizResults } from "@/features/quiz/hooks";
 import { QuizHistoryView } from "./quiz-history-view";
 import { Mascot } from "@/components/mascot/Mascot";
+import { useEventDetail } from "@/features/events/hooks";
+import { ROUTES } from "@/constants/routes";
+
+const HOW_IT_WORKS = [
+  { icon: ListChecks, text: "Đọc câu hỏi và chọn đáp án; đổi đáp án thoải mái trước khi nộp." },
+  { icon: Send, text: "Nộp bài khi xong, hoặc khi hết giờ nếu bạn chọn giới hạn thời gian." },
+  { icon: CheckCircle2, text: "Xem điểm và đáp án đúng của từng câu, kèm lời giải thích nếu có." },
+] as const;
+
+/** The quiz's historical event: picture, year, place and summary, so the page says what the quiz is about. */
+function QuizEventCard({ contextId }: { contextId: string }) {
+  const { data: event } = useEventDetail(contextId);
+  if (!event) return null;
+  return (
+    <div className="mt-6 overflow-hidden rounded-lg border border-border-card bg-[var(--bg-elevated)] sm:flex">
+      {event.imageUrl && (
+        // eslint-disable-next-line @next/next/no-img-element -- event cover from the content storage
+        <img src={event.imageUrl} alt={event.title} className="aspect-video w-full object-cover sm:aspect-auto sm:w-48 sm:shrink-0" />
+      )}
+      <div className="min-w-0 space-y-1.5 p-4">
+        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">Sự kiện lịch sử của đề</p>
+        <p className="font-semibold text-content-heading">
+          {event.title}
+          {event.yearLabel || event.year ? <span className="font-normal text-content-muted"> · {event.yearLabel ?? event.year}</span> : null}
+        </p>
+        {event.location && (
+          <p className="flex items-center gap-1 text-xs text-content-muted">
+            <MapPin className="h-3.5 w-3.5 shrink-0" aria-hidden="true" /> {event.location}
+          </p>
+        )}
+        {event.summary && <p className="line-clamp-3 text-sm leading-6 text-[var(--text-secondary)]">{event.summary}</p>}
+        <Link href={ROUTES.EVENT_DETAIL(event.id)} className="inline-flex items-center gap-1 text-sm font-semibold text-[var(--gold-on-light)] hover:underline">
+          Đọc về sự kiện trước khi làm <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </Link>
+      </div>
+    </div>
+  );
+}
 
 const ERA_LABELS: Record<QuizSet["era"], string> = {
   ALL: "Tổng hợp",
@@ -137,6 +176,27 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
                   </div>
                 ))}
               </div>
+
+              {quiz.contextId && <QuizEventCard contextId={quiz.contextId} />}
+
+              <div className="mt-6">
+                <p className="text-[13.5px] font-semibold text-content-heading">Cách làm bài</p>
+                <ol className="mt-2 space-y-2">
+                  {HOW_IT_WORKS.map(({ icon: Icon, text }, i) => (
+                    <li key={i} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
+                      <Icon className="mt-1 h-4 w-4 shrink-0 text-[var(--gold-on-light)]" aria-hidden="true" />
+                      {text}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              {!isAuthenticated && (
+                <p className="mt-6 flex items-start gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2.5 text-sm leading-6 text-content-muted">
+                  <LogIn className="mt-1 h-4 w-4 shrink-0" aria-hidden="true" />
+                  Cần đăng nhập để làm bài, lưu điểm và xem lại các lần làm trước.
+                </p>
+              )}
 
               {isAuthenticated && (
                 <div className="mt-8">

@@ -130,7 +130,8 @@ function planToDisplay(
             // Sprint 9: Free accounts get exam sessions of at most 2 questions (the backend caps it).
             { text: isFree ? "Vấn đáp với nhân vật, tối đa 2 câu mỗi buổi" : "Vấn đáp và quiz không giới hạn" },
           ]),
-      { text: tier.isActive ? "Đang mở đăng ký" : "Tạm ngừng đăng ký" },
+      // A paused plan says so; an open one needs no line ("Đang mở đăng ký" read as a feature).
+      ...(tier.isActive ? [] : [{ text: "Tạm ngừng đăng ký" }]),
     ],
   };
 }
@@ -487,8 +488,8 @@ export default function PricingPage() {
                 a: "Có, bạn có thể hủy đăng ký bất cứ lúc nào. Tài khoản sẽ tiếp tục hoạt động cho đến hết chu kỳ thanh toán hiện tại.",
               },
               {
-                q: "Bảng giá này lấy từ đâu?",
-                a: "Các gói trong trang này được tải trực tiếp từ API /payments/tiers, bao gồm giá, thời hạn và giới hạn token.",
+                q: "Token là gì và mỗi ngày tôi được bao nhiêu?",
+                a: "Token là lượng AI bạn dùng khi trò chuyện với nhân vật lịch sử. Mỗi gói có số token mỗi ngày ghi ngay trên thẻ gói, được làm mới lúc 00:00.",
               },
               {
                 q: "Tôi có thể nâng cấp hoặc hạ cấp gói không?",

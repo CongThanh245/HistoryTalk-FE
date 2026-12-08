@@ -34,7 +34,7 @@ function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
     <div className="relative z-10 shrink-0 px-3 py-2 border-border-default">
       <Link
         href="/profile"
-        title={`Hạn mức hôm nay: ${fmt(quota.used)} / ${fmt(quota.quota)} token · Reset lúc 00:00`}
+        title={`Hạn mức hôm nay: ${fmt(quota.used)} / ${fmt(quota.quota)} token · Làm mới lúc 00:00`}
         className={cn(
           "flex items-center gap-2.5 rounded-sm border border-border-default px-2.5 py-2 transition-colors hover:bg-[var(--sidebar-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]",
           !isExpanded && "justify-center px-0 border-transparent",
@@ -71,7 +71,7 @@ function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
             <span className="truncate text-[10px] text-text-secondary">{entitlements.planLabel}</span>
           </div>
           <span className="text-[10px] whitespace-nowrap text-text-muted">
-            {quota.bonus > 0 ? `+${fmt(quota.bonus)} được duyệt thêm · ` : ""}Reset lúc 00:00
+            {quota.bonus > 0 ? `+${fmt(quota.bonus)} được duyệt thêm · ` : ""}Làm mới lúc 00:00
           </span>
         </div>
       </Link>
@@ -86,7 +86,7 @@ function TeacherQuotaCard({ isExpanded, remaining, planLabel }: { isExpanded: bo
     <div className="relative z-10 shrink-0 px-3 py-2 border-border-default">
       <Link
         href="/profile"
-        title={`Còn ${fmt(remaining)} token hôm nay · Reset lúc 00:00`}
+        title={`Còn ${fmt(remaining)} token hôm nay · Làm mới lúc 00:00`}
         className={cn(
           "flex items-center gap-2.5 rounded-sm border border-border-default px-2.5 py-2 transition-colors hover:bg-[var(--sidebar-hover-bg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]",
           !isExpanded && "justify-center px-0 border-transparent",
@@ -107,7 +107,7 @@ function TeacherQuotaCard({ isExpanded, remaining, planLabel }: { isExpanded: bo
             <School className="w-3 h-3 shrink-0 text-text-tertiary" />
             <span className="truncate text-[10px] text-text-secondary">{planLabel}</span>
           </div>
-          <span className="text-[10px] whitespace-nowrap text-text-muted">Reset lúc 00:00</span>
+          <span className="text-[10px] whitespace-nowrap text-text-muted">Làm mới lúc 00:00</span>
         </div>
       </Link>
     </div>

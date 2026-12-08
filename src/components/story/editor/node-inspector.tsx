@@ -109,7 +109,7 @@ function IssueList({ issues, onFocus }: { issues: StoryIssue[]; onFocus?: (id: s
   );
 }
 
-const BG_MAX_MB = 2;
+const BG_MAX_MB = 10;
 
 function BackgroundTile({ css, name, active, onClick }: { css: string; name: string; active: boolean; onClick: () => void }) {
   return (
@@ -208,6 +208,56 @@ function SpeakerPicker({ value, onChange, narrator = true }: {
           Sự kiện lịch sử chưa có nhân vật nào. Liên kết nhân vật với sự kiện lịch sử (rồi mở lại trang này) để chọn họ kể chuyện.
         </p>
       )}
+    </div>
+  );
+}
+
+/**
+ * The story's main narrator as small portrait cards, three to a row, so a cast of several still fits beside the
+ * rest of the settings (the full title is in the tooltip).
+ */
+function NarratorPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+  const cast = useStoryEditor((s) => s.cast);
+  const characters = storyCharacters(value && !cast.includes(value) ? [...cast, value] : cast);
+  if (characters.length === 0) {
+    return (
+      <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">
+        Sự kiện lịch sử chưa có nhân vật nào. Liên kết nhân vật với sự kiện lịch sử (rồi mở lại trang này) để chọn họ kể chuyện.
+      </p>
+    );
+  }
+  return (
+    <div className="grid grid-cols-3 gap-1.5">
+      {characters.map((c) => {
+        const active = value === c.id;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onChange(c.id)}
+            aria-pressed={active}
+            title={c.title ? `${c.name} · ${c.title}` : c.name}
+            className={cn(
+              "group flex cursor-pointer flex-col overflow-hidden rounded-sm border text-left transition-colors",
+              active ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
+            )}
+          >
+            <span className="grid h-24 place-items-end justify-center bg-[var(--bg-deep)]">
+              {c.portraitUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.portraitUrl} alt="" className="h-full w-full object-contain object-bottom" />
+              ) : (
+                <span className="mb-2">
+                  <CharacterAvatar character={c} size={48} />
+                </span>
+              )}
+            </span>
+            <span className={cn("px-1.5 py-1", active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-[var(--bg-elevated)]")}>
+              <span className="block truncate text-[12px] font-semibold">{c.name}</span>
+            </span>
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -345,7 +395,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               className="min-h-28 text-[14px] leading-relaxed"
             />
           </Field>
-          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 2 MB.">
+          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 10 MB.">
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-1.5">
                 <button
@@ -480,7 +530,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
           <label className="flex cursor-pointer items-start justify-between gap-3 rounded-sm border border-[var(--border-strong)] p-3">
             <span>
               <span className="block text-[13px] font-semibold">Mở trò chuyện với nhân vật</span>
-              <span className="block text-[11.5px] text-[var(--text-muted)]">Như khi xem xong video giới thiệu hiện nay.</span>
+              <span className="block text-[11.5px] text-[var(--text-muted)]">Màn kết thúc có nút trò chuyện với các nhân vật của sự kiện lịch sử.</span>
             </span>
             <Switch checked={d.unlockCharacters} onCheckedChange={(unlockCharacters) => set({ unlockCharacters })} />
           </label>
@@ -510,7 +560,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
           <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] font-medium">{meta.contextName}</p>
         </Field>
         <Field label="Nhân vật kể chính" hint="Bước mới sẽ mặc định do nhân vật này nói.">
-          <SpeakerPicker narrator={false} value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
+          <NarratorPicker value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
         </Field>
       </div>
 
@@ -518,7 +568,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         {[
           [String(stats.lines), "lời thoại"],
           [String(stats.interactions), "tương tác"],
-          stats.seconds < 60 ? [`${stats.seconds}s`, "ước tính"] : [`~${Math.round(stats.seconds / 60)}`, "phút"],
+          stats.seconds < 60 ? [`${stats.seconds}s`, "ước tính"] : [`${Math.round(stats.seconds / 60)}`, "phút ước tính"],
         ].map(([value, label]) => (
           <div key={label} className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-2.5 text-center">
             <p className="font-display text-[20px] font-bold leading-none">{value}</p>
@@ -527,21 +577,14 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         ))}
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <SectionTitle>Kiểm tra</SectionTitle>
-          <span className={cn("text-[11.5px] font-semibold", errors ? "text-[var(--accent-gold)]" : "text-[var(--accent-teal)]")}>
-            {issues.length === 0 ? "Sẵn sàng xuất bản" : `${errors} lỗi · ${issues.length - errors} lưu ý`}
-          </span>
-        </div>
-        {issues.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-sm border border-[var(--accent-teal)]/30 bg-[var(--accent-teal)]/10 px-3 py-2.5 text-[12.5px]">
-            <Check className="size-4 text-[var(--accent-teal)]" /> Mọi nhánh đều đi tới kết thúc.
-          </div>
-        ) : (
+      {/* The pass / fail state lives in the toolbar ("N lỗi" or a green "Sẵn sàng xuất bản"); here only the
+          details it points to, when there is something to fix or note. */}
+      {issues.length > 0 && (
+        <div className="space-y-2">
+          <SectionTitle>{errors ? `Cần sửa · ${errors} lỗi` : "Lưu ý"}{errors && issues.length > errors ? ` · ${issues.length - errors} lưu ý` : ""}</SectionTitle>
           <IssueList issues={issues} onFocus={onFocus} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -566,7 +609,8 @@ export function NodeInspector({
   let header: ReactNode;
 
   if (selected.length === 0) {
-    header = <SectionTitle>Thiết lập chung</SectionTitle>;
+    // No "Thiết lập chung" bar: the panel opens straight on the story's settings, leaving room for the narrator.
+    header = null;
     body = <StorySettings issues={issues} onFocus={onFocus} />;
   } else if (selected.length > 1) {
     const ids = selected.map((n) => n.id);
@@ -620,7 +664,7 @@ export function NodeInspector({
 
   return (
     <aside className="flex w-[340px] shrink-0 flex-col border-l border-[var(--border-strong)] bg-[var(--bg-surface)] max-md:hidden">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4">{header}</div>
+      {header && <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4">{header}</div>}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
     </aside>
   );

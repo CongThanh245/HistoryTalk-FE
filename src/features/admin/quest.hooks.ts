@@ -35,7 +35,7 @@ export function useAdminUpdateQuest() {
       adminQuestService.updateQuest(id, payload),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: QUEST_KEYS.all });
-      toast.success("Cập nhật nhiệm vụ thành công");
+      toast.success("Đã cập nhật nhiệm vụ");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Cập nhật nhiệm vụ thất bại"));

@@ -26,6 +26,7 @@ import { apiErrorMessage, useApiSchoolClassrooms, useApiStudents, useApiTokenQuo
 import { classroomStudentService } from "@/services/assignment.service";
 import { useDeactivateStudent } from "@/features/saas/hooks-school-token";
 import { StaffFormSelect } from "@/components/staff/staff-form";
+import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import type { DeactivationReason } from "@/services/school-token.service";
 import { schoolService, type AccountListParams, type ApiStudent } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
@@ -101,21 +102,12 @@ export default function SchoolStudentsPage() {
   return (
     <SchoolShell
       title="Học sinh"
-      description="Tài khoản học sinh của trường: nhập từ CSV, khóa / mở khóa, đặt lại mật khẩu, vô hiệu hóa khi ra trường hoặc chuyển trường."
-      actions={
-        <button type="button" className="btn-crimson w-full sm:w-auto" onClick={openStudentImport}>
-          <Upload className="h-4 w-4" aria-hidden="true" /> Nhập danh sách học sinh
-        </button>
-      }
+      description="Tài khoản học sinh của trường."
     >
       <StudentsContent />
     </SchoolShell>
   );
 }
-
-// The header button lives outside StudentsContent, which owns the wizard state.
-const IMPORT_EVENT = "school:open-student-import";
-const openStudentImport = () => window.dispatchEvent(new Event(IMPORT_EVENT));
 
 /** CSV of the selected rows (no passwords). */
 function exportStudentsCsv(students: ApiStudent[], classOf: (uid: string) => string) {
@@ -170,11 +162,6 @@ function StudentsContent() {
   const deactivate = useDeactivateStudent();
 
   const [importOpen, setImportOpen] = React.useState(false);
-  React.useEffect(() => {
-    const open = () => setImportOpen(true);
-    window.addEventListener(IMPORT_EVENT, open);
-    return () => window.removeEventListener(IMPORT_EVENT, open);
-  }, []);
   const [editTarget, setEditTarget] = React.useState<ApiStudent | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<ApiStudent | null>(null);
   const [deactivateReason, setDeactivateReason] = React.useState<DeactivationReason>("GRADUATED");
@@ -287,12 +274,24 @@ function StudentsContent() {
       <LastImportBar schoolName={quota.data?.schoolName} />
 
       <Panel>
-        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
-          <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã HS, họ tên, email, tên tài khoản..." />
+        <ListHeader
+          title="Danh sách học sinh"
+          count={
+            <>
+              <b className="tabular-nums text-content-heading">{students.isPending ? "…" : formatNumber(total)}</b> học sinh
+              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
+              {byClass && (classFilter === NO_CLASS ? " chưa vào lớp nào" : ` lớp ${studentClasses.classes.find((c) => c.id === classFilter)?.className ?? ""}`)}
+              {debounced ? ` khớp “${debounced}”` : ""}
+              <FetchingBadge active={students.isFetching} />
+            </>
+          }
+          actions={importButton}
+        >
+          <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã HS, họ tên, email, tên tài khoản..." className={LIST_SEARCH_CLASS} />
           <StaffFormSelect
             value={classFilter}
             onValueChange={setClassFilter}
-            className="sm:w-[200px]"
+            className="w-full sm:w-[200px]"
             options={[
               { value: ALL_CLASSES, label: "Tất cả lớp" },
               ...studentClasses.classes.map((c) => ({ value: c.id, label: `Lớp ${c.className}` })),
@@ -300,7 +299,7 @@ function StudentsContent() {
             ]}
           />
           <ActiveFilterTabs value={filter} onChange={setFilter} />
-        </div>
+        </ListHeader>
 
         {students.isPending ? (
           <TableSkeleton rows={8} cols={6} />
@@ -308,14 +307,6 @@ function StudentsContent() {
           <ErrorBlock error={students.error} fallback="Không tải được danh sách học sinh." onRetry={() => void students.refetch()} />
         ) : (
           <>
-            <p className="text-sm text-content-muted" aria-live="polite">
-              <b className="tabular-nums text-content-heading">{formatNumber(total)}</b> học sinh
-              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
-              {byClass && (classFilter === NO_CLASS ? " chưa vào lớp nào" : ` lớp ${studentClasses.classes.find((c) => c.id === classFilter)?.className ?? ""}`)}
-              {debounced ? ` khớp “${debounced}”` : ""}
-              <FetchingBadge active={students.isFetching} />
-            </p>
-
             <BulkActionBar
               count={selected.length}
               total={rows.length}

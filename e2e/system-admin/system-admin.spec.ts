@@ -61,21 +61,25 @@ test.describe("System Admin — hồi quy WF-01", () => {
     expect(pages).toContain(1);
   });
 
-  test("FE-WF1-10 trang gói hiển thị nhãn 'Tổng giá niêm yết' thay cho 'Doanh thu tổng gói'", async ({ page }) => {
+  test("FE-WF1-10 trang gói không còn nhãn 'Doanh thu tổng gói' (giá niêm yết không phải doanh thu)", async ({ page }) => {
     await visitAndCheck(page, "/staff/admin/subscriptions");
-    await expect(page.getByText("Tổng giá niêm yết các gói")).toBeVisible();
-    await expect(page.getByText("Tổng hạn mức ngày các gói")).toBeVisible();
+    // The page now lists membership tiers and their 1 / 12-month plans.
+    await expect(page.getByText("Gói thời hạn đang bán")).toBeVisible();
+    await expect(page.getByText("Giá thấp nhất / tháng")).toBeVisible();
     await expect(page.getByText("Doanh thu tổng gói")).toHaveCount(0);
   });
 
-  test("SA-DASH granularity 'Năm' không gây lỗi API", async ({ page }) => {
+  test("SA-DASH granularity: 'Năm' khóa khi khoảng < 2 năm, đổi 'Tháng' không gây lỗi API", async ({ page }) => {
     const watch = watchPage(page);
     const bad: string[] = [];
     page.on("response", (r) => {
       if (r.url().includes("/system-admin/dashboard") && r.status() >= 400) bad.push(`${r.status()} ${r.url()}`);
     });
     await page.goto("/staff/admin");
-    await page.getByRole("button", { name: /^Năm$/ }).first().click();
+    const year = page.getByRole("button", { name: /^Năm$/ }).first();
+    await expect(year).toBeDisabled();
+    await expect(year).toHaveAttribute("title", /từ 2 năm trở lên/);
+    await page.getByRole("button", { name: /^Tháng$/ }).first().click();
     await page.waitForLoadState("networkidle").catch(() => {});
     expect(bad, bad.join("\n")).toEqual([]);
     watch.expectClean();
@@ -88,7 +92,7 @@ test.describe("System Admin — hồi quy WF-01", () => {
       if (r.url().includes("/system-admin/dashboard/tokens")) calls.push(r.url());
     });
     await page.goto("/staff/admin");
-    await expect(page.getByText(/Token dùng trong khoảng/)).toBeVisible({ timeout: 45_000 });
+    await expect(page.getByText(/Token trong kỳ/)).toBeVisible({ timeout: 45_000 });
     await expect.poll(() => calls.length, { timeout: 30_000 }).toBeGreaterThan(0);
     expect(new URL(calls[0]).searchParams.get("from")).toBeTruthy();
   });

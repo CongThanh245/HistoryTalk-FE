@@ -51,7 +51,7 @@ export function Footer() {
             {/* Logo */}
             <Link
               href="/"
-              className="inline-flex items-center gap-2 mb-6 group"
+              className="inline-flex items-center gap-2 mb-6 transition-opacity hover:opacity-80"
             >
               <BrandLogo size="large" />
             </Link>

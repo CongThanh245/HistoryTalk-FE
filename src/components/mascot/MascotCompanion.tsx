@@ -10,6 +10,7 @@ import { onCelebrate } from "@/lib/celebrate";
 import { cn } from "@/lib/utils/cn";
 import { Role } from "@/constants/roles";
 import { useAuthStore } from "@/store/auth.store";
+import { useEntitlements } from "@/features/saas/entitlements";
 
 const SEASON_ACCESSORY: Record<Season, MascotAccessory> = {
   tet: "mai",
@@ -29,16 +30,24 @@ const HIDDEN_ON = [
   /^\/teaching$/,
   /^\/teaching\/assignments\/new$/,
   /^\/teaching\/local\/(new|[0-9a-f-]{36})$/i,
+  // The story and battle-map editors under a context fill the screen with their own side panels.
+  /^\/teaching\/local\/[0-9a-f-]{36}\/(story|map)/i,
   /^\/teaching\/local\/quizzes\/(new|[0-9a-f-]{36})$/i,
+  // The profile form's "Lưu thay đổi" sits bottom-right too.
+  /^\/profile/,
 ];
 
 const TIPS: { match: RegExp; text: string }[] = [
-  { match: /^\/home/, text: "Bấm 🔥 trên thanh trên cùng để xem nhiệm vụ hôm nay và nhận token." },
+  { match: /^\/assignments/, text: "Bấm vào một bài để xem yêu cầu và làm bài; bài sắp hết hạn có chấm vàng." },
+  // No Home tip: the 🔥 chip it pointed to only exists for personal accounts (not school ones), and the bubble
+  // covered Home's "Hỏi thử" question card.
   { match: /^\/characters/, text: "Chọn một nhân vật rồi hỏi bất cứ điều gì — họ trả lời bằng chính góc nhìn của mình." },
   { match: /^\/events/, text: "Mở một sự kiện để xem diễn biến, bản đồ và các nhân vật liên quan." },
   { match: /^\/quiz/, text: "Chế độ luyện tập cho biết đúng/sai ngay sau mỗi câu — hợp để ôn bài." },
 ];
 const DEFAULT_TIP = "Làm đủ nhiệm vụ mỗi ngày để giữ chuỗi ngày học nhé!";
+/** School accounts have no daily quests or streak (they are personal-account only), so their tip is about the class. */
+const SCHOOL_STUDENT_DEFAULT_TIP = "Vào Bài tập để xem bài thầy cô giao và hạn nộp của bạn.";
 
 // Teachers have no streak or quests; their tips point at the teaching tools instead.
 const TEACHER_TIPS: { match: RegExp; text: string }[] = [
@@ -83,9 +92,10 @@ export function MascotCompanion() {
 
   const season = useMemo(() => (mounted ? getSeason() : null), [mounted]);
   const isTeacher = useAuthStore((s) => s.user?.role) === Role.TEACHER;
+  const isSchoolAccount = useEntitlements().mode === "B2B";
   const tip = isTeacher
     ? (TEACHER_TIPS.find((t) => t.match.test(pathname))?.text ?? TEACHER_DEFAULT_TIP)
-    : (TIPS.find((t) => t.match.test(pathname))?.text ?? DEFAULT_TIP);
+    : (TIPS.find((t) => t.match.test(pathname))?.text ?? (isSchoolAccount ? SCHOOL_STUDENT_DEFAULT_TIP : DEFAULT_TIP));
   const offPage = HIDDEN_ON.some((re) => re.test(pathname));
 
   // Greet once a day, a moment after the page settles.
@@ -125,7 +135,9 @@ export function MascotCompanion() {
   const peeking = tucked && !cheer;
 
   const mood: MascotMood = cheer || hover ? "happy" : "idle";
-  const showBubble = !offPage && (open || !!cheer);
+  // Home's hero has its own "Hỏi thử" card bottom-right, which the tip bubble covered: no tip there, cheers only.
+  const quietTip = pathname.startsWith("/home");
+  const showBubble = !offPage && ((open && !quietTip) || !!cheer);
 
   return (
     <>

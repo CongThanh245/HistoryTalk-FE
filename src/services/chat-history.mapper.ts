@@ -19,6 +19,7 @@ export const normalizeChatHistoryGroups = (value: unknown): ChatHistoryGroup[] =
     const normalizedGroup = groupsByContextId.get(contextId) ?? {
       contextId,
       contextName: asString(group.contextName),
+      schoolContent: typeof group.schoolContent === "boolean" ? group.schoolContent : undefined,
       sessions: [],
     };
 

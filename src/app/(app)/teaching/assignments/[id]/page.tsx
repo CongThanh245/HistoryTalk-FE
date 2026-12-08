@@ -18,7 +18,6 @@ import { DIALOG_CLASS, DIALOG_TITLE_CLASS, Field, Panel, SaasShell, SearchInput,
 import { KpiTile, SegmentedFilter } from "@/components/saas/teaching-ui";
 import { ClassroomLoadError } from "@/components/saas/api-classroom-ui";
 import {
-  ASSIGNMENT_STATUS_META,
   ASSIGNMENT_TYPE_META,
   ApiAssignmentTypeBadge,
   ApiSubmissionStatusBadge,
@@ -419,7 +418,7 @@ function AssignmentDetail({ id }: { id: string }) {
           </div>
         </div>
         {a.description && <p className="whitespace-pre-line text-sm text-[var(--text-secondary)]">{a.description}</p>}
-        <dl className="grid gap-x-6 gap-y-2 border-t border-[var(--border-default)] pt-4 text-sm sm:grid-cols-3">
+        <dl className="grid gap-x-6 gap-y-2 border-t border-[var(--border-default)] pt-4 text-sm sm:grid-cols-2">
           <div>
             <dt className="text-xs text-content-muted">Hạn nộp</dt>
             <dd className="font-semibold tabular-nums">{formatLocalDateTime(a.deadline)}</dd>
@@ -428,28 +427,37 @@ function AssignmentDetail({ id }: { id: string }) {
             <dt className="text-xs text-content-muted">Yêu cầu</dt>
             <dd>{requirementText(a.assignmentType, a.minRequirement, a.examQuestionCount)}</dd>
           </div>
-          <div>
-            <dt className="text-xs text-content-muted">Trạng thái bài</dt>
-            <dd>{ASSIGNMENT_STATUS_META[a.status]?.label ?? a.status}</dd>
-          </div>
+          {/* The status is the badge above the title; repeating it here was noise. */}
         </dl>
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiTile label="Được giao" value={a.totalAssignedStudents} hint="Học sinh đang học trong lớp lúc giao bài" />
+        <KpiTile framed label="Được giao" value={a.totalAssignedStudents} hint="Học sinh đang học trong lớp lúc giao bài" />
         <KpiTile
+          framed
           label="Đã nộp"
           value={`${a.totalSubmittedStudents}/${a.totalAssignedStudents}`}
           accent="text-[var(--jade)]"
           hint={`Gồm ${count("LATE_SUBMITTED")} bài nộp muộn`}
         />
         <KpiTile
+          framed
           label="Chưa nộp"
           value={unsubmittedSubs.length}
-          hint={`${count("IN_PROGRESS")} đang làm · ${count("NOT_STARTED")} chưa bắt đầu${count("MISSED") ? ` · ${count("MISSED")} bỏ lỡ` : ""}`}
+          hint={
+            <span className="flex flex-wrap items-center gap-x-2">
+              <span>{`${count("IN_PROGRESS")} đang làm · ${count("NOT_STARTED")} chưa bắt đầu${count("MISSED") ? ` · ${count("MISSED")} bỏ lỡ` : ""}`}</span>
+              {unsubmittedSubs.length > 0 && (
+                <button type="button" onClick={copyUnsubmittedList} className="archive-link text-xs">
+                  <Copy className="h-3 w-3" aria-hidden="true" /> Sao chép DS
+                </button>
+              )}
+            </span>
+          }
           accent={unsubmittedSubs.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}
         />
         <KpiTile
+          framed
           label="Điểm TB (tự chấm)"
           value={avgScore == null ? "—" : avgScore.toFixed(2)}
           accent="text-[var(--men-lam)]"
@@ -457,8 +465,9 @@ function AssignmentDetail({ id }: { id: string }) {
         />
       </div>
 
-      {/* Diem nhan cua lop trong bai tap nay */}
-      <section aria-label="Điểm nhấn của lớp" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Diem nhan cua lop: only once someone has submitted; before that it just repeated the row above. */}
+      {a.totalSubmittedStudents > 0 && (
+      <section aria-label="Điểm nhấn của lớp" className="grid gap-3 sm:grid-cols-3">
         {scored.length > 0 && maxScore != null ? (
           <button
             type="button"
@@ -520,29 +529,8 @@ function AssignmentDetail({ id }: { id: string }) {
           </p>
         </button>
 
-        <div className="flex flex-col justify-between rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
-          <button
-            type="button"
-            onClick={() => jumpToSubmissions("UNSUBMITTED")}
-            className="text-left"
-          >
-            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Chưa hoàn thành</p>
-            <p className={cn("mt-1 text-xl font-bold tabular-nums", unsubmittedSubs.length > 0 ? "text-[var(--accent-danger)]" : "text-[var(--status-success)]")}>
-              {unsubmittedSubs.length}
-            </p>
-          </button>
-          <div className="mt-1 flex items-center justify-between gap-2">
-            <span className="truncate text-xs text-content-muted">
-              {unsubmittedSubs.length > 0 ? previewNames(unsubmittedSubs, 1) : "Cả lớp đã hoàn thành"}
-            </span>
-            {unsubmittedSubs.length > 0 && (
-              <button type="button" onClick={copyUnsubmittedList} className="archive-link shrink-0 text-xs">
-                <Copy className="h-3 w-3" aria-hidden="true" /> Sao chép DS
-              </button>
-            )}
-          </div>
-        </div>
       </section>
+      )}
 
       {/* Pho diem */}
       {scored.length > 0 && (

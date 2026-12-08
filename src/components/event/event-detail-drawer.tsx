@@ -290,6 +290,8 @@ interface EventDetailModalProps {
   showQuiz?: boolean;
   /** Optional sticky header bar (e.g. AssignmentWorkBar) rendered above the full-screen modal content. */
   topBar?: React.ReactNode;
+  /** The context's battle map page, offered on the intro cover. */
+  mapHref?: string;
 }
 
 export function EventDetailModal({
@@ -300,6 +302,7 @@ export function EventDetailModal({
   onSelectCharacter,
   showQuiz = true,
   topBar,
+  mapHref,
 }: EventDetailModalProps) {
   const router = useRouter();
   const { openChatModes, chatModeDialog } = useChatModePicker();
@@ -406,6 +409,7 @@ export function EventDetailModal({
                 onStory={() => goTo("story")}
                 onVideo={() => goTo("video")}
                 onCharacters={() => goTo("characters")}
+                mapHref={mapHref}
               />
             )}
           </div>

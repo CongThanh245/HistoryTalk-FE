@@ -71,12 +71,13 @@ export function createCharacterColumns({
             sizes="36px"
             previewSizes="160px"
           />
-          <div className="min-w-0 max-w-[180px]">
+          <div className="min-w-0 max-w-[260px]">
             <p className="truncate text-sm font-semibold text-content-heading" title={row.original.name}>
               {row.original.name}
             </p>
-            <p className="truncate text-xs text-content-muted" title={row.original.title}>
-              {row.original.title}
+            {/* Lifespan here, not in a column of its own: the table must fit the panel. */}
+            <p className="truncate text-xs text-content-muted" title={[row.original.title, formatCharacterLifespan(row.original)].filter(Boolean).join(" · ")}>
+              {[row.original.title, formatCharacterLifespan(row.original)].filter(Boolean).join(" · ")}
             </p>
           </div>
         </div>
@@ -90,16 +91,22 @@ export function createCharacterColumns({
       cell: ({ row }) => {
         const isDraft = !row.original.isPublished;
         return (
-          <span
-            className={cn(
-              "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold border",
-              isDraft
-                ? "bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)] border-[var(--border-strong)]"
-                : "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
-            )}
-          >
-            {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
-          </span>
+          <div className="space-y-1">
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold border",
+                isDraft
+                  ? "bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)] border-[var(--border-strong)]"
+                  : "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
+              )}
+            >
+              {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
+            </span>
+            {/* Last edit under the status (as in the context table), instead of two more columns. */}
+            <p className="whitespace-nowrap text-[11px] text-content-muted">
+              Sửa {formatDate(row.original.updatedDate)} · {getCreatorName(row.original.createdBy)}
+            </p>
+          </div>
         );
       },
     },
@@ -167,34 +174,6 @@ export function createCharacterColumns({
           </div>
         );
       },
-    },
-    {
-      id: "lifespan",
-      header: "Thời gian sống",
-      cell: ({ row }) => (
-        <span className="text-xs text-content-muted">
-          {formatCharacterLifespan(row.original)}
-        </span>
-      ),
-    },
-    {
-      accessorKey: "updatedDate",
-      header: "Cập nhật",
-      cell: ({ row }) => (
-        <div className="text-xs text-content-muted">
-          <p>{formatDate(row.original.updatedDate)}</p>
-          <p className="mt-0.5 opacity-70">Tạo: {formatDate(row.original.createdDate)}</p>
-        </div>
-      ),
-    },
-    {
-      accessorKey: "createdBy",
-      header: "Người tạo",
-      cell: ({ row }) => (
-        <span className="text-xs text-content-muted">
-          {getCreatorName(row.original.createdBy)}
-        </span>
-      ),
     },
   ];
 }

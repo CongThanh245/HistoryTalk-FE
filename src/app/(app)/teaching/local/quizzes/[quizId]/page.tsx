@@ -33,7 +33,7 @@ export default function LocalQuizPage() {
     <SaasShell
       variant="app"
       title={query.data?.title ?? "Bộ đề"}
-      description="Soạn câu hỏi trắc nghiệm, điền từ hoặc ghép cặp. Bật xuất bản để giao cho lớp ở mục Bài tập."
+      description="Bật xuất bản để giao cho lớp ở mục Bài tập."
       backLink={
         <Link href={back} className="archive-link">
           <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> {query.data?.contextTitle ? `Sự kiện lịch sử “${query.data.contextTitle}”` : "Soạn tư liệu"}

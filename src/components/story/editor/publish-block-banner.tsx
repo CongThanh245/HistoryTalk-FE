@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, CircleAlert, X } from "lucide-react";
 import { findCharacter } from "@/features/story/story-assets";
@@ -22,6 +23,22 @@ export function PublishBlockBanner({
   const block = parsePublishBlock(message);
   const idByName = new Map(cast.map((id) => [findCharacter(id)?.name, id] as const));
 
+  // A class-scope problem said in plain words: which classes see the character, which see the event, what to change.
+  const [audience, setAudience] = useState<Record<string, { sentence: string; fix: string }>>({});
+  useEffect(() => {
+    if (block.kind !== "characters" || !repo.describeAudience) return;
+    let live = true;
+    for (const p of block.problems) {
+      const id = idByName.get(p.name);
+      if (p.section !== "classes" || !id) continue;
+      repo.describeAudience(id).then((a) => live && a && setAudience((prev) => ({ ...prev, [p.name]: a }))).catch(() => {});
+    }
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per server message
+  }, [message]);
+
   return (
     <div role="alert" className="flex shrink-0 items-start gap-3 border-b border-[var(--accent-gold)]/40 bg-[var(--accent-gold-active-bg)] px-4 py-3 text-[13px]">
       <CircleAlert className="mt-0.5 size-4 shrink-0 text-[var(--accent-gold)]" />
@@ -37,19 +54,27 @@ export function PublishBlockBanner({
             {block.problems.map((p, i) => {
               const id = idByName.get(p.name);
               const href = id && repo.characterHref?.(id, p.section);
+              const plain = audience[p.name];
+              const fix = plain?.fix ?? p.fix;
               return (
                 <li key={`${p.name}-${i}`} className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                  <span className="font-semibold text-[var(--text-primary)]">{p.name}</span>
-                  <span className="text-[var(--text-secondary)]">· {p.reason}</span>
+                  {plain ? (
+                    <span className="text-[var(--text-primary)]">{plain.sentence}</span>
+                  ) : (
+                    <>
+                      <span className="font-semibold text-[var(--text-primary)]">{p.name}</span>
+                      <span className="text-[var(--text-secondary)]">· {p.reason}</span>
+                    </>
+                  )}
                   {href ? (
                     <Link
                       href={href}
                       className="inline-flex items-center gap-1 rounded-sm border border-[var(--text-primary)] px-2 py-0.5 text-[12px] font-semibold hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
                     >
-                      {p.fix} <ArrowRight className="size-3" />
+                      {fix} <ArrowRight className="size-3" />
                     </Link>
                   ) : (
-                    <span className="text-[12px] text-[var(--text-muted)]">→ {p.fix}</span>
+                    <span className="text-[12px] text-[var(--text-muted)]">→ {fix}</span>
                   )}
                 </li>
               );

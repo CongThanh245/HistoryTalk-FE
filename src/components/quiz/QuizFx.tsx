@@ -75,31 +75,12 @@ export function QuizCheer({ cheer }: { cheer: Cheer | null }) {
     <div
       role="status"
       className={cn(
-        "quiz-cheer flex items-center gap-2 rounded-full py-2 pl-3 pr-6 font-display text-[20px] font-extrabold shadow-[0_6px_0_rgba(0,0,0,0.25)]",
+        "quiz-cheer flex items-center gap-2 rounded-full py-1.5 pl-2 pr-5 text-[14px] font-semibold shadow-[var(--shadow-soft)]",
         CHEER_TONE[cheer.tone],
       )}
     >
-      <Mascot mood={CHEER_MOOD[cheer.tone]} size={40} arms={false} />
+      <Mascot mood={CHEER_MOOD[cheer.tone]} size={28} arms={false} />
       {cheer.text}
     </div>
   );
-}
-
-export const CHEER_LINES = {
-  good: [
-    "Tuyệt vời! ✨",
-    "Chuẩn bài! 👏",
-    "Tiếp tục nào! 🚀",
-    "Quá đỉnh! 💯",
-    "Giỏi lắm! 🌟",
-  ],
-  bad: [
-    "Tiếc quá! Câu sau nhé 💪",
-    "Không sao, cố lên! 🙌",
-    "Suýt nữa thôi! 🤏",
-  ],
-};
-
-export function pickCheer(list: string[] = CHEER_LINES.good) {
-  return list[Math.floor(Math.random() * list.length)];
 }

@@ -184,7 +184,7 @@ export function WikipediaCharacterImportDialog({ open, onOpenChange, defaultQuer
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="flex max-h-[88vh] flex-col gap-4 sm:max-w-4xl">
+      <DialogContent className="rounded-xl flex max-h-[88vh] flex-col gap-4 sm:max-w-4xl">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Globe className="h-4 w-4" />

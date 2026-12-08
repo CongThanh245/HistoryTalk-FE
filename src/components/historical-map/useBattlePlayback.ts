@@ -125,15 +125,17 @@ export function useBattleStory(
   const sentences = splitSentences(scene?.text ?? "");
   const phaseOf = (symbol: BattleSymbol) => symbol.phaseId ? phases.findIndex(p => p.id === symbol.phaseId) : -1;
   const sceneSymbols = phases.length ? battleMap.symbols.filter(s => phaseOf(s) === narration.scene) : [];
-  // Before the first play the whole map shows, so the page is complete at rest.
-  const symbolView = phases.length && narration.started ? (s: BattleSymbol): SymbolView => {
+  // Before the first play, and again once the battle has played to the end, the whole map shows at full
+  // strength, so the page is complete at rest.
+  const inScene = narration.started && !narration.finished;
+  const symbolView = phases.length && inScene ? (s: BattleSymbol): SymbolView => {
     const i = phaseOf(s);
     if (i === -1) return {};
     if (i < narration.scene) return { dim: true };
     if (i > narration.scene) return { hidden: true };
     return { enter: { delay: 500 + sceneSymbols.indexOf(s) * 450, key: String(narration.scene) } };
   } : undefined;
-  const currentPhase = narration.started ? phases[narration.scene] : undefined;
+  const currentPhase = inScene ? phases[narration.scene] : undefined;
   const spotlight = currentPhase?.camera === "frame" ? currentPhase.focus ?? null : null;
   const focus = !phases.length ? undefined : spotlight ?? (currentPhase?.camera === "auto" ? sceneSymbols : null);
   const sceneWeights = scenes.map(sc => sceneDurationMs(sc.text));

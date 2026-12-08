@@ -144,7 +144,7 @@ export function TeacherEditDialog({
               onChange={(e) => set("email", e.target.value)}
             />
           </Field>
-          <Field label="Số điện thoại" error={shown.phoneNumber} hint="Để trống để xóa số điện thoại." htmlFor="teacher-edit-phone">
+          <Field label="Số điện thoại" error={shown.phoneNumber} hint={teacher?.phoneNumber && !form.phoneNumber.trim() ? "Số điện thoại đã lưu sẽ bị xóa khi lưu." : undefined} htmlFor="teacher-edit-phone">
             <StaffFormInput
               id="teacher-edit-phone"
               type="tel"

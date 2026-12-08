@@ -237,7 +237,7 @@ export function StudentEditDialog({ student, onOpenChange }: { student: ApiStude
               onChange={(e) => set("email", e.target.value)}
             />
           </Field>
-          <Field label="Số điện thoại" error={shown.phoneNumber} hint="Để trống để xóa số điện thoại." htmlFor="student-edit-phone">
+          <Field label="Số điện thoại" error={shown.phoneNumber} hint={student?.phoneNumber && !form.phoneNumber.trim() ? "Số điện thoại đã lưu sẽ bị xóa khi lưu." : undefined} htmlFor="student-edit-phone">
             <StaffFormInput
               id="student-edit-phone"
               type="tel"

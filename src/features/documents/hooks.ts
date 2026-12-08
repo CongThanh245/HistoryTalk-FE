@@ -237,7 +237,7 @@ export function useUploadDocumentPdf() {
       documentService.uploadPdf(docId, file),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: queryKeys.documents.all });
-      toast.success("Đã upload PDF thành công");
+      toast.success("Đã tải lên PDF");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Upload PDF thất bại"));

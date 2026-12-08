@@ -46,7 +46,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       { token, newPassword: password, confirmPassword },
       {
         onSuccess: () =>
-          toast.success("Đặt lại mật khẩu thành công", {
+          toast.success("Đã đặt lại mật khẩu", {
             description: "Vui lòng đăng nhập bằng mật khẩu mới.",
           }),
         onError: (err: AuthError) =>

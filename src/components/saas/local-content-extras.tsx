@@ -54,12 +54,9 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
     });
   };
 
+  // Sits under the form's own "Sự kiện lịch sử" section title: no card, no second heading.
   return (
-    <Panel>
-      <SectionHeading
-        title="Sự kiện lịch sử liên kết"
-        description="Nhân vật xuất hiện trong các sự kiện lịch sử này. Học sinh chọn sự kiện lịch sử để trò chuyện với nhân vật trong đúng sự kiện."
-      />
+    <div className="space-y-4">
       {linked.isPending ? (
         <p className="text-sm text-content-muted">Đang tải...</p>
       ) : linked.isError ? (
@@ -116,7 +113,7 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
         </div>
       )}
       {cascade.dialog}
-    </Panel>
+    </div>
   );
 }
 
@@ -146,8 +143,8 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           : { tone: "live" as const, label: "Học sinh đang xem được", hint: null };
 
   return (
-    <Panel>
-      <SectionHeading title="Kịch bản kể chuyện" description="Nhân vật kể lại sự kiện dạng visual novel, có lựa chọn và câu hỏi xen giữa." />
+    // Under the form's own "Kịch bản kể chuyện" section title: no card, no second heading.
+    <div className="space-y-3">
       {script && status && stats ? (
         <div className="flex flex-col gap-4 rounded-md border border-[var(--border-default)] p-4 sm:flex-row sm:items-center">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-[var(--accent-blood)]/10 text-[var(--accent-blood)]">
@@ -169,7 +166,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
               </span>
             </div>
             <p className="text-sm text-content-muted">
-              {stats.lines} lời thoại · {stats.interactions} tương tác · ~{Math.max(1, Math.round(stats.seconds / 60))} phút
+              {stats.lines} lời thoại · {stats.interactions} tương tác · khoảng {Math.max(1, Math.round(stats.seconds / 60))} phút
             </p>
             {status.hint && <p className="text-xs text-content-muted">{status.hint}</p>}
           </div>
@@ -216,7 +213,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           )
         }
       />
-    </Panel>
+    </div>
   );
 }
 

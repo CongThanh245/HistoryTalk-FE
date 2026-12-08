@@ -19,6 +19,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { MapPin } from "@/services/map-pin.service";
 import { mapFocusService } from "@/services/map-focus.service";
 import type { HistoricalEvent } from "@/services/event.service";
+import { setSearchBias } from "@/features/map/place-search";
 import { MAP_BOUNDS, type MapCoordinates, type OverlayPin } from "./map-overlay.types";
 import {
   ARCHIPELAGOS_GEOJSON_URL,
@@ -705,6 +706,11 @@ async function drawVietnamBasemap(
 
   // Rivers and mountains are named step by step (see FEATURE_LABEL_ORDER); moveend also follows every zoom.
   map.on("moveend", featureLabels.sync);
+  // The place search ranks places near what is on screen first.
+  map.on("moveend", () => {
+    const c = map.getCenter();
+    setSearchBias(c.lat, c.lng);
+  });
   featureLabels.sync();
 
   // ── Basemap modes ──

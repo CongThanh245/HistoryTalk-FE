@@ -64,7 +64,8 @@ export function ChatHistoryShell() {
     // Scrolls with the app's main area like every other page: a scroll box of its own put the scrollbar at the
     // edge of the centred content column instead of the window.
     <div>
-      <div className="px-3 py-4 md:px-6 md:py-8">
+      {/* Same padding as SaasShell "app" pages: the layout pads the sides, an extra px-6 shifted the title. */}
+      <div className="py-6">
         <ChatHistoryHeader totalSessions={isLoading || !isAuthenticated ? null : totalSessions} />
 
         {/* Nothing to search until there is at least one conversation. */}

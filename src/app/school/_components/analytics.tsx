@@ -3,7 +3,6 @@
 import * as React from "react";
 import Image from "next/image";
 import {
-  Activity,
   BookOpen,
   CalendarDays,
   Coins,
@@ -144,7 +143,7 @@ export function SchoolAnalyticsSection() {
     <div className="space-y-6">
       <SectionHeading
         title="Mức độ sử dụng toàn trường"
-        description="Xu hướng hoạt động AI và khai thác nội dung địa phương theo khoảng thời gian bạn chọn."
+        description="Hoạt động AI và nội dung của trường theo thời gian."
       />
 
       {/* ── Khoảng thời gian ── */}
@@ -440,10 +439,6 @@ export function SchoolAnalyticsSection() {
         </Panel>
       </div>
 
-      <p className="flex items-center gap-1.5 text-[11px] text-content-muted">
-        <Activity className="h-3 w-3" aria-hidden="true" />
-        Biểu đồ, token theo vai trò và top người dùng tính trong khoảng thời gian đã chọn; các số còn lại là tổng hiện tại.
-      </p>
     </div>
   );
 }

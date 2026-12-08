@@ -148,10 +148,10 @@ function Block({ title, children }: { title: string; children: React.ReactNode }
 }
 
 /** Read-only body of a context / character (School Admin drawer, student view). */
-export function LocalItemPreview({ item }: { item: LocalItem }) {
+export function LocalItemPreview({ item, hideImage = false }: { item: LocalItem; hideImage?: boolean }) {
   return (
     <div className="space-y-4">
-      {item.imageUrl && (
+      {item.imageUrl && !hideImage && (
         // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
         <img src={item.imageUrl} alt="" className="max-h-72 w-full rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)] object-contain" />
       )}

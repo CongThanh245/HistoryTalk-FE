@@ -1,4 +1,5 @@
 "use client";
+import { Children } from "react";
 
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils/cn";
@@ -65,8 +66,11 @@ export function StaffStatsGrid({
   children: ReactNode;
   className?: string;
 }) {
+  // As many columns as cards on wide screens (up to 4): three cards in a four-column grid left an empty gap.
+  const count = Children.toArray(children).filter(Boolean).length;
+  const wide = count === 3 ? "lg:grid-cols-3 xl:grid-cols-3" : count === 2 ? "lg:grid-cols-2 xl:grid-cols-2" : "xl:grid-cols-4";
   return (
-    <div className={cn("grid gap-4 sm:grid-cols-2 xl:grid-cols-4", className)}>
+    <div className={cn("grid gap-4 sm:grid-cols-2", wide, className)}>
       {children}
     </div>
   );

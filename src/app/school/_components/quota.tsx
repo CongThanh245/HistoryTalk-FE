@@ -35,14 +35,16 @@ export function SchoolHeader({ quota }: { quota: SchoolTokenQuota }) {
 
 function QuotaFigure({ label, value, tone, hint }: { label: string; value: number; tone?: "gold" | "jade"; hint?: string }) {
   return (
-    <div
-      className={cn(
-        "space-y-1 border-l-2 pl-3",
-        tone === "gold" ? "border-[var(--gold-leaf)]" : tone === "jade" ? "border-[var(--jade)]" : "border-[var(--border-strong)]",
-      )}
-    >
+    <div className="space-y-1">
       <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-content-heading">{formatNumber(value)}</p>
+      <p
+        className={cn(
+          "text-2xl font-bold tabular-nums",
+          tone === "gold" ? "text-[var(--gold-leaf)]" : tone === "jade" ? "text-[var(--jade)]" : "text-content-heading",
+        )}
+      >
+        {formatNumber(value)}
+      </p>
       {hint && <p className="text-xs text-content-muted">{hint}</p>}
     </div>
   );
@@ -141,7 +143,7 @@ export function QuotaPanel({ title = "Quỹ token chung của trường", footer
       <div className="flex flex-wrap items-start justify-between gap-3">
         <SectionHeading
           title={title}
-          description="Toàn bộ token của trường nằm trong một quỹ chung. Học sinh chat tới đâu trừ thẳng vào quỹ tới đó, trong giới hạn hạn mức mỗi ngày."
+          description="Quỹ token chung của trường; mỗi người dùng trong hạn mức ngày."
         />
         {q.data && <PackageBadge packageType={q.data.packageType} />}
       </div>
@@ -171,6 +173,7 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
   const left = end ? daysUntil(end) : null;
   const pending = dash?.pendingTokenBoostRequests ?? 0;
   const daily = dash?.defaultDailyStudentQuota;
+  const teacherDaily = dash?.defaultDailyTeacherQuota;
   const students = dash?.totalStudents ?? 0;
   // Truong hop xau nhat: moi hoc sinh dung het han muc moi ngay.
   const worstDays = daily && students ? Math.floor(remaining / (daily * students)) : null;
@@ -219,18 +222,11 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
             Đã dùng <b className="text-content-heading">{formatNumber(used)}</b> / {formatNumber(total)} token (
             {pct.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%)
           </p>
-          {worstDays != null && (
+          {/* Only when the fund may run out before the year ends; when it lasts there is nothing to act on. */}
+          {worstDays != null && !(left != null && left > 0 && worstDays >= left) && !(left == null && worstDays > 365) && (
             <p className="text-xs text-content-muted">
-              {left != null && left > 0 && worstDays >= left ? (
-                "Với hạn mức hiện tại, quỹ đủ dùng đến hết năm học."
-              ) : left == null && worstDays > 365 ? (
-                "Với hạn mức hiện tại, quỹ đủ dùng dài hạn."
-              ) : (
-                <>
-                  Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
-                  <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>.
-                </>
-              )}
+              Nếu cả {formatNumber(students)} học sinh dùng hết {formatNumber(daily ?? 0)} token mỗi ngày, quỹ còn đủ khoảng{" "}
+              <b className="text-content-heading">{formatNumber(worstDays)} ngày</b>.
             </p>
           )}
           <PoolAlert quota={quota} />
@@ -242,7 +238,15 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
             label="Học sinh / giáo viên đã dùng"
             value={dash ? `${formatNumber(dash.tokensUsedByStudents)} / ${formatNumber(dash.tokensUsedByTeachers ?? 0)}` : "…"}
           />
-          <MiniStat icon={Coins} label="Hạn mức / học sinh / ngày" value={daily != null ? formatNumber(daily) : "…"} />
+          <MiniStat
+            icon={Coins}
+            label="Hạn mức HS / GV / ngày"
+            value={
+              daily != null
+                ? `${formatNumber(daily)} / ${teacherDaily != null ? formatNumber(teacherDaily) : "—"}`
+                : "…"
+            }
+          />
           <Link
             href={ROUTES.SCHOOL.TOKENS}
             className={cn(

@@ -36,6 +36,7 @@ import {
 import { useRouter } from "next/navigation";
 import { StaffShell } from "@/components/staff/staff-shell";
 import { StaffDataTable } from "@/components/staff/staff-data-table";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -536,13 +537,14 @@ export default function StaffDocumentsPage() {
         cell: ({ row }) => (
           <button
             type="button"
-            className="min-w-[260px] text-left"
+            className="group w-[200px] text-left min-[1400px]:w-[340px]"
             onClick={() => setSelectedKey(row.original.key)}
           >
-            <p className="text-sm font-semibold line-clamp-1 text-content-heading">
+            {/* Fixed width + truncate: a long title or first line stretched the table past the panel. */}
+            <p className="truncate text-sm font-semibold text-content-heading underline-offset-2 group-hover:underline">
               {row.original.document.title || "Tài liệu chưa đặt tên"}
             </p>
-            <p className="mt-0.5 max-w-[420px] truncate text-xs text-content-muted">
+            <p className="mt-0.5 truncate text-xs text-content-muted">
               {/* Chỉ đưa đoạn đầu vào DOM — `truncate` chỉ ẩn bằng CSS, nội dung đầy đủ
                   (cả file PDF) vẫn bị render vào từng dòng nếu không cắt. */}
               {row.original.document.content?.slice(0, 160) || "Chưa có nội dung"}
@@ -576,24 +578,10 @@ export default function StaffDocumentsPage() {
                 {isCharacter ? <User className="h-3 w-3" /> : <Scroll className="h-3 w-3" />}
                 {isCharacter ? "Nhân vật" : "Sự kiện lịch sử"}
               </span>
-            </div>
-          );
-        },
-      },
-      {
-        id: "linkedCharacters",
-        header: "Nhân vật sử dụng",
-        cell: ({ row }) => {
-          const linkedCharacters = row.original.linkedCharacters;
-          return (
-            <div className="min-w-[220px]">
-              {linkedCharacters.length ? (
-                <p className="text-xs line-clamp-2 text-content-muted">
-                  {linkedCharacters.map((character) => character.name).join(", ")}
-                </p>
-              ) : (
-                <p className="text-xs text-content-muted">
-                  Chưa có nhân vật liên quan
+              {/* Characters using it here: as a column of its own it sat under the pinned actions, unseen. */}
+              {row.original.linkedCharacters.length > 0 && (
+                <p className="mt-1 max-w-[220px] truncate text-xs text-content-muted min-[1400px]:max-w-[320px]" title={row.original.linkedCharacters.map((c) => c.name).join(", ")}>
+                  Dùng bởi: {row.original.linkedCharacters.map((c) => c.name).join(", ")}
                 </p>
               )}
             </div>
@@ -732,52 +720,18 @@ export default function StaffDocumentsPage() {
     <StaffShell
       title="Quản lý tài liệu"
       label="Tài liệu"
-      description="Tài liệu AI dựa vào để trả lời khi học sinh hỏi nhân vật hoặc sự kiện lịch sử. Bấm một dòng để xem nội dung."
+      description="Tài liệu AI dựa vào để trả lời. Bấm một dòng để xem nội dung."
       icon={BookOpen}
       accent="var(--accent-blue)"
     >
       <section className="rounded-xl border p-6 bg-[var(--bg-surface)] border-border-card">
-        {/* One row: the filter tabs carry the counts (they used to repeat three stat cards), search and add. */}
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex flex-wrap gap-2">
-            {FILTERS.map((item) => {
-              const active = filter === item.value;
-              const count =
-                item.value === "all"
-                  ? rows.length
-                  : item.value === "character"
-                    ? characterDocumentCount
-                    : rows.length - characterDocumentCount;
-              return (
-                <Button
-                  key={item.value}
-                  type="button"
-                  variant={active ? "default" : "outline"}
-                  size="sm"
-                  className={active ? "" : "bg-transparent"}
-                  aria-pressed={active}
-                  onClick={() => setFilter(item.value)}
-                >
-                  {item.label}
-                  <span className={cn("ml-1.5 tabular-nums", active ? "opacity-80" : "text-content-muted")}>
-                    {count.toLocaleString("vi-VN")}
-                  </span>
-                </Button>
-              );
-            })}
+        {/* Same header as the other staff lists: title and count, the add action right, search and filter below. */}
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h2 className="text-base font-semibold text-content-heading">Danh sách tài liệu</h2>
+            <p className="text-sm text-content-muted">{rows.length.toLocaleString("vi-VN")} tài liệu</p>
           </div>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-            <div className="relative w-full sm:w-[320px]">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-muted" />
-              <Input
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Tìm tài liệu, nhân vật, sự kiện lịch sử..."
-                className="h-10 rounded-sm pl-9"
-              />
-            </div>
-            <DropdownMenu>
+          <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
                   type="button"
@@ -805,9 +759,27 @@ export default function StaffDocumentsPage() {
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          </div>
         </div>
-
+        <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:items-center">
+          <div className="relative w-full sm:min-w-[260px] sm:flex-1">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-content-subtle" />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder="Tìm tài liệu, nhân vật, sự kiện lịch sử..."
+              className="h-10 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-10"
+            />
+          </div>
+          <StaffFormSelect
+            value={filter}
+            onValueChange={(v) => setFilter(v as typeof filter)}
+            options={FILTERS.map((item) => ({
+              value: item.value,
+              label: `${item.value === "all" ? "Mọi loại" : item.label} (${(item.value === "all" ? rows.length : item.value === "character" ? characterDocumentCount : rows.length - characterDocumentCount).toLocaleString("vi-VN")})`,
+            }))}
+            className="w-full rounded-sm sm:w-[200px]"
+          />
+        </div>
 
         {/* PDF Viewer Dialog */}
         <PdfViewerDialog
@@ -830,7 +802,7 @@ export default function StaffDocumentsPage() {
         >
           {/* Header fixed, body scrolls without padding of its own, so the panels' sticky Hủy/Lưu bars sit flush
               on the dialog's bottom edge instead of floating above text that still shows under them. */}
-          <DialogContent className="flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
+          <DialogContent className="rounded-xl flex max-h-[90vh] flex-col gap-0 overflow-hidden p-0 sm:max-w-[680px]">
             <DialogHeader className="shrink-0 border-b border-card-light-border px-6 py-4">
               <DialogTitle>
                 {editingRow

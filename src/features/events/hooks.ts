@@ -95,7 +95,7 @@ export function useCreateEvent() {
         (old: unknown) => prependEventToList(old, newEvent),
       );
       qc.invalidateQueries({ queryKey: ["events", "list"] });
-      toast.success("Đã tạo sự kiện lịch sử thành công");
+      toast.success("Đã tạo sự kiện lịch sử");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Tạo sự kiện lịch sử thất bại"));
@@ -209,7 +209,7 @@ export function useUploadContextMedia() {
       });
       qc.invalidateQueries({ queryKey: queryKeys.events.detail(contextId) });
       qc.invalidateQueries({ queryKey: queryKeys.events.all });
-      toast.success("Đã tải lên media thành công");
+      toast.success("Đã tải lên media");
     },
     onError: (err: unknown) => {
       toast.error(getErrorMessage(err, "Tải lên media thất bại"));

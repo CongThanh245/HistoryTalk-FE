@@ -46,13 +46,21 @@ function sortByPublishedStatus<TData>(data: TData[], desc: boolean) {
     .map(({ item }) => item);
 }
 
+/**
+ * A column with `meta: { wideOnly: true }` is secondary: hidden under 1400px wide, where the sidebar leaves too
+ * little room, so the table fits without scrolling sideways.
+ */
+function wideOnly(def: { meta?: unknown }) {
+  return (def.meta as { wideOnly?: boolean } | undefined)?.wideOnly ? "hidden min-[1400px]:table-cell" : "";
+}
+
 function getStickyColumnClass(columnId: string) {
   if (columnId === "title" || columnId === "name") {
     return "sticky left-0 z-20 border-r bg-inherit";
   }
   // Cot thao tac luon nhin thay khi bang cuon ngang.
   if (columnId === "actions") {
-    return "sticky right-0 z-20 border-l bg-inherit";
+    return "sticky right-0 z-20 border-l bg-inherit shadow-[-10px_0_12px_-10px_rgba(0,0,0,0.25)]";
   }
 
   return "";
@@ -75,9 +83,16 @@ export function StaffDataTable<TData>({
     return sortByPublishedStatus(data, currentSort.desc);
   }, [data, sorting]);
 
+  // The actions column is pinned to the right edge, so it has to be the last one: placed mid-list it pushed the
+  // columns after it past the edge of the table.
+  const orderedColumns = React.useMemo(() => {
+    const isActions = (c: ColumnDef<TData, unknown>) => (c as { id?: string }).id === "actions";
+    return [...columns.filter((c) => !isActions(c)), ...columns.filter(isActions)];
+  }, [columns]);
+
   const table = useReactTable({
     data: displayData,
-    columns,
+    columns: orderedColumns,
     state: { sorting },
     onSortingChange: setSorting,
     getCoreRowModel: getCoreRowModel(),
@@ -113,7 +128,7 @@ export function StaffDataTable<TData>({
                 return (
                   <TableHead
                     key={header.id}
-                    className={cn("h-12 px-4 border-[var(--border-default)]", getStickyColumnClass(header.column.id))}
+                    className={cn("h-12 px-3 border-[var(--border-default)]", getStickyColumnClass(header.column.id), wideOnly(header.column.columnDef))}
                     aria-sort={sorted === "asc" ? "ascending" : sorted === "desc" ? "descending" : undefined}
                   >
                     {header.isPlaceholder ? null : canSort ? (
@@ -172,7 +187,7 @@ export function StaffDataTable<TData>({
                 {row.getVisibleCells().map((cell) => (
                   <TableCell
                     key={cell.id}
-                    className={cn("px-4 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id))}
+                    className={cn("px-3 py-3 border-[var(--border-default)]", getStickyColumnClass(cell.column.id), wideOnly(cell.column.columnDef))}
                   >
                     {flexRender(cell.column.columnDef.cell, cell.getContext())}
                   </TableCell>

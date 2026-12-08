@@ -3,7 +3,7 @@
 import { BookOpen, GraduationCap, Users } from "lucide-react";
 
 import { StaffStatCard, StaffStatsGrid } from "@/components/staff/staff-stat-card";
-import { Panel, SectionHeading, formatNumber } from "@/components/saas/saas-ui";
+import { SectionHeading, formatNumber } from "@/components/saas/saas-ui";
 import { Skeleton } from "@/components/ui/skeleton";
 import { academicYearLabel, currentAcademicYear } from "@/components/saas/class-form-dialog";
 import { useApiSchoolClassrooms, useApiTeachers, useApiTokenQuota } from "@/features/saas/hooks-api";
@@ -44,7 +44,7 @@ export function OverviewWidgets() {
         <TokenHero quota={quota.data} dash={analytics.data} />
       )}
 
-      <StaffStatsGrid className="sm:grid-cols-3 lg:grid-cols-3">
+      <StaffStatsGrid className="sm:grid-cols-3 lg:grid-cols-3 xl:grid-cols-3">
         <StaffStatCard
           label={`Lớp năm học ${academicYearLabel(currentAcademicYear())}`}
           value={stat(yearClasses)}
@@ -55,7 +55,8 @@ export function OverviewWidgets() {
         <StaffStatCard label="Học sinh" value={analyticsStat(analytics.data?.totalStudents)} icon={<Users className="h-5 w-5" />} tone="gold" />
       </StaffStatsGrid>
 
-      <Panel>
+      {/* Cards straight under the heading, like the row above: no card-in-card frame. */}
+      <section className="space-y-4">
         <SectionHeading title="Tình hình nộp bài" description="Tổng hợp bài nộp của học sinh trên toàn trường." />
         <StaffStatsGrid className="sm:grid-cols-2 lg:grid-cols-4">
           <StaffStatCard label="Tổng bài nộp" value={analyticsStat(analytics.data?.assignmentStats?.totalSubmissions)} tone="muted" />
@@ -63,7 +64,7 @@ export function OverviewWidgets() {
           <StaffStatCard label="Nộp muộn" value={formatRate(analytics, analytics.data?.assignmentStats?.lateSubmittedRate)} tone="amber" />
           <StaffStatCard label="Chưa làm" value={formatRate(analytics, analytics.data?.assignmentStats?.notStartedRate)} tone="red" />
         </StaffStatsGrid>
-      </Panel>
+      </section>
 
       <ClassTokenUsagePanel />
 
