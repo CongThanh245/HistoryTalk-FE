@@ -445,12 +445,11 @@ function MatchingInput({
           className={cn(
             color?.tone,
             "flex min-h-[52px] w-full select-none items-center gap-2.5 rounded-lg border-2 px-3 py-2 text-left text-[14px] leading-snug text-content-heading transition-[border-color,background-color,box-shadow] duration-150 sm:text-[15px]",
-            side === "right" && "flex-row-reverse text-right",
             !locked && "cursor-grab active:cursor-grabbing",
             locked && "cursor-default",
             status === "correct" && "border-[var(--status-success)] bg-[var(--status-success-bg)]",
             status === "wrong" && "border-[var(--accent-danger)] bg-[var(--status-danger-bg)]",
-            !status && color && "border-[var(--pair)] bg-[color-mix(in_srgb,var(--pair)_10%,var(--bg-surface))]",
+            !status && color && "border-[var(--pair)] bg-[color-mix(in_srgb,var(--pair)_6%,var(--bg-surface))]",
             !status && !color && "border-[var(--border-default)] bg-[var(--bg-elevated)]",
             !locked && !color && "hover:border-[var(--border-strong)]",
             (isActive || isDragSource) && "border-[var(--text-primary)] shadow-[0_0_0_3px_color-mix(in_srgb,var(--text-primary)_15%,transparent)]",
@@ -495,8 +494,8 @@ function MatchingInput({
         <div className="mb-3 flex items-center justify-between gap-3 text-xs text-content-muted">
           <span>
             {active
-              ? "Giờ chọn mục ở cột bên kia để nối."
-              : "Kéo từ một mục sang mục tương ứng ở cột bên kia (hoặc chạm lần lượt hai mục). Bấm vào dây nối để gỡ."}
+              ? "Chọn mục ở cột bên kia để nối."
+              : "Kéo hoặc bấm lần lượt hai mục để nối. Bấm vào dây để gỡ."}
           </span>
           {pairs.length > 0 && (
             <button

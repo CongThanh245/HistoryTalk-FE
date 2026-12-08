@@ -24,12 +24,7 @@ import {
   type AnswerData,
 } from "@/features/quiz/question-data";
 import { cn } from "@/lib/utils/cn";
-import {
-  QuizCheer,
-  QuizConfetti,
-  type Cheer,
-  type CheerTone,
-} from "./QuizFx";
+import { QuizCheer, type Cheer, type CheerTone } from "./QuizFx";
 import { QuizNavPanel } from "./QuizNavPanel";
 import { QuizProgressBar } from "./QuizProgressBar";
 import { QuizQuestionCard } from "./QuizQuestionCard";
@@ -141,7 +136,6 @@ export function QuizSessionPage({
 
   // ── Hieu ung vui: loi co vu, chuoi lien tiep, phao giay khi tra loi het ──
   const [cheer, setCheer] = useState<Cheer | null>(null);
-  const [confettiKey, setConfettiKey] = useState(0);
   const [streak, setStreak] = useState(0);
   const streakRef = useRef(0);
   const lastAnswerAtRef = useRef(0);
@@ -152,12 +146,6 @@ export function QuizSessionPage({
     const t = window.setTimeout(() => setCheer(null), 1700);
     return () => window.clearTimeout(t);
   }, [cheer]);
-
-  useEffect(() => {
-    if (!confettiKey) return;
-    const t = window.setTimeout(() => setConfettiKey(0), 4500);
-    return () => window.clearTimeout(t);
-  }, [confettiKey]);
 
   const celebrate = useCallback(
     (questionId: string, answer: AnswerData) => {
@@ -189,14 +177,9 @@ export function QuizSessionPage({
       );
       lastAnswerAtRef.current = now;
 
+      // Che do thi chua biet dung sai, nen chi bao trang thai, khong ban phao giay.
       if (done === questions.length) {
-        setConfettiKey((k) => k + 1);
-        show("Xong hết rồi! Nộp bài thôi 🎉", "good");
-      } else if (
-        questions.length >= 4 &&
-        done === Math.ceil(questions.length / 2)
-      ) {
-        show("Đã đi được nửa chặng! 💪", "info");
+        show("Đã trả lời hết, có thể nộp bài", "info");
       }
       // Che do thi khong bao gi ve dung/sai, nen khong reo khen moi lan chon de tranh nguoi dung tuong chon dung.
     },
@@ -347,44 +330,45 @@ export function QuizSessionPage({
         </div>
       ))}
 
-      <div
-        className={cn(
-          "rounded-[4px] border-2 p-6 text-center transition-colors duration-300",
-          allAnswered
-            ? "border-[var(--status-success)] bg-[var(--status-success-bg)] shadow-[5px_5px_0_var(--status-success)]"
-            : "border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--border-strong)]",
-        )}
-      >
-        {allAnswered ? (
-          <div className="mb-4 flex flex-col items-center gap-2">
-            <span className="quiz-pop flex h-14 w-14 items-center justify-center rounded-full bg-[var(--status-success)] text-[#FFFFFF]">
-              <CheckCircle2 size={30} />
-            </span>
-            <p className="font-display text-[22px] font-extrabold text-[var(--status-success)]">
-              Tuyệt! Bạn đã trả lời cả {questions.length} câu 🎉
+      <div className="flex flex-col gap-4 rounded-xl border border-border-card bg-[var(--bg-surface)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="min-w-0">
+          <p className="flex items-center gap-2 text-[15px] font-semibold text-content-heading">
+            {allAnswered && (
+              <CheckCircle2
+                size={18}
+                className="flex-shrink-0 text-[var(--jade)]"
+                aria-hidden="true"
+              />
+            )}
+            Đã trả lời {answeredCount}/{questions.length} câu
+          </p>
+          {allAnswered ? (
+            <p className="mt-0.5 text-xs text-content-muted">
+              Kiểm tra lại nếu cần, sau khi nộp sẽ không sửa được đáp án.
             </p>
-          </div>
-        ) : (
-          <div className="mb-4">
-            <p className="font-display text-[22px] font-extrabold text-content-heading">
-              Còn {questions.length - answeredCount} câu nữa thôi! 💪
-            </p>
-            <p className="mt-1 text-xs text-content-subtle">
-              Bạn vẫn có thể nộp bài ngay nếu muốn
-            </p>
-          </div>
-        )}
+          ) : (
+            <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-xs text-content-muted">
+              <span>Chưa làm:</span>
+              {questions.map((q, idx) =>
+                completedAnswers[q.questionId] ? null : (
+                  <button
+                    key={q.questionId}
+                    type="button"
+                    onClick={() => scrollToQuestion(idx)}
+                    className="h-6 min-w-6 rounded-md border border-[var(--border-strong)] px-1.5 font-semibold tabular-nums text-content-heading transition-colors hover:bg-[var(--bg-elevated)]"
+                  >
+                    {idx + 1}
+                  </button>
+                ),
+              )}
+            </div>
+          )}
+        </div>
 
         <button
           onClick={handleSubmit}
           disabled={isSubmitted}
-          className={cn(
-            "mx-auto h-12 rounded-[6px] px-10 text-[15px] font-extrabold uppercase tracking-[0.08em] transition-all disabled:opacity-60",
-            "active:translate-y-1 active:shadow-none",
-            allAnswered
-              ? "bg-[var(--status-success)] text-[#FFFFFF] shadow-[0_5px_0_color-mix(in_srgb,var(--status-success)_60%,black)] hover:-translate-y-0.5"
-              : "bg-[var(--text-primary)] text-[var(--text-inverse)] shadow-[0_5px_0_var(--accent-gold)] hover:-translate-y-0.5",
-          )}
+          className="h-11 flex-shrink-0 rounded-lg bg-[var(--text-primary)] px-8 text-[15px] font-semibold text-[var(--text-inverse)] transition-opacity hover:opacity-90 disabled:opacity-60"
         >
           {isSubmitted ? "Đang nộp..." : "Nộp bài"}
         </button>
@@ -392,12 +376,7 @@ export function QuizSessionPage({
     </>
   );
 
-  const fx = (
-    <>
-      {confettiKey > 0 && <QuizConfetti key={confettiKey} />}
-      {cheer && <QuizCheer key={cheer.id} cheer={cheer} />}
-    </>
-  );
+  const fx = cheer && <QuizCheer key={cheer.id} cheer={cheer} />;
 
   const typeCounts = questions.reduce<
     Record<QuizQuestion["questionType"], number>
