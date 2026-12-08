@@ -608,9 +608,6 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
               </DropdownMenuCheckboxItem>
             ))
           )}
-          <p className="px-2 pb-1 text-[11px] text-content-muted">
-            {wide ? "Toàn trường: mọi lớp của trường đều thấy. Bấm một lớp để chỉ lớp đó xem." : "Chỉ học sinh các lớp được tick mới thấy."}
-          </p>
           <DropdownMenuSeparator />
           <div className="flex justify-end gap-2 p-1.5">
             <button type="button" className="btn-line h-8 px-3 text-xs" onClick={() => setOpen(false)}>
