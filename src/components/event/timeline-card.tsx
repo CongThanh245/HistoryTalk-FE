@@ -151,9 +151,6 @@ export function TimelineStripCard({
             className="live-develop object-cover"
             sizes="(max-width: 768px) 100vw, 500px"
           />
-          <span className="absolute left-0 top-0 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.14em] bg-[var(--text-primary)] text-accent-brass-on-ink">
-            Hồ sơ sự kiện
-          </span>
         </div>
 
         {/* Content */}
