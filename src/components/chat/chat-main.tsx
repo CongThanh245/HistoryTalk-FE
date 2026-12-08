@@ -369,8 +369,12 @@ export function ChatMain({
     void speakMessage(text, messageId);
   }, [speakingMessageId, speakMessage, stopSpeech]);
 
+  /** Set when the chat closes: a reply still streaming in must not start the voice again afterwards. */
+  const leftRef = useRef(false);
   useEffect(() => {
+    leftRef.current = false;
     return () => {
+      leftRef.current = true;
       stopSpeech();
       if (speechAudioCtxRef.current && speechAudioCtxRef.current.state !== "closed") {
         speechAudioCtxRef.current.close().catch(() => {});
@@ -624,7 +628,7 @@ export function ChatMain({
         .replace(/\[\s*\]/g, "")
         .replace(/\s{2,}/g, " ")
         .trim();
-    if (!text) return;
+    if (!text || leftRef.current) return;
     for (const segment of splitSpeechSegments(text)) {
       void speechPlayer.enqueue(segment);
     }

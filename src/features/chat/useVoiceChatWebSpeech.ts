@@ -115,6 +115,10 @@ export function useVoiceChatWebSpeech({
     }
     
     return () => {
+      // Closing the call by any way (not only "Kết thúc"): stop the reply on its way and the character's voice.
+      abortRef.current = true;
+      abortControllerRef.current?.abort();
+      speechPlayerRef.current?.player.stop();
       sttRef.current?.abort();
       ttsRef.current?.cancel();
       if (audioCtxRef.current && audioCtxRef.current.state !== "closed") {
