@@ -15,7 +15,6 @@ import {
   Link2,
   ListChecks,
   PenLine,
-  ScrollText,
 } from "lucide-react";
 import type { QuizSet, QuizQuestion } from "@/services/quiz.service";
 import { saveQuizProgress } from "@/features/quiz/progress-storage";
@@ -23,7 +22,6 @@ import {
   isAnswerComplete,
   type AnswerData,
 } from "@/features/quiz/question-data";
-import { cn } from "@/lib/utils/cn";
 import { QuizCheer, type Cheer, type CheerTone } from "./QuizFx";
 import { QuizNavPanel } from "./QuizNavPanel";
 import { QuizProgressBar } from "./QuizProgressBar";
@@ -421,43 +419,21 @@ export function QuizSessionPage({
 
         <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_280px] lg:items-start lg:gap-8">
           <div className="min-w-0 space-y-5">
-            <div className="relative overflow-hidden rounded-[4px] bg-[var(--text-primary)] px-6 py-6 text-[var(--text-inverse)] shadow-[5px_5px_0_var(--accent-gold)]">
-              <ScrollText
-                size={180}
-                strokeWidth={1}
-                className="pointer-events-none absolute -bottom-10 -right-6 rotate-[-12deg] opacity-[0.08]"
-                aria-hidden="true"
-              />
+            {/* Plain header: what the test is and its make-up in one line (no dark block, offset shadow or watermark). */}
+            <div className="rounded-lg border border-border-card bg-[var(--bg-surface)] px-6 py-5">
               <button
                 type="button"
                 onClick={onBack}
-                className="relative hidden items-center gap-1.5 text-[12px] font-semibold opacity-70 transition-opacity hover:opacity-100 lg:inline-flex"
+                className="hidden items-center gap-1.5 text-[13px] font-medium text-content-muted transition-colors hover:text-content-heading lg:inline-flex"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
                 Quay lại bài tập
               </button>
-              <div className="relative mt-3 flex flex-wrap items-center gap-2">
-                <span className="rounded-full bg-[var(--accent-gold)] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.12em] text-[#FFFFFF]">
-                  Bài kiểm tra
-                </span>
-                <span className="text-[12px] font-semibold opacity-70">
-                  {questions.length} câu hỏi
-                </span>
-              </div>
-              <h2 className="live-ink relative mt-2 font-display text-[30px] font-extrabold leading-tight">
-                {quiz.title}
-              </h2>
-              <div className="relative mt-4 flex flex-wrap gap-2">
-                {heroChips.map(({ icon: Icon, text }) => (
-                  <span
-                    key={text}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[rgba(255,255,255,0.25)] px-3 py-1 text-[12px] font-semibold"
-                  >
-                    <Icon size={13} aria-hidden="true" />
-                    {text}
-                  </span>
-                ))}
-              </div>
+              <p className="mt-3 text-xs font-semibold uppercase tracking-[0.08em] text-[var(--accent-gold)]">
+                Bài kiểm tra · {questions.length} câu hỏi
+              </p>
+              <h2 className="mt-1 text-2xl font-bold leading-tight text-content-heading">{quiz.title}</h2>
+              <p className="mt-2 text-sm text-content-muted">{heroChips.map(({ text }) => text).join(" · ")}</p>
             </div>
 
             {questionList}

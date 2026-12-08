@@ -61,7 +61,7 @@ export function QuizNavPanel({
   };
 
   return (
-    <div className="overflow-hidden rounded-[4px] border-2 border-[var(--text-primary)] bg-[var(--bg-surface)] shadow-[5px_5px_0_var(--text-primary)]">
+    <div className="overflow-hidden rounded-lg border border-border-card bg-[var(--bg-surface)]">
       {confirmDialog}
       <div
         className={cn(
@@ -148,10 +148,10 @@ export function QuizNavPanel({
                 onClick={() => scrollToQuestion(idx)}
                 aria-label={`Câu ${idx + 1}${answered ? ", đã trả lời" : ""}${isFlagged ? ", đã đánh dấu" : ""}`}
                 className={cn(
-                  "relative h-9 rounded-[4px] border-2 text-xs font-bold tabular-nums transition-all hover:-translate-y-0.5",
+                  "relative h-9 rounded-md border text-xs font-semibold tabular-nums transition-colors",
                   answered
-                    ? "quiz-pop border-[var(--jade)] bg-[var(--jade)] text-[#FFFFFF] shadow-[0_3px_0_color-mix(in_srgb,var(--jade)_60%,black)]"
-                    : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-content-muted shadow-[0_3px_0_var(--border-strong)] hover:border-[var(--text-primary)]",
+                    ? "border-[var(--jade)] bg-[var(--jade)] text-[#FFFFFF]"
+                    : "border-[var(--border-strong)] bg-[var(--bg-surface)] text-content-muted hover:border-[var(--text-primary)]",
                 )}
               >
                 {idx + 1}
@@ -183,10 +183,10 @@ export function QuizNavPanel({
           onClick={onSubmit}
           disabled={submitting}
           className={cn(
-            "h-12 w-full rounded-[6px] text-[14px] font-extrabold uppercase tracking-[0.06em] transition-all hover:-translate-y-0.5 active:translate-y-1 active:shadow-none disabled:opacity-60",
+            "h-11 w-full rounded-md text-sm font-semibold transition-colors disabled:opacity-60",
             allAnswered
-              ? "bg-[var(--status-success)] text-[#FFFFFF] shadow-[0_5px_0_color-mix(in_srgb,var(--status-success)_60%,black)]"
-              : "bg-[var(--text-primary)] text-[var(--text-inverse)] shadow-[0_5px_0_var(--accent-gold)]",
+              ? "bg-[var(--status-success)] text-[#FFFFFF] hover:brightness-95"
+              : "bg-[var(--text-primary)] text-[var(--text-inverse)] hover:opacity-90",
           )}
         >
           {submitting
