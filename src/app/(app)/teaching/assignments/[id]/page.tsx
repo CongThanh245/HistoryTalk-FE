@@ -432,14 +432,16 @@ function AssignmentDetail({ id }: { id: string }) {
       </Panel>
 
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiTile label="Được giao" value={a.totalAssignedStudents} hint="Học sinh đang học trong lớp lúc giao bài" />
+        <KpiTile framed label="Được giao" value={a.totalAssignedStudents} hint="Học sinh đang học trong lớp lúc giao bài" />
         <KpiTile
+          framed
           label="Đã nộp"
           value={`${a.totalSubmittedStudents}/${a.totalAssignedStudents}`}
           accent="text-[var(--jade)]"
           hint={`Gồm ${count("LATE_SUBMITTED")} bài nộp muộn`}
         />
         <KpiTile
+          framed
           label="Chưa nộp"
           value={unsubmittedSubs.length}
           hint={
@@ -455,6 +457,7 @@ function AssignmentDetail({ id }: { id: string }) {
           accent={unsubmittedSubs.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}
         />
         <KpiTile
+          framed
           label="Điểm TB (tự chấm)"
           value={avgScore == null ? "—" : avgScore.toFixed(2)}
           accent="text-[var(--men-lam)]"
@@ -469,7 +472,7 @@ function AssignmentDetail({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => jumpToSubmissions("ALL", "SCORE_DESC")}
-            className="rounded-sm border border-transparent bg-[var(--bg-main)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
           >
             <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm cao nhất</p>
             <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{maxScore.toFixed(2)}</p>
@@ -478,7 +481,7 @@ function AssignmentDetail({ id }: { id: string }) {
             </p>
           </button>
         ) : (
-          <div className="rounded-sm border border-transparent bg-[var(--bg-main)] p-3.5">
+          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
             <p className="text-xs font-semibold text-[var(--text-tertiary)]">Nộp sớm nhất</p>
             <p className="mt-1 truncate text-base font-bold text-content-heading">
               {earliestFinisher ? earliestFinisher.fullName : "Chưa có bài nộp"}
@@ -493,7 +496,7 @@ function AssignmentDetail({ id }: { id: string }) {
           <button
             type="button"
             onClick={() => jumpToSubmissions(lowScoredSubs.length > 0 ? "LOW_SCORE" : "ALL", "SCORE_ASC")}
-            className="rounded-sm border border-transparent bg-[var(--bg-main)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
           >
             <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm thấp nhất · Cần hỗ trợ</p>
             <p className={cn("mt-1 text-xl font-bold tabular-nums", minScore < 5 ? "text-[var(--accent-danger)]" : "text-content-heading")}>
@@ -505,7 +508,7 @@ function AssignmentDetail({ id }: { id: string }) {
             </p>
           </button>
         ) : (
-          <div className="rounded-sm border border-transparent bg-[var(--bg-main)] p-3.5">
+          <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
             <p className="text-xs font-semibold text-[var(--text-tertiary)]">Đúng hạn</p>
             <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{count("SUBMITTED")}</p>
             <p className="mt-1 text-xs text-content-muted">Hoàn thành trước hạn nộp</p>
@@ -515,7 +518,7 @@ function AssignmentDetail({ id }: { id: string }) {
         <button
           type="button"
           onClick={() => jumpToSubmissions("LATE_SUBMITTED", "LATE_DESC")}
-          className="rounded-sm border border-transparent bg-[var(--bg-main)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+          className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
         >
           <p className="text-xs font-semibold text-[var(--text-tertiary)]">Học sinh nộp muộn</p>
           <p className={cn("mt-1 text-xl font-bold tabular-nums", lateSubs.length > 0 ? "text-[var(--status-warning)]" : "text-content-heading")}>

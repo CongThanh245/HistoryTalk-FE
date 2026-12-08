@@ -150,6 +150,7 @@ export function KpiTile({
   hint,
   icon,
   accent,
+  framed = false,
 }: {
   label: string;
   value: React.ReactNode;
@@ -157,10 +158,12 @@ export function KpiTile({
   icon?: React.ReactNode;
   /** Tailwind text colour class for the value. */
   accent?: string;
+  /** On the bare page (not inside a panel): a card like Panel, so it does not sink into the patterned background. */
+  framed?: boolean;
 }) {
   return (
     // A soft tile, no border: it usually sits inside a framed panel, and a border there made boxes in boxes.
-    <div className="rounded-sm bg-[var(--bg-main)] p-4">
+    <div className={cn("rounded-sm p-4", framed ? "border border-border-card bg-[var(--bg-surface)]" : "bg-[var(--bg-main)]")}>
       <div className="flex items-start justify-between gap-3">
         <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">{label}</p>
         {icon}

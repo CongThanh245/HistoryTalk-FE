@@ -61,7 +61,7 @@ export function StudentPersonalDashboard() {
     <section className="space-y-6" aria-label="Tổng quan học tập">
       <div className="grid gap-4 sm:grid-cols-3">
         {/* Scores first: that is what this page is opened for; tokens are also in the sidebar. */}
-        <KpiTile
+        <KpiTile framed
           label="Điểm TB quiz"
           value={
             data.totalQuizzesAttempted
@@ -75,13 +75,13 @@ export function StudentPersonalDashboard() {
           }
           accent="text-[var(--jade)]"
         />
-        <KpiTile
+        <KpiTile framed
           label="Quiz đã làm"
           value={formatNumber(data.totalQuizzesAttempted)}
           hint={data.recentQuizzes[0] ? `Gần nhất: ${data.recentQuizzes[0].quizTitle}` : undefined}
           accent="text-[var(--men-lam)]"
         />
-        <KpiTile
+        <KpiTile framed
           label="Token còn dùng hôm nay"
           value={formatNumber(data.currentTokens)}
           hint={

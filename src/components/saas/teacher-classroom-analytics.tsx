@@ -326,7 +326,7 @@ function KpiGrid({
   return (
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <KpiTile
+        <KpiTile framed
           label="Tiến độ bài tập"
           value={assignments.isPending ? "…" : completionPct == null ? "—" : `${completionPct}%`}
           hint={
@@ -352,7 +352,7 @@ function KpiGrid({
           }
         />
 
-        <KpiTile
+        <KpiTile framed
           label="Bài cần theo dõi"
           value={assignments.isPending ? "…" : formatNumber(dueSoonCount + overdueIncompleteCount)}
           hint={
@@ -377,7 +377,7 @@ function KpiGrid({
           accent={overdueIncompleteCount > 0 ? "text-[var(--accent-danger)]" : dueSoonCount > 0 ? "text-[var(--status-warning)]" : "text-content-heading"}
         />
 
-        <KpiTile
+        <KpiTile framed
           label="Học sinh tham gia"
           value={`${formatNumber(activeStudentsCount)}/${formatNumber(data.students.length)}`}
           hint={
@@ -400,7 +400,7 @@ function KpiGrid({
           accent={inactiveStudentsCount > 0 ? "text-[var(--status-warning)]" : "text-[var(--jade)]"}
         />
 
-        <KpiTile
+        <KpiTile framed
           label="Điểm TB lớp (thang 10)"
           value={avg10 == null ? "—" : avg10.toFixed(2)}
           hint={
