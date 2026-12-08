@@ -9,7 +9,6 @@ import { X, Play, SkipForward, MapPin, FileText, ChevronDown, ChevronUp, Trophy,
 import type { HistoricalEvent } from "@/services/event.service";
 import {
   CharacterCarouselCard,
-  CharacterCompactCard,
 } from "@/components/commons/character-card";
 import { characterService, type Character } from "@/services/character.service";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -272,7 +271,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
 // ── Main Modal ────────────────────────────────────────────
 
 const SECTION_HEADING =
-  "mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-content-heading";
+  "mb-3 text-[11px] font-bold uppercase tracking-[0.12em] text-content-muted";
 
 type IntroStage = "cover" | "story" | "video" | "characters";
 
@@ -343,9 +342,6 @@ export function EventDetailModal({
     ? (["VIDEO", "VISUAL_NOVEL"] as FeatureCode[]).filter((code) => !hasFeature(authUser, code))
     : [];
   const narratorCharacter = script ? characters.find((c) => c.id === script.narratorId) ?? null : null;
-  const yearLabel =
-    event.yearLabel ??
-    `${Math.abs(event.year)} ${event.year < 0 ? "TCN" : "SCN"}`;
   const yearSuffix = event.year < 0 ? "TCN" : "SCN";
   const yearNumber = event.yearLabel
     ? event.yearLabel.replace(/\s*(SCN|TCN)$/i, "")
@@ -416,29 +412,33 @@ export function EventDetailModal({
             )}
           </div>
 
-          {/* ── Right 40% ── */}
-          <div className="flex-1 flex flex-col h-[45dvh] md:h-full overflow-hidden bg-[var(--bg-surface)] border-t md:border-t-0 md:border-l border-[var(--text-primary)]">
+          {/* ── Right 40% ── Title and place, the summary, then the characters as portraits, the documents, and the
+              quiz as the closing action. Small labels instead of ruled headings, so the panel reads as one page. */}
+          <div className="flex-1 flex flex-col h-[45dvh] md:h-full overflow-hidden bg-[var(--bg-surface)] border-t md:border-t-0 md:border-l border-[var(--border-strong)]">
             <div className="h-[3px] w-full shrink-0 bg-accent-gold" />
 
-            <div className="px-5 md:px-8 pt-4 md:pt-6 pb-2 shrink-0">
-              <div className="mt-2 flex items-end gap-4 pr-12">
+            <div className="flex-1 overflow-y-auto px-5 md:px-8 pt-5 md:pt-8 pb-6 space-y-7">
+              <header className="pr-12">
                 <div className="flex items-baseline gap-2">
                   <span className="font-display text-[44px] md:text-[52px] font-extrabold leading-[0.9] text-accent-gold">
                     {yearNumber}
                   </span>
-                  <span className="text-[14px] font-bold uppercase tracking-[0.12em] text-content-muted">
-                    {yearSuffix}
-                  </span>
+                  <span className="text-[13px] font-bold uppercase tracking-[0.12em] text-content-muted">{yearSuffix}</span>
                 </div>
-              </div>
-              <h2 className="archive-title is-plain live-ink mt-2 text-[26px] md:text-[30px]">
-                {event.title}
-              </h2>
-            </div>
+                <h2 className="archive-title is-plain live-ink mt-2 text-[26px] md:text-[30px]">{event.title}</h2>
+                <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[13px] text-content-muted">
+                  <span className="rounded-sm bg-[var(--status-neutral-bg)] px-2 py-0.5 font-medium text-content-heading">{eraLabel}</span>
+                  {event.location && (
+                    <span className="inline-flex min-w-0 items-center gap-1">
+                      <MapPin className="h-3.5 w-3.5 shrink-0 text-accent-gold" aria-hidden="true" />
+                      {event.location}
+                    </span>
+                  )}
+                </div>
+              </header>
 
-            <div className="flex-1 overflow-y-auto px-5 md:px-8 py-5 md:py-6 space-y-7">
               {lockedIntro.length > 0 && (
-                <div className="flex items-start gap-3 border border-[var(--accent-brass)] bg-[var(--bg-base)] px-4 py-3 text-sm text-content-text">
+                <div className="flex items-start gap-3 rounded-sm bg-[var(--bg-elevated)] px-4 py-3 text-sm text-content-text">
                   <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent-brass" />
                   <p>
                     Gói hiện tại chưa có {lockedIntro.map((code) => FEATURE_LABELS[code].toLowerCase()).join(" và ")}.{" "}
@@ -448,83 +448,51 @@ export function EventDetailModal({
                   </p>
                 </div>
               )}
-              <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[13px] uppercase tracking-[0.06em]">
-                <dt className="font-semibold text-accent-brass">Thời kỳ</dt>
-                <dd className="font-bold text-content-text">{eraLabel}</dd>
-                <dt className="font-semibold text-accent-brass">Năm</dt>
-                <dd className="font-bold text-content-text">{yearLabel}</dd>
-                {event.location && (
-                  <>
-                    <dt className="font-semibold text-accent-brass">Địa điểm</dt>
-                    <dd className="flex items-center gap-1.5 min-w-0 font-bold text-content-text">
-                      <MapPin className="w-3.5 h-3.5 shrink-0 text-accent-gold" />
-                      <span>{event.location}</span>
-                    </dd>
-                  </>
-                )}
-              </dl>
 
-              {showQuiz && (
-              <button
-                type="button"
-                onClick={() => router.push(`/quiz?contextId=${event.id}`)}
-                className="group w-full flex items-center gap-3 px-4 py-3 rounded-sm border border-border-card transition-colors duration-200 cursor-pointer hover:bg-[var(--bg-elevated)]"
-              >
-                <div className="w-10 h-10 shrink-0 flex items-center justify-center rounded-sm bg-accent-gold">
-                  <Trophy className="w-5 h-5 text-white" />
-                </div>
-                <div className="flex-1 text-left">
-                  <p className="font-display text-[19px] font-bold leading-tight text-content-heading">
-                    Kiểm tra kiến thức
-                  </p>
-                  <p className="text-[13px] text-content-muted">
-                    Làm bộ câu hỏi liên quan đến giai đoạn này
-                  </p>
-                </div>
-                <ChevronRight className="w-4 h-4 shrink-0 text-accent-gold transition-transform group-hover:translate-x-0.5" />
-              </button>
-              )}
+              {event.summary && <p className="text-[16px] leading-[1.8] text-content-text">{event.summary}</p>}
 
               <section>
-                <h4 className={SECTION_HEADING}>Sự kiện lịch sử</h4>
-                <p className="text-[16px] leading-[1.8] text-content-text">
-                  {event.summary}
-                </p>
-              </section>
-
-              <section>
-                <h4 className={SECTION_HEADING}>Nhân vật liên quan</h4>
-                <div className="space-y-2">
-                  {isLoadingCharacters ? (
-                    // Skeleton khi đang loading
-                    <>
-                      {[1, 2, 3].map((i) => (
-                        <div
-                          key={i}
-                          className="w-full flex items-center gap-2.5 px-3 py-2 rounded-sm border animate-pulse bg-[var(--bg-surface)] border-[var(--border-strong)]"
+                <h4 className={SECTION_HEADING}>
+                  Nhân vật{characters.length > 0 && <span className="ml-1.5 font-normal tabular-nums">{characters.length}</span>}
+                </h4>
+                {isLoadingCharacters ? (
+                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    {[1, 2, 3].map((i) => (
+                      <div key={i} className="aspect-[3/4] animate-pulse rounded-sm bg-[var(--bg-elevated)]" />
+                    ))}
+                  </div>
+                ) : characters.length === 0 ? (
+                  <p className="text-sm text-content-muted">Chưa có nhân vật nào.</p>
+                ) : (
+                  <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+                    {characters.map((char) => {
+                      const portrait = isValidUrl(char.imageUrl) ? char.imageUrl! : isValidUrl(char.avatarUrl) ? char.avatarUrl! : "/card.jpg";
+                      return (
+                        <button
+                          key={char.id}
+                          type="button"
+                          onClick={() => handleSelectChar(char.id)}
+                          className="group min-w-0 cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-gold)]"
                         >
-                          <div className="w-8 h-8 rounded-sm shrink-0 bg-card-light-border" />
-                          <div className="flex-1 space-y-1.5">
-                            <div className="h-3 w-2/3 rounded bg-card-light-border" />
-                            <div className="h-2.5 w-1/2 rounded bg-card-light-border" />
-                          </div>
-                        </div>
-                      ))}
-                    </>
-                  ) : characters.length === 0 ? (
-                    <p className="py-3 text-sm text-content-muted">
-                      Chưa có nhân vật nào
-                    </p>
-                  ) : (
-                    characters.map((char) => (
-                      <CharacterCompactCard
-                        key={char.id}
-                        character={char}
-                        onClick={handleSelectChar}
-                      />
-                    ))
-                  )}
-                </div>
+                          <span className="block aspect-[3/4] overflow-hidden rounded-sm bg-[var(--bg-deep)]">
+                            {/* eslint-disable-next-line @next/next/no-img-element -- character images come from several storage hosts */}
+                            <img
+                              src={portrait}
+                              alt=""
+                              className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                            />
+                          </span>
+                          <span className="mt-1.5 block truncate text-[14px] font-semibold text-content-heading group-hover:text-accent-gold">
+                            {char.name}
+                          </span>
+                          {(char.role || char.title) && (
+                            <span className="block truncate text-[12px] text-content-muted">{char.role || char.title}</span>
+                          )}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </section>
 
               {documents.length > 0 && (
@@ -538,6 +506,25 @@ export function EventDetailModal({
                 </section>
               )}
             </div>
+
+            {showQuiz && (
+              <div className="shrink-0 border-t border-[var(--border-default)] px-5 md:px-8 py-4">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/quiz?contextId=${event.id}`)}
+                  className="group flex w-full cursor-pointer items-center gap-3 rounded-sm px-1 text-left"
+                >
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-sm bg-accent-gold">
+                    <Trophy className="h-5 w-5 text-white" aria-hidden="true" />
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-content-heading">Kiểm tra kiến thức</span>
+                    <span className="block text-[13px] text-content-muted">Làm câu đố về {event.title}</span>
+                  </span>
+                  <ChevronRight className="h-4 w-4 shrink-0 text-accent-gold transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
       </div>
