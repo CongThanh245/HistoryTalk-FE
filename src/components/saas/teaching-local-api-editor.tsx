@@ -1225,7 +1225,7 @@ function CharacterContent({ f, patch, err }: { f: ChrForm; patch: (p: Partial<Ch
 
 type UrlSlot = { value: string; onChange: (v: string) => void; errKey: string; label: string };
 
-const IMAGE_MAX_MB = 2;
+const IMAGE_MAX_MB = 10;
 const VIDEO_MAX_MB = 50;
 
 /**

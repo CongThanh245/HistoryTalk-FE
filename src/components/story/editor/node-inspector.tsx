@@ -109,7 +109,7 @@ function IssueList({ issues, onFocus }: { issues: StoryIssue[]; onFocus?: (id: s
   );
 }
 
-const BG_MAX_MB = 2;
+const BG_MAX_MB = 10;
 
 function BackgroundTile({ css, name, active, onClick }: { css: string; name: string; active: boolean; onClick: () => void }) {
   return (
@@ -396,7 +396,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               className="min-h-28 text-[14px] leading-relaxed"
             />
           </Field>
-          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 2 MB.">
+          <Field label="Cảnh nền" hint="Để trống thì giữ cảnh của bước trước. Ảnh tải lên: PNG, JPG hoặc WebP, tối đa 10 MB.">
             <div className="space-y-2.5">
               <div className="grid grid-cols-3 gap-1.5">
                 <button

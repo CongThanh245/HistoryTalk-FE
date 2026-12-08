@@ -326,7 +326,7 @@ export const localContentService = {
   },
 
   // Teacher: uploads (Sprint 7, US-SP7-19)
-  /** Image (PNG/JPG/WebP ≤ 2 MB) to the school storage; returns a public URL for imageUrl. Works before the item exists. */
+  /** Image (PNG/JPG/WebP ≤ 10 MB) to the school storage; returns a public URL for imageUrl. Works before the item exists. */
   uploadImage: async (file: File, onProgress?: (percent: number) => void): Promise<string> => {
     const form = new FormData();
     form.append("file", file);

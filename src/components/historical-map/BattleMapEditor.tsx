@@ -678,10 +678,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               <div className={styles.divider}><span>hoặc</span></div>
               <label className={styles.upload}>
                 {uploading ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
-                <span><strong>{uploading ? "Đang tải ảnh lên…" : "Tải ảnh từ máy"}</strong><small>PNG, JPG, WebP · tối đa 2 MB</small></span>
+                <span><strong>{uploading ? "Đang tải ảnh lên…" : "Tải ảnh từ máy"}</strong><small>PNG, JPG, WebP · tối đa 10 MB</small></span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => {
                   const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
-                  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 2 * 1024 * 1024) { setError("Chọn ảnh PNG, JPG hoặc WebP không quá 2 MB."); return; }
+                  if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) { setError("Chọn ảnh PNG, JPG hoặc WebP không quá 10 MB."); return; }
                   void uploadImage(file);
                 }} />
               </label>
