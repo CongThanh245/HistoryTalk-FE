@@ -3,7 +3,7 @@ import { AiJobWatcher } from "@/components/commons/ai-job-watcher";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
-import { Be_Vietnam_Pro, Big_Shoulders } from "next/font/google";
+import "../styles/fonts.css";
 import "../styles/globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import ReactQueryProviders from "@/components/context/query-client-provider";
@@ -15,21 +15,9 @@ import { SessionExpiredDialog } from "@/components/session-expired-dialog";
 import { UserLockedDialog } from "@/components/user-locked-dialog";
 import { SchoolLockDialog } from "@/components/school-lock-dialog";
 
-// Single sans face for body and titles; designed for Vietnamese diacritics.
-const beVietnam = Be_Vietnam_Pro({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-sans-face",
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800"],
-});
-
-// Condensed display face for archive-style headings (Google merged "Big Shoulders Display" into this family).
-const bigShoulders = Big_Shoulders({
-  subsets: ["latin", "vietnamese"],
-  variable: "--font-display-face",
-  display: "swap",
-  weight: ["700", "800", "900"],
-});
+// Be Vietnam Pro (body and titles, designed for Vietnamese diacritics) and Big Shoulders (condensed archive-style
+// headings) are self-hosted in styles/fonts.css: next/font/google fetched them at build time, and a failed fetch broke
+// the deploy.
 
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID;
 
@@ -56,7 +44,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="vi" className={`${beVietnam.variable} ${bigShoulders.variable}`} suppressHydrationWarning>
+    <html lang="vi" suppressHydrationWarning>
       <head>
         <style
           dangerouslySetInnerHTML={{
