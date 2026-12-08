@@ -527,21 +527,14 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         ))}
       </div>
 
-      <div className="space-y-2">
-        <div className="flex items-center justify-between">
-          <SectionTitle>Kiểm tra</SectionTitle>
-          <span className={cn("text-[11.5px] font-semibold", errors ? "text-[var(--accent-gold)]" : "text-[var(--accent-teal)]")}>
-            {issues.length === 0 ? "Sẵn sàng xuất bản" : `${errors} lỗi · ${issues.length - errors} lưu ý`}
-          </span>
-        </div>
-        {issues.length === 0 ? (
-          <div className="flex items-center gap-2 rounded-sm border border-[var(--accent-teal)]/30 bg-[var(--accent-teal)]/10 px-3 py-2.5 text-[12.5px]">
-            <Check className="size-4 text-[var(--accent-teal)]" /> Mọi nhánh đều đi tới kết thúc.
-          </div>
-        ) : (
+      {/* The pass / fail state lives in the toolbar ("N lỗi" or a green "Sẵn sàng xuất bản"); here only the
+          details it points to, when there is something to fix or note. */}
+      {issues.length > 0 && (
+        <div className="space-y-2">
+          <SectionTitle>{errors ? `Cần sửa · ${errors} lỗi` : "Lưu ý"}{errors && issues.length > errors ? ` · ${issues.length - errors} lưu ý` : ""}</SectionTitle>
           <IssueList issues={issues} onFocus={onFocus} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

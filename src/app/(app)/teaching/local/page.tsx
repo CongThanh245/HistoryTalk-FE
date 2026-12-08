@@ -158,7 +158,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
               <th className={TH}>{kind === "CONTEXT" ? "Sự kiện lịch sử" : "Nhân vật"}</th>
               <th className={TH}>Trạng thái</th>
               {kind === "CONTEXT" && <th className={TH}>Kịch bản</th>}
-              <th className={TH}>Lớp</th>
+              <th className={TH}>Người xem</th>
               {/* Merged cells (picture with name, era · year with place, lifespan under the name) keep it in the panel. */}
               <th className={cn(TH, "hidden min-[1400px]:table-cell")}>{kind === "CONTEXT" ? "Thời gian · Địa điểm" : "Sự kiện lịch sử"}</th>
               {owner === "OTHERS" && <th className={TH}>Người tạo</th>}
@@ -353,7 +353,7 @@ function HistoryTalkList({ kind, search }: { kind: LocalKind; search: string }) 
               <th className={TH}>{kind === "CONTEXT" ? "Ảnh" : "Nhân vật"}</th>
               {kind === "CONTEXT" && <th className={TH}>Tiêu đề</th>}
               <th className={TH}>Nguồn</th>
-              <th className={TH}>Lớp</th>
+              <th className={TH}>Người xem</th>
               {kind === "CONTEXT" ? (
                 <>
                   <th className={TH}>Thời đại</th>
@@ -612,7 +612,8 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
   // An empty one invites the action itself, so it reads as a button rather than a status.
   const label =
-    state === "published" ? "Học sinh đang xem" : state === "draft" ? "Đang soạn · HS chưa thấy" : editable ? "+ Soạn kịch bản" : "Chưa có";
+    // Plain states like the "Trạng thái" column; who sees it is in the hint (and the "Người xem" column).
+    state === "published" ? "Đã xuất bản" : state === "draft" ? "Bản nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
   const hint =
     state === "published"
       ? "Học sinh xem kịch bản này thay cho video giới thiệu."

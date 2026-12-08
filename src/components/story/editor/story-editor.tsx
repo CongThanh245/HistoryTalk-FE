@@ -21,6 +21,7 @@ import {
   ArrowLeft,
   BookOpen,
   CircleAlert,
+  CircleCheck,
   CircleHelp,
   CloudCheck,
   CloudOff,
@@ -336,6 +337,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     [issuesByNode, connectedHandles, docImages, contextName],
   );
   const errorCount = issues.filter((i) => i.level === "error").length;
+  const warningCount = issues.length - errorCount;
   const selected = useMemo(() => nodes.filter((n) => n.selected), [nodes]);
   // Vừa xem vừa sửa: clicking a card while the docked preview is open plays from that card (the start card
   // plays from the beginning).
@@ -596,21 +598,21 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </ToolButton>
           </div>
 
-          {/* Only when there is something to fix: "Kiểm tra" in the right panel already says when all is fine. */}
-          {errorCount > 0 && (
+          {/* The story's check in one place: red "N lỗi" to fix, or a green tick when it is ready to publish.
+              It opens the settings panel, which lists the errors / notes in detail. */}
           <button
             type="button"
             onClick={() => select(null)}
-            title="Xem danh sách lỗi"
+            title={errorCount ? "Xem danh sách lỗi" : warningCount ? "Mọi nhánh đều đi tới kết thúc · xem các lưu ý" : "Mọi nhánh đều đi tới kết thúc"}
             className={cn(
               "flex h-9 cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] font-semibold",
               errorCount ? "text-[var(--accent-gold)] hover:bg-[var(--accent-gold-active-bg)]" : "text-[var(--accent-teal)] hover:bg-[var(--bg-deep)]",
             )}
           >
-            <CircleAlert className="size-4" />
-            {errorCount} lỗi
+            {errorCount ? <CircleAlert className="size-4" /> : <CircleCheck className="size-4" />}
+            {errorCount ? `${errorCount} lỗi` : "Sẵn sàng xuất bản"}
+            {!errorCount && warningCount > 0 && <span className="font-normal text-[var(--text-muted)]">· {warningCount} lưu ý</span>}
           </button>
-          )}
 
           <ToolButton label="Hướng dẫn soạn kịch bản" onClick={() => setGuideOpen(true)}>
             <CircleHelp className="size-4" />
