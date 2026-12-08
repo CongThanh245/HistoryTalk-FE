@@ -352,12 +352,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const stepAt = storySteps.indexOf(activePhase?.id ?? null);
   const drawnIn = (id: string | null) => value.symbols.filter(s => s.type !== "label" && s.type !== "step"
     && (id ? s.phaseId === id : phaseIndexOf(s) === -1)).length;
-  // Onion skin: the phase being edited is solid, earlier phases faint, later ones hidden (toggles).
+  // Onion skin: the phase being edited is solid, earlier phases faint, later ones hidden (toggles). "Luôn hiện" is
+  // the overview: every symbol at full strength (a click on one opens its phase).
   const symbolView = phases.length === 0 ? undefined : (s: BattleSymbol): SymbolView => {
     const i = phaseIndexOf(s);
     const enter = effectPreview?.id === s.id ? { delay: 0, key: String(effectPreview.n) } : undefined;
-    if (sorting || i === -1 || i === activeIndex) return { enter };
-    if (activeIndex === -1) return { dim: true };
+    if (sorting || i === -1 || i === activeIndex || activeIndex === -1) return { enter };
     return i < activeIndex && showPast ? { dim: true } : { hidden: true };
   };
   const listedSymbols = phases.length ? value.symbols.filter(s => phaseIndexOf(s) === activeIndex) : value.symbols;
