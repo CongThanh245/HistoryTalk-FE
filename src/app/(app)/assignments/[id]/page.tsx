@@ -423,6 +423,9 @@ function AssignmentDetail({
       )}
 
       <Panel>
+        {/* Two columns: what the assignment is on the left, how to do it (and the button) on the right. */}
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_360px] lg:items-start">
+        <div className="min-w-0 space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -432,17 +435,28 @@ function AssignmentDetail({
             <h2 className="archive-title is-plain text-2xl sm:text-3xl">
               {a.title}
             </h2>
-            <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-content-muted">
-              <span className="inline-flex items-center gap-1.5">
-                <UsersRound className="h-3.5 w-3.5" aria-hidden="true" /> Lớp{" "}
-                {a.className}
-              </span>
-              <DueLine assignment={a} />
-              {req && <span>Yêu cầu: {req}</span>}
-            </div>
           </div>
           {a.score !== null && <ScoreChip score={a.score} size="lg" />}
         </div>
+
+        <dl className="grid gap-x-6 gap-y-3 border-t border-[var(--border-default)] pt-4 text-[14px] sm:grid-cols-2">
+          <div>
+            <dt className="text-xs text-content-muted">Lớp</dt>
+            <dd className="mt-0.5 inline-flex items-center gap-1.5 font-medium text-content-heading">
+              <UsersRound className="h-3.5 w-3.5 text-content-muted" aria-hidden="true" /> {a.className}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-xs text-content-muted">Hạn nộp</dt>
+            <dd className="mt-0.5 text-[13px]"><DueLine assignment={a} /></dd>
+          </div>
+          {req && (
+            <div className="sm:col-span-2">
+              <dt className="text-xs text-content-muted">Yêu cầu</dt>
+              <dd className="mt-0.5 font-medium text-content-heading">{req}</dd>
+            </div>
+          )}
+        </dl>
 
         {a.description && (
           <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
@@ -455,7 +469,12 @@ function AssignmentDetail({
           </div>
         )}
 
-        <div className="border-t border-[var(--border-default)] pt-4">
+        </div>
+
+        <aside className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+          <p className="mb-3 text-[15px] font-semibold text-content-heading">
+            {a.submissionStatus === "SUBMITTED" || a.submissionStatus === "LATE_SUBMITTED" ? "Bài đã nộp" : "Sẵn sàng làm bài?"}
+          </p>
           <AssignmentActions
             assignment={a}
             localContextLoading={localContext.isLoading}
@@ -465,6 +484,7 @@ function AssignmentDetail({
             onOpenMapChallenge={openMapChallenge}
             onOpenStoryReader={openStoryReader}
           />
+        </aside>
         </div>
       </Panel>
 
