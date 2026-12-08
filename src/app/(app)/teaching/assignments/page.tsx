@@ -100,6 +100,9 @@ function AssignmentList() {
     queries: targetClasses.map((c) => ({
       queryKey: assignmentKeys.byClassroom(c.id, listParams),
       queryFn: () => assignmentService.listByClassroom(c.id, listParams),
+      // The app turns refetch-on-mount off globally: a list marked stale elsewhere (cancelled, closed or edited on
+      // the detail page) would come back from the cache unchanged, so a cancelled assignment showed as "Đang giao".
+      refetchOnMount: true,
     })),
   });
 

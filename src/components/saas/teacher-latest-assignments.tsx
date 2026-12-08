@@ -33,6 +33,8 @@ export function TeacherLatestAssignments({ classIds }: { classIds: string[] }) {
     queries: classIds.map((id) => ({
       queryKey: assignmentKeys.byClassroom(id, LIST_PARAMS),
       queryFn: () => assignmentService.listByClassroom(id, LIST_PARAMS),
+      // Refetch a list marked stale elsewhere (cancelled / edited assignment), not the cached copy.
+      refetchOnMount: true,
     })),
   });
   const loading = results.some((r) => r.isPending);
