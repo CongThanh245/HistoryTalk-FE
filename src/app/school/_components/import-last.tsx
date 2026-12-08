@@ -34,7 +34,7 @@ export function LastImportBar({ schoolName }: { schoolName?: string }) {
     <>
       <section
         aria-label="Kết quả nhập gần nhất"
-        className="flex flex-col gap-3 rounded-sm border border-[var(--status-warning-border)] border-l-4 border-l-[var(--status-warning)] bg-[var(--status-warning-bg)] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between"
+        className="flex flex-col gap-3 rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between"
       >
         <div className="flex min-w-0 items-start gap-3">
           <FileCheck2 className="mt-0.5 h-4 w-4 shrink-0 text-[var(--status-warning)]" aria-hidden="true" />

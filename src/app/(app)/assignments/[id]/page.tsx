@@ -445,7 +445,7 @@ function AssignmentDetail({
         </div>
 
         {a.description && (
-          <div className="border-l-2 border-[var(--accent-gold)] pl-3">
+          <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">
               Lời dặn của thầy cô
             </p>

@@ -35,14 +35,16 @@ export function SchoolHeader({ quota }: { quota: SchoolTokenQuota }) {
 
 function QuotaFigure({ label, value, tone, hint }: { label: string; value: number; tone?: "gold" | "jade"; hint?: string }) {
   return (
-    <div
-      className={cn(
-        "space-y-1 border-l-2 pl-3",
-        tone === "gold" ? "border-[var(--gold-leaf)]" : tone === "jade" ? "border-[var(--jade)]" : "border-[var(--border-strong)]",
-      )}
-    >
+    <div className="space-y-1">
       <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">{label}</p>
-      <p className="text-2xl font-bold tabular-nums text-content-heading">{formatNumber(value)}</p>
+      <p
+        className={cn(
+          "text-2xl font-bold tabular-nums",
+          tone === "gold" ? "text-[var(--gold-leaf)]" : tone === "jade" ? "text-[var(--jade)]" : "text-content-heading",
+        )}
+      >
+        {formatNumber(value)}
+      </p>
       {hint && <p className="text-xs text-content-muted">{hint}</p>}
     </div>
   );
