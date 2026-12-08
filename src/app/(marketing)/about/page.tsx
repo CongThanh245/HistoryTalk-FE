@@ -17,6 +17,8 @@ const TEAM: { name: string; role?: string; group: "dev" | "design"; photo?: stri
   { name: "Võ Đồng Đức Khải", role: "Backend · Tester", group: "dev", photo: "/team/vo-dong-duc-khai.webp" },
   { name: "Trần Quốc Dinh", role: "Backend · DevOps", group: "dev", photo: "/team/tran-quoc-dinh.webp" },
   { name: "Đỗ Quốc Bảo", role: "Backend · Tester", group: "dev", photo: "/team/do-quoc-bao.webp" },
+  { name: "Nguyễn Hồng Bảo Ngọc", role: "Designer", group: "design", photo: "/team/nguyen-hong-bao-ngoc.webp" },
+  { name: "Bảo Tuyên", role: "Designer", group: "design", photo: "/team/bao-tuyen.webp" },
 ];
 
 const VALUES = [
@@ -184,17 +186,18 @@ export default function AboutPage() {
               count={2}
               title="Designer hỗ trợ"
               body="Đồng hành về hình ảnh và giao diện của HistoryTalk."
-              members={designers}
+              members={[]}
             />
           </div>
 
-          {developers.length > 0 && (
-            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-              {developers.map((m) => (
+          {/* Everyone as a portrait card, developers then designers. */}
+          {TEAM.length > 0 && (
+            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
+              {[...developers, ...designers].map((m) => (
                 <li key={m.name} className="overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-main)">
                   <div className="relative aspect-[3/4] bg-(--bg-deep)">
                     {m.photo && (
-                      <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 220px, (min-width: 640px) 30vw, 45vw" className="object-cover object-top" />
+                      <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 180px, (min-width: 640px) 24vw, 45vw" className="object-cover object-top" />
                     )}
                   </div>
                   <div className="border-t border-(--text-primary) px-3 py-2.5">
@@ -299,7 +302,7 @@ function TeamGroup({
             <li key={m.name} className="flex items-center gap-3 rounded-sm border border-(--border-default) bg-(--bg-surface) p-3">
               {m.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- static team photo
-                <img src={m.photo} alt={m.name} className="h-12 w-12 shrink-0 rounded-sm object-cover" />
+                <img src={m.photo} alt={m.name} className="h-14 w-14 shrink-0 rounded-sm object-cover object-top" />
               ) : (
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-sm bg-(--accent-gold) font-display text-lg font-extrabold text-white">
                   {m.name.charAt(0)}
