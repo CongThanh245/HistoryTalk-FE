@@ -15,6 +15,8 @@ import {
 import { type SidebarSection, type SidebarMenuItem, type SidebarSubItem } from "@/routers/sidebar";
 import { ROUTES } from "@/constants/routes";
 import { useTokenBoostsForReview, type BoostReviewer } from "@/features/saas/hooks-school-token";
+import { useAuthRequiredNavigation } from "@/features/auth/use-auth-required-navigation";
+import { isLoginRequiredPath } from "@/constants/routes";
 
 /** Token requests waiting for this reviewer: a count on their menu item, so a new request is not missed. */
 const PENDING_BADGE: Record<string, { reviewer: BoostReviewer; status: "PENDING" | "PENDING_ADMIN" }> = {
@@ -89,12 +91,24 @@ function NavItem({
 }) {
   const pathname = usePathname();
   const Icon = item.icon;
-
+  // A guest opening a page that needs an account gets the "sign in" popup (like the chat), not a jump to /login:
+  // they may not want to sign in yet.
+  const gate = useAuthRequiredNavigation({
+    title: `Bạn cần đăng nhập để mở ${item.label}`,
+    description: "Trang này lưu tiến độ và dữ liệu học tập của riêng bạn nên cần một tài khoản. Bạn vẫn xem được các trang khác mà không cần đăng nhập.",
+    loginNext: item.href,
+  });
+  const needsLogin = !gate.isAuthenticated && isLoginRequiredPath(item.href);
 
   const linkEl = (
     <Link
       href={href}
       onClick={(event) => {
+        if (needsLogin) {
+          event.preventDefault();
+          gate.runWithAuth(() => {});
+          return;
+        }
         if (pathname === item.href && (item.href === "/characters" || item.href === "/events")) {
           event.preventDefault();
         }
@@ -125,18 +139,26 @@ function NavItem({
 
   if (!isExpanded) {
     return (
-      <Tooltip>
-        <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
-        <TooltipContent
-          side="right"
-          className="bg-[var(--text-primary)] border border-[var(--text-primary)] text-[var(--text-inverse)] text-xs"
-        >
-          {item.label}
-        </TooltipContent>
-      </Tooltip>
+      <>
+        <Tooltip>
+          <TooltipTrigger asChild>{linkEl}</TooltipTrigger>
+          <TooltipContent
+            side="right"
+            className="bg-[var(--text-primary)] border border-[var(--text-primary)] text-[var(--text-inverse)] text-xs"
+          >
+            {item.label}
+          </TooltipContent>
+        </Tooltip>
+        {needsLogin && gate.authRequiredDialog}
+      </>
     );
   }
-  return linkEl;
+  return (
+    <>
+      {linkEl}
+      {needsLogin && gate.authRequiredDialog}
+    </>
+  );
 }
 
 /** The drop-down under a menu item: the entry matching the page (path, and query when it has one) is highlighted. */

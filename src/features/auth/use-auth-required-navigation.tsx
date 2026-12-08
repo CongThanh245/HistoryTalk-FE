@@ -18,11 +18,14 @@ import { syncAuthCookies } from "./auth-cookies";
 interface UseAuthRequiredNavigationOptions {
   title?: string;
   description?: string;
+  /** Page to come back to after signing in (sent as ?next=). */
+  loginNext?: string;
 }
 
 export function useAuthRequiredNavigation({
   title = "Bạn cần đăng nhập để chat",
   description = "Đăng nhập để bắt đầu trò chuyện với các nhân vật lịch sử và lưu lại lịch sử hội thoại của bạn.",
+  loginNext,
 }: UseAuthRequiredNavigationOptions = {}) {
   const router = useRouter();
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -78,7 +81,7 @@ export function useAuthRequiredNavigation({
             >
               Để sau
             </Button>
-            <Button type="button" onClick={() => router.push("/login")}>
+            <Button type="button" onClick={() => router.push(loginNext ? `/login?next=${encodeURIComponent(loginNext)}` : "/login")}>
               <LogInIcon className="h-4 w-4" />
               Đăng nhập
             </Button>
@@ -86,7 +89,7 @@ export function useAuthRequiredNavigation({
         </DialogContent>
       </Dialog>
     ),
-    [description, open, router, title],
+    [description, loginNext, open, router, title],
   );
 
   return { authRequiredDialog, isAuthenticated, navigateWithAuth, runWithAuth };

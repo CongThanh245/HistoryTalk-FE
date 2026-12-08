@@ -131,3 +131,13 @@ export const AUTH_COOKIE_KEYS = {
   TOKEN: "auth-token",
   ROLE: "auth-role",
 } as const;
+
+/**
+ * Pages that keep a person's own data and need an account. A guest's link to one opens the "sign in" popup
+ * (useAuthRequiredNavigation) instead of leaving the page; the auth middleware still guards a typed URL.
+ */
+export const LOGIN_REQUIRED_PATHS = ["/chat", "/chat-history", "/profile", "/classes", "/teaching", "/assignments", "/grades", "/map"];
+export const isLoginRequiredPath = (href: string) => {
+  const path = href.split(/[?#]/)[0];
+  return LOGIN_REQUIRED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
+};
