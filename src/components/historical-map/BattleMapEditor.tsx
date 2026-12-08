@@ -166,6 +166,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   };
   const [factionId, setFactionId] = useState(start.factions[0]?.id ?? "");
   const [newName, setNewName] = useState("");
+  /** Feedback of the last "Thêm phe": a sample side it took the place of, said out loud. */
+  const [factionNote, setFactionNote] = useState("");
   const [newColor, setNewColor] = useState("#15803d");
   const [error, setError] = useState("");
   const [clipboard, setClipboard] = useState<BattleSymbol | null>(null);
@@ -723,15 +725,19 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               e.preventDefault(); if (!newName.trim()) return;
               const id = crypto.randomUUID();
               const faction = { id, name: newName.trim(), color: newColor };
-              // "Quân ta" / "Quân địch" only let a blank map start drawing: a real side replaces the first one still unused.
+              // "Quân ta" / "Quân địch" only let a blank map start drawing: a real side takes out the first one still
+              // unused. The new side always goes to the end of the list (where the author looks) and the swap is said,
+              // so the add never looks like it did nothing.
               const spare = value.factions.find(f => DEFAULT_FACTION_NAMES.includes(f.name) && !value.symbols.some(s => s.factionId === f.id));
-              update({ factions: spare ? value.factions.map(f => f.id === spare.id ? faction : f) : [...value.factions, faction] });
+              update({ factions: [...value.factions.filter(f => f.id !== spare?.id), faction] });
+              setFactionNote(spare ? `Đã thêm “${faction.name}” và bỏ phe mẫu “${spare.name}” chưa dùng.` : `Đã thêm “${faction.name}”.`);
               setFactionId(id); setNewName("");
             }}>
               <input type="color" aria-label="Màu phe mới" value={newColor} onChange={e => setNewColor(e.target.value)} />
               <input aria-label="Tên phe mới" placeholder="Thêm phe, ví dụ: Quân Nguyên" value={newName} maxLength={80} onChange={e => setNewName(e.target.value)} />
               <button type="submit" className={styles.iconButton} aria-label="Thêm phe" title="Thêm phe" disabled={!newName.trim()}><Plus size={18} /></button>
             </form>
+            {factionNote && <p className={styles.hint} role="status">{factionNote}</p>}
           </div>}
 
           {tab === "phases" && phases.length > 0 && <div className={styles.group}>
