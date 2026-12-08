@@ -530,7 +530,9 @@ export function NewDocumentPanel({
 
       {showContentEditor && (() => {
         const imageCount = (content.match(/!\[.*?\]\(.*?\)/g) || []).length;
-        const showMarkdownPreview = step !== "pdf" || extractedWithImages;
+        // Side-by-side text + preview only when there are pictures to place (a PDF read with its images, or text
+        // with image links): plain text (typed, from Wikipedia) is just the text box.
+        const showMarkdownPreview = imageCount > 0 || (step === "pdf" && extractedWithImages);
         return (
           <div className="grid gap-1.5">
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
@@ -632,7 +634,8 @@ export function NewDocumentPanel({
         </div>
       ) : (
       <div
-        className="sticky bottom-0 -mx-3 -mb-3 flex justify-end gap-2 border-t px-3 py-2.5"
+        // In the flow, not sticky: inside a page that has its own sticky save bar, a sticky row floated over the text.
+        className="-mx-3 -mb-3 mt-3 flex justify-end gap-2 border-t px-3 py-2.5"
         style={{ borderColor: "var(--card-light-border)", background: "var(--bg-elevated)" }}
       >
         <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={isBusy}>
