@@ -19,7 +19,7 @@ import {
 import { isBattleMap } from "@/components/historical-map/battle-map.types";
 import { isGradableMap } from "@/components/historical-map/battle-map-scoring";
 import { isPlayableScript, isStoryScript } from "@/features/story/story-script";
-import { TargetPreviewDrawer, yearText, type PreviewTarget } from "@/components/saas/teaching-target-preview";
+import { TargetPreviewDrawer, yearText, type PreviewFocus, type PreviewTarget } from "@/components/saas/teaching-target-preview";
 import { ROUTES } from "@/constants/routes";
 import { useChatScenarios } from "@/features/chat/hooks";
 import { useEvents } from "@/features/events/hooks";
@@ -646,7 +646,7 @@ function SchoolItemPicker({
       .concat(owner === "others" ? [item.createdBy?.fullName || item.createdBy?.userName] : [])
       .filter(Boolean)
       .join(" · "),
-    preview: { kind: "local", item },
+    preview: { kind: "local", item, focus: previewFocus(contextFilter) },
   }));
   const blocked: Record<string, React.ReactNode> = {};
   options.forEach((o, i) => {
@@ -812,6 +812,10 @@ function NewQuizForm({ contexts, returnTo }: { contexts: LocalItem[]; returnTo: 
   );
 }
 
+/** The drawer leads with what the assignment hands out: the story, the battle map, or the event (its video). */
+const previewFocus = (filter?: ContextFilter): PreviewFocus =>
+  filter === "battleMap" ? "map" : filter === "story" ? "story" : "context";
+
 /** GET /historical-contexts */
 function ContextPicker({
   contextFilter = "all",
@@ -825,7 +829,7 @@ function ContextPicker({
       id: e.id,
       title: e.title,
       meta: [e.yearLabel ?? (e.year ? (e.year < 0 ? `${-e.year} TCN` : String(e.year)) : null), e.location].filter(Boolean).join(" · "),
-      preview: { kind: "event", id: e.id },
+      preview: { kind: "event", id: e.id, focus: previewFocus(contextFilter) },
     }));
   return (
     <ApiState loading={q.isLoading} error={q.isError ? q.error : null}>

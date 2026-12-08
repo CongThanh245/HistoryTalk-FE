@@ -1,12 +1,19 @@
 "use client";
 
 import * as React from "react";
-import { Check, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { BookOpenText, Check, ExternalLink, FileText, Loader2, Map as MapIcon, Play } from "lucide-react";
 
 import { AccountDrawer } from "@/components/saas/accounts-form";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
-import { useLocalDocuments } from "@/features/saas/hooks-local-content";
-import { useCharacter } from "@/features/characters/hooks";
+import { useLocalDocuments, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
+import { useCharacter, useCharactersByContext } from "@/features/characters/hooks";
+import { BattlePreview } from "@/components/historical-map/BattlePreview";
+import { isBattleMap, type BattleMap } from "@/components/historical-map/battle-map.types";
+import { ContextStoryIntro } from "@/components/story/player/context-story-intro";
+import { storyStats } from "@/features/story/graph-utils";
+import { isStoryScript } from "@/features/story/story-script";
+import type { StoryScript } from "@/features/story/types";
+import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
 import { useCharacterDocuments, useHistoricalDocuments } from "@/features/documents/hooks";
 import { useEventDetail } from "@/features/events/hooks";
 import { QUESTION_TYPE_LABELS } from "@/features/quiz/question-data";
@@ -19,9 +26,15 @@ import type { QuizSet } from "@/services/quiz.service";
  * cau hoi (bo de cua truong) truoc khi chon, thay vi chi nhin ten.
  */
 
+/**
+ * What the assignment will give the students, so the preview leads with it: the story for a Visual Novel
+ * assignment, the battle map for a map one, the intro video for a reading one (not just the event's card).
+ */
+export type PreviewFocus = "story" | "map" | "context";
+
 export type TargetPreview =
-  | { kind: "local"; item: LocalItem }
-  | { kind: "event"; id: string }
+  | { kind: "local"; item: LocalItem; focus?: PreviewFocus }
+  | { kind: "event"; id: string; focus?: PreviewFocus }
   | { kind: "character"; id: string }
   | { kind: "localQuiz"; quiz: LocalQuiz }
   | { kind: "quiz"; quiz: QuizSet };
@@ -87,9 +100,9 @@ export function TargetPreviewDrawer({
 function PreviewBody({ preview }: { preview: TargetPreview }) {
   switch (preview.kind) {
     case "local":
-      return <LocalItemPreview item={preview.item} />;
+      return <LocalItemPreview item={preview.item} focus={preview.focus} />;
     case "event":
-      return <EventPreview id={preview.id} />;
+      return <EventPreview id={preview.id} focus={preview.focus} />;
     case "character":
       return <CharacterPreview id={preview.id} />;
     case "localQuiz":
@@ -202,12 +215,19 @@ function Documents({ docs, loading, error }: { docs: DocRow[]; loading: boolean;
 /* ───────────────────────── Per kind ───────────────────────── */
 
 /** Boi canh / nhan vat cua truong (Kho tu lieu). */
-function LocalItemPreview({ item }: { item: LocalItem }) {
+function LocalItemPreview({ item, focus }: { item: LocalItem; focus?: PreviewFocus }) {
   const docs = useLocalDocuments(item.type, item.id);
   const isContext = item.type === "CONTEXT";
+  const local = useTeacherLocalContent(isContext && focus === "story");
+  const cast = local.characters
+    .filter((c) => c.contextIds?.includes(item.id))
+    .map((c) => ({ id: c.id, name: c.name, title: c.title, imageUrl: c.imageUrl }));
   return (
     <>
-      <Cover src={item.imageUrl} alt={item.name} />
+      {isContext && focus && (
+        <FocusBlock focus={focus} title={item.name} script={item.storyScript} battleMap={item.battleMap} videoUrl={item.videoUrl} cast={cast} />
+      )}
+      {!(isContext && focus && focus !== "context") && <Cover src={item.imageUrl} alt={item.name} />}
       <Facts
         items={
           isContext
@@ -244,15 +264,18 @@ function LocalItemPreview({ item }: { item: LocalItem }) {
 }
 
 /** Boi canh HistoryTalk (GET /historical-contexts/{id}). */
-function EventPreview({ id }: { id: string }) {
+function EventPreview({ id, focus }: { id: string; focus?: PreviewFocus }) {
   const q = useEventDetail(id);
   const docs = useHistoricalDocuments(id);
+  const chars = useCharactersByContext(focus === "story" ? id : undefined);
   if (q.isLoading) return <Loading />;
   if (q.isError || !q.data) return <p className="text-sm text-[var(--accent-danger)]">{apiErrorMessage(q.error, "Không tải được sự kiện lịch sử.")}</p>;
   const e = q.data;
+  const cast = (chars.data ?? []).map((c) => ({ id: c.id, name: c.name, title: c.title, imageUrl: c.imageUrl ?? c.avatarUrl }));
   return (
     <>
-      <Cover src={e.imageUrl} alt={e.title} />
+      {focus && <FocusBlock focus={focus} title={e.title} script={e.storyScript} battleMap={e.battleMap} videoUrl={e.videoUrl} cast={cast} />}
+      {!(focus && focus !== "context") && <Cover src={e.imageUrl} alt={e.title} />}
       <Facts
         items={[
           ["Năm", e.yearLabel ?? yearText(e.year, e.beforeTCN)],
@@ -270,6 +293,108 @@ function EventPreview({ id }: { id: string }) {
         docs={(docs.data ?? []).map((d, i) => ({ id: d.documentId ?? d.id ?? String(i), title: d.title, content: d.content, type: d.type }))}
       />
     </>
+  );
+}
+
+type Cast = { id: string; name: string; title?: string | null; imageUrl?: string | null };
+
+/** The part of the event the assignment is about, shown first and playable from the drawer. */
+function FocusBlock({
+  focus,
+  title,
+  script: rawScript,
+  battleMap: rawMap,
+  videoUrl,
+  cast,
+}: {
+  focus: PreviewFocus;
+  title: string;
+  script: unknown;
+  battleMap: unknown;
+  videoUrl?: string | null;
+  cast: Cast[];
+}) {
+  const [playing, setPlaying] = React.useState(false);
+  const script: StoryScript | null = isStoryScript(rawScript) ? rawScript : null;
+  const map: BattleMap | null = isBattleMap(rawMap) ? rawMap : null;
+
+  if (focus === "story") {
+    if (!script) return <p className="text-sm text-content-muted">Sự kiện này chưa có kịch bản kể chuyện.</p>;
+    const stats = storyStats(script.nodes);
+    const choices = script.nodes.filter((n) => n.data.kind === "choice").length;
+    const quizzes = script.nodes.filter((n) => n.data.kind === "quiz").length;
+    return (
+      <Section title="Kịch bản kể chuyện học sinh sẽ đọc">
+        <div className="space-y-3 rounded-sm border border-[var(--border-strong)] p-3">
+          <p className="flex items-center gap-2 font-semibold text-content-heading">
+            <BookOpenText className="h-4 w-4 shrink-0 text-content-subtle" aria-hidden="true" /> {script.title || "Kịch bản chưa đặt tên"}
+          </p>
+          <p className="text-sm text-content-muted">
+            {stats.lines} lời thoại · {choices} lựa chọn · {quizzes} câu hỏi · khoảng {Math.max(1, Math.round(stats.seconds / 60))} phút
+          </p>
+          <button type="button" className="btn-crimson" onClick={() => setPlaying(true)}>
+            <Play className="h-4 w-4" aria-hidden="true" /> Xem thử kịch bản
+          </button>
+        </div>
+        {playing && (
+          // Inside the drawer: a modal drawer makes everything outside it inert.
+          <div className="fixed inset-0 z-[90] bg-black text-[#F5F2EA]" role="dialog" aria-modal="true" aria-label={script.title}>
+            <ContextStoryIntro script={script} contextTitle={title} characters={cast} onFinish={() => setPlaying(false)} onOpenChat={() => {}} autoStart />
+            <button type="button" className="btn-line absolute right-4 top-4 z-[95] bg-white/90" onClick={() => setPlaying(false)}>
+              Đóng xem thử
+            </button>
+          </div>
+        )}
+      </Section>
+    );
+  }
+
+  if (focus === "map") {
+    if (!map) return <p className="text-sm text-content-muted">Sự kiện này chưa có lược đồ trận đánh.</p>;
+    const phases = map.phases ?? [];
+    return (
+      <Section title="Lược đồ trận đánh học sinh sẽ vẽ lại">
+        <div className="space-y-3 rounded-sm border border-[var(--border-strong)] p-3">
+          {map.imageUrl && (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={map.imageUrl} alt={`Ảnh nền lược đồ ${title}`} className="max-h-56 w-full rounded-sm object-contain" />
+          )}
+          <p className="flex items-center gap-2 text-sm text-content-muted">
+            <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" /> {map.factions.length} phe · {map.symbols.length} ký hiệu · {phases.length} giai đoạn
+          </p>
+          {phases.length > 0 && (
+            <ol className="list-decimal space-y-0.5 pl-5 text-sm text-content-text">
+              {phases.map((ph) => (
+                <li key={ph.id}>{ph.title || "Chưa đặt tên"}</li>
+              ))}
+            </ol>
+          )}
+          <button type="button" className="btn-crimson" onClick={() => setPlaying(true)}>
+            <Play className="h-4 w-4" aria-hidden="true" /> Xem thử lược đồ
+          </button>
+        </div>
+        {playing && <BattlePreview value={map} title={title} legacyNarration="" onClose={() => setPlaying(false)} />}
+      </Section>
+    );
+  }
+
+  // Reading an event: its intro video, when there is one, plays right here.
+  if (!videoUrl) return null;
+  const embed = getYouTubeEmbedUrl(videoUrl);
+  return (
+    <Section title="Video giới thiệu">
+      {embed ? (
+        <iframe
+          className="aspect-video w-full rounded-sm border border-[var(--border-default)]"
+          src={embed}
+          title={`${title} video`}
+          allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+        />
+      ) : (
+        <video src={videoUrl} controls className="aspect-video w-full rounded-sm border border-[var(--border-default)] bg-black" />
+      )}
+    </Section>
   );
 }
 
