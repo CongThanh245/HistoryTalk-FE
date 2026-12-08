@@ -942,8 +942,8 @@ function EditorPreview({
     }
   };
 
-  const imageControls = (
-    <div className={foot}>
+  const imageActions = (
+    <>
       {/* Chi tai anh len (khong dan link ngoai): anh nam tren kho cua he thong. */}
       <div className="flex flex-wrap gap-2">
         <UploadButton
@@ -966,8 +966,9 @@ function EditorPreview({
           {err(image.errKey)}
         </p>
       )}
-    </div>
+    </>
   );
+  const imageControls = <div className={foot}>{imageActions}</div>;
 
   return (
     <div className="space-y-4">
@@ -1045,10 +1046,9 @@ function EditorPreview({
         </div>
       ) : (
         <>
-        <div className="grid gap-4 sm:grid-cols-[220px]">
-          <div className={card}>
-            <p className={head}>Thẻ nhân vật</p>
-            <div className="relative aspect-[3/4] bg-[var(--bg-deep)]">
+        {/* Picture on the left, what it is for and its buttons on the right (a lone 220px column left the rest empty). */}
+        <div className={cn(card, "flex flex-col sm:flex-row")}>
+            <div className="relative aspect-[3/4] w-full shrink-0 bg-[var(--bg-deep)] sm:w-48">
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
                 <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
@@ -1059,12 +1059,21 @@ function EditorPreview({
                 </div>
               )}
             </div>
-            <div className="px-3 py-2.5">
-              <p className="truncate font-semibold text-content-heading">{form.chr.name.trim() || "Tên nhân vật"}</p>
-              <p className="truncate text-sm text-[var(--text-secondary)]">{form.chr.title.trim() || "Chức vị"}</p>
+            <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+              <div>
+                <p className="text-sm font-semibold text-content-heading">Ảnh nhân vật</p>
+                <p className="mt-1 text-xs leading-5 text-content-muted">
+                  Ảnh dọc (tỉ lệ 3:4) hiện trên thẻ nhân vật, trong trò chuyện và khi gọi video. Nên chọn ảnh rõ mặt, nhân vật ở
+                  giữa khung.
+                </p>
+              </div>
+              <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
+                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-content-muted">Học sinh thấy</p>
+                <p className="truncate font-semibold text-content-heading">{form.chr.name.trim() || "Tên nhân vật"}</p>
+                <p className="truncate text-sm text-[var(--text-secondary)]">{form.chr.title.trim() || "Chức vị"}</p>
+              </div>
+              <div className="mt-auto space-y-2">{imageActions}</div>
             </div>
-            {imageControls}
-          </div>
         </div>
         {/* Same animated call portrait as the Content Admin's: school characters are characters too, so the same
             settings API applies. It needs the saved character and its uploaded image. */}
