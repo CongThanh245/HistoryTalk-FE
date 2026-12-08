@@ -958,7 +958,7 @@ export default function StaffQuizzesPage() {
         open={!!deleteTarget}
         onOpenChange={(o) => !o && setDeleteTarget(null)}
         title="Chuyển vào thùng rác?"
-        description={`Bộ đề "${deleteTarget?.title}" sẽ được chuyển vào thùng rác.`}
+        description={`Bộ đề "${deleteTarget?.title}" cùng các lượt làm bài và bài tập đang giao dùng bộ đề này sẽ được chuyển vào thùng rác.`}
         isPending={softDeleteQuiz.isPending}
         confirmLabel="Chuyển vào thùng rác"
         variant="danger"

@@ -238,7 +238,7 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
         onOpenChange={setDeleteQuiz}
         variant="danger"
         title={`Xóa bộ đề “${quiz.title}”?`}
-        description="Bài tập đã giao bằng bộ đề này có thể không làm tiếp được."
+        description="Bộ đề cùng các lượt làm bài và bài tập đang giao dùng bộ đề này sẽ được hủy và chuyển vào thùng rác."
         confirmLabel="Xóa bộ đề"
         onConfirm={() =>
           m.remove.mutate(quiz.quizId, {
