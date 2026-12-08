@@ -7,7 +7,7 @@ import { isStoryScript } from "@/features/story/story-script";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { toast } from "sonner";
-import { ArrowUpRight, BookMarked, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
+import { ArrowUpRight, BookMarked, BookOpenText, ChevronDown, MoreHorizontal, Globe, Image as ImageIcon, Lock, NotebookPen, Plus, Trash2, UserRound } from "lucide-react";
 
 import {
   DropdownMenu,
@@ -606,32 +606,47 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
   );
 }
 
-/** Story of a local context (one per context): links to the story editor for the teacher's own contexts. */
+/**
+ * Story of a local context (one per context): its title, as a link to the story editor for the teacher's own
+ * contexts (the arrow says it opens another page). A draft is marked "Nháp"; none invites writing one.
+ */
 function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolean }) {
   const script = isStoryScript(item.storyScript) ? item.storyScript : null;
   const state = !script ? "none" : script.status === "published" ? "published" : "draft";
-  // An empty one invites the action itself, so it reads as a button rather than a status.
-  const label =
-    // Not "Đã xuất bản": the "Trạng thái" column next to it already says that about the event itself.
-    state === "published" ? "Có kịch bản" : state === "draft" ? "Kịch bản nháp" : editable ? "+ Soạn kịch bản" : "Chưa có";
+  const title = script?.title?.trim() || "Kịch bản chưa đặt tên";
   const hint =
     state === "published"
-      ? "Học sinh xem kịch bản này thay cho video giới thiệu."
+      ? `${title} · đã xuất bản: học sinh xem kịch bản này thay cho video giới thiệu.`
       : state === "draft"
-        ? "Kịch bản chưa xuất bản nên học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong."
+        ? `${title} · bản nháp: học sinh chưa thấy. Mở trình soạn và bấm Xuất bản khi xong.`
         : "Soạn kịch bản kể chuyện cho sự kiện lịch sử này.";
-  const cls = cn(
-    "inline-flex whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold",
-    state === "published" && "border-[#3D6B63] bg-[#3D6B63] text-white",
-    state === "draft" && "border-[var(--border-strong)] text-content-heading",
-    state === "none" && "border-dashed border-[var(--border-strong)] text-content-muted",
+  if (state === "none") {
+    const cls = "inline-flex whitespace-nowrap rounded-full border border-dashed border-[var(--border-strong)] px-2.5 py-0.5 text-xs font-semibold text-content-muted";
+    return editable ? (
+      <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "transition-colors hover:border-[var(--text-primary)] hover:text-content-heading")}>
+        + Soạn kịch bản
+      </Link>
+    ) : (
+      <span className={cls}>Chưa có</span>
+    );
+  }
+  const body = (
+    <>
+      <BookOpenText className="size-4 shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
+      <span className="truncate">{title}</span>
+      {state === "draft" && (
+        <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1 text-[10.5px] font-semibold text-content-muted">Nháp</span>
+      )}
+      {editable && <ArrowUpRight className="size-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
+    </>
   );
+  const cls = "flex max-w-[220px] items-center gap-1.5 text-[13px] font-semibold text-content-heading";
   return editable ? (
-    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "transition-colors hover:border-[var(--text-primary)]")}>
-      {label}
+    <Link href={ROUTES.TEACHING.LOCAL_STORY(item.id)} title={hint} className={cn(cls, "group hover:text-[var(--accent-gold)] hover:underline underline-offset-4")}>
+      {body}
     </Link>
   ) : (
-    <span className={cls}>{label}</span>
+    <span className={cls} title={hint}>{body}</span>
   );
 }
 
