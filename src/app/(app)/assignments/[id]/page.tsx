@@ -5,6 +5,7 @@
 // - CONTEXT_READING: mo truc tiep EventDetailModal (ca Global lan Local Context) kem AssignmentWorkBar tien do & nop bai.
 // - AI_CHAT_ROLEPLAY: mo trang chat kem ?assignmentId= de co thanh tien do, tao phien moi sach va nop ngay tai cho.
 import * as React from "react";
+import { QuizSessionSkeleton } from "@/components/quiz/QuizSessionSkeleton";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -1129,15 +1130,7 @@ function AssignmentQuizRunner({
     );
   }
   if (!session || !quiz.data) {
-    return (
-      <p className="flex items-center gap-2 text-sm text-content-muted">
-        <Loader2
-          className="h-4 w-4 animate-spin text-[var(--accent-gold)]"
-          aria-hidden="true"
-        />{" "}
-        Đang chuẩn bị câu hỏi...
-      </p>
-    );
+    return <QuizSessionSkeleton />;
   }
   return (
     <div className="space-y-3">

@@ -1,7 +1,8 @@
 "use client";
 
 import React, { useState, useCallback, useMemo } from "react";
-import { Loader2, PanelLeftOpen, PanelLeftClose } from "lucide-react";
+import { QuizSessionSkeleton } from "./QuizSessionSkeleton";
+import { PanelLeftOpen, PanelLeftClose } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import axios from "axios";
@@ -258,14 +259,8 @@ export function QuizFlow({ quiz: initialQuiz }: QuizFlowProps) {
 
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
-            <div className="flex flex-col items-center justify-center gap-3 h-full bg-[var(--bg-content)]">
-              <Loader2
-                size={28}
-                className="animate-spin text-accent-gold"
-              />
-              <p className="text-sm text-content-muted">
-                Đang chuẩn bị câu hỏi...
-              </p>
+            <div className="h-full bg-[var(--bg-content)] px-5 py-6 md:px-8">
+              <QuizSessionSkeleton />
             </div>
           ) : phase === "detail" ? (
             <QuizDetailPage quiz={currentQuiz} onStart={handleStart} />
