@@ -645,7 +645,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             {formResize.handle}
             <div className="shrink-0 border-b border-[var(--card-light-border)] px-6">
               {/* Wraps instead of scrolling: with a hidden scrollbar the last tab was cut ("6. Người xe") with no hint. */}
-              <TabsList className="flex h-auto min-h-11 w-full flex-wrap justify-start gap-x-4 gap-y-0 px-0 py-0 [&>button]:h-11 [&>button]:text-[13px]">
+              <TabsList className="flex h-auto min-h-11 w-full flex-wrap justify-start gap-x-6 gap-y-0 px-1 py-0 [&>button]:h-11 [&>button]:px-1 [&>button]:text-[13px]">
                 {tabItems}
               </TabsList>
             </div>
