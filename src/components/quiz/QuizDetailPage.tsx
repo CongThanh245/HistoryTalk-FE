@@ -99,7 +99,7 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
   return (
     <main className="min-h-full px-5 pb-7 pt-2.5 md:px-8 bg-[var(--bg-content)]">
       {/* Same row as the list toggle in the top-left corner. */}
-      <div className="mb-4 pl-10">
+      <div className="mb-2 pl-10">
         <button
           type="button"
           onClick={() => router.back()}
@@ -111,10 +111,10 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
       </div>
       <div className="mx-auto max-w-4xl">
 
-        <section className="relative rounded-xl border border-border-card bg-[var(--bg-surface)] p-5 md:p-8">
+        <section className="relative rounded-xl border border-border-card bg-[var(--bg-surface)] p-5 md:p-7">
           <div className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_300px] lg:items-start">
             <div>
-              <div className="mb-4 flex flex-wrap gap-2">
+              <div className="mb-3 flex flex-wrap gap-2">
                 <span className="rounded-full bg-[var(--status-neutral-bg)] px-2.5 py-0.5 text-xs font-medium text-content-heading">
                   {ERA_LABELS[quiz.era] ?? quiz.era}
                 </span>
@@ -156,26 +156,14 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
                 </div>
               ) : null}
 
-              <div className="mt-6 grid grid-cols-2 gap-2 sm:grid-cols-3">
-                {[
-                  { label: "Lượt làm", value: quiz.playCount.toLocaleString("vi-VN") },
-                  ...(quiz.userPlayCount
-                    ? [{ label: "Bạn đã làm", value: `${quiz.userPlayCount} lần` }]
-                    : []),
-                ].map((item) => (
-                  <div
-                    key={item.label}
-                    className="rounded-lg border border-border-card bg-[var(--bg-elevated)] px-4 py-3"
-                  >
-                    <p className="text-[13px] text-[var(--text-secondary)]">
-                      {item.label}
-                    </p>
-                    <p className="mt-1 text-lg font-bold leading-tight tabular-nums text-content-heading">
-                      {item.value}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <p className="mt-3 text-sm text-content-muted">
+                <b className="tabular-nums text-content-heading">{quiz.playCount.toLocaleString("vi-VN")}</b> lượt làm
+                {quiz.userPlayCount ? (
+                  <>
+                    {" · "}bạn đã làm <b className="tabular-nums text-content-heading">{quiz.userPlayCount}</b> lần
+                  </>
+                ) : null}
+              </p>
 
               {quiz.contextId && <QuizEventCard contextId={quiz.contextId} />}
 
@@ -209,26 +197,21 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
               )}
             </div>
 
+            {/* Kept short so "Bắt đầu làm bài" shows without scrolling on a laptop screen. */}
             <aside className="rounded-xl border border-border-card bg-[var(--bg-elevated)] p-5 lg:sticky lg:top-6">
               <div className="flex items-center gap-3">
-                <Mascot mood="happy" size={52} />
-                <p className="text-lg font-semibold text-content-heading">
-                  Sẵn sàng làm bài?
-                </p>
+                <Mascot mood="happy" size={40} />
+                <p className="text-lg font-semibold text-content-heading">Sẵn sàng làm bài?</p>
               </div>
-              <p className="mt-2 text-sm leading-6 text-content-muted">
-                Chọn giới hạn thời gian nếu muốn làm bài theo đồng hồ đếm ngược.
+              <p className="mt-2 text-[13px] leading-5 text-content-muted">
+                Nộp bài xong mới hiện đáp án đúng/sai, giống thi thật.
                 {quiz.durationSeconds ? (
-                  <> Gợi ý: <b>{Math.round(quiz.durationSeconds / 60)} phút</b>.</>
+                  <> Thời gian gợi ý: <b>{Math.round(quiz.durationSeconds / 60)} phút</b>.</>
                 ) : null}
               </p>
 
-              <p className="mt-3 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-[13px] leading-5 text-content-muted">
-                Nộp bài xong mới hiện đáp án đúng/sai, giống thi thật.
-              </p>
-
-              <p className="mt-5 text-[13.5px] font-semibold text-content-heading">Thời gian</p>
-              <div role="group" aria-label="Giới hạn thời gian" className="mt-2 grid grid-cols-2 gap-2">
+              <p className="mt-4 text-[13.5px] font-semibold text-content-heading">Giới hạn thời gian</p>
+              <div role="group" aria-label="Giới hạn thời gian" className="mt-2 grid grid-cols-4 gap-1.5">
                 {TIME_PRESETS.map((preset) => {
                   const active = selectedTime === preset.seconds && customMinutes.trim() === "";
                   return (
@@ -241,7 +224,7 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
                         setCustomMinutes("");
                       }}
                       className={cn(
-                        "h-10 rounded-lg border text-sm transition-colors first:col-span-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]",
+                        "h-9 rounded-lg border text-[13px] transition-colors first:col-span-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent-gold)]",
                         active
                           ? "border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)] font-semibold text-content-heading"
                           : "border-[var(--border-default)] bg-[var(--bg-surface)] font-medium text-[var(--text-secondary)] hover:border-[var(--border-strong)] hover:text-content-heading",
@@ -253,23 +236,23 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
                 })}
               </div>
 
-              <label className="mt-3 block">
-                <span className="text-[13px] text-[var(--text-secondary)]">
-                  Hoặc nhập số phút
-                </span>
+              <label className="mt-2 flex items-center gap-2 text-[13px] text-[var(--text-secondary)]">
+                <span className="shrink-0">Hoặc</span>
                 <input
                   type="number"
                   min={1}
                   value={customMinutes}
                   onChange={(event) => setCustomMinutes(event.target.value)}
-                  placeholder="Ví dụ: 20"
-                  className="mt-1 h-10 w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-sm text-content-heading outline-none transition-colors focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/20"
+                  placeholder="20"
+                  aria-label="Số phút tự chọn"
+                  className="h-9 w-full min-w-0 rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 text-sm text-content-heading outline-none transition-colors focus:border-[var(--accent-gold)] focus:ring-2 focus:ring-[var(--accent-gold)]/20"
                 />
+                <span className="shrink-0">phút</span>
               </label>
 
               <button
                 onClick={() => onStart(resolvedLimitedTime)}
-                className="btn-crimson mt-5 h-12 w-full"
+                className="btn-crimson mt-4 h-11 w-full"
               >
                 Bắt đầu làm bài
               </button>
