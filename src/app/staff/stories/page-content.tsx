@@ -34,5 +34,10 @@ export default function StoriesPageContent() {
     }),
     [],
   );
-  return <StoryListPage source={source} />;
+  // Same frame as the other staff pages (StaffShell): side padding, at most 1600px wide.
+  return (
+    <div className="max-w-[1600px] px-6 lg:px-10">
+      <StoryListPage source={source} />
+    </div>
+  );
 }

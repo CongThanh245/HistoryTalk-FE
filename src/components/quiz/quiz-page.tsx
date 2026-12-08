@@ -251,7 +251,7 @@ export function QuizPageClient() {
               </div>
 
               {quizzesLoading ? (
-                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4", hasHistory ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4")} aria-busy="true" aria-label="Đang tải bộ đề">
+                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4", hasHistory ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")} aria-busy="true" aria-label="Đang tải bộ đề">
                   {Array.from({ length: 6 }, (_, i) => (
                     <div key={i} className="space-y-3 rounded-xl border border-border-card bg-[var(--bg-surface)] p-4">
                       <div className="flex items-center gap-2">
@@ -275,7 +275,7 @@ export function QuizPageClient() {
                   </p>
                 </div>
               ) : (
-                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4", hasHistory ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4")}>
+                <div className={cn("grid grid-cols-1 gap-3 sm:grid-cols-2 md:gap-4", hasHistory ? "xl:grid-cols-3" : "lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5")}>
                   {filteredQuizzes.map((quiz, index) => (
                     <div
                       key={quiz.quizId}

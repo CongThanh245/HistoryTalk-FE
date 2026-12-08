@@ -260,7 +260,8 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 md:px-8 md:py-8">
+    // No width of its own: the page frame (teacher app or staff shell) sets it, as for the other list pages.
+    <div className="py-6 md:py-8">
       {/* Same page heading as the other staff pages (ArchiveHeading), with the page's action on the right. */}
       <div className="flex flex-wrap items-end gap-4">
         <ArchiveHeading as="h1" title={source.title} description={source.description} className="mb-0 min-w-0 flex-1" />
@@ -304,7 +305,7 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
           </button>
         </div>
       ) : (
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-4">
           {entries === null
             ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[340px] animate-pulse rounded-md bg-[var(--bg-deep)]" />)
             : visible.map((e) => (

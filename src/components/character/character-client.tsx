@@ -173,7 +173,7 @@ function TileSkeleton() {
 }
 
 // Same columns as the original catalog, so the 3:4 portraits (art with calligraphy) show whole, uncropped.
-const GRID = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4";
+const GRID = "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5";
 
 const VIEW_OPTIONS = [
   { mode: "grid", icon: LayoutGrid, label: "Dạng lưới" },
