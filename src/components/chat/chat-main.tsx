@@ -809,10 +809,16 @@ export function ChatMain({
     setIsStreaming(true);
     setStreamingMessage("");
 
-    // Queue for smooth typing effect
+    // Smooth reveal of the streamed reply: driven by animation frames and time (not a fixed 72 ms tick), word by
+    // word, ~40 characters a second at rest and faster when text piles up, so the bubble never trails the stream
+    // (or the voice) by much. When the stream ends, the rest keeps flowing and the message is finalised only after.
     let localQueue = "";
-    let isTyping = false;
-    let typingInterval: NodeJS.Timeout;
+    let revealFrame = 0;
+    let lastFrame = 0;
+    let carry = 0;
+    let pendingText = "";
+    let lastFlush = 0;
+    let finishAfterDrain: (() => void) | null = null;
 
     // Buffer for streaming speech chunk-by-chunk
     let sentenceBuffer = "";
@@ -821,38 +827,55 @@ export function ChatMain({
     // Only split on sentence endings (. ! ? \n) to avoid unnatural TTS pauses between commas
     const punctuationRegex = /([.!?\n]+)/;
 
-    const processQueue = () => {
-      if (isTyping) return;
-      isTyping = true;
-      typingInterval = setInterval(() => {
-        if (localQueue.length > 0) {
-          // If the head of localQueue starts with an image markdown tag, emit it atomically so it pops immediately
-          if (localQueue.startsWith("![")) {
-            const closeParenIdx = localQueue.indexOf(")");
-            if (closeParenIdx !== -1) {
-              const imgMarkdown = localQueue.substring(0, closeParenIdx + 1);
-              localQueue = localQueue.substring(closeParenIdx + 1);
-              setStreamingMessage((prev) => prev + imgMarkdown);
-              return;
-            }
-          }
+    /** How many characters to show next: whole words, an image tag at once, never half of one. */
+    const nextSlice = (wanted: number) => {
+      if (localQueue.startsWith("![")) {
+        const close = localQueue.indexOf(")");
+        return close === -1 ? 0 : close + 1;
+      }
+      let n = Math.min(wanted, localQueue.length);
+      const img = localQueue.indexOf("![");
+      if (img > 0 && img < n) return img;
+      // Finish the word in progress (up to 12 more characters) so words appear whole.
+      const space = localQueue.slice(n, n + 12).search(/\s/);
+      if (space >= 0) n += space + 1;
+      return Math.min(n, localQueue.length);
+    };
 
-          // Dynamic typing speed: if queue is large, type faster to catch up
-          let charsToTake = 1;
-          const nextImgIdx = localQueue.indexOf("![");
-          if (nextImgIdx > 0 && nextImgIdx < 8) {
-            charsToTake = nextImgIdx;
-          } else {
-            if (localQueue.length > 40) charsToTake = 2;
-            if (localQueue.length > 100) charsToTake = 4;
-            if (localQueue.length > 250) charsToTake = 8;
-          }
-          
-          const textToAdd = localQueue.substring(0, charsToTake);
-          localQueue = localQueue.substring(charsToTake);
-          setStreamingMessage((prev) => prev + textToAdd);
+    const revealStep = (now: number) => {
+      const dt = lastFrame ? Math.min(100, now - lastFrame) : 16;
+      lastFrame = now;
+      if (localQueue.length > 0) {
+        carry += ((40 + localQueue.length * 1.5) * dt) / 1000;
+        const n = carry >= 1 ? nextSlice(Math.floor(carry)) : 0;
+        if (n > 0) {
+          pendingText += localQueue.slice(0, n);
+          localQueue = localQueue.slice(n);
+          carry = Math.max(0, carry - n);
         }
-      }, 72); // 72ms delay for 1.25x faster typing effect
+      }
+      // At most ~30 renders a second: the bubble re-parses its markdown on each.
+      if (pendingText && (now - lastFlush > 33 || localQueue.length === 0)) {
+        const add = pendingText;
+        pendingText = "";
+        lastFlush = now;
+        setStreamingMessage((prev) => prev + add);
+      }
+      if (localQueue.length === 0 && !pendingText && finishAfterDrain) {
+        const finish = finishAfterDrain;
+        finishAfterDrain = null;
+        revealFrame = 0;
+        finish();
+        return;
+      }
+      revealFrame = requestAnimationFrame(revealStep);
+    };
+
+    const startReveal = () => {
+      if (!revealFrame) {
+        lastFrame = 0;
+        revealFrame = requestAnimationFrame(revealStep);
+      }
     };
 
     chatService.sendMessageStream(
@@ -860,7 +883,7 @@ export function ChatMain({
       content,
       (chunk) => {
         localQueue += chunk;
-        processQueue();
+        startReveal();
 
         // Streaming voice logic: speak phrases as soon as punctuation is detected
         // Complete image tags are never spoken; drop them first so their "!" and ".jpg" can't act as sentence breaks.
@@ -882,8 +905,13 @@ export function ChatMain({
         }
       },
       (resData) => {
-        // Ensure the remaining queue is flushed quickly before ending
-        clearInterval(typingInterval);
+        // Speak any remaining buffer now: the voice should not wait for the text to finish appearing.
+        if (sentenceBuffer.trim().length > 0) {
+          enqueueSpeech(sentenceBuffer.trim());
+          sentenceBuffer = "";
+        }
+        // The text still queued keeps flowing; the message is finalised once it has all appeared.
+        const finish = () => {
         setIsStreaming(false);
         setOptimisticMessages([]);
         setSuggestedQuestions(resData.suggestedQuestions || []);
@@ -897,11 +925,6 @@ export function ChatMain({
            completionTokens: resData.completionTokens || 0,
            messageType: msgType
         }));
-
-        // Speak any remaining buffer when stream finishes
-        if (sentenceBuffer.trim().length > 0) {
-           enqueueSpeech(sentenceBuffer.trim());
-        }
 
         const newAssistantMsg: ChatMessage = {
           id: `ai-${Date.now()}`,
@@ -929,8 +952,14 @@ export function ChatMain({
           }),
         );
         invalidateTokenBalance(qc);
+        };
+        finishAfterDrain = finish;
+        startReveal();
       },
       (err: unknown) => {
+        if (revealFrame) cancelAnimationFrame(revealFrame);
+        revealFrame = 0;
+        finishAfterDrain = null;
         setIsStreaming(false);
         setOptimisticMessages((prev) =>
           prev.filter((m) => m.id !== tempUserMsg.id),
