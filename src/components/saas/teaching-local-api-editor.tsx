@@ -384,6 +384,13 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const saveChecked = (publish?: boolean) =>
     storyChecked && sharingDirty ? void cascade.guard([item!.id], "lưu", () => void save(publish)) : void save(publish);
 
+  // Uploads only fill the form: say which button at the bottom keeps them (it differs between create and edit).
+  const saveHint = !item
+    ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.`
+    : published || state === "HIDDEN"
+      ? "Bấm «Lưu thay đổi» ở cuối trang để cập nhật."
+      : "Bấm «Lưu & xuất bản» ở cuối trang để cập nhật.";
+
   const actions = published ? (
     <>
       <button type="button" className="btn-crimson disabled:opacity-60" onClick={() => saveChecked()} disabled={busy}>
@@ -544,6 +551,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               }
               video={kind === "CONTEXT" ? { value: form.ctx.videoUrl, onChange: (videoUrl) => patchCtx({ videoUrl }), errKey: "videoUrl", label: "Video sự kiện lịch sử" } : undefined}
               itemId={item?.id}
+              saveHint={saveHint}
             />
           </StaffFormSection>
 
@@ -913,12 +921,15 @@ function EditorPreview({
   image,
   video,
   itemId,
+  saveHint,
 }: {
   kind: LocalKind;
   form: FormState;
   err: ErrFn;
   image: UrlSlot;
   video?: UrlSlot;
+  /** What to press so an upload is kept. */
+  saveHint: string;
   /** Saved item: a context's video goes straight to it (old file replaced); a character's call portrait needs it. */
   itemId?: string;
 }) {
@@ -958,6 +969,7 @@ function EditorPreview({
           maxMb={IMAGE_MAX_MB}
           upload={(file, onProgress) => localContentService.uploadImage(file, onProgress)}
           onUploaded={image.onChange}
+          savedHint={saveHint}
         />
         {img && (
           <button type="button" className="btn-line shrink-0 text-[var(--accent-danger)]" onClick={() => image.onChange("")}>
@@ -1024,6 +1036,8 @@ function EditorPreview({
                       itemId ? localContentService.uploadContextVideo(itemId, file, onProgress) : localContentService.uploadVideo(file, onProgress)
                     }
                     onUploaded={video.onChange}
+                    // A saved context gets its video straight away; a new one keeps it once created.
+                    savedHint={itemId ? "Video đã được lưu vào sự kiện lịch sử." : saveHint.replace("Ảnh", "Video")}
                   />
                   {videoUrl && (
                     <button
@@ -1240,6 +1254,7 @@ function UploadButton({
   upload,
   onUploaded,
   disabled,
+  savedHint,
 }: {
   label: string;
   accept: string;
@@ -1247,6 +1262,8 @@ function UploadButton({
   upload: (file: File, onProgress: (p: number) => void) => Promise<string>;
   onUploaded: (url: string) => void;
   disabled?: boolean;
+  /** Shown under "Đã tải lên": what keeps the file. */
+  savedHint?: string;
 }) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [progress, setProgress] = React.useState<number | null>(null);
@@ -1260,7 +1277,7 @@ function UploadButton({
     setProgress(0);
     try {
       onUploaded(await upload(file, setProgress));
-      toast.success("Đã tải lên", { description: "Bấm Lưu để cập nhật nội dung." });
+      toast.success("Đã tải lên", { description: savedHint });
     } catch (error) {
       toast.error(apiErrorMessage(error, error instanceof Error ? error.message : "Tải lên thất bại. Vui lòng thử lại."));
     } finally {
