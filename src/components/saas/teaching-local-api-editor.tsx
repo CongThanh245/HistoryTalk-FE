@@ -32,6 +32,7 @@ import {
   useTeacherLocalContent,
 } from "@/features/saas/hooks-local-content";
 import { LOCAL_ERA_OPTIONS, LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
+import { eraOptionLabel } from "@/constants/eras";
 import { validateCharacterDraft, validateContextDraft } from "@/lib/utils/content-validation";
 import { isValidUrl } from "@/lib/utils/url";
 import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
@@ -1101,7 +1102,7 @@ function EditorPreview({
 type ErrFn = (k: string) => string | null;
 
 // Thoi dai bat buoc: "Chọn thời đại" chi la placeholder, khong phai mot lua chon chon duoc.
-const ERA_OPTIONS = LOCAL_ERA_OPTIONS as { value: LocalEra; label: string }[];
+const ERA_OPTIONS = (LOCAL_ERA_OPTIONS as { value: LocalEra; label: string }[]).map((o) => ({ ...o, label: eraOptionLabel(o.value, o.label) }));
 
 function BcCheckbox({ id, checked, onChange }: { id: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (

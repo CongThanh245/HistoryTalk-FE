@@ -15,6 +15,7 @@ import {
   BookOpen,
   CheckCircle2,
   Info,
+  ListChecks,
   Loader2,
   Map as MapIcon,
   Play,
@@ -24,6 +25,7 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
+import { Mascot } from "@/components/mascot/Mascot";
 import { toast } from "sonner";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
@@ -459,6 +461,24 @@ function AssignmentDetail({
           )}
         </dl>
 
+        {a.assignmentType === "QUIZ_TEST" && (
+          <div>
+            <p className="text-[13.5px] font-semibold text-content-heading">Cách làm bài</p>
+            <ol className="mt-2 space-y-1.5">
+              {[
+                { icon: ListChecks, text: "Đọc câu hỏi và chọn đáp án; đổi đáp án thoải mái trước khi nộp." },
+                { icon: Send, text: "Bấm nộp khi xong. Bài được nộp cho thầy cô ngay." },
+                { icon: CheckCircle2, text: "Điểm = số câu đúng / tổng số câu × 10, kèm đáp án đúng của từng câu." },
+              ].map(({ icon: Icon, text }) => (
+                <li key={text} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
+                  <Icon className="mt-1 h-4 w-4 shrink-0 text-[var(--gold-on-light)]" aria-hidden="true" />
+                  {text}
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
+
         {a.description && (
           <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
             <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">
@@ -473,9 +493,12 @@ function AssignmentDetail({
         </div>
 
         <aside className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
-          <p className="mb-3 text-[15px] font-semibold text-content-heading">
-            {a.submissionStatus === "SUBMITTED" || a.submissionStatus === "LATE_SUBMITTED" ? "Bài đã nộp" : "Sẵn sàng làm bài?"}
-          </p>
+          <div className="mb-4 flex items-center gap-3">
+            <Mascot mood={a.submissionStatus === "SUBMITTED" || a.submissionStatus === "LATE_SUBMITTED" ? "happy" : "idle"} size={40} />
+            <p className="text-lg font-semibold text-content-heading">
+              {a.submissionStatus === "SUBMITTED" || a.submissionStatus === "LATE_SUBMITTED" ? "Bài đã nộp" : "Sẵn sàng làm bài?"}
+            </p>
+          </div>
           <AssignmentActions
             assignment={a}
             localContextLoading={localContext.isLoading}
@@ -815,13 +838,13 @@ function AssignmentActions({
             if (await ensureStarted()) submitWith({ quizSessionId: prev.sessionId });
           }}
         >
-          <Send className="h-4 w-4" aria-hidden="true" /> Nộp lần làm trước (
-          {prev.score}/{prev.totalQuestions} câu đúng)
+          <Send className="h-4 w-4" aria-hidden="true" /> Nộp lần trước · {prev.score}/{prev.totalQuestions} câu đúng
         </button>
       );
     }
-    hint =
-      "Làm xong và bấm nộp là bài được nộp luôn, sau đó bạn có thể xem lại đáp án chi tiết. Điểm = số câu đúng / tổng số câu × 10.";
+    hint = prev
+      ? "Làm lại để cải thiện điểm, hoặc nộp luôn kết quả lần trước."
+      : "Bấm nộp là bài được nộp luôn.";
   } else if (type === "AI_CHAT_ROLEPLAY") {
     const chat = evidence.data?.chat;
     const exam = evidence.data?.exam;
@@ -960,14 +983,15 @@ function AssignmentActions({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-2">
+    <div className="space-y-3">
+      {/* Stacked, full width: a long label ("Nộp lần trước · 2/10 câu đúng") no longer sits ragged beside the first. */}
+      <div className="flex flex-col gap-2 [&>a]:w-full [&>a]:justify-center [&>button]:w-full [&>button]:justify-center">
         {primary}
         {secondary}
       </div>
-      <p className="text-[12px] text-content-muted">{hint}</p>
+      <p className="text-[13px] leading-5 text-content-muted">{hint}</p>
       {late && (
-        <p className="text-[12px] text-[var(--accent-danger)]">
+        <p className="rounded-sm bg-[var(--bg-surface)] px-3 py-2 text-[13px] leading-5 text-[var(--accent-danger)]">
           Đã quá hạn: bài nộp bây giờ sẽ tính là nộp muộn.
         </p>
       )}

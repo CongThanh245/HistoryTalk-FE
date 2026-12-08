@@ -45,15 +45,16 @@ import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
 import { toast } from "sonner";
 import { FORM_TABS, type FormTabKey, type StaffContextDetailViewProps } from "./staff-context-detail-view.types";
 import { useStaffContextDetailView } from "./use-staff-context-detail-view";
+import { eraOptionLabel } from "@/constants/eras";
 
 export type { ContextDraft } from "./staff-context-detail-view.types";
 export { EMPTY_CONTEXT_DRAFT } from "./staff-context-detail-view.types";
 
 const ERA_OPTIONS = [
-  { value: "ANCIENT" as const, label: "Cổ đại" },
-  { value: "MEDIEVAL" as const, label: "Trung đại" },
-  { value: "MODERN" as const, label: "Cận đại" },
-  { value: "CONTEMPORARY" as const, label: "Hiện đại" },
+  { value: "ANCIENT" as const, label: eraOptionLabel("ANCIENT", "Cổ đại") },
+  { value: "MEDIEVAL" as const, label: eraOptionLabel("MEDIEVAL", "Trung đại") },
+  { value: "MODERN" as const, label: eraOptionLabel("MODERN", "Cận đại") },
+  { value: "CONTEMPORARY" as const, label: eraOptionLabel("CONTEMPORARY", "Hiện đại") },
 ];
 
 // Mirrors config.storage.mediaMaxUploadMb on the backend — Supabase's

@@ -40,13 +40,14 @@ import type { TrashItem } from "@/services/trash.service";
 type TrashRow = TrashItem & { detail?: HistoricalEvent };
 import { cn } from "@/lib/utils/cn";
 import { FetchingBadge } from "@/components/commons/fetching-indicator";
+import { eraOptionLabel } from "@/constants/eras";
 
 // Constants for Select Options
 const ERA_OPTIONS = [
-  { value: "ANCIENT" as const, label: "Cổ đại" },
-  { value: "MEDIEVAL" as const, label: "Trung đại" },
-  { value: "MODERN" as const, label: "Cận đại" },
-  { value: "CONTEMPORARY" as const, label: "Hiện đại" },
+  { value: "ANCIENT" as const, label: eraOptionLabel("ANCIENT", "Cổ đại") },
+  { value: "MEDIEVAL" as const, label: eraOptionLabel("MEDIEVAL", "Trung đại") },
+  { value: "MODERN" as const, label: eraOptionLabel("MODERN", "Cận đại") },
+  { value: "CONTEMPORARY" as const, label: eraOptionLabel("CONTEMPORARY", "Hiện đại") },
 ];
 
 const publishStatusSorting: SortingFn<HistoricalEvent> = (rowA, rowB, columnId) => {
@@ -504,7 +505,7 @@ export default function StaffContextsPage() {
                 { value: "all", label: "Mọi thời đại" },
                 ...ERA_OPTIONS,
               ]}
-              className="w-full rounded-sm sm:w-[150px]"
+              className="w-full rounded-sm sm:w-[210px]"
             />
         </div>
 

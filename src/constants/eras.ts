@@ -42,3 +42,20 @@ export function mapEraLabel(backendEra?: string): string {
   const key = backendEra.toLowerCase() as EventEra;
   return ERA_CONFIG[key]?.label ?? backendEra;
 }
+
+/**
+ * The span of each era as Vietnamese history textbooks divide it, shown beside the era where one is picked so the
+ * author knows which to choose (938 Bạch Đằng, 1858 the French attack on Đà Nẵng, 1945 independence).
+ */
+export const ERA_SPAN: Record<EventEraBackend, string> = {
+  ANCIENT: "trước 938",
+  MEDIEVAL: "938 – 1858",
+  MODERN: "1858 – 1945",
+  CONTEMPORARY: "1945 – nay",
+};
+
+/** "Trung đại (938 – 1858)" for an era picker; the label alone when the era is unknown. */
+export function eraOptionLabel(era: string, label: string): string {
+  const span = ERA_SPAN[era.toUpperCase() as EventEraBackend];
+  return span ? `${label} (${span})` : label;
+}

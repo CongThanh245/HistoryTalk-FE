@@ -72,6 +72,7 @@ import { hasValidationErrors, validateContextDraft } from "@/lib/utils/content-v
 import { FORM_TABS, type FormTabKey, type StaffCharacterDetailViewProps } from "./staff-character-detail-view.types";
 import { useStaffCharacterDetailView } from "./use-staff-character-detail-view";
 import { useResizableWidth } from "@/hooks/use-resizable-width";
+import { eraOptionLabel } from "@/constants/eras";
 
 export type { CharacterDraft } from "./staff-character-detail-view.types";
 
@@ -1174,10 +1175,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                     <SelectValue placeholder="Chọn thời đại" />
                                   </SelectTrigger>
                                   <SelectContent>
-                                    <SelectItem value="ANCIENT">Cổ đại</SelectItem>
-                                    <SelectItem value="MEDIEVAL">Trung đại</SelectItem>
-                                    <SelectItem value="MODERN">Cận đại</SelectItem>
-                                    <SelectItem value="CONTEMPORARY">Hiện đại</SelectItem>
+                                    <SelectItem value="ANCIENT">{eraOptionLabel("ANCIENT", "Cổ đại")}</SelectItem>
+                                    <SelectItem value="MEDIEVAL">{eraOptionLabel("MEDIEVAL", "Trung đại")}</SelectItem>
+                                    <SelectItem value="MODERN">{eraOptionLabel("MODERN", "Cận đại")}</SelectItem>
+                                    <SelectItem value="CONTEMPORARY">{eraOptionLabel("CONTEMPORARY", "Hiện đại")}</SelectItem>
                                   </SelectContent>
                                 </Select>
                                 <ValidationErrorText message={quickErrors.era} />
