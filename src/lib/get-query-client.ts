@@ -11,7 +11,10 @@ function makeQueryClient() {
         staleTime: 1000 * 60 * 5, // 5 phút
         gcTime: 1000 * 60 * 10, // 10 phút
         refetchOnWindowFocus: false, // ← tắt global
-        refetchOnMount: false, // ← tắt global
+        // Opening a page refetches only data that is stale: older than staleTime, or invalidated by a change made
+        // elsewhere (cancel on a detail page, delete, publish…). With `false`, such a list came back from the cache
+        // unchanged until a full reload (a cancelled assignment still showed as "Đang giao").
+        refetchOnMount: true,
         refetchOnReconnect: false, // ← tắt global
         retry: 1, // ← retry 1 lần nếu fail
       },
