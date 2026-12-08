@@ -213,8 +213,8 @@ function SpeakerPicker({ value, onChange, narrator = true }: {
 }
 
 /**
- * The story's main narrator as portrait cards: the panel has room for the character's picture, which the small
- * chip (22px avatar) cropped away. One character fills the width; several share two columns.
+ * The story's main narrator as small portrait cards, three to a row, so a cast of several still fits beside the
+ * rest of the settings (the full title is in the tooltip).
  */
 function NarratorPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
   const cast = useStoryEditor((s) => s.cast);
@@ -226,9 +226,8 @@ function NarratorPicker({ value, onChange }: { value: string | null; onChange: (
       </p>
     );
   }
-  const single = characters.length === 1;
   return (
-    <div className={cn("grid gap-2", single ? "grid-cols-1" : "grid-cols-2")}>
+    <div className="grid grid-cols-3 gap-1.5">
       {characters.map((c) => {
         const active = value === c.id;
         return (
@@ -237,24 +236,24 @@ function NarratorPicker({ value, onChange }: { value: string | null; onChange: (
             type="button"
             onClick={() => onChange(c.id)}
             aria-pressed={active}
+            title={c.title ? `${c.name} · ${c.title}` : c.name}
             className={cn(
               "group flex cursor-pointer flex-col overflow-hidden rounded-sm border text-left transition-colors",
               active ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
             )}
           >
-            <span className={cn("grid place-items-end justify-center bg-[var(--bg-deep)]", single ? "h-56" : "h-36")}>
+            <span className="grid h-24 place-items-end justify-center bg-[var(--bg-deep)]">
               {c.portraitUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={c.portraitUrl} alt="" className="h-full w-full object-contain object-bottom" />
               ) : (
-                <span className="mb-4">
-                  <CharacterAvatar character={c} size={single ? 96 : 64} />
+                <span className="mb-2">
+                  <CharacterAvatar character={c} size={48} />
                 </span>
               )}
             </span>
-            <span className={cn("px-2.5 py-2", active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-[var(--bg-elevated)]")}>
-              <span className="block truncate text-[13px] font-semibold">{c.name}</span>
-              {c.title && <span className={cn("block truncate text-[11.5px]", active ? "opacity-80" : "text-[var(--text-muted)]")}>{c.title}</span>}
+            <span className={cn("px-1.5 py-1", active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-[var(--bg-elevated)]")}>
+              <span className="block truncate text-[12px] font-semibold">{c.name}</span>
             </span>
           </button>
         );
