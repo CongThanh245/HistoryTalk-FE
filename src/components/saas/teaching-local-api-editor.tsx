@@ -1078,11 +1078,6 @@ function EditorPreview({
                   giữa khung.
                 </p>
               </div>
-              <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
-                <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-content-muted">Học sinh thấy</p>
-                <p className="truncate font-semibold text-content-heading">{form.chr.name.trim() || "Tên nhân vật"}</p>
-                <p className="truncate text-sm text-[var(--text-secondary)]">{form.chr.title.trim() || "Chức vị"}</p>
-              </div>
               <div className="mt-auto space-y-2">{imageActions}</div>
             </div>
         </div>
