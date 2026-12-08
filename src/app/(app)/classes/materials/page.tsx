@@ -29,6 +29,9 @@ export default function ClassMaterialsPage() {
   return (
     <SaasShell
       variant="app"
+      // Students land straight on the list ("Sự kiện lịch sử" / "Nhân vật" is the page's title); the sidebar
+      // already says "Kho tư liệu".
+      hideHeading={role === "SCHOOL_STUDENT"}
       title={role === "TEACHER" ? "Tư liệu học sinh thấy" : "Kho tư liệu"}
       description={
         role === "TEACHER"
@@ -123,10 +126,17 @@ function Materials() {
       ) : (
         <div className="space-y-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
-              {KIND_LABEL[kind]}
-              <span className="text-sm font-normal tabular-nums text-content-subtle">{ofKind.length}</span>
-            </h2>
+            {isStudent ? (
+              <h2 className="flex items-baseline gap-2 archive-title is-plain text-[28px]">
+                {KIND_LABEL[kind]}
+                <span className="text-sm font-normal tabular-nums text-content-subtle">{ofKind.length}</span>
+              </h2>
+            ) : (
+              <h2 className="flex items-baseline gap-2 text-lg font-bold text-content-heading">
+                {KIND_LABEL[kind]}
+                <span className="text-sm font-normal tabular-nums text-content-subtle">{ofKind.length}</span>
+              </h2>
+            )}
             <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
               <SearchInput value={search} onChange={setSearch} placeholder="Tìm theo tên..." />
               {manageLink}
