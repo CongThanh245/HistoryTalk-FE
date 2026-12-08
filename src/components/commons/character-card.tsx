@@ -426,7 +426,8 @@ interface CompactCardProps {
 
 export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
   if (!character) return null;
-  const avatarSrc = isValidUrl(character.avatarUrl) ? character.avatarUrl : (isValidUrl(character.imageUrl) ? character.imageUrl : undefined);
+  // The portrait first (what the rest of the app shows); avatarUrl is often unset or stale.
+  const avatarSrc = isValidUrl(character.imageUrl) ? character.imageUrl : (isValidUrl(character.avatarUrl) ? character.avatarUrl : undefined);
 
   return (
     <button
@@ -442,7 +443,7 @@ export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
             src={avatarSrc}
             alt={character.name ?? "Avatar"}
             fill
-            className="object-cover z-10"
+            className="object-cover object-top z-10"
             sizes="40px"
             onError={(e) => {
               (e.target as HTMLImageElement).style.display = "none";

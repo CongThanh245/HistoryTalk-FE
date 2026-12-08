@@ -20,8 +20,9 @@ export function parsePage(value: string | null | undefined): number {
   return Number.isSafeInteger(page) ? page : 1;
 }
 
+/** The timeline is the default view; "all" (the grid) needs ?view=all. */
 export function parseEventView(value: string | null | undefined): EventView {
-  return value === "time" ? "time" : "all";
+  return value === "all" ? "all" : "time";
 }
 
 export function firstParam(value: string | string[] | undefined): string | undefined {

@@ -1457,7 +1457,7 @@ export function ChatMain({
               onClick={() => onReturnToSession(returnToSessionId)}
               className="mt-2 inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border cursor-pointer border-[var(--text-primary)] text-content-text hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] transition-colors"
             >
-              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Quay lại phỏng vấn
+              <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" /> Quay lại trò chuyện
             </button>
           )}
         </div>

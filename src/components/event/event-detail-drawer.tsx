@@ -1,5 +1,6 @@
 "use client";
 
+import { isValidUrl } from "@/lib/utils/url";
 import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
@@ -232,12 +233,12 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
   const [isOpen, setIsOpen] = useState(false);
 
   return (
-    <div className="border-b border-[var(--border-default)]">
+    <div className="border-b border-[var(--border-default)] last:border-b-0">
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
         aria-expanded={isOpen}
-        className="group w-full flex items-center gap-2.5 py-3 text-left cursor-pointer"
+        className="group w-full flex items-center gap-2.5 px-4 py-3 text-left cursor-pointer"
       >
         <FileText className="w-4 h-4 shrink-0 text-accent-gold" />
         <span className="flex-1 text-[15px] font-semibold truncate text-content-heading group-hover:underline underline-offset-4">
@@ -251,7 +252,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
       </button>
       {isOpen && (
         // Flows in the panel's own scroll: a short scroll box of its own made a long document hard to read.
-        <div className="mb-4 bg-[var(--bg-elevated)] px-5 py-4">
+        <div className="bg-[var(--bg-elevated)] px-5 py-4">
           <p className="text-[15px] leading-[1.8] whitespace-pre-wrap text-content-text">
             {content}
           </p>
@@ -271,7 +272,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
 // ── Main Modal ────────────────────────────────────────────
 
 const SECTION_HEADING =
-  "mb-3 pb-2 border-b border-[var(--text-primary)] text-[13px] font-bold uppercase tracking-[0.12em] text-content-heading";
+  "mb-3 text-[13px] font-bold uppercase tracking-[0.12em] text-content-heading";
 
 type IntroStage = "cover" | "story" | "video" | "characters";
 
@@ -406,6 +407,7 @@ export function EventDetailModal({
                 event={event}
                 script={script}
                 narrator={narratorCharacter ? { name: narratorCharacter.name, imageUrl: narratorCharacter.imageUrl } : null}
+                portraitUrl={characters.find((c) => isValidUrl(c.imageUrl))?.imageUrl}
                 onStory={() => goTo("story")}
                 onVideo={() => goTo("video")}
                 onCharacters={() => goTo("characters")}
@@ -418,7 +420,7 @@ export function EventDetailModal({
           <div className="flex-1 flex flex-col h-[45dvh] md:h-full overflow-hidden bg-[var(--bg-surface)] border-t md:border-t-0 md:border-l border-[var(--text-primary)]">
             <div className="h-[3px] w-full shrink-0 bg-accent-gold" />
 
-            <div className="px-5 md:px-8 pt-4 md:pt-6 pb-4 border-b shrink-0 border-[var(--text-primary)]">
+            <div className="px-5 md:px-8 pt-4 md:pt-6 pb-2 shrink-0">
               <div className="mt-2 flex items-end gap-4 pr-12">
                 <div className="flex items-baseline gap-2">
                   <span className="font-display text-[44px] md:text-[52px] font-extrabold leading-[0.9] text-accent-gold">
@@ -528,7 +530,7 @@ export function EventDetailModal({
               {documents.length > 0 && (
                 <section>
                   <h4 className={SECTION_HEADING}>Tài liệu tham khảo</h4>
-                  <div>
+                  <div className="rounded-sm border border-[var(--border-strong)]">
                     {documents.map((doc) => (
                       <DocumentRow key={doc.id} title={doc.title} content={doc.content} />
                     ))}

@@ -56,7 +56,7 @@ export function EventsClient() {
         era={era}
         view={view}
         onViewChange={(nextView: EventView) =>
-          updateUrl({ view: nextView === "all" ? null : nextView, era: null })
+          updateUrl({ view: nextView === "time" ? null : nextView, era: null })
         }
         onEraChange={(nextEra: EventEra) =>
           updateUrl({ era: nextEra === "all" ? null : nextEra })

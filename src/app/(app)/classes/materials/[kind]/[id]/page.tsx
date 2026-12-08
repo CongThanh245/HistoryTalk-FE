@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { Character } from "@/services/character.service";
@@ -9,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { ContentSourceTag } from "@/components/saas/content-source-tag";
 import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
+import { ChatModeDialog, type ChatModeTarget } from "@/components/chat/chat-mode-dialog";
 import { LocalScopeTag, QueryState, lifeYears } from "@/components/saas/local-content-ui";
 import { NeutralBadge, Panel, SaasShell } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
@@ -52,8 +54,57 @@ function StudentView({ kind, id }: { kind: LocalKind; id: string }) {
   if (query.isError) return <NotFound />;
   return (
     <QueryState isLoading={query.isLoading} isError={false} error={null} onRetry={query.refetch}>
-      {query.data && <MaterialView item={query.data} />}
+      {query.data && (query.data.type === "CHARACTER" ? <StudentCharacterCard item={query.data} /> : <MaterialView item={query.data} />)}
     </QueryState>
+  );
+}
+
+/** Popup card target for a school character, with its school events and the characters sharing them. */
+function localCharacterTarget(item: LocalItem, pool: LocalItem[], withRelated = true): ChatModeTarget {
+  const events = pool.filter((p) => p.type === "CONTEXT" && item.contextIds?.includes(p.id));
+  const eventIds = new Set(events.map((e) => e.id));
+  const related = withRelated
+    ? pool
+        .filter((p) => p.type === "CHARACTER" && p.id !== item.id && p.contextIds?.some((c) => eventIds.has(c)))
+        .map((p) => localCharacterTarget(p, pool, false))
+    : [];
+  return {
+    id: item.id,
+    name: item.name,
+    title: item.title,
+    imageUrl: item.imageUrl,
+    contextId: events[0]?.id ?? null,
+    local: {
+      description: item.description,
+      years: lifeYears(item),
+      events: events.map((e) => ({ id: e.id, name: e.name, href: ROUTES.CLASS_MATERIAL_DETAIL("CONTEXT", e.id) })),
+      related,
+    },
+  };
+}
+
+/**
+ * Students open a school character in the same card as a HistoryTalk character (Trò chuyện / Gọi, events, related
+ * characters) over the library; closing goes back to it.
+ */
+function StudentCharacterCard({ item }: { item: LocalItem }) {
+  const router = useRouter();
+  const { items } = useStudentLocalContent();
+  const [open, setOpen] = useState(true);
+  // Stable between renders: the card keeps a clicked related character only while its opener stays the same object.
+  // (`items` is a fresh array each render, so it is keyed by the ids it holds.)
+  const itemsKey = items.map((i) => `${i.id}:${i.contextIds?.join(",") ?? ""}`).join("|");
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- itemsKey stands for items
+  const target = useMemo(() => localCharacterTarget(item, items), [item, itemsKey]);
+  return (
+    <>
+      <div className="flex flex-wrap items-center justify-between gap-3">{back}</div>
+      <ChatModeDialog
+        target={open ? target : null}
+        onOpenChange={setOpen}
+        onDismiss={() => router.push(ROUTES.CLASS_MATERIALS)}
+      />
+    </>
   );
 }
 

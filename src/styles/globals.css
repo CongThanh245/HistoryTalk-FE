@@ -1647,7 +1647,7 @@ body {
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast] {
   width: 360px !important;
-  padding: 13px 14px 15px !important;
+  padding: 13px 32px 15px 14px !important;
   border-radius: var(--radius-sm) !important;
   gap: 10px !important;
 
@@ -1702,17 +1702,39 @@ body {
    Close button - Light theme
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-strong) !important;
+  /* A quiet X inside the toast's top-right corner, not a bordered chip poking out of the top-left. */
+  left: auto !important;
+  right: 8px !important;
+  top: 8px !important;
+  bottom: auto !important;
+  transform: none !important;
+  width: 22px !important;
+  height: 22px !important;
+  background: transparent !important;
+  border: none !important;
+  border-radius: 6px !important;
   color: var(--text-tertiary) !important;
-  border-radius: var(--radius-sm) !important;
-  transition: all 0.15s !important;
+  opacity: 0.7;
+  transition: opacity 0.15s, background-color 0.15s !important;
+}
+[data-sonner-toaster] [data-sonner-toast] [data-close-button] svg {
+  width: 13px;
+  height: 13px;
 }
 
+[data-sonner-toaster] [data-sonner-toast]:hover [data-close-button]:hover,
 [data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover {
-  background: var(--text-primary) !important;
-  border-color: var(--text-primary) !important;
-  color: var(--text-inverse) !important;
+  background: color-mix(in srgb, var(--text-primary) 8%, transparent) !important;
+  border: none !important;
+  color: var(--text-primary) !important;
+  opacity: 1;
+}
+
+/* Room for the mascot that replaces the small type icons. */
+[data-sonner-toaster] [data-sonner-toast] [data-icon] {
+  width: 34px !important;
+  height: 40px !important;
+  justify-content: center !important;
 }
 
 /* ─────────────────────────────────────────
@@ -1808,18 +1830,6 @@ div[style*="--palladian"] input::placeholder {
 
 .dark [data-sonner-toaster] [data-sonner-toast] [data-description] {
   color: var(--text-secondary) !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-close-button] {
-  background: var(--bg-surface) !important;
-  border: 1px solid var(--border-strong) !important;
-  color: var(--text-tertiary) !important;
-}
-
-.dark [data-sonner-toaster] [data-sonner-toast] [data-close-button]:hover {
-  background: var(--text-primary) !important;
-  border-color: var(--text-primary) !important;
-  color: var(--text-inverse) !important;
 }
 
 /* ─────────────────────────────────────────

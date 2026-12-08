@@ -177,11 +177,10 @@ export default function RootLayout({
           <SchoolLockDialog />
           <AiJobWatcher />
           <Toaster
-            position="top-right"
-            // One fixed place for every notice: top right, under the top bar (72px), like most apps. The top keeps
-            // toasts clear of the sticky save bars at the bottom, the chat input and the mascot.
-            offset={{ top: 72, right: 24 }}
-            mobileOffset={{ top: 72 }}
+            position="bottom-right"
+            // One fixed place for every notice: bottom right, left of the hourglass mascot that stands in that corner.
+            offset={{ bottom: 24, right: 104 }}
+            mobileOffset={{ bottom: 88 }}
             duration={4000}
             visibleToasts={3}
             closeButton

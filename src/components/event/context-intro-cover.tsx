@@ -29,6 +29,7 @@ export function ContextIntroCover({
   event,
   script,
   narrator,
+  portraitUrl,
   onStory,
   onVideo,
   onCharacters,
@@ -37,6 +38,8 @@ export function ContextIntroCover({
   event: HistoricalEvent;
   script: StoryScript | null;
   narrator: Narrator;
+  /** Shown when the story names no narrator with a portrait: the context's first character, so the cover is not bare. */
+  portraitUrl?: string | null;
   onStory: () => void;
   onVideo: () => void;
   onCharacters: () => void;
@@ -57,9 +60,9 @@ export function ContextIntroCover({
     <div className="@container relative flex h-full w-full flex-col overflow-hidden bg-black text-[#F5F2EA]">
       <div className="absolute inset-0 scale-105" style={{ background: cover }} />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.45)_0%,rgba(0,0,0,0.2)_30%,rgba(0,0,0,0.88)_75%,rgba(0,0,0,0.95)_100%)]" />
-      {script && narrator?.imageUrl && (
+      {(narrator?.imageUrl || portraitUrl) && (
         <img
-          src={narrator.imageUrl}
+          src={(narrator?.imageUrl || portraitUrl)!}
           alt=""
           className="story-portrait-in pointer-events-none absolute bottom-0 right-[3%] h-[78%] w-auto object-contain object-bottom opacity-90 drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)] @max-3xl:hidden"
         />

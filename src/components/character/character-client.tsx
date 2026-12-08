@@ -217,6 +217,22 @@ export function CharactersClient() {
     if (character) openChatModes(chatModeTargetOf(character));
   };
 
+  // A shared link (?character=<id>, from the card's "Chia sẻ") opens that character's card once.
+  const sharedId = searchParams.get("character");
+  React.useEffect(() => {
+    if (!sharedId) return;
+    let live = true;
+    characterService
+      .getById(sharedId)
+      .then((character) => live && openChatModes(chatModeTargetOf(character)))
+      .catch(() => undefined)
+      .finally(() => live && updateUrl({ character: null }, true));
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per shared id
+  }, [sharedId]);
+
   return (
     <>
       {chatModeDialog}

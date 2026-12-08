@@ -1,14 +1,13 @@
 "use client"
 
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
+import { Loader2Icon } from "lucide-react"
 import { useTheme } from "next-themes"
 import { Toaster as Sonner, type ToasterProps } from "sonner"
+
+import { Mascot } from "@/components/mascot/Mascot"
+
+// The hourglass mascot stands in for the type icons: its face carries the tone of the toast.
+const mascot = (mood: "happy" | "idle" | "thinking" | "sad") => <Mascot mood={mood} size={32} arms={false} />
 
 const Toaster = ({ ...props }: ToasterProps) => {
   const { theme = "system" } = useTheme()
@@ -17,13 +16,13 @@ const Toaster = ({ ...props }: ToasterProps) => {
     <Sonner
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
-      position="top-right"
+      position="bottom-right"
       offset={16}
       icons={{
-        success: <CircleCheckIcon className="size-4" />,
-        info: <InfoIcon className="size-4" />,
-        warning: <TriangleAlertIcon className="size-4" />,
-        error: <OctagonXIcon className="size-4" />,
+        success: mascot("happy"),
+        info: mascot("idle"),
+        warning: mascot("thinking"),
+        error: mascot("sad"),
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
       style={

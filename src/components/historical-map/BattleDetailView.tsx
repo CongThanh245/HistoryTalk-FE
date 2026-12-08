@@ -706,13 +706,13 @@ function BattleChat({
           </button>
         )}
 
-        {/* Phỏng vấn mới */}
+        {/* Trò chuyện mới */}
         <button
           type="button"
           onClick={handleNewSession}
           disabled={busy}
-          title="Phỏng vấn mới"
-          aria-label="Bắt đầu phỏng vấn mới"
+          title="Trò chuyện mới"
+          aria-label="Bắt đầu trò chuyện mới"
           className="grid h-9 w-9 shrink-0 place-items-center rounded-sm border border-[var(--border-strong)] text-[var(--text-secondary)] transition hover:border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] disabled:opacity-40"
         >
           {createSession.isPending ? (
