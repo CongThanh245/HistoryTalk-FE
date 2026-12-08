@@ -250,6 +250,10 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
               <p className="text-xs text-content-muted">
                 {plan.factions.length} phe · {plan.phases.length} giai đoạn · {symbolCount} ký hiệu · đã đặt {placed}/{plan.anchors.length} điểm mốc
               </p>
+              <p className="text-xs text-content-muted">
+                Không rõ một điểm ở đâu? Bấm <b>AI đoán vị trí</b>, đặt gần đúng (kéo lại sau được), hoặc bỏ qua: chỉ những ký hiệu dựa vào
+                điểm đó là không được vẽ.
+              </p>
               <ul className="space-y-1.5">
                 {plan.anchors.map(a => (
                   <li key={a.id}>
