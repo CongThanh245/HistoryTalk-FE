@@ -309,13 +309,7 @@ export function ChatClient({
     );
   }, [assignment, activeSessionId, isAssignmentExamStep, activeSession, submitAssignment, router]);
 
-  if (isLoadingCharacter || !activeCharacter) {
-    return (
-      <div className="flex items-center justify-center w-full h-full">
-        <div className="w-6 h-6 border-2 rounded-full border-[var(--text-primary)] border-t-transparent animate-spin" />
-      </div>
-    );
-  }
+  if (isLoadingCharacter || !activeCharacter) return <ChatPageSkeleton />;
 
   return (
     <div className="relative flex w-full h-full overflow-hidden">
@@ -391,6 +385,45 @@ export function ChatClient({
           onClose={() => setCitationRequest(null)}
         />
       )}
+    </div>
+  );
+}
+
+/**
+ * The chat page's shape while the character loads (header, the character in the middle, the message box, the side
+ * panel), so the page does not jump from an empty screen with a spinner to the full layout.
+ */
+function ChatPageSkeleton() {
+  const bar = "rounded-full bg-[var(--bg-deep)]";
+  return (
+    <div className="flex h-full w-full animate-pulse overflow-hidden motion-reduce:animate-none" aria-busy="true" aria-label="Đang tải cuộc trò chuyện">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <div className="flex h-16 shrink-0 items-center gap-3 border-b border-[var(--border-default)] px-6">
+          <span className="h-10 w-10 rounded-full bg-[var(--bg-deep)]" />
+          <span className={`${bar} h-4 w-48`} />
+          <span className="ml-auto flex gap-3">
+            <span className={`${bar} h-8 w-20`} />
+            <span className={`${bar} h-8 w-28`} />
+          </span>
+        </div>
+        <div className="flex flex-1 flex-col items-center justify-center gap-4 px-6">
+          <span className="h-36 w-36 rounded-full bg-[var(--bg-deep)]" />
+          <span className={`${bar} h-4 w-40`} />
+          <span className={`${bar} h-3 w-80 max-w-full`} />
+          <span className={`${bar} h-3 w-64 max-w-full`} />
+        </div>
+        <div className="shrink-0 p-4">
+          <div className="h-20 rounded-xl border border-[var(--border-default)] bg-[var(--bg-surface)]" />
+        </div>
+      </div>
+      <aside className="hidden w-[380px] shrink-0 flex-col gap-4 border-l border-[var(--border-default)] p-5 lg:flex">
+        <span className={`${bar} h-5 w-36`} />
+        <span className={`${bar} h-3 w-full`} />
+        <div className="h-48 rounded-xl bg-[var(--bg-deep)]" />
+        <span className={`${bar} h-3 w-32`} />
+        <div className="h-16 rounded-xl bg-[var(--bg-deep)]" />
+        <div className="h-16 rounded-xl bg-[var(--bg-deep)]" />
+      </aside>
     </div>
   );
 }
