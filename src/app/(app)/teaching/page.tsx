@@ -26,12 +26,12 @@ import { cn } from "@/lib/utils/cn";
 const MAX_CLASS_TABS = 6;
 const ALL = "ALL";
 
-type StatusFilter = "ACTIVE" | "ARCHIVED" | "ALL";
+// A class is either running or archived: no "all" choice (it only mixed the two lists).
+type StatusFilter = "ACTIVE" | "ARCHIVED";
 
 const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "ACTIVE", label: "Đang dạy" },
   { value: "ARCHIVED", label: "Đã lưu trữ" },
-  { value: "ALL", label: "Tất cả trạng thái" },
 ];
 
 /** Teacher dashboard: assignments and AI interaction of the classes they teach (Role Matrix row 24). */
@@ -79,7 +79,7 @@ function Dashboard() {
       classes.filter(
         (c) =>
           (yearFilter === ALL || c.academicYear === Number(yearFilter)) &&
-          (statusFilter === "ALL" || c.status === statusFilter),
+          c.status === statusFilter,
       ),
     [classes, yearFilter, statusFilter],
   );
@@ -150,9 +150,6 @@ function Dashboard() {
                         )}
                       >
                         {c.className}
-                        {statusFilter === "ALL" && c.status === "ARCHIVED" && (
-                          <span className="ml-1.5 text-[11px] font-normal text-content-subtle">(lưu trữ)</span>
-                        )}
                       </button>
                     );
                   })}
@@ -223,16 +220,9 @@ function Dashboard() {
                   Xem lớp đã lưu trữ
                 </button>
               )}
-              {(yearFilter !== ALL || statusFilter !== "ALL") && (
-                <button
-                  type="button"
-                  className="archive-link text-xs"
-                  onClick={() => {
-                    setYearFilter(ALL);
-                    setStatusFilter("ALL");
-                  }}
-                >
-                  Hiển thị mọi năm học &amp; trạng thái
+              {yearFilter !== ALL && (
+                <button type="button" className="archive-link text-xs" onClick={() => setYearFilter(ALL)}>
+                  Hiển thị mọi năm học
                 </button>
               )}
             </div>

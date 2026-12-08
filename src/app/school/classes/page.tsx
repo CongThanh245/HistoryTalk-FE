@@ -33,7 +33,6 @@ const SORTS = [
 const STATUS_OPTIONS = [
   { value: "ACTIVE", label: "Đang hoạt động" },
   { value: "ARCHIVED", label: "Đã lưu trữ" },
-  { value: ALL, label: "Tất cả trạng thái" },
 ];
 
 /** School Admin: classrooms of the school (GET /school-admin/classrooms + classroom CRUD). */

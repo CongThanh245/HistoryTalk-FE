@@ -72,7 +72,6 @@ function MyClasses({ role }: { role: string | null }) {
           options={[
             { value: "ACTIVE", label: `Đang hoạt động (${activeCount})` },
             { value: "ARCHIVED", label: `Đã lưu trữ (${archivedCount})` },
-            { value: "ALL", label: `Mọi trạng thái (${classes.length})` },
           ]}
           searchable={false}
           className="w-full sm:w-[220px]"
