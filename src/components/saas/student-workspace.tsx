@@ -9,6 +9,10 @@ import { StudentClassAssignments } from "@/components/saas/student-class-assignm
 import { ROUTES } from "@/constants/routes";
 import { useStudentLocalContent } from "@/features/saas/hooks-local-content";
 import type { ApiClassroom } from "@/services/school.service";
+import { ChatModeDialog, type ChatModeTarget } from "@/components/chat/chat-mode-dialog";
+import { localCharacterTarget } from "@/components/saas/local-character-target";
+import { localMeta } from "@/components/saas/local-content-ui";
+import { isValidUrl } from "@/lib/utils/url";
 import { useAuthStore } from "@/store/auth.store";
 
 /**
@@ -56,9 +60,14 @@ export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
           </section>
 
           <section aria-labelledby="ws-materials" className="space-y-3">
-            <h2 id="ws-materials" className="archive-title is-plain text-xl">
-              Kho tư liệu
-            </h2>
+            <div className="flex items-baseline justify-between gap-3">
+              <h2 id="ws-materials" className="archive-title is-plain text-xl">
+                Kho tư liệu
+              </h2>
+              <Link href={ROUTES.CLASS_MATERIALS} className="inline-flex items-center gap-1 text-sm font-semibold text-content-muted hover:text-content-heading">
+                Xem tất cả <ChevronRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
             <MaterialsPreview />
           </section>
         </div>
@@ -112,10 +121,22 @@ export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
 
 const MATERIALS_PREVIEW = 4;
 
-/** Vai tu lieu truong moi nhat; day du o /classes/materials. */
+/**
+ * The newest school materials as picture cards, like the library pages: an event opens its page, a character its
+ * card right here. The full lists are under "Kho tư liệu".
+ */
 function MaterialsPreview() {
   const { items, isLoading, isError } = useStudentLocalContent();
-  if (isLoading) return <p className="text-sm text-content-muted">Đang tải tư liệu...</p>;
+  const [card, setCard] = React.useState<ChatModeTarget | null>(null);
+  if (isLoading) {
+    return (
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {Array.from({ length: MATERIALS_PREVIEW }, (_, i) => (
+          <div key={i} className="aspect-[4/5] animate-pulse rounded-sm bg-[var(--bg-elevated)]" />
+        ))}
+      </div>
+    );
+  }
   if (isError || items.length === 0) {
     return (
       <p className="rounded-sm border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-content-muted">
@@ -128,25 +149,44 @@ function MaterialsPreview() {
     .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""))
     .slice(0, MATERIALS_PREVIEW);
   return (
-    <div className="space-y-2">
-      <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
-        {latest.map((item) => (
-          <li key={`${item.type}-${item.id}`}>
-            <Link href={ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id)} className="group flex items-center gap-3 py-2.5">
-              <span className="min-w-0 flex-1">
-                <span className="block truncate text-[14px] font-semibold text-content-text group-hover:text-[var(--accent-gold)]">{item.name}</span>
-                <span className="block text-xs text-content-muted">{item.type === "CONTEXT" ? "Sự kiện lịch sử" : "Nhân vật"}</span>
+    <>
+      <ul className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+        {latest.map((item) => {
+          const inner = (
+            <>
+              <span className="relative block aspect-[4/5] overflow-hidden rounded-sm bg-[var(--bg-deep)]">
+                {/* eslint-disable-next-line @next/next/no-img-element -- teacher-provided image of any host */}
+                <img
+                  src={isValidUrl(item.imageUrl) ? item.imageUrl! : "/card.jpg"}
+                  alt=""
+                  className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
+                />
+                <span className="absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                  {item.type === "CONTEXT" ? "Sự kiện" : "Nhân vật"}
+                </span>
               </span>
-              <ChevronRight className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
-            </Link>
-          </li>
-        ))}
+              <span className="mt-2 block truncate text-[14px] font-semibold text-content-heading group-hover:text-[var(--accent-gold)]">
+                {item.name}
+              </span>
+              <span className="block truncate text-xs text-content-muted">{localMeta(item)}</span>
+            </>
+          );
+          return (
+            <li key={`${item.type}-${item.id}`} className="min-w-0">
+              {item.type === "CHARACTER" ? (
+                <button type="button" onClick={() => setCard(localCharacterTarget(item, items))} className="group block w-full text-left">
+                  {inner}
+                </button>
+              ) : (
+                <Link href={ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id)} className="group block">
+                  {inner}
+                </Link>
+              )}
+            </li>
+          );
+        })}
       </ul>
-      {items.length > latest.length && (
-        <Link href={ROUTES.CLASS_MATERIALS} className="archive-link">
-          Xem tất cả tư liệu ({items.length})
-        </Link>
-      )}
-    </div>
+      <ChatModeDialog target={card} onOpenChange={(o) => !o && setCard(null)} />
+    </>
   );
 }
