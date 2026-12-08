@@ -19,7 +19,10 @@ export function SessionExpiredDialog() {
   const handleConfirm = () => {
     resetClientAuth();
     hideExpired();
-    window.location.replace("/login");
+    // Already on the sign-in form (sent there by the server): just show it. Elsewhere, keep the page to come back to.
+    const { pathname, search } = window.location;
+    if (pathname === "/login") return;
+    window.location.replace(`/login?next=${encodeURIComponent(pathname + search)}`);
   };
 
   return (

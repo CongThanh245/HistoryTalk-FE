@@ -13,6 +13,10 @@ import { useGoogleLogin, useLogin, useRegister, useResendVerification } from "@/
 import { BrandLogo } from "@/components/commons/brand-logo";
 import { cn } from "@/lib/utils/cn";
 import { ForgotPasswordDialog } from "@/components/auth/ForgotPasswordForm";
+import { refreshAccessToken } from "@/configs/axios.client";
+import { useAuthStore } from "@/store/auth.store";
+import { getRoleHome } from "@/constants/roles";
+import { safeNextPath } from "@/lib/utils/safe-next-path";
 
 interface AuthFormProps {
   mode: "login" | "register";
@@ -99,6 +103,23 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
   const [forgotOpen, setForgotOpen] = useState(false);
 
   const isRegister = mode === "register";
+
+  // Sent here by the server because the session cookie is gone, while this browser still holds the old session:
+  // try its refresh token. Still valid → straight back to the page; refused → refreshAccessToken() raises the
+  // "Phiên đăng nhập đã hết hạn" dialog, and its button clears the old session and leaves this form.
+  useEffect(() => {
+    if (mode !== "login") return;
+    const restore = () => {
+      const { tokens, user } = useAuthStore.getState();
+      if (!tokens?.refreshToken || !user) return;
+      refreshAccessToken()
+        .then(() => router.replace(safeNextPath(nextPath) ?? getRoleHome(user.role)))
+        .catch(() => {});
+    };
+    if (useAuthStore.persist.hasHydrated()) restore();
+    else return useAuthStore.persist.onFinishHydration(restore);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   const login = useLogin();
   const googleLogin = useGoogleLogin();

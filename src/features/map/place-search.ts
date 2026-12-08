@@ -41,6 +41,15 @@ const ENDPOINT = "https://nominatim.openstreetmap.org/search";
 const PHOTON_ENDPOINT = "https://photon.komoot.io/api/";
 /** Centre of Vietnam: Photon ranks nearby places first. */
 const BIAS = { lat: "16", lon: "106" };
+/**
+ * Where the map is looking, set by the map as it moves: places near it rank first, so "Sông Cầu" over Bắc Ninh
+ * finds that river rather than a namesake in Đắk Lắk or Quảng Trị.
+ */
+let viewCentre: { lat: number; lon: number } | null = null;
+export function setSearchBias(lat: number, lon: number) {
+  viewCentre = { lat, lon };
+}
+const bias = () => (viewCentre ? { lat: viewCentre.lat.toFixed(3), lon: viewCentre.lon.toFixed(3) } : BIAS);
 /** Vietnam with Hoàng Sa and Trường Sa (minLon,minLat,maxLon,maxLat). */
 const VIETNAM_BBOX = "102,4.5,119.5,23.5";
 const MIN_GAP_MS = 1100;
@@ -115,6 +124,11 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
   lastRequestAt = Date.now();
 
   const params = new URLSearchParams({ q, format: "jsonv2", limit: "12", "accept-language": "vi", countrycodes: "vn" });
+  // Prefer (not restrict to) the area on screen.
+  if (viewCentre) {
+    const { lat, lon } = viewCentre;
+    params.set("viewbox", [lon - 1.5, lat + 1.5, lon + 1.5, lat - 1.5].map((n) => n.toFixed(3)).join(","));
+  }
   const res = await fetch(`${ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place search failed (${res.status})`);
   const rows = (await res.json()) as NominatimRow[];
@@ -148,7 +162,7 @@ const PHOTON_ZOOM: Record<string, number> = { country: 5, state: 7, county: 9, c
 export async function suggestPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
   const q = query.trim();
   if (q.length < 2) return [];
-  const params = new URLSearchParams({ q, limit: "20", ...BIAS, bbox: VIETNAM_BBOX });
+  const params = new URLSearchParams({ q, limit: "20", ...bias(), bbox: VIETNAM_BBOX });
   const res = await fetch(`${PHOTON_ENDPOINT}?${params}`, { signal, headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`Place suggest failed (${res.status})`);
   const { features } = (await res.json()) as { features: PhotonFeature[] };
