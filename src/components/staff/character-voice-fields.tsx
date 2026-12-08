@@ -41,7 +41,8 @@ const ALL = "ALL";
 
 /** Quick picks by period; modern characters sound wrong with "ta" / "ngươi". */
 const PRONOUN_PRESETS: { self: string; address: string; hint: string }[] = [
-  { self: "", address: "", hint: "Phong kiến (mặc định)" },
+  // Filled in for real (not left empty): an empty box only showed the grey placeholder, as if nothing was picked.
+  { self: "ta", address: "ngươi", hint: "Phong kiến (mặc định)" },
   { self: "tôi", address: "bạn", hint: "Cận đại, hiện đại" },
   { self: "tôi", address: "cháu", hint: "Hiện đại, thân mật" },
 ];
@@ -186,11 +187,11 @@ export function CharacterVoiceFields({
             </p>
           )
         )}
-        <p className="text-xs text-[var(--content-muted)]">
-          {voicesUnavailable
-            ? "Không tải được danh sách giọng, có thể máy chủ giọng đọc đang tắt. Bạn vẫn lưu nhân vật được."
-            : "Nhân vật nữ nên chọn giọng nữ. Để mặc định là giọng nam Thiện Minh."}
-        </p>
+        {voicesUnavailable && (
+          <p className="text-xs text-[var(--content-muted)]">
+            Không tải được danh sách giọng, có thể máy chủ giọng đọc đang tắt. Bạn vẫn lưu nhân vật được.
+          </p>
+        )}
 
         <div className="mt-1 flex flex-wrap items-center gap-2">
           <StaffFormInput
@@ -255,18 +256,30 @@ export function CharacterVoiceFields({
         </div>
         <div className="flex flex-wrap items-center gap-1.5">
           <span className="text-xs text-[var(--content-muted)]">Gợi ý:</span>
-          {PRONOUN_PRESETS.map((preset) => (
-            <button
-              key={`${preset.self}/${preset.address}`}
-              type="button"
-              disabled={disabled}
-              title={preset.hint}
-              onClick={() => onChange({ selfPronoun: preset.self, addressPronoun: preset.address })}
-              className="rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-xs text-content-text transition-colors hover:border-[var(--text-primary)] disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {preset.self || "ta"} / {preset.address || "ngươi"}
-            </button>
-          ))}
+          {PRONOUN_PRESETS.map((preset) => {
+            // Empty boxes mean the default "ta / ngươi", so that preset shows as picked then too.
+            const self = value.selfPronoun.trim() || "ta";
+            const address = value.addressPronoun.trim() || "ngươi";
+            const active = self === preset.self && address === preset.address;
+            return (
+              <button
+                key={`${preset.self}/${preset.address}`}
+                type="button"
+                disabled={disabled}
+                title={preset.hint}
+                aria-pressed={active}
+                onClick={() => onChange({ selfPronoun: preset.self, addressPronoun: preset.address })}
+                className={cn(
+                  "rounded-sm border px-2 py-0.5 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60",
+                  active
+                    ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
+                    : "border-[var(--border-strong)] text-content-text hover:border-[var(--text-primary)]",
+                )}
+              >
+                {preset.self} / {preset.address}
+              </button>
+            );
+          })}
         </div>
         <p className="text-xs text-[var(--content-muted)]">
           Để trống thì nhân vật xưng &ldquo;ta&rdquo; và gọi &ldquo;ngươi&rdquo;. Nhân vật hiện đại nên dùng
