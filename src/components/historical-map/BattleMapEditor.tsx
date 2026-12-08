@@ -61,6 +61,9 @@ function withDefaultFactions(map: BattleMap): BattleMap {
   ] };
 }
 
+/** A picture uploaded to the app's storage (Supabase), not a link pasted from the web. */
+const isUploadedImage = (url: string) => /\.supabase\.co\/storage\//.test(url);
+
 /** Browser key of the unsaved draft of a map (see `draftId`). */
 export const battleMapDraftKey = (uid: string | undefined, draftId: string) =>
   `historytalk:battle-map-draft:v2:${uid ?? "anonymous"}:${draftId}`;
@@ -146,7 +149,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   });
   const [hasDraft, setHasDraft] = useState(!!initialValue.imageUrl);
   const [tab, setTab] = useState<Tab>(start.imageUrl ? "symbols" : "image");
-  const [imageUrlInput, setImageUrlInput] = useState(start.imageUrl.startsWith("data:") ? "" : start.imageUrl);
+  // The link box is for pasting a web picture: an uploaded one (our storage) is not shown there as a raw URL.
+  const [imageUrlInput, setImageUrlInput] = useState(start.imageUrl.startsWith("data:") || isUploadedImage(start.imageUrl) ? "" : start.imageUrl);
   /** Selected symbols: one opens the inspector, several get the "move to phase" bar. */
   const [selection, setSelection] = useState<string[]>([]);
   const selectedId = selection.length === 1 ? selection[0] : null;
@@ -515,7 +519,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     try {
       const imageUrl = await battleMapImageService.upload(file);
       update({ imageUrl });
-      setImageUrlInput(imageUrl);
+      setImageUrlInput("");
       return imageUrl;
     } catch (err) {
       setError(getApiErrorMessage(err, "Không tải được ảnh lên. Vui lòng thử lại."));
@@ -668,23 +672,27 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
 
             <div className={styles.group}>
               <h2>Ảnh nền</h2>
-              <label className={styles.field}>Đường dẫn ảnh
-                <span className={styles.inline}>
-                  <input type="url" value={imageUrlInput} placeholder="https://…/luoc-do.jpg" onChange={e => setImageUrlInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyImageUrl(); } }} />
-                  <button type="button" onClick={applyImageUrl} disabled={!imageUrlInput.trim()}>Áp dụng</button>
-                </span>
-              </label>
-              <div className={styles.divider}><span>hoặc</span></div>
+              {value.imageUrl && <p className={styles.hint}>
+                {isUploadedImage(value.imageUrl) || value.imageUrl.startsWith("data:") ? "Đang dùng ảnh bạn đã tải lên." : "Đang dùng ảnh từ đường dẫn trên web."}
+              </p>}
+              {/* Uploading is the usual way; a web link is the alternative, folded away until wanted. */}
               <label className={styles.upload}>
                 {uploading ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
-                <span><strong>{uploading ? "Đang tải ảnh lên…" : "Tải ảnh từ máy"}</strong><small>PNG, JPG, WebP · tối đa 10 MB</small></span>
+                <span><strong>{uploading ? "Đang tải ảnh lên…" : value.imageUrl ? "Đổi ảnh (tải từ máy)" : "Tải ảnh từ máy"}</strong><small>PNG, JPG, WebP · tối đa 10 MB</small></span>
                 <input type="file" accept="image/png,image/jpeg,image/webp" disabled={uploading} onChange={e => {
                   const file = e.target.files?.[0]; e.target.value = ""; if (!file) return;
                   if (!["image/png", "image/jpeg", "image/webp"].includes(file.type) || file.size > 10 * 1024 * 1024) { setError("Chọn ảnh PNG, JPG hoặc WebP không quá 10 MB."); return; }
                   void uploadImage(file);
                 }} />
               </label>
+              <details className={styles.field} open={!!imageUrlInput}>
+                <summary className="cursor-pointer text-xs font-semibold text-[var(--text-secondary)]">Hoặc dán đường dẫn ảnh trên web</summary>
+                <span className={cn(styles.inline, "mt-2")}>
+                  <input type="url" value={imageUrlInput} placeholder="https://…/luoc-do.jpg" aria-label="Đường dẫn ảnh" onChange={e => setImageUrlInput(e.target.value)}
+                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyImageUrl(); } }} />
+                  <button type="button" onClick={applyImageUrl} disabled={!imageUrlInput.trim()}>Áp dụng</button>
+                </span>
+              </details>
               <label className={styles.field}>Nguồn ảnh (ghi công)
                 <input value={value.imageSource} maxLength={500} onChange={e => update({ imageSource: e.target.value })} placeholder="Ví dụ: Bảo tàng Lịch sử Quốc gia" />
               </label>
