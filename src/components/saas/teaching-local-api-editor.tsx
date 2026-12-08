@@ -20,7 +20,7 @@ import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-editor";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
-import { Field, IconAction, Panel, SectionHeading, formatDate } from "@/components/saas/saas-ui";
+import { Field, IconAction, Panel, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
 import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
 import { ROUTES } from "@/constants/routes";
@@ -1433,10 +1433,11 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
 
   return (
     <section className="space-y-4">
-      <SectionHeading
-        title={`Tài liệu cho AI (${list.length})`}
-        description="Tư liệu tham khảo giúp AI trả lời chính xác hơn khi học sinh hỏi về nội dung này."
-      />
+      {/* Inside the "Tài liệu" form section: a small lead line, not a second page-size heading. */}
+      <p className="text-sm text-content-muted">
+        <span className="font-semibold text-content-heading">{list.length} tài liệu cho AI</span> · Tư liệu tham khảo giúp AI trả lời
+        chính xác hơn khi học sinh hỏi về nội dung này.
+      </p>
 
       {canEdit && !open && (
         <NewDocumentPanel
