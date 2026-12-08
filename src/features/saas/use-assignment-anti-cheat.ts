@@ -85,10 +85,11 @@ export function useAssignmentAntiCheat({
             setLoggedCount(summary.tabSwitchCount);
             setLoggedAwaySeconds(summary.totalAwaySeconds);
             onLoggedRef.current?.(summary);
-            toast.warning(
-              `Hệ thống đã ghi nhận bạn rời màn hình bài làm ${awaySec} giây (lần thứ ${summary.tabSwitchCount}). Giáo viên sẽ xem xét báo cáo này.`,
-              { duration: 5000 },
-            );
+            // A short title, the details below it: the whole sentence in bold read like a wall of text.
+            toast.warning(`Bạn đã rời màn hình bài làm ${awaySec} giây`, {
+              description: `Lần thứ ${summary.tabSwitchCount}. Giáo viên sẽ xem lại báo cáo này.`,
+              duration: 5000,
+            });
           }
         })
         .catch(() => {

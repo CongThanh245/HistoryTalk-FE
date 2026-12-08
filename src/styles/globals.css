@@ -1667,8 +1667,9 @@ body {
   z-index: -1;
   border-radius: inherit;
   pointer-events: none;
-  background: url("/copper_drum_pattern.webp") no-repeat right -46px center / 150px auto;
-  opacity: 0.1;
+  /* Kept in the corner, clear of most of the text. */
+  background: url("/copper_drum_pattern.webp") no-repeat right -64px center / 128px auto;
+  opacity: 0.08;
 }
 
 /* ─────────────────────────────────────────
