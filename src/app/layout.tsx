@@ -3,7 +3,6 @@ import { AiJobWatcher } from "@/components/commons/ai-job-watcher";
 import { pageMetadata, siteUrl } from "@/lib/seo";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
-import "../styles/fonts.css";
 import "../styles/globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import ReactQueryProviders from "@/components/context/query-client-provider";
@@ -16,7 +15,7 @@ import { UserLockedDialog } from "@/components/user-locked-dialog";
 import { SchoolLockDialog } from "@/components/school-lock-dialog";
 
 // Be Vietnam Pro (body and titles, designed for Vietnamese diacritics) and Big Shoulders (condensed archive-style
-// headings) are self-hosted in styles/fonts.css: next/font/google fetched them at build time, and a failed fetch broke
+// headings) are self-hosted in styles/fonts.css (imported by globals.css): next/font/google fetched them at build time, and a failed fetch broke
 // the deploy.
 
 const googleAnalyticsId = process.env.NEXT_PUBLIC_GOOGLE_ANALYTICS_ID;
