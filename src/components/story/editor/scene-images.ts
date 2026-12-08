@@ -15,7 +15,7 @@ const MODERN_PLACE =
 
 /** Pictures that show the past even when made today: art, maps, relics, temples, statues, reenactments. */
 const OF_THE_PAST =
-  /painting|drawing|illustration|engraving|woodcut|print|artwork|art |map|museum|artifact|artefact|relic|archaeolog|temple|pagoda|shrine|tomb|citadel|statue|monument|memorial|stele|diorama|model|reenact|stake|tranh|bản đồ|bảo tàng|di tích|đền|chùa|lăng|tượng|bia/i;
+  /painting|drawing|illustration|engraving|woodcut|print|artwork|art |map|museum|artifact|artefact|relic|archaeolog|temple|pagoda|shrine|tomb|citadel|statue|monument|memorial|stele|diorama|model|reenact|stake|tranh|bản đồ|bảo tàng|di tích|đền|chùa|lăng|tượng|bia|domination|dynasty|battles? |history of|historic|heritage|ancient|mountain pass|\bgate\b|quan\b/i;
 
 /**
  * Wide pictures only, of the event's time: files dated decades after the event ("Bến Bạch Đằng 2022"), Flickr
@@ -47,12 +47,22 @@ export async function findSceneImages(contextName: string, narratorName: string)
   if (!event) return [];
   const year = yearOf(contextName);
   const bare = event.replace(/^(trận|chiến thắng|chiến dịch|khởi nghĩa)\s+/i, "");
+  // Other places in the name ("Trận Chi Lăng - Xương Giang (1427)" → "Xương Giang").
+  const others = contextName
+    .replace(/\(.*?\)/g, "")
+    .split(/\s+[-–]\s+/)
+    .slice(1)
+    .map((s) => s.trim())
+    .filter(Boolean);
   const queries = [
     year ? `${plainLatin(bare)} ${year}` : plainLatin(bare),
     event,
+    // Without the year too: few files of an old battle carry it (the site's relics, its gate, a museum piece).
+    year && plainLatin(bare),
+    ...others.map(plainLatin),
     narratorName && `${narratorName} ${bare}`,
   ].filter(Boolean) as string[];
-  const results = await Promise.all(queries.map((q) => search(q, 12)));
+  const results = await Promise.all([...new Set(queries)].map((q) => search(q, 12)));
   const seen = new Set<string>();
   return results
     .flat()
@@ -83,9 +93,16 @@ async function searchScene(query: string, eventYear: number | null, used: Set<st
 
 /**
  * Steps where the AI described the scene ("sceneQuery") but had no picture for it (kept the previous scene or
- * used a plain colour) get the first fitting Wikimedia picture for those words; pictures are not repeated.
+ * used a plain colour) get the first fitting Wikimedia picture for those words, else an unused picture of the event
+ * (`pool`); pictures are not repeated.
  */
-export async function fillSceneImages(draft: AiStoryDraft, contextName: string, people: string[] = []): Promise<AiStoryDraft> {
+export async function fillSceneImages(
+  draft: AiStoryDraft,
+  contextName: string,
+  people: string[] = [],
+  /** The event's pictures offered to the AI: a scene whose own words find nothing gets one it has not used. */
+  pool: string[] = [],
+): Promise<AiStoryDraft> {
   const year = yearOf(contextName);
   const event = contextName.split(/\s+[-–(:]/)[0].trim().replace(/^(trận|chiến thắng|chiến dịch|khởi nghĩa)\s+/i, "");
   const anchors = [event, ...people].map(squash).filter((a) => a.length >= 4);
@@ -98,7 +115,7 @@ export async function fillSceneImages(draft: AiStoryDraft, contextName: string, 
   const picked = new Map<string, string>();
   // One scene at a time (Wikimedia limits bursts of requests), at most 8 scenes per draft.
   for (const st of wanted.slice(0, 8)) {
-    const url = await searchScene(st.sceneQuery!, year, used, anchors);
+    const url = (await searchScene(st.sceneQuery!, year, used, anchors)) ?? pool.find((u) => !used.has(u)) ?? null;
     if (!url) continue;
     used.add(url);
     picked.set(st.id, url);

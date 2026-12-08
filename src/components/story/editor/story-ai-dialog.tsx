@@ -188,7 +188,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
       const draft = await fillSceneImages(incoming(await aiAuthoringService.generateStoryPart({
         ...base, backgrounds: backgroundsWith(found), mode, previousSteps: previousSteps.length ? previousSteps : [{ id: "intro", type: "line", speaker: "narrator", text: contextName }],
         ...(mode === "continue" && { count: 4 }),
-      }), found), contextName, characters.map((c) => c.name));
+      }), found), contextName, characters.map((c) => c.name), found.map((img) => img.url));
       // A quiz continues through "correct"; anything else through "next".
       const handle = kind === "quiz" ? "correct" : "next";
       const next = insertSteps(editor.nodes, editor.edges, draft.steps, draft.startId, selected.id, handle);

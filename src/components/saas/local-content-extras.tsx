@@ -143,8 +143,8 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           : { tone: "live" as const, label: "Học sinh đang xem được", hint: null };
 
   return (
-    <Panel>
-      <SectionHeading title="Kịch bản kể chuyện" description="Nhân vật kể lại sự kiện dạng visual novel, có lựa chọn và câu hỏi xen giữa." />
+    // Under the form's own "Kịch bản kể chuyện" section title: no card, no second heading.
+    <div className="space-y-3">
       {script && status && stats ? (
         <div className="flex flex-col gap-4 rounded-md border border-[var(--border-default)] p-4 sm:flex-row sm:items-center">
           <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-[var(--accent-blood)]/10 text-[var(--accent-blood)]">
@@ -213,7 +213,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           )
         }
       />
-    </Panel>
+    </div>
   );
 }
 

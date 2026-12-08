@@ -69,7 +69,7 @@ export function AiJobChip({ storyKey }: { storyKey: string | null | undefined })
       .then(async (done) => {
         if (done.status === "succeeded" && done.result) {
           // Image ids back to URLs, then a picture for each scene the AI described but had none for.
-          const draft = await fillSceneImages(withImageUrls(done.result, p.images), p.contextName, p.characters.map((c) => c.name));
+          const draft = await fillSceneImages(withImageUrls(done.result, p.images), p.contextName, p.characters.map((c) => c.name), Object.values(p.images));
           if (controller.signal.aborted) return;
           setReady(draft);
           applyRef.current = () => void apply(p, draft);
