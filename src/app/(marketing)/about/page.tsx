@@ -12,11 +12,11 @@ export const metadata = pageMetadata(
 
 /** Team members, shown as portrait cards under the team's make-up. Roles are only written when known. */
 const TEAM: { name: string; role?: string; group: "dev" | "design"; photo?: string }[] = [
-  { name: "Nguyễn Công Thành", group: "dev", photo: "/team/nguyen-cong-thanh.webp" },
-  { name: "Nguyễn Minh Trí", group: "dev", photo: "/team/nguyen-minh-tri.webp" },
-  { name: "Võ Đồng Đức Khải", group: "dev", photo: "/team/vo-dong-duc-khai.webp" },
-  { name: "Trần Quốc Dinh", group: "dev", photo: "/team/tran-quoc-dinh.webp" },
-  { name: "Đỗ Quốc Bảo", group: "dev", photo: "/team/do-quoc-bao.webp" },
+  { name: "Nguyễn Công Thành", role: "Frontend Developer", group: "dev", photo: "/team/nguyen-cong-thanh.webp" },
+  { name: "Nguyễn Minh Trí", role: "Backend · AI Developer", group: "dev", photo: "/team/nguyen-minh-tri.webp" },
+  { name: "Võ Đồng Đức Khải", role: "Backend · Tester", group: "dev", photo: "/team/vo-dong-duc-khai.webp" },
+  { name: "Trần Quốc Dinh", role: "Backend · DevOps", group: "dev", photo: "/team/tran-quoc-dinh.webp" },
+  { name: "Đỗ Quốc Bảo", role: "Backend · Tester", group: "dev", photo: "/team/do-quoc-bao.webp" },
 ];
 
 const VALUES = [
