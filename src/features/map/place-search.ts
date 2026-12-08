@@ -56,6 +56,7 @@ const MIN_GAP_MS = 1100;
 let lastRequestAt = 0;
 
 const KIND_LABEL: Record<string, string> = {
+  wiki: "Theo Wikipedia",
   river: "Sông",
   stream: "Suối",
   historic: "Di tích",
@@ -146,6 +147,34 @@ export async function searchPlaces(query: string, signal?: AbortSignal): Promise
       zoom: zoomFor(r.place_rank),
     };
   });
+}
+
+/**
+ * Historic names OpenStreetMap lacks ("sông Như Nguyệt", "thành Xương Giang", "Rạch Gầm – Xoài Mút") from
+ * Vietnamese Wikipedia: its articles on battles, relics and places carry coordinates. Only pages with a point in
+ * Vietnam are kept. Public API, CORS-enabled.
+ */
+export async function searchWikiPlaces(query: string, signal?: AbortSignal): Promise<PlaceResult[]> {
+  const q = query.trim();
+  if (q.length < 2) return [];
+  const params = new URLSearchParams({
+    action: "query", format: "json", origin: "*", generator: "search", gsrsearch: q, gsrlimit: "10",
+    prop: "coordinates|description", coprimary: "primary",
+  });
+  const res = await fetch(`https://vi.wikipedia.org/w/api.php?${params}`, { signal });
+  if (!res.ok) throw new Error(`Wikipedia search failed (${res.status})`);
+  const data = (await res.json()) as {
+    query?: { pages?: Record<string, { pageid: number; index: number; title: string; description?: string; coordinates?: { lat: number; lon: number }[] }> };
+  };
+  const [minLon, minLat, maxLon, maxLat] = VIETNAM_BBOX.split(",").map(Number);
+  return Object.values(data.query?.pages ?? {})
+    .sort((a, b) => a.index - b.index)
+    .flatMap((p) => {
+      const c = p.coordinates?.[0];
+      if (!c || c.lat < minLat || c.lat > maxLat || c.lon < minLon || c.lon > maxLon) return [];
+      return [{ id: `wiki${p.pageid}`, name: p.title, area: p.description ?? "vi.wikipedia.org", kind: "wiki", latitude: c.lat, longitude: c.lon, zoom: 12 }];
+    })
+    .slice(0, 4);
 }
 
 type PhotonFeature = {

@@ -3,7 +3,22 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { Loader2, MapPin, Search, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
-import { placeKindLabel, searchPlaces, suggestPlaces, type PlaceResult } from "@/features/map/place-search";
+import { placeKindLabel, searchPlaces, searchWikiPlaces, suggestPlaces, type PlaceResult } from "@/features/map/place-search";
+
+/**
+ * Several sources at once: Wikipedia first (historic names the map lacks: "sông Như Nguyệt", "thành Xương Giang"),
+ * then the map's own places; one failing source does not hide the others. Near-duplicates are dropped.
+ */
+async function searchAll(loaders: Promise<PlaceResult[]>[], limit: number): Promise<PlaceResult[]> {
+  const settled = await Promise.allSettled(loaders);
+  if (settled.every((s) => s.status === "rejected")) throw (settled[0] as PromiseRejectedResult).reason;
+  const merged: PlaceResult[] = [];
+  for (const place of settled.flatMap((s) => (s.status === "fulfilled" ? s.value : []))) {
+    const near = merged.some((m) => m.name === place.name && Math.abs(m.latitude - place.latitude) < 0.02 && Math.abs(m.longitude - place.longitude) < 0.02);
+    if (!near) merged.push(place);
+  }
+  return merged.slice(0, limit);
+}
 
 /**
  * "Tìm địa danh" box of the pin card, like Google Maps: suggestions appear while typing (accents and typos are
@@ -40,7 +55,7 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
   // Suggestions while typing, once the user pauses.
   useEffect(() => {
     if (!typed || query.trim().length < 2) return;
-    const timer = window.setTimeout(() => void fetchInto((signal) => suggestPlaces(query, signal)), 350);
+    const timer = window.setTimeout(() => void fetchInto((signal) => searchAll([searchWikiPlaces(query, signal), suggestPlaces(query, signal)], 9)), 350);
     return () => window.clearTimeout(timer);
   }, [query, typed]);
   useEffect(() => () => abortRef.current?.abort(), []);
@@ -48,16 +63,7 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
   /** Enter: the suggestions plus the stricter geocoder (better at districts and communes), without duplicates. */
   const run = () => {
     if (query.trim().length < 2) return;
-    void fetchInto(async (signal) => {
-      const [quick, exact] = await Promise.allSettled([suggestPlaces(query, signal), searchPlaces(query, signal)]);
-      if (quick.status === "rejected" && exact.status === "rejected") throw quick.reason;
-      const merged: PlaceResult[] = [];
-      for (const place of [...(exact.status === "fulfilled" ? exact.value : []), ...(quick.status === "fulfilled" ? quick.value : [])]) {
-        const near = merged.some((m) => m.name === place.name && Math.abs(m.latitude - place.latitude) < 0.02 && Math.abs(m.longitude - place.longitude) < 0.02);
-        if (!near) merged.push(place);
-      }
-      return merged.slice(0, 8);
-    });
+    void fetchInto((signal) => searchAll([searchWikiPlaces(query, signal), searchPlaces(query, signal), suggestPlaces(query, signal)], 10));
   };
 
   const pick = (place: PlaceResult) => {
