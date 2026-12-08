@@ -18,6 +18,10 @@ interface EventTimelineProps {
   onViewChange: (view: EventView) => void;
   onEraChange: (era: EventEra) => void;
   onSelectEvent: (event: HistoricalEvent) => void;
+  /** A school's own contexts (Kho tư liệu): shown instead of HistoryTalk's catalogue, filtered by era here. */
+  givenEvents?: HistoricalEvent[];
+  /** Badge on a card, e.g. "Cần làm" for an assigned, unfinished context. */
+  badgeFor?: (event: HistoricalEvent) => string | null;
 }
 
 const EVENT_CARD_IMAGE = "/card.jpg";
@@ -29,13 +33,24 @@ export function EventTimeline({
   onViewChange,
   onEraChange,
   onSelectEvent,
+  givenEvents,
+  badgeFor,
 }: EventTimelineProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const timelineScrollRef = useRef<HTMLDivElement>(null);
   const timelineTrackRef = useRef<HTMLDivElement>(null);
   const activeMarkerRef = useRef<HTMLButtonElement>(null);
   const scrollAnimationRef = useRef<number>(0);
-  const { events, showSkeleton } = useTimelineEvents(era);
+  const catalogue = useTimelineEvents(era, !givenEvents);
+  const localEvents = useMemo(
+    () =>
+      givenEvents
+        ?.filter((e) => era === "all" || (e.era ?? "").toLowerCase() === era)
+        .sort((a, b) => a.year - b.year),
+    [givenEvents, era],
+  );
+  const events = localEvents ?? catalogue.events;
+  const showSkeleton = !localEvents && catalogue.showSkeleton;
   const { resolvedActiveId, direction, handleSelect, handleWheel, reset } =
     useTimelineNavigation(events);
 
@@ -163,14 +178,27 @@ export function EventTimeline({
           key={animationSeed}
           className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
         >
-          {staggeredEvents.map(({ event, delaySlot }) => (
-            <EventPosterCard
-              key={event.id}
-              event={event}
-              delaySlot={delaySlot}
-              onSelect={onSelectEvent}
-            />
-          ))}
+          {staggeredEvents.map(({ event, delaySlot }) => {
+            const badge = badgeFor?.(event);
+            const card = (
+              <EventPosterCard
+                key={event.id}
+                event={event}
+                delaySlot={delaySlot}
+                onSelect={onSelectEvent}
+              />
+            );
+            return badge ? (
+              <div key={event.id} className="relative [&>button]:w-full">
+                {card}
+                <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+                  {badge}
+                </span>
+              </div>
+            ) : (
+              card
+            );
+          })}
         </div>
       ) : (
         <div className="space-y-3">

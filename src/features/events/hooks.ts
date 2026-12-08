@@ -153,7 +153,7 @@ export function useDeleteEvent() {
     },
   });
 }
-export function useTimelineEvents(era: EventEra) {
+export function useTimelineEvents(era: EventEra, enabled = true) {
   const params: GetEventsParams = {
     page: 1,
     limit: 100,
@@ -163,6 +163,7 @@ export function useTimelineEvents(era: EventEra) {
   const { data, isLoading, isFetching, isPlaceholderData } = useQuery({
     queryKey: queryKeys.events.list(params),
     queryFn: () => eventService.getAllClient(params),
+    enabled,
     staleTime: 1000,
     refetchOnMount: true,
     refetchOnWindowFocus: true,

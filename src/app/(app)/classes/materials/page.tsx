@@ -10,7 +10,11 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { QueryState } from "@/components/saas/local-content-ui";
 import { KIND_LABEL, useAssignmentTasks } from "@/components/saas/class-material-card";
 import { CharacterTile } from "@/components/character/character-client";
-import { EventPosterCard } from "@/components/event/event-timeline";
+import { EventTimeline } from "@/components/event/event-timeline";
+import { ChatModeDialog, type ChatModeTarget } from "@/components/chat/chat-mode-dialog";
+import { localCharacterTarget } from "@/components/saas/local-character-target";
+import type { EventEra } from "@/constants/eras";
+import type { EventView } from "@/lib/catalog-url-state";
 import { localContextAsEvent } from "@/components/saas/local-context-story";
 import { SaasShell, SearchInput, normalizeText } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
@@ -49,6 +53,11 @@ function Materials() {
   const kind: LocalKind = useSearchParams().get("kind") === "CHARACTER" ? "CHARACTER" : "CONTEXT";
   const router = useRouter();
   const [search, setSearch] = React.useState("");
+  // Same tabs and era chips as HistoryTalk's "Sự kiện lịch sử", the timeline first.
+  const [view, setView] = React.useState<EventView>("time");
+  const [era, setEra] = React.useState<EventEra>("all");
+  // Students open a character's card right here, as on HistoryTalk's "Nhân vật" (no page change).
+  const [card, setCard] = React.useState<ChatModeTarget | null>(null);
 
   const tasks = useAssignmentTasks(isStudent);
 
@@ -72,7 +81,10 @@ function Materials() {
   const filtering = Boolean(q);
   const ofKind = all.filter((i) => i.type === kind);
   const shown = ofKind.filter((i) => !q || normalizeText(i.name).includes(q));
-  const open = (item: LocalItem) => router.push(ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id));
+  const open = (item: LocalItem) =>
+    isStudent && item.type === "CHARACTER"
+      ? setCard(localCharacterTarget(item, student.items))
+      : router.push(ROUTES.CLASS_MATERIAL_DETAIL(item.type, item.id));
   const pending = all.filter((i) => tasks.get(i.id) && !tasks.get(i.id)!.done).length;
 
   const manageLink = isTeacher && (
@@ -128,7 +140,23 @@ function Materials() {
             </p>
           )}
 
-          {shown.length === 0 ? (
+          {kind === "CONTEXT" && ofKind.length > 0 ? (
+            <EventTimeline
+              era={era}
+              view={view}
+              onViewChange={(next) => {
+                setView(next);
+                setEra("all");
+              }}
+              onEraChange={setEra}
+              givenEvents={shown.map(localContextAsEvent)}
+              onSelectEvent={(event) => {
+                const item = shown.find((i) => i.id === event.id);
+                if (item) open(item);
+              }}
+              badgeFor={(event) => (tasks.get(event.id) && !tasks.get(event.id)!.done ? "Cần làm" : null)}
+            />
+          ) : shown.length === 0 ? (
             <EmptyState mascot="thinking"
               size="sm"
               title="Không tìm thấy tư liệu"
@@ -145,27 +173,17 @@ function Materials() {
             />
           ) : (
             // Same cards as HistoryTalk's "Sự kiện lịch sử" and "Nhân vật" pages; an assigned, unfinished item says so.
-            <ul
-              className={
-                kind === "CONTEXT"
-                  ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-                  : "grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5"
-              }
-            >
+            <ul className="grid grid-cols-1 gap-x-5 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
               {shown.map((item, i) => {
                 const todo = tasks.get(item.id) && !tasks.get(item.id)!.done;
                 return (
                   // The card is a <button>, which shrinks to its content inside an <li>: stretch it to the grid cell.
                   <li key={`${item.type}-${item.id}`} className="relative [&>button]:w-full">
-                    {item.type === "CONTEXT" ? (
-                      <EventPosterCard event={localContextAsEvent(item)} delaySlot={i % 10} onSelect={() => open(item)} />
-                    ) : (
-                      <CharacterTile
-                        character={{ id: item.id, name: item.name, title: item.title ?? "", imageUrl: item.imageUrl ?? null, description: item.description }}
-                        onClick={() => open(item)}
-                        priority={i < 4}
-                      />
-                    )}
+                    <CharacterTile
+                      character={{ id: item.id, name: item.name, title: item.title ?? "", imageUrl: item.imageUrl ?? null, description: item.description }}
+                      onClick={() => open(item)}
+                      priority={i < 4}
+                    />
                     {todo && (
                       <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
                         Cần làm
@@ -179,6 +197,7 @@ function Materials() {
 
         </div>
       )}
+      <ChatModeDialog target={card} onOpenChange={(o) => !o && setCard(null)} />
     </QueryState>
   );
 }
