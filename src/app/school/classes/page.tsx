@@ -303,7 +303,7 @@ function ClassesContent() {
         open={!!deleting}
         onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
         title={`Xóa lớp ${deleting?.className ?? ""}?`}
-        description={`Lớp sẽ bị gỡ khỏi danh sách${deleting?.studentCount ? ` (đang có ${deleting.studentCount} học sinh)` : ""}. Tài khoản học sinh và giáo viên không bị xóa.`}
+        description={`Lớp và các bài tập đang giao trong lớp sẽ bị xóa mềm${deleting?.studentCount ? ` (đang có ${deleting.studentCount} học sinh)` : ""}. Tài khoản học sinh và giáo viên không bị xóa.`}
         confirmLabel="Xóa lớp"
         variant="danger"
         isPending={remove.isPending}

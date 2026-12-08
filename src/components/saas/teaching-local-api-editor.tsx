@@ -622,7 +622,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           onOpenChange={setDeleteOpen}
           variant="danger"
           title={`Xóa ${LOCAL_KIND_LABELS[kind].toLowerCase()}?`}
-          description={`“${item.name}” được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác của Kho tư liệu.`}
+          description={`“${item.name}” cùng các dữ liệu con (tài liệu, bộ đề, phiên chat, bài tập đang giao) sẽ được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác của Kho tư liệu.`}
           confirmLabel="Xóa"
           onConfirm={remove}
         >

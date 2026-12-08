@@ -239,7 +239,7 @@ export default function StaffCharactersPage() {
         open={deleteOpen}
         onOpenChange={setDeleteOpen}
         title="Chuyển vào thùng rác?"
-        description="Nhân vật sẽ được chuyển vào thùng rác. Bạn có thể xem lại trong mục Thùng rác."
+        description="Nhân vật cùng tài liệu, phiên chat và bài tập nhập vai liên quan sẽ được chuyển vào thùng rác. Bạn có thể khôi phục trong mục Thùng rác."
         confirmLabel={
           deleteCharacter.isPending ? "Đang xóa..." : "Chuyển vào thùng rác"
         }

@@ -689,7 +689,7 @@ function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
         onOpenChange={setOpen}
         variant="danger"
         title={`Xóa ${label}?`}
-        description={`“${item.name}” được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác.`}
+        description={`“${item.name}” cùng các dữ liệu con (tài liệu, bộ đề, phiên chat, bài tập đang giao) sẽ được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác.`}
         confirmLabel="Xóa"
         onConfirm={() =>
           m.remove.mutate(
