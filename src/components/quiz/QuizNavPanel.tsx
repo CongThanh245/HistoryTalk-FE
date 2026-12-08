@@ -1,7 +1,7 @@
 "use client";
 
 import React from "react";
-import { Flame, RotateCcw } from "lucide-react";
+import { RotateCcw } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { formatTime } from "./QuizProgressBar";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -15,7 +15,6 @@ interface QuizNavPanelProps {
   limitedTime?: number;
   flagged?: Set<string>;
   /** So cau tra loi lien tiep (luyen tap: so cau dung lien tiep). */
-  streak?: number;
   submitting: boolean;
   onSubmit: () => void;
   onRetry: () => void;
@@ -40,7 +39,6 @@ export function QuizNavPanel({
   elapsedSeconds,
   limitedTime,
   flagged,
-  streak = 0,
   submitting,
   onSubmit,
   onRetry,
@@ -125,15 +123,6 @@ export function QuizNavPanel({
             <p className="text-[14px] font-bold leading-snug text-content-heading">
               {moodLine(answeredCount, totalQuestions)}
             </p>
-            {streak >= 2 && (
-              <span
-                key={streak}
-                className="quiz-pop inline-flex items-center gap-1 rounded-full bg-[var(--accent-gold)] px-2.5 py-0.5 text-[12px] font-extrabold text-[#FFFFFF]"
-              >
-                <Flame size={12} aria-hidden="true" />
-                Chuỗi x{streak}
-              </span>
-            )}
           </div>
         </div>
 

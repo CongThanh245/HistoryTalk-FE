@@ -29,7 +29,6 @@ import { QuizQuestionCard } from "./QuizQuestionCard";
 
 const AUTO_SUBMIT_BUFFER_SECONDS = 2;
 // Tra loi lien tiep trong khoang nay (che do thi) thi tinh la "combo".
-const COMBO_WINDOW_MS = 20_000;
 
 interface QuizSessionPageProps {
   quiz: QuizSet;
@@ -134,9 +133,6 @@ export function QuizSessionPage({
 
   // ── Hieu ung vui: loi co vu, chuoi lien tiep, phao giay khi tra loi het ──
   const [cheer, setCheer] = useState<Cheer | null>(null);
-  const [streak, setStreak] = useState(0);
-  const streakRef = useRef(0);
-  const lastAnswerAtRef = useRef(0);
   const cheerIdRef = useRef(0);
 
   useEffect(() => {
@@ -156,24 +152,14 @@ export function QuizSessionPage({
 
       const show = (text: string, tone: CheerTone) =>
         setCheer({ id: ++cheerIdRef.current, text, tone });
-      const setStreakTo = (n: number) => {
-        streakRef.current = n;
-        setStreak(n);
-      };
       const done = questions.filter((x) => {
         if (x.questionId === questionId) return true;
         const a = prevAnswers[x.questionId];
         return !!a && isAnswerComplete(x, a);
       }).length;
 
-      // Che do thi: chua biet dung sai, chuoi = so cau tra loi lien tiep nhanh.
-      const now = Date.now();
-      setStreakTo(
-        now - lastAnswerAtRef.current < COMBO_WINDOW_MS
-          ? streakRef.current + 1
-          : 1,
-      );
-      lastAnswerAtRef.current = now;
+      // No "Chuỗi xN" badge: in a test nobody knows yet which answers are right, and a flame with "Chuỗi" read
+      // as a run of correct answers.
 
       // Che do thi chua biet dung sai, nen chi bao trang thai, khong ban phao giay.
       if (done === questions.length) {
@@ -448,7 +434,6 @@ export function QuizSessionPage({
               elapsedSeconds={elapsedSeconds}
               limitedTime={limitedTime}
               flagged={flagged}
-              streak={streak}
               submitting={isSubmitted}
               onSubmit={handleSubmit}
               onRetry={onRetry}
