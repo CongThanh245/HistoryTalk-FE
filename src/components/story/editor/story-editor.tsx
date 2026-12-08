@@ -312,7 +312,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
     }
     const start = nodes.find((n) => n.data.kind === "start");
     if (narratorId && !known.has(narratorId) && start)
-      found.push({ nodeId: start.id, level: "error", message: "Nhân vật kể chính không còn thuộc sự kiện lịch sử này. Chọn lại ở Thiết lập chung." });
+      found.push({ nodeId: start.id, level: "error", message: "Nhân vật kể chính không còn thuộc sự kiện lịch sử này. Bỏ chọn bước trên khung vẽ rồi chọn lại nhân vật kể chính ở cột phải." });
     return found;
   }, [nodes, edges, cast, status, narratorId]);
   const issuesByNode = useMemo(() => {

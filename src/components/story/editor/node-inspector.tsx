@@ -212,6 +212,57 @@ function SpeakerPicker({ value, onChange, narrator = true }: {
   );
 }
 
+/**
+ * The story's main narrator as portrait cards: the panel has room for the character's picture, which the small
+ * chip (22px avatar) cropped away. One character fills the width; several share two columns.
+ */
+function NarratorPicker({ value, onChange }: { value: string | null; onChange: (id: string) => void }) {
+  const cast = useStoryEditor((s) => s.cast);
+  const characters = storyCharacters(value && !cast.includes(value) ? [...cast, value] : cast);
+  if (characters.length === 0) {
+    return (
+      <p className="text-[11.5px] leading-snug text-[var(--text-muted)]">
+        Sự kiện lịch sử chưa có nhân vật nào. Liên kết nhân vật với sự kiện lịch sử (rồi mở lại trang này) để chọn họ kể chuyện.
+      </p>
+    );
+  }
+  const single = characters.length === 1;
+  return (
+    <div className={cn("grid gap-2", single ? "grid-cols-1" : "grid-cols-2")}>
+      {characters.map((c) => {
+        const active = value === c.id;
+        return (
+          <button
+            key={c.id}
+            type="button"
+            onClick={() => onChange(c.id)}
+            aria-pressed={active}
+            className={cn(
+              "group flex cursor-pointer flex-col overflow-hidden rounded-sm border text-left transition-colors",
+              active ? "border-[var(--text-primary)] ring-1 ring-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
+            )}
+          >
+            <span className={cn("grid place-items-end justify-center bg-[var(--bg-deep)]", single ? "h-56" : "h-36")}>
+              {c.portraitUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={c.portraitUrl} alt="" className="h-full w-full object-contain object-bottom" />
+              ) : (
+                <span className="mb-4">
+                  <CharacterAvatar character={c} size={single ? 96 : 64} />
+                </span>
+              )}
+            </span>
+            <span className={cn("px-2.5 py-2", active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-[var(--bg-elevated)]")}>
+              <span className="block truncate text-[13px] font-semibold">{c.name}</span>
+              {c.title && <span className={cn("block truncate text-[11.5px]", active ? "opacity-80" : "text-[var(--text-muted)]")}>{c.title}</span>}
+            </span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function OptionsEditor({
   items,
   onChange,
@@ -510,7 +561,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
           <p className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2 text-[13px] font-medium">{meta.contextName}</p>
         </Field>
         <Field label="Nhân vật kể chính" hint="Bước mới sẽ mặc định do nhân vật này nói.">
-          <SpeakerPicker narrator={false} value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
+          <NarratorPicker value={meta.narratorId} onChange={(narratorId) => updateMeta({ narratorId })} />
         </Field>
       </div>
 
@@ -559,7 +610,8 @@ export function NodeInspector({
   let header: ReactNode;
 
   if (selected.length === 0) {
-    header = <SectionTitle>Thiết lập chung</SectionTitle>;
+    // No "Thiết lập chung" bar: the panel opens straight on the story's settings, leaving room for the narrator.
+    header = null;
     body = <StorySettings issues={issues} onFocus={onFocus} />;
   } else if (selected.length > 1) {
     const ids = selected.map((n) => n.id);
@@ -613,7 +665,7 @@ export function NodeInspector({
 
   return (
     <aside className="flex w-[340px] shrink-0 flex-col border-l border-[var(--border-strong)] bg-[var(--bg-surface)] max-md:hidden">
-      <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4">{header}</div>
+      {header && <div className="flex h-12 shrink-0 items-center gap-2 border-b border-[var(--border-default)] px-4">{header}</div>}
       <div className="min-h-0 flex-1 overflow-y-auto">{body}</div>
     </aside>
   );
