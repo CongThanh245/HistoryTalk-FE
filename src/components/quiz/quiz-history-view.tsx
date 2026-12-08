@@ -110,9 +110,9 @@ export function QuizHistoryView({
   return (
     <>
       <section className="@container overflow-hidden rounded-xl border border-border-card bg-[var(--bg-surface)]">
-        <div className="flex flex-col gap-2 border-b border-[var(--border-default)] px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-col gap-2 border-b border-[var(--border-default)] px-5 py-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-lg font-semibold text-content-heading">
+            <h2 className="text-base font-semibold text-content-heading">
               Lịch sử làm bài
             </h2>
             <p className="mt-0.5 text-sm text-text-tertiary">
@@ -130,13 +130,11 @@ export function QuizHistoryView({
             Đang tải lịch sử...
           </div>
         ) : results.length === 0 ? (
-          <div className="flex flex-col items-center p-10 text-center">
-            <Mascot mood="idle" size={72} className="mb-3" />
-            <p className="text-base font-semibold text-content-heading">
-              Chưa có lịch sử làm bài
-            </p>
-            <p className="mt-1 text-sm text-content-muted">
-              Sau khi nộp bài, kết quả sẽ xuất hiện ở đây.
+          // One short row: a tall empty state pushed the quiz page past the screen.
+          <div className="flex items-center gap-3 px-5 py-4">
+            <Mascot mood="idle" size={32} arms={false} />
+            <p className="text-sm text-content-muted">
+              <span className="font-semibold text-content-heading">Chưa có lần làm nào.</span> Sau khi nộp bài, kết quả sẽ xuất hiện ở đây.
             </p>
           </div>
         ) : (

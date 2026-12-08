@@ -167,9 +167,9 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
 
               {quiz.contextId && <QuizEventCard contextId={quiz.contextId} />}
 
-              <div className="mt-6">
+              <div className="mt-5">
                 <p className="text-[13.5px] font-semibold text-content-heading">Cách làm bài</p>
-                <ol className="mt-2 space-y-2">
+                <ol className="mt-2 space-y-1">
                   {HOW_IT_WORKS.map(({ icon: Icon, text }, i) => (
                     <li key={i} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
                       <Icon className="mt-1 h-4 w-4 shrink-0 text-[var(--gold-on-light)]" aria-hidden="true" />
@@ -187,7 +187,7 @@ export function QuizDetailPage({ quiz, onStart }: QuizDetailPageProps) {
               )}
 
               {isAuthenticated && (
-                <div className="mt-8">
+                <div className="mt-6">
                   <QuizHistoryView
                     results={quizHistory}
                     isLoading={historyLoading}
