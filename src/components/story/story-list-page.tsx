@@ -35,6 +35,7 @@ import { formatDuration, storyStats, validateStory } from "@/features/story/grap
 import { findBackground } from "@/features/story/story-assets";
 import type { StoryStorage } from "@/features/story/story-repo";
 import type { StoryScript } from "@/features/story/types";
+import { createPortal } from "react-dom";
 import { StoryPlayer } from "@/components/story/player/story-player";
 import { ScaledStage } from "@/components/story/player/scaled-stage";
 
@@ -307,7 +308,7 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
           {entries === null
             ? Array.from({ length: 6 }, (_, i) => <div key={i} className="h-[340px] animate-pulse rounded-md bg-[var(--bg-deep)]" />)
             : visible.map((e) => (
-                <StoryCard key={e.id} entry={e} href={source.editorHref(e.id)} onPreview={() => void openPreview(e)} onDelete={() => setDeleting(e)} />
+                <StoryCard key={e.id} entry={e} href={`${source.editorHref(e.id)}?from=list`} onPreview={() => void openPreview(e)} onDelete={() => setDeleting(e)} />
               ))}
           {entries !== null && visible.length === 0 && (
             <p className="col-span-full py-10 text-center text-[14px] text-[var(--text-muted)]">{entries.length === 0 ? source.emptyText ?? "Chưa có sự kiện lịch sử nào." : "Không có sự kiện lịch sử nào khớp."}</p>
@@ -338,13 +339,17 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
         </AlertDialogContent>
       </AlertDialog>
 
-      {preview?.script && (
-        <div className="fixed inset-0 z-[80] bg-[#0B0A09]/95 p-4 md:p-8">
+      {/* On <body>: inside the page, "fixed" sat under the top bar and beside the sidebar (the page wrapper
+          is transformed), so the player was cut off and off-centre. */}
+      {preview?.script &&
+        createPortal(
+        <div className="fixed inset-0 z-[120] bg-[#0B0A09]/95 p-4 md:p-8">
           <ScaledStage>
             <StoryPlayer nodes={preview.script.nodes} edges={preview.script.edges} title={preview.script.title} onClose={() => setPreview(null)} />
           </ScaledStage>
-        </div>
-      )}
+        </div>,
+          document.body,
+        )}
     </div>
   );
 }
