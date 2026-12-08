@@ -565,6 +565,17 @@ export function Avatar3DModal({
     currentSentence,
   } = activeHook as ActiveVoiceHook;
 
+  // A short "Đang gọi…" screen when the call opens (the 3D model loads behind it), then it fades into the call.
+  const [dialPhase, setDialPhase] = useState<"dialing" | "leaving" | "done">("dialing");
+  useEffect(() => {
+    const leave = window.setTimeout(() => setDialPhase("leaving"), 1300);
+    const done = window.setTimeout(() => setDialPhase("done"), 1700);
+    return () => {
+      window.clearTimeout(leave);
+      window.clearTimeout(done);
+    };
+  }, []);
+
   const isSpeaking = status === "speaking";
   const isThinkingStatus = status.startsWith("processing") || status === "thinking";
   const [thinkingLabelIndex, setThinkingLabelIndex] = useState(0);
@@ -1442,6 +1453,40 @@ export function Avatar3DModal({
       <div className="fixed inset-0 z-[1000] flex items-center justify-center bg-black/90">
         {/* Card */}
         <div className="relative flex h-screen w-screen flex-col items-center overflow-hidden bg-gradient-to-b from-[var(--abyssal-blue)] to-[var(--abyssal-blue)] animate-[fadeSlideUp_0.4s_ease_both]">
+          {dialPhase !== "done" && (
+            <div
+              className={cn(
+                "absolute inset-0 z-30 flex flex-col items-center justify-center gap-5 bg-[var(--abyssal-blue)] transition-opacity duration-400",
+                dialPhase === "leaving" ? "pointer-events-none opacity-0" : "opacity-100",
+              )}
+              role="status"
+              aria-live="polite"
+            >
+              <div className="relative grid h-40 w-40 place-items-center">
+                {/* Rings spreading out, like a call ringing; still for people who prefer less motion. */}
+                {[0, 0.5, 1].map((delay) => (
+                  <span
+                    key={delay}
+                    className="absolute inset-0 rounded-full border border-[color-mix(in_srgb,_var(--accent-gold)_45%,_transparent)] motion-safe:animate-ping"
+                    style={{ animationDelay: `${delay}s`, animationDuration: "1.6s" }}
+                    aria-hidden="true"
+                  />
+                ))}
+                <div className="relative h-32 w-32 overflow-hidden rounded-full border-2 border-[color-mix(in_srgb,_var(--accent-gold)_60%,_transparent)] bg-black/30">
+                  {portraitImage ? (
+                    // eslint-disable-next-line @next/next/no-img-element -- character portraits come from several hosts
+                    <img src={portraitImage} alt="" className="h-full w-full object-cover object-top" />
+                  ) : (
+                    <span className="grid h-full w-full place-items-center text-4xl font-bold text-[var(--accent-gold)]">{character.name.charAt(0)}</span>
+                  )}
+                </div>
+              </div>
+              <div className="text-center">
+                <p className="text-xl font-semibold text-[var(--accent-gold-soft)]">{character.name}</p>
+                <p className="mt-1 text-sm text-white/60">Đang gọi…</p>
+              </div>
+            </div>
+          )}
 
           {/* ── Header ── */}
           <div className="flex w-full shrink-0 items-center justify-between border-b border-[color-mix(in_srgb,_var(--accent-gold)_12%,_transparent)] px-5 py-3.5">
