@@ -27,7 +27,7 @@ import { TableShell, TD, TH, TR } from "@/components/saas/teaching-ui";
 import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
 import { ROUTES } from "@/constants/routes";
-import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
+import { apiErrorMessage, apiErrorStatus, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { localYears, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
@@ -701,12 +701,23 @@ function RowMenu({ item, kind }: { item: LocalItem; kind: LocalKind }) {
         title={`Xóa ${label}?`}
         description={`“${item.name}” cùng các dữ liệu con (tài liệu, bộ đề, phiên chat, bài tập đang giao) sẽ được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác.`}
         confirmLabel="Xóa"
+        // Busy while the delete runs (it also trashes documents, chats and assignments, so it takes a moment): a
+        // second click on "Xóa" sent a second DELETE, which found the character already gone and showed
+        // "Không tìm thấy nhân vật địa phương".
+        isPending={m.remove.isPending}
         onConfirm={() =>
           m.remove.mutate(
             { kind, id: item.id },
             {
-              onSuccess: () => toast.success(`Đã chuyển “${item.name}” vào thùng rác`),
-              onError: (error) => toast.error(apiErrorMessage(error, "Không xóa được. Vui lòng thử lại.")),
+              onSuccess: () => {
+                setOpen(false);
+                toast.success(`Đã chuyển “${item.name}” vào thùng rác`);
+              },
+              onError: (error) => {
+                setOpen(false);
+                if (apiErrorStatus(error) === 404) toast.info(`“${item.name}” đã được xóa trước đó`);
+                else toast.error(apiErrorMessage(error, "Không xóa được. Vui lòng thử lại."));
+              },
             },
           )
         }

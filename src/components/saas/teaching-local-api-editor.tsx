@@ -24,7 +24,7 @@ import { Field, IconAction, Panel, formatDate } from "@/components/saas/saas-ui"
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
 import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-content-extras";
 import { ROUTES } from "@/constants/routes";
-import { apiErrorMessage, useMyApiClassrooms } from "@/features/saas/hooks-api";
+import { apiErrorMessage, apiErrorStatus, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import {
   useLocalContentMutations,
   useLocalDocumentMutations,
@@ -371,9 +371,17 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     if (!item) return;
     try {
       await mutations.remove.mutateAsync({ kind, id: item.id });
+      setDeleteOpen(false);
       toast.success(`Đã chuyển “${item.name}” vào thùng rác`);
       router.push(`${ROUTES.TEACHING.LOCAL}?kind=${kind}`);
     } catch (error) {
+      setDeleteOpen(false);
+      // Already in the trash (a second click, another tab): nothing left to do but leave.
+      if (apiErrorStatus(error) === 404) {
+        toast.info(`“${item.name}” đã được xóa trước đó`);
+        router.push(`${ROUTES.TEACHING.LOCAL}?kind=${kind}`);
+        return;
+      }
       toast.error(apiErrorMessage(error, "Không xóa được nội dung. Vui lòng thử lại."));
     }
   };
@@ -625,6 +633,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           title={`Xóa ${LOCAL_KIND_LABELS[kind].toLowerCase()}?`}
           description={`“${item.name}” cùng các dữ liệu con (tài liệu, bộ đề, phiên chat, bài tập đang giao) sẽ được chuyển vào thùng rác, học sinh không còn thấy. Có thể khôi phục trong Thùng rác của Kho tư liệu.`}
           confirmLabel="Xóa"
+          // Busy while the delete runs, so a second click cannot send a second DELETE.
+          isPending={mutations.remove.isPending}
           onConfirm={remove}
         >
           <StoryCascadeNotice usages={deleteUsages} />
