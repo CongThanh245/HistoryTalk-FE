@@ -11,9 +11,11 @@ export const metadata = pageMetadata(
 );
 
 /** Team members, shown as portrait cards under the team's make-up. Roles are only written when known. */
-const TEAM: { name: string; role?: string; group: "dev" | "design"; photo?: string }[] = [
+type Member = { name: string; role?: string; group: "dev" | "design"; photo?: string; leader?: boolean };
+
+const TEAM: Member[] = [
+  { name: "Nguyễn Minh Trí", role: "Backend · AI Developer", group: "dev", photo: "/team/nguyen-minh-tri.webp", leader: true },
   { name: "Nguyễn Công Thành", role: "Frontend Developer", group: "dev", photo: "/team/nguyen-cong-thanh.webp" },
-  { name: "Nguyễn Minh Trí", role: "Backend · AI Developer", group: "dev", photo: "/team/nguyen-minh-tri.webp" },
   { name: "Võ Đồng Đức Khải", role: "Backend · Tester", group: "dev", photo: "/team/vo-dong-duc-khai.webp" },
   { name: "Trần Quốc Dinh", role: "Backend · DevOps", group: "dev", photo: "/team/tran-quoc-dinh.webp" },
   { name: "Đỗ Quốc Bảo", role: "Backend · Tester", group: "dev", photo: "/team/do-quoc-bao.webp" },
@@ -190,24 +192,9 @@ export default function AboutPage() {
             />
           </div>
 
-          {/* Everyone as a portrait card, developers then designers. */}
-          {TEAM.length > 0 && (
-            <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-7">
-              {[...developers, ...designers].map((m) => (
-                <li key={m.name} className="overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-main)">
-                  <div className="relative aspect-[3/4] bg-(--bg-deep)">
-                    {m.photo && (
-                      <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 180px, (min-width: 640px) 24vw, 45vw" className="object-cover object-top" />
-                    )}
-                  </div>
-                  <div className="border-t border-(--text-primary) px-3 py-2.5">
-                    <p className="font-display text-[15px] font-extrabold leading-tight">{m.name}</p>
-                    <p className="mt-0.5 text-[13px] text-(--text-muted)">{m.role ?? "Thành viên phát triển"}</p>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
+          {/* Portrait cards: the developers (team leader first), then the designers on their own row, same size. */}
+          <MemberCards members={developers} />
+          {designers.length > 0 && <MemberCards members={designers} />}
         </Container>
       </section>
 
@@ -317,5 +304,33 @@ function TeamGroup({
         </ul>
       )}
     </div>
+  );
+}
+
+function MemberCards({ members }: { members: Member[] }) {
+  return (
+    <ul className="mt-6 grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      {members.map((m) => (
+        <li key={m.name} className="overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-main)">
+          <div className="relative aspect-[3/4] bg-(--bg-deep)">
+            {m.photo && (
+              <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 45vw" className="object-cover object-top" />
+            )}
+            {m.leader && (
+              <span className="absolute left-2 top-2 rounded-sm bg-(--accent-gold) px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+                Leader
+              </span>
+            )}
+          </div>
+          <div className="border-t border-(--text-primary) px-3 py-2.5">
+            <p className="font-display text-[15px] font-extrabold leading-tight">{m.name}</p>
+            <p className="mt-0.5 text-[13px] text-(--text-muted)">
+              {m.leader && "Leader · "}
+              {m.role ?? "Thành viên phát triển"}
+            </p>
+          </div>
+        </li>
+      ))}
+    </ul>
   );
 }
