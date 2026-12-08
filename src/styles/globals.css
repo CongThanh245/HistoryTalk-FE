@@ -1652,9 +1652,23 @@ body {
   gap: 10px !important;
 
   background: var(--toast-default-bg) !important;
-  border: 1px solid var(--toast-default-border) !important;
+  /* No outline: the toast stands out by its tint, a soft shadow and the faint drum pattern below. */
+  border: 1px solid transparent !important;
 
-  box-shadow: var(--shadow-soft) !important;
+  box-shadow: 0 10px 28px -12px rgba(30, 22, 14, 0.35), 0 2px 6px -2px rgba(30, 22, 14, 0.12) !important;
+}
+
+/* The copper drum (trống đồng) pattern of the app's pages, faint, in the toast's right corner. Behind the text
+   (the toast's transform gives it its own stacking context, so z-index -1 stays inside it). */
+[data-sonner-toaster] [data-sonner-toast]::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  pointer-events: none;
+  background: url("/copper_drum_pattern.webp") no-repeat right -46px center / 150px auto;
+  opacity: 0.1;
 }
 
 /* ─────────────────────────────────────────
@@ -1714,8 +1728,6 @@ body {
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast][data-type="success"] {
   background: var(--toast-success-bg) !important;
-  border-color: var(--toast-success-border) !important;
-  box-shadow: var(--shadow-soft) !important;
 }
 [data-sonner-toaster] [data-sonner-toast][data-type="success"] [data-icon] {
   color: var(--toast-success-icon) !important;
@@ -1731,8 +1743,6 @@ body {
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast][data-type="error"] {
   background: var(--toast-error-bg) !important;
-  border-color: var(--toast-error-border) !important;
-  box-shadow: var(--shadow-soft) !important;
 }
 [data-sonner-toaster] [data-sonner-toast][data-type="error"] [data-icon] {
   color: var(--toast-error-icon) !important;
@@ -1748,8 +1758,6 @@ body {
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast][data-type="warning"] {
   background: var(--toast-warning-bg) !important;
-  border-color: var(--toast-warning-border) !important;
-  box-shadow: var(--shadow-soft) !important;
 }
 [data-sonner-toaster] [data-sonner-toast][data-type="warning"] [data-icon] {
   color: var(--toast-warning-icon) !important;
@@ -1765,8 +1773,6 @@ body {
 ───────────────────────────────────────── */
 [data-sonner-toaster] [data-sonner-toast][data-type="info"] {
   background: var(--toast-info-bg) !important;
-  border-color: var(--toast-info-border) !important;
-  box-shadow: var(--shadow-soft) !important;
 }
 [data-sonner-toaster] [data-sonner-toast][data-type="info"] [data-icon] {
   color: var(--toast-info-icon) !important;
