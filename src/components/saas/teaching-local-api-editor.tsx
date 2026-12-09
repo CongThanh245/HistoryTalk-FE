@@ -26,6 +26,8 @@ import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-co
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import {
+  audienceOfContexts,
+  sameAudience,
   useLocalContentMutations,
   useLocalDocumentMutations,
   useLocalDocuments,
@@ -308,6 +310,54 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const patchCtx = (p: Partial<CtxForm>) => setForm((f) => ({ ...f, ctx: { ...f.ctx, ...p } }));
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
 
+  /** Who sees this audience, for messages: "toàn trường" or "lớp 10A1, 10A2". */
+  const describeAudience = (a: { scope: LocalScope; classIds: string[] }) => {
+    if (a.scope === "SCHOOL_WIDE") return "toàn trường";
+    const names = classes.filter((c) => a.classIds.includes(c.id)).map((c) => c.className);
+    return names.length ? `lớp ${names.join(", ")}` : `${a.classIds.length} lớp`;
+  };
+
+  /**
+   * New character: picking its event also sets who sees it, the same students as the event (the teacher can still
+   * change it below).
+   */
+  const pickContext = (contextId: string) => {
+    const target = audienceOfContexts(contexts.filter((c) => c.id === contextId));
+    setForm((f) => ({ ...f, chr: { ...f.chr, contextId }, ...(target ? { scope: target.scope, classIds: target.classIds } : {}) }));
+    if (target && !sameAudience(target, { scope: form.scope, classIds: form.classIds })) {
+      toast.info(`Học sinh thấy nhân vật: ${describeAudience(target)}`, { description: "Đã chỉnh theo sự kiện lịch sử vừa chọn." });
+    }
+  };
+
+  /**
+   * Saved character, after a new link: its audience follows its events right away and is saved, so it is never
+   * seen by students who see none of them (e.g. a school-wide character whose only event is for 10A1).
+   */
+  const followLinkedEvents = async (linkedContexts: LocalItem[]) => {
+    if (!item) return;
+    const target = audienceOfContexts(linkedContexts);
+    const current = { scope: item.contentScope, classIds: item.classIds ?? [] };
+    if (!target || sameAudience(target, current)) {
+      toast.success("Đã liên kết sự kiện lịch sử");
+      return;
+    }
+    try {
+      await mutations.updateCharacter.mutateAsync({
+        id: item.id,
+        payload: { contentScope: target.scope, classIds: target.classIds },
+      });
+      // Only the sharing part changes: other unsaved edits in the form stay unsaved.
+      const withTarget = <T extends { scope: LocalScope; classIds: string[] }>(f: T): T => ({ ...f, scope: target.scope, classIds: target.classIds });
+      setForm(withTarget);
+      setSavedForm((saved) => JSON.stringify(withTarget(JSON.parse(saved) as FormState)));
+      toast.success(`Đã liên kết. Học sinh thấy nhân vật: ${describeAudience(target)}`, {
+        description: "Phạm vi nhân vật đã chỉnh theo các sự kiện lịch sử nó tham gia.",
+      });
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Đã liên kết, nhưng chưa chỉnh được phạm vi nhân vật. Hãy chỉnh ở mục Lớp được xem."));
+    }
+  };
+
   /** `publish`: create → published or draft; edit → true publishes, undefined keeps the current status. */
   /** True when it saved. */
   const save = async (publish?: boolean): Promise<boolean> => {
@@ -579,10 +629,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             <StaffFormSection id="context" index={sectionNo("context")} title={TAB_LABEL.context}>
               {item ? (
                 // Saved character: links are managed one by one through the link API.
-                <LinkedContextsPanel characterId={item.id} canEdit={isMine} />
+                <LinkedContextsPanel characterId={item.id} canEdit={isMine} onLinked={(linked) => void followLinkedEvents(linked)} />
               ) : (
-                <Field label="Sự kiện lịch sử liên kết" hint="Sự kiện lịch sử bạn soạn hoặc sự kiện lịch sử toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
-                  <StaffFormSelect value={form.chr.contextId} onValueChange={(contextId) => patchChr({ contextId })} options={contextOptions} className="w-full" />
+                <Field label="Sự kiện lịch sử liên kết" hint="Sự kiện lịch sử bạn soạn hoặc sự kiện lịch sử toàn trường của đồng nghiệp. Học sinh thấy nhân vật sẽ theo sự kiện này. Lưu nhân vật xong có thể liên kết thêm.">
+                  <StaffFormSelect value={form.chr.contextId} onValueChange={pickContext} options={contextOptions} className="w-full" />
                 </Field>
               )}
             </StaffFormSection>

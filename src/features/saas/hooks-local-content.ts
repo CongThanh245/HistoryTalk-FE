@@ -355,3 +355,26 @@ export function useStudentLocalItem(kind: LocalKind | null, id: string | undefin
 // BE: SCHOOL_WIDE hien o moi lop; CLASS_ONLY chi hien o lop duoc gan (khong gan lop nao = khong lop nao thay).
 export const showsInClass = (item: Pick<LocalItem, "classIds" | "contentScope">, classId: string) =>
   item.contentScope === "SCHOOL_WIDE" || !!item.classIds?.includes(classId);
+
+/**
+ * Who should see a character, from the events it is linked to: exactly the students who see at least one of them.
+ * One school-wide (or HistoryTalk) event makes it school-wide; otherwise the classes of all its events together.
+ * Null when there is nothing to follow (no event, or class-only events without classes yet).
+ */
+export function audienceOfContexts(
+  contexts: Pick<LocalItem, "contentScope" | "classIds">[],
+): { scope: LocalScope; classIds: string[] } | null {
+  if (contexts.length === 0) return null;
+  // A HistoryTalk event has no school scope: everyone sees it.
+  if (contexts.some((c) => c.contentScope !== "CLASS_ONLY")) return { scope: "SCHOOL_WIDE", classIds: [] };
+  const classIds = [...new Set(contexts.flatMap((c) => c.classIds ?? []))];
+  return classIds.length ? { scope: "CLASS_ONLY", classIds } : null;
+}
+
+/** True when the character's current audience already matches. Class order does not matter. */
+export const sameAudience = (
+  a: { scope: LocalScope; classIds: string[] },
+  b: { scope: LocalScope; classIds: string[] },
+) =>
+  a.scope === b.scope &&
+  (a.scope === "SCHOOL_WIDE" || [...a.classIds].sort().join() === [...b.classIds].sort().join());
