@@ -378,3 +378,29 @@ export const sameAudience = (
 ) =>
   a.scope === b.scope &&
   (a.scope === "SCHOOL_WIDE" || [...a.classIds].sort().join() === [...b.classIds].sort().join());
+
+type Audience = { scope: LocalScope; classIds: string[] };
+type LinkedEvent = Pick<LocalItem, "id" | "name" | "contentScope" | "classIds">;
+
+/** Whether the character reaches every student who sees the event (what a published story of it needs). */
+const reachesEvent = (character: Audience, event: LinkedEvent) =>
+  character.scope === "SCHOOL_WIDE" ||
+  (event.contentScope === "CLASS_ONLY" && (event.classIds ?? []).every((id) => character.classIds.includes(id)));
+
+/**
+ * How a character's audience differs from the events it is linked to.
+ * `missed`: events some of whose students would not see the character (in the event's cast and story).
+ * `extraWide` / `extraClassIds`: students who would see the character but none of its events.
+ * `target`: the audience that matches the events, or null when there is nothing to follow.
+ */
+export function audienceGaps(character: Audience, events: LinkedEvent[]) {
+  const target = audienceOfContexts(events);
+  const missed = events.filter((e) => !reachesEvent(character, e));
+  let extraWide = false;
+  let extraClassIds: string[] = [];
+  if (target && target.scope === "CLASS_ONLY") {
+    if (character.scope === "SCHOOL_WIDE") extraWide = true;
+    else extraClassIds = character.classIds.filter((id) => !target.classIds.includes(id));
+  }
+  return { target, missed, extraWide, extraClassIds, matches: missed.length === 0 && !extraWide && extraClassIds.length === 0 };
+}
