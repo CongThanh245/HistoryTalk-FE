@@ -40,6 +40,7 @@ export interface TeacherAssignment {
   deadline: string;
   minRequirement: number | null;
   examQuestionCount?: number | null;
+  timeLimitSeconds?: number | null;
   status: AssignmentStatus;
   totalStudents: number;
   submittedCount: number;
@@ -133,6 +134,7 @@ export interface AssignmentGradebook {
   deadline: string;
   minRequirement: number | null;
   examQuestionCount?: number | null;
+  timeLimitSeconds?: number | null;
   status: AssignmentStatus;
   totalAssignedStudents: number;
   totalSubmittedStudents: number;
@@ -151,6 +153,8 @@ export interface CreateAssignmentPayload {
   minRequirement?: number;
   /** AI_CHAT_ROLEPLAY: so cau van dap Buoc 2 (3-10, mac dinh 5). */
   examQuestionCount?: number;
+  /** QUIZ_TEST: gioi han thoi gian lam bai tinh bang giay (60-10800, bo trong = khong gioi han). */
+  timeLimitSeconds?: number;
 }
 
 export interface UpdateAssignmentPayload {
@@ -159,6 +163,8 @@ export interface UpdateAssignmentPayload {
   deadline?: string;
   minRequirement?: number;
   examQuestionCount?: number;
+  /** QUIZ_TEST: gioi han thoi gian lam bai tinh bang giay (60-10800; gui 0 de bo gioi han). */
+  timeLimitSeconds?: number;
   status?: AssignmentStatus;
 }
 
@@ -182,6 +188,7 @@ export interface StudentAssignment {
   deadline: string;
   minRequirement: number | null;
   examQuestionCount?: number | null;
+  timeLimitSeconds?: number | null;
   submissionStatus: SubmissionStatus;
   score: number | null;
   messageCount: number | null;

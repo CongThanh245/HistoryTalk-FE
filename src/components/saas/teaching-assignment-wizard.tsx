@@ -94,6 +94,7 @@ export function AssignmentWizard({
   const [deadline, setDeadline] = React.useState(defaultDeadline);
   const [minRequirement, setMinRequirement] = React.useState("");
   const [examQuestionCount, setExamQuestionCount] = React.useState("");
+  const [timeLimitMinutes, setTimeLimitMinutes] = React.useState("");
   const [touched, setTouched] = React.useState(false);
 
   const chooseTarget = (t: Target) => {
@@ -115,6 +116,7 @@ export function AssignmentWizard({
   const deadlineValue = fromDateTimeInput(deadline);
   const min = minRequirement.trim() === "" ? null : Number(minRequirement);
   const examQ = examQuestionCount.trim() === "" ? null : Number(examQuestionCount);
+  const timeLimitMin = timeLimitMinutes.trim() === "" ? null : Number(timeLimitMinutes);
   const errors = {
     classId: classId ? null : "Chọn lớp",
     type: type ? null : "Chọn loại bài",
@@ -130,6 +132,10 @@ export function AssignmentWizard({
     examQuestionCount:
       type === "AI_CHAT_ROLEPLAY" && examQ !== null && !(Number.isInteger(examQ) && examQ >= 3 && examQ <= 10)
         ? "Số câu vấn đáp phải là số nguyên từ 3 đến 10"
+        : null,
+    timeLimitMinutes:
+      type === "QUIZ_TEST" && timeLimitMin !== null && !(Number.isInteger(timeLimitMin) && timeLimitMin >= 1 && timeLimitMin <= 180)
+        ? "Thời gian làm bài phải là số nguyên từ 1 đến 180 phút"
         : null,
   };
   const firstError = Object.values(errors).find(Boolean) ?? null;
@@ -149,6 +155,7 @@ export function AssignmentWizard({
         deadline: deadlineValue,
         minRequirement: type !== "QUIZ_TEST" && min !== null ? min : undefined,
         examQuestionCount: type === "AI_CHAT_ROLEPLAY" && examQ !== null ? examQ : undefined,
+        timeLimitSeconds: type === "QUIZ_TEST" && timeLimitMin !== null ? timeLimitMin * 60 : undefined,
       },
       {
         onSuccess: (created) => {
@@ -194,6 +201,7 @@ export function AssignmentWizard({
                       setTarget(null);
                       setMinRequirement("");
                       setExamQuestionCount("");
+                      setTimeLimitMinutes("");
                     }
                     setType(t);
                   }}
@@ -327,8 +335,31 @@ export function AssignmentWizard({
                 <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.VISUAL_NOVEL_READING)} />
               </Field>
             )}
+            {type === "QUIZ_TEST" && (
+              <Field
+                label="Thời gian làm bài (phút)"
+                error={show(errors.timeLimitMinutes)}
+                hint={
+                  timeLimitMin && timeLimitMin > 0
+                    ? `Học sinh có ${timeLimitMin} phút để làm và nộp bài kiểm tra (tự nộp khi hết giờ).`
+                    : "Từ 1 đến 180 phút. Để trống = không giới hạn thời gian làm bài."
+                }
+                htmlFor="as-time-limit"
+              >
+                <StaffFormInput
+                  id="as-time-limit"
+                  type="number"
+                  min={1}
+                  max={180}
+                  step={1}
+                  value={timeLimitMinutes}
+                  onChange={(e) => setTimeLimitMinutes(e.target.value)}
+                  placeholder="Không giới hạn (VD: 15, 45)"
+                />
+              </Field>
+            )}
           </div>
-          {type === "QUIZ_TEST" && <p className="text-xs text-content-muted">Bài kiểm tra được hệ thống tự chấm theo thang 10, không có yêu cầu tối thiểu.</p>}
+          {type === "QUIZ_TEST" && <p className="text-xs text-content-muted">Bài kiểm tra được hệ thống tự chấm theo thang 10.</p>}
         </Panel>
       )}
 

@@ -95,8 +95,15 @@ export function formatSeconds(total: number) {
 
 /** Yeu cau toi thieu kem don vi; null = BE dung mac dinh. */
 export function requirementText(
-  a: Pick<StudentAssignment, "assignmentType" | "minRequirement" | "examQuestionCount">,
+  a: Pick<StudentAssignment, "assignmentType" | "minRequirement" | "examQuestionCount" | "timeLimitSeconds">,
 ) {
+  if (a.assignmentType === "QUIZ_TEST") {
+    if (a.timeLimitSeconds && a.timeLimitSeconds > 0) {
+      const mins = Math.round(a.timeLimitSeconds / 60);
+      return `Giới hạn ${mins} phút`;
+    }
+    return null;
+  }
   if (a.assignmentType === "AI_CHAT_ROLEPLAY") {
     const turns = a.minRequirement ?? 5;
     const examQ = a.examQuestionCount ?? 5;

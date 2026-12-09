@@ -210,7 +210,7 @@ function AssignmentList() {
                   <div className="mt-1 flex min-w-0 items-center gap-2">
                     <ApiAssignmentTypeBadge type={a.assignmentType} />
                     <span className="truncate text-xs text-content-muted" title={a.targetTitle ?? undefined}>
-                      {a.targetTitle || "—"} · {requirementText(a.assignmentType, a.minRequirement, a.examQuestionCount)}
+                      {a.targetTitle || "—"} · {requirementText(a.assignmentType, a.minRequirement, a.examQuestionCount, a.timeLimitSeconds)}
                     </span>
                   </div>
                 </td>

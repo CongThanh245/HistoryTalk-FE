@@ -161,13 +161,18 @@ export function formatDuration(seconds: number | null | undefined): string {
   return s === 0 ? `${m} phút` : `${m} phút ${s} giây`;
 }
 
-/** Y nghia minRequirement theo loai bai (QUIZ: BE bo qua). */
+/** Y nghia minRequirement theo loai bai (QUIZ: hien thi gioi han thoi gian neu co). */
 export function requirementText(
   type: AssignmentType,
   min: number | null | undefined,
   examQuestionCount?: number | null,
+  timeLimitSeconds?: number | null,
 ): string {
-  if (type === "QUIZ_TEST") return "Làm và nộp bài kiểm tra";
+  if (type === "QUIZ_TEST") {
+    return timeLimitSeconds && timeLimitSeconds > 0
+      ? `Giới hạn ${formatDuration(timeLimitSeconds)}`
+      : "Làm bài kiểm tra (không giới hạn giờ)";
+  }
   if (type === "AI_CHAT_ROLEPLAY") {
     const chatPart = min != null ? `B1: ${min} lượt chat` : "B1: 5 lượt chat";
     const examPart = `B2: ${examQuestionCount ?? 5} câu vấn đáp`;
@@ -405,7 +410,7 @@ export function TeacherClassAssignments({
                       {a.title}
                     </Link>
                     <p className="text-xs text-content-muted">
-                      {a.targetTitle || "—"} · Hạn {formatLocalDateTime(a.deadline)} · {requirementText(a.assignmentType, a.minRequirement)}
+                      {a.targetTitle || "—"} · Hạn {formatLocalDateTime(a.deadline)} · {requirementText(a.assignmentType, a.minRequirement, a.examQuestionCount, a.timeLimitSeconds)}
                     </p>
                   </div>
                   <div className="flex shrink-0 items-center gap-4">
