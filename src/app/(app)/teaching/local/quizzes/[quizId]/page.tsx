@@ -8,7 +8,7 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StaffFormInput } from "@/components/staff/staff-form";
+import { StaffFormInput, StaffFormSelect } from "@/components/staff/staff-form";
 import { QuestionAnswerSummary, QuestionForm, fromStaffQuestion, toQuestionPayload, type QuizQuestion } from "@/components/staff/quiz-question-editor";
 import { QueryState } from "@/components/saas/local-content-ui";
 import { Field, IconAction, Panel, SaasShell, SectionHeading } from "@/components/saas/saas-ui";
@@ -51,17 +51,30 @@ export default function LocalQuizPage() {
   );
 }
 
+const HOUR_OPTIONS = Array.from({ length: 4 }, (_, i) => ({ value: String(i), label: `${i} giờ` }));
+const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => ({ value: String(i), label: `${i} phút` }));
+
 function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | null }) {
   const router = useRouter();
   const m = useLocalQuizMutations();
+  const initialTotalMinutes = quiz.timeLimitSeconds && quiz.timeLimitSeconds > 0 ? Math.min(180, Math.round(quiz.timeLimitSeconds / 60)) : 0;
+  const initialHours = Math.floor(initialTotalMinutes / 60);
+  const initialMinutes = initialTotalMinutes % 60;
   const [title, setTitle] = React.useState(quiz.title);
+  const [limitHours, setLimitHours] = React.useState(String(initialHours));
+  const [limitMinutes, setLimitMinutes] = React.useState(String(initialMinutes));
   const [adding, setAdding] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [deleteQuiz, setDeleteQuiz] = React.useState(false);
   const [deleteQuestion, setDeleteQuestion] = React.useState<QuizQuestion | null>(null);
 
+  const hoursNum = Number(limitHours) || 0;
+  const minutesNum = hoursNum >= 3 ? 0 : Number(limitMinutes) || 0;
+  const timeLimitSeconds = hoursNum * 3600 + minutesNum * 60;
+  const initialSeconds = initialTotalMinutes * 60;
+
   const questions = quiz.questions.map((q, i) => ({ ...fromStaffQuestion(q), orderIndex: i }));
-  const dirty = title.trim() !== quiz.title;
+  const dirty = title.trim() !== quiz.title || timeLimitSeconds !== initialSeconds;
   const fail = (fallback: string) => (e: unknown) => toast.error(apiErrorMessage(e, fallback));
 
   const saveInfo = () => {
@@ -70,7 +83,7 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
       return;
     }
     m.update.mutate(
-      { quizId: quiz.quizId, payload: { title: title.trim() } },
+      { quizId: quiz.quizId, payload: { title: title.trim(), timeLimitSeconds } },
       { onSuccess: () => toast.success("Đã lưu thông tin bộ đề"), onError: fail("Không lưu được bộ đề.") },
     );
   };
@@ -140,9 +153,37 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
         </div>
       )}
       <Panel>
-        <div className="grid gap-4 sm:grid-cols-1">
+        <div className="grid gap-4 sm:grid-cols-2">
           <Field label="Tên bộ đề" required htmlFor="lq-title">
             <StaffFormInput id="lq-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
+          </Field>
+          <Field
+            label="Thời gian làm bài (tuỳ chọn)"
+            hint={
+              timeLimitSeconds > 0
+                ? `Giới hạn ${hoursNum > 0 ? `${hoursNum} giờ ` : ""}${minutesNum > 0 ? `${minutesNum} phút` : ""}`.trim()
+                : "Chọn 0 giờ 0 phút = không giới hạn thời gian."
+            }
+          >
+            <div className="grid grid-cols-2 gap-3">
+              <StaffFormSelect
+                value={limitHours}
+                onValueChange={(v) => {
+                  setLimitHours(v);
+                  if (Number(v) >= 3) setLimitMinutes("0");
+                }}
+                placeholder="Giờ"
+                options={HOUR_OPTIONS}
+                className="w-full"
+              />
+              <StaffFormSelect
+                value={hoursNum >= 3 ? "0" : limitMinutes}
+                onValueChange={setLimitMinutes}
+                placeholder="Phút"
+                options={hoursNum >= 3 ? [MINUTE_OPTIONS[0]] : MINUTE_OPTIONS}
+                className="w-full"
+              />
+            </div>
           </Field>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">

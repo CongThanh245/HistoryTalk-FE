@@ -48,6 +48,7 @@ export interface QuizSet {
   chapterNumber?: number;
   chapterTitle?: string;
   durationSeconds?: number;
+  timeLimitSeconds?: number | null;
   /** So lan chinh nguoi dung hien tai da hoan thanh quiz nay (chi co o GET /quizzes/:id). */
   userPlayCount?: number;
 }
@@ -180,6 +181,7 @@ export function mapQuizSet(rawValue: unknown): QuizSet {
     chapterNumber: asOptionalNumber(raw.chapterNumber),
     chapterTitle: asOptionalString(raw.chapterTitle),
     durationSeconds: asOptionalNumber(raw.durationSeconds),
+    timeLimitSeconds: asOptionalNumber(raw.timeLimitSeconds) ?? null,
     userPlayCount: asOptionalNumber(raw.userPlayCount),
   };
 }
