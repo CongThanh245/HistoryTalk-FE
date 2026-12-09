@@ -1156,7 +1156,6 @@ function EditAssignmentDialog({
       deadline: toDateTimeInput(a.deadline),
       minRequirement: a.minRequirement != null ? String(a.minRequirement) : "",
       examQuestionCount: a.examQuestionCount != null ? String(a.examQuestionCount) : "",
-      timeLimitMinutes: a.timeLimitSeconds != null ? String(Math.max(1, Math.round(a.timeLimitSeconds / 60))) : "",
     }),
     [a],
   );
@@ -1171,7 +1170,6 @@ function EditAssignmentDialog({
   const deadlineChanged = form.deadline !== initial.deadline;
   const min = form.minRequirement.trim() === "" ? null : Number(form.minRequirement);
   const examQ = form.examQuestionCount.trim() === "" ? null : Number(form.examQuestionCount);
-  const timeLimitMin = form.timeLimitMinutes.trim() === "" ? null : Number(form.timeLimitMinutes);
   const errors = {
     title: form.title.trim().length < 3 || form.title.trim().length > 255 ? "Tên bài từ 3 đến 255 ký tự" : null,
     deadline: !deadlineChanged
@@ -1191,10 +1189,6 @@ function EditAssignmentDialog({
       a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && !(Number.isInteger(examQ) && examQ >= 3 && examQ <= 10)
         ? "Số câu vấn đáp từ 3 đến 10"
         : null,
-    timeLimitMinutes:
-      isQuiz && timeLimitMin !== null && !(Number.isInteger(timeLimitMin) && timeLimitMin >= 1 && timeLimitMin <= 180)
-        ? "Thời gian làm bài từ 1 đến 180 phút"
-        : null,
   };
   const hasError = Object.values(errors).some(Boolean);
 
@@ -1208,9 +1202,6 @@ function EditAssignmentDialog({
     if (!isQuiz && min !== null && form.minRequirement !== initial.minRequirement) payload.minRequirement = min;
     if (a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && form.examQuestionCount !== initial.examQuestionCount) {
       payload.examQuestionCount = examQ;
-    }
-    if (isQuiz && form.timeLimitMinutes !== initial.timeLimitMinutes) {
-      payload.timeLimitSeconds = timeLimitMin !== null ? timeLimitMin * 60 : 0;
     }
     if (Object.keys(payload).length === 0) {
       onOpenChange(false);
@@ -1249,25 +1240,6 @@ function EditAssignmentDialog({
           <Field label="Hạn nộp" required error={errors.deadline} hint={`Hiện tại: ${formatLocalDateTime(a.deadline)}`} htmlFor="edit-due">
             <DateTimeInput component={StaffFormInput} id="edit-due" value={form.deadline} onValueChange={(v) => setForm((f) => ({ ...f, deadline: v }))} min={todayIso()} />
           </Field>
-          {isQuiz && (
-            <Field
-              label="Thời gian làm bài (phút)"
-              error={errors.timeLimitMinutes}
-              hint="Từ 1 đến 180 phút. Để trống để bỏ giới hạn thời gian."
-              htmlFor="edit-time-limit"
-            >
-              <StaffFormInput
-                id="edit-time-limit"
-                type="number"
-                min={1}
-                max={180}
-                step={1}
-                value={form.timeLimitMinutes}
-                onChange={(e) => setForm((f) => ({ ...f, timeLimitMinutes: e.target.value }))}
-                placeholder="Không giới hạn"
-              />
-            </Field>
-          )}
           {!isQuiz && (
             <Field
               label={

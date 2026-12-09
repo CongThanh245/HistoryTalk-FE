@@ -23,6 +23,7 @@ export type LocalQuizQuestion = StaffQuizQuestion;
 export interface CreateLocalQuizPayload {
   title: string;
   isPublished?: boolean;
+  timeLimitSeconds?: number;
   /** BE bat buoc it nhat 1 cau hoi khi tao (CreateQuizRequest: "Yêu cầu ít nhất một câu hỏi"). */
   questions: CreateQuestionPayload[];
 }

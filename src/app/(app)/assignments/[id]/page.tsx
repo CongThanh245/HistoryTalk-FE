@@ -1036,13 +1036,15 @@ function AssignmentQuizRunner({
     initialTotalAwaySeconds: a.totalAwaySeconds ?? 0,
   });
 
+  const quizTimeLimit = a.timeLimitSeconds ?? quiz.data?.timeLimitSeconds ?? undefined;
+
   const begin = React.useCallback(() => {
     setFailed(null);
     clearQuizProgress(a.targetId);
     startQuiz
       .mutateAsync({
         quizId: a.targetId,
-        limitedTime: a.timeLimitSeconds ?? undefined,
+        limitedTime: quizTimeLimit,
       })
       .then((s) =>
         setSession({
@@ -1054,7 +1056,7 @@ function AssignmentQuizRunner({
       .catch((e) =>
         setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra.")),
       );
-  }, [a.targetId, a.timeLimitSeconds, startQuiz]);
+  }, [a.targetId, quizTimeLimit, startQuiz]);
 
   // Mot phien cho moi lan vao (StrictMode goi effect 2 lan o dev).
   React.useEffect(() => {
@@ -1185,7 +1187,7 @@ function AssignmentQuizRunner({
           begin();
         }}
         startTime={session.startedAt}
-        limitedTime={a.timeLimitSeconds ?? undefined}
+        limitedTime={quizTimeLimit}
       />
     </div>
   );

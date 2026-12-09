@@ -49,6 +49,7 @@ export interface StaffQuizSet {
   createdDate: string;
   updatedDate: string;
   isPublished: boolean;
+  timeLimitSeconds?: number | null;
   deletedAt?: string | null;
   questions: StaffQuizQuestion[];
 }
@@ -80,12 +81,15 @@ export interface CreateQuizPayload {
   contextId: string;
   questions: CreateQuestionPayload[];
   isPublished?: boolean;
+  timeLimitSeconds?: number;
 }
 
 export interface UpdateQuizPayload {
   title?: string;
   contextId?: string;
   isPublished?: boolean;
+  /** 0 = bo gioi han, 60..10800 = gioi han theo giay. */
+  timeLimitSeconds?: number;
 }
 
 export type UpdateQuestionPayload = Partial<CreateQuestionPayload>;
@@ -166,6 +170,7 @@ export function mapStaffQuizSet(raw: RawStaffQuizSet): StaffQuizSet {
     createdDate: raw.createdDate ?? "",
     updatedDate: raw.updatedDate ?? "",
     isPublished: raw.isPublished ?? false,
+    timeLimitSeconds: typeof raw.timeLimitSeconds === "number" ? raw.timeLimitSeconds : null,
     deletedAt: raw.deletedAt ?? null,
     questions: (raw.questions ?? []).map(mapStaffQuestion),
   };
@@ -347,6 +352,7 @@ export function toContractQuizPayload(payload: CreateQuizPayload | UpdateQuizPay
     ...(payload.title !== undefined && { title: payload.title }),
     ...(payload.contextId !== undefined && { contextId: payload.contextId }),
     ...(payload.isPublished !== undefined && { isPublished: payload.isPublished }),
+    ...(payload.timeLimitSeconds !== undefined && { timeLimitSeconds: payload.timeLimitSeconds }),
     ...("questions" in payload && {
       questions: payload.questions.map((q) => toContractQuestionPayload({ difficulty: "MEDIUM", ...q })),
     }),
