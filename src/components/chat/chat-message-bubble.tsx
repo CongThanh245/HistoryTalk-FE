@@ -24,12 +24,10 @@ export function MessageBubble({
   message,
   character,
   speak,
-  isSpeaking: isSpeakingProp,
+  isSpeaking = false,
   onViewQuote,
 }: MessageBubbleProps) {
   const isUser = message.role === "USER";
-  const [localIsSpeaking, setLocalIsSpeaking] = useState(false);
-  const isSpeaking = isSpeakingProp !== undefined ? isSpeakingProp : localIsSpeaking;
   const userName = useAuthStore((s) => displayName(s.user, "Bạn"));
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl);
 
@@ -128,27 +126,12 @@ export function MessageBubble({
               >
                 <MarkdownMessage text={part} />
 
-                {isLastPart && (
+                {/* Chi doc bang giong nhan vat cua BE: khong con giong trinh duyet, de khong bao gio doc 2 giong cung luc. */}
+                {isLastPart && speak && (
                   <button
                     type="button"
                     aria-label={isSpeaking ? "Tắt đọc tin nhắn" : "Đọc tin nhắn"}
-                    onClick={() => {
-                      if (speak) {
-                        speak(message.content);
-                      } else {
-                        if (isSpeaking) {
-                          speechSynthesis.cancel();
-                          setLocalIsSpeaking(false);
-                        } else {
-                          const cleanText = message.content.replace(/!\[[^\]]*\](?:\([^)]*\)?)?/g, "").replace(/!\[[^\]]*(?:\([^)]*)?/g, "").replace(/\/historical-images\/\S+/gi, "").replace(/[a-zA-Z0-9_-]+\.(?:jpg|jpeg|png|webp|gif)\)?/gi, "").replace(/\{\{IMG_\d+\}\}/g, "").replace(/https?:\/\/\S+/g, "").replace(/\(\s*\)/g, "").replace(/\[\s*\]/g, "").replace(/\s{2,}/g, " ").trim() || message.content;
-                          const utterance = new SpeechSynthesisUtterance(cleanText);
-                          utterance.onend = () => setLocalIsSpeaking(false);
-                          utterance.onerror = () => setLocalIsSpeaking(false);
-                          speechSynthesis.speak(utterance);
-                          setLocalIsSpeaking(true);
-                        }
-                      }
-                    }}
+                    onClick={() => speak(message.content)}
                     className={cn(
                       "absolute bottom-2 right-2 transition-colors duration-200 hover:text-[var(--text-primary)]",
                       isSpeaking ? "text-[var(--text-primary)]" : "text-content-muted",
