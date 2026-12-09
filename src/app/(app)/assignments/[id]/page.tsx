@@ -1186,6 +1186,8 @@ function AssignmentQuizRunner({
           setSession(null);
           begin();
         }}
+        // "Làm lại" chi xoa cau tra loi: thoi gian lam bai cua bai tap van tinh tiep.
+        keepTimeOnRetry
         startTime={session.startedAt}
         limitedTime={quizTimeLimit}
       />

@@ -50,6 +50,11 @@ interface QuizSessionPageProps {
    * cuon trong khung cao co dinh, thanh tien do dinh o dau khi cuon.
    */
   embedded?: boolean;
+  /**
+   * Bai tap duoc giao: "Làm lại" chi xoa cac cau tra loi, giu nguyen phien va dong ho (thoi gian van tinh tiep),
+   * thay vi mo phien moi lam lai gio tu dau.
+   */
+  keepTimeOnRetry?: boolean;
 }
 
 export function QuizSessionPage({
@@ -65,6 +70,7 @@ export function QuizSessionPage({
   initialAnswers,
   initialFlagged,
   embedded = false,
+  keepTimeOnRetry = false,
 }: QuizSessionPageProps) {
   const [answers, setAnswers] = useState<Record<string, AnswerData>>(
     initialAnswers ?? {},
@@ -219,6 +225,19 @@ export function QuizSessionPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [answers, flagged]);
 
+  /** "Làm lại": xoa het cau tra loi va danh dau, cuon ve cau dau; hoac goi onRetry (mo phien moi). */
+  const handleRetry = useCallback(() => {
+    if (!keepTimeOnRetry) {
+      onRetry();
+      return;
+    }
+    answersRef.current = {};
+    setAnswers({});
+    setFlagged(new Set());
+    const first = questions[0];
+    if (first) questionRefs.current[first.questionId]?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }, [keepTimeOnRetry, onRetry, questions]);
+
   const toggleFlag = useCallback((questionId: string) => {
     setFlagged((prev) => {
       const next = new Set(prev);
@@ -276,7 +295,8 @@ export function QuizSessionPage({
       flagged={flagged}
       onBack={onBack}
       onGoHome={onGoHome}
-      onRetry={onRetry}
+      onRetry={handleRetry}
+      retryKeepsTime={keepTimeOnRetry}
       scrollToQuestion={scrollToQuestion}
       inset={!embedded}
     />
@@ -436,7 +456,8 @@ export function QuizSessionPage({
               flagged={flagged}
               submitting={isSubmitted}
               onSubmit={handleSubmit}
-              onRetry={onRetry}
+              onRetry={handleRetry}
+              retryKeepsTime={keepTimeOnRetry}
               scrollToQuestion={scrollToQuestion}
             />
           </aside>

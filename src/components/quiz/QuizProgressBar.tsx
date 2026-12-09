@@ -19,6 +19,8 @@ interface QuizProgressBarProps {
   /** Bo trong de an nut "Về trang" (vd. lam bai kiem tra trong trang bai tap: "Quay lại" da du). */
   onGoHome?: () => void;
   onRetry: () => void;
+  /** "Làm lại" chi xoa cau tra loi, thoi gian van tinh tiep (bai tap duoc giao). */
+  retryKeepsTime?: boolean;
   scrollToQuestion: (index: number) => void;
   /** QuizFlow dat nut mo danh sach de o goc trai: chua cho cho no. Trang bai tap khong co nut do. */
   inset?: boolean;
@@ -43,6 +45,7 @@ export function QuizProgressBar({
   onBack,
   onGoHome,
   onRetry,
+  retryKeepsTime = false,
   scrollToQuestion,
   inset = true,
 }: QuizProgressBarProps) {
@@ -151,7 +154,7 @@ export function QuizProgressBar({
 
         <button
           onClick={async () => {
-            if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
+            if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: retryKeepsTime ? "Các câu đã trả lời sẽ bị xóa. Thời gian làm bài vẫn tính tiếp." : "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
             onRetry();
           }}
           aria-label="Làm lại"
