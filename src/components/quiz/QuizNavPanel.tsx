@@ -17,9 +17,8 @@ interface QuizNavPanelProps {
   /** So cau tra loi lien tiep (luyen tap: so cau dung lien tiep). */
   submitting: boolean;
   onSubmit: () => void;
-  onRetry: () => void;
-  /** "Làm lại" chi xoa cau tra loi, thoi gian van tinh tiep (bai tap duoc giao). */
-  retryKeepsTime?: boolean;
+  /** Khong co (bai tap duoc giao): khong hien nut "Làm lại". */
+  onRetry?: () => void;
   scrollToQuestion: (index: number) => void;
 }
 
@@ -44,7 +43,6 @@ export function QuizNavPanel({
   submitting,
   onSubmit,
   onRetry,
-  retryKeepsTime = false,
   scrollToQuestion,
 }: QuizNavPanelProps) {
   const { confirm, dialog: confirmDialog } = useConfirm();
@@ -57,8 +55,8 @@ export function QuizNavPanel({
   const pct = Math.round((answeredCount / Math.max(totalQuestions, 1)) * 100);
 
   const handleRetry = async () => {
-    if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: retryKeepsTime ? "Các câu đã trả lời sẽ bị xóa. Thời gian làm bài vẫn tính tiếp." : "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
-    onRetry();
+    if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
+    onRetry?.();
   };
 
   return (
@@ -188,6 +186,7 @@ export function QuizNavPanel({
               : `Nộp bài (còn ${totalQuestions - answeredCount} câu)`}
         </button>
 
+        {onRetry && (
         <button
           type="button"
           onClick={handleRetry}
@@ -196,6 +195,7 @@ export function QuizNavPanel({
           <RotateCcw size={13} aria-hidden="true" />
           Làm lại từ đầu
         </button>
+        )}
       </div>
     </div>
   );

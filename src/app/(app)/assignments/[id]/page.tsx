@@ -1182,12 +1182,7 @@ function AssignmentQuizRunner({
         sessionId={session.id}
         onSubmit={handleSubmit}
         onBack={onExit}
-        onRetry={() => {
-          setSession(null);
-          begin();
-        }}
-        // "Làm lại" chi xoa cau tra loi: thoi gian lam bai cua bai tap van tinh tiep.
-        keepTimeOnRetry
+        // Khong co nut "Làm lại" trong bai tap: mo phien moi se tinh lai thoi gian lam bai.
         startTime={session.startedAt}
         limitedTime={quizTimeLimit}
       />
