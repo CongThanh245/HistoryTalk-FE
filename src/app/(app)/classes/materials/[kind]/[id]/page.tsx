@@ -202,6 +202,8 @@ function LocalContextDetail({ item, teacher }: { item: LocalItem; teacher?: bool
       onSelectCharacter={(id) => router.push(ROUTES.CHAT(id))}
       showQuiz={false}
       mapHref={isBattleMap(item.battleMap) && item.battleMap.imageUrl ? `${ROUTES.CLASS_MAP}?battle=${item.id}&view=detail` : undefined}
+      // Only students who may see this school event open the link (others get "not found").
+      shareHref={ROUTES.CLASS_MATERIAL_DETAIL("CONTEXT", item.id)}
       onClose={() => router.push(ROUTES.CLASS_MATERIALS)}
     />
   );

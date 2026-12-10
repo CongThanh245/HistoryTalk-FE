@@ -5,7 +5,8 @@ import { useEffect, useState, useRef } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { X, Play, SkipForward, MapPin, FileText, ChevronDown, ChevronUp, Trophy, ChevronRight, RotateCcw, Lock } from "lucide-react";
+import { X, Play, SkipForward, MapPin, FileText, ChevronDown, ChevronUp, Trophy, ChevronRight, RotateCcw, Lock, Share2 } from "lucide-react";
+import { shareLink } from "@/lib/share-link";
 import type { HistoricalEvent } from "@/services/event.service";
 import {
   CharacterCarouselCard,
@@ -292,6 +293,8 @@ interface EventDetailModalProps {
   topBar?: React.ReactNode;
   /** The context's battle map page, offered on the intro cover. */
   mapHref?: string;
+  /** App path that opens this event (e.g. "/events?event=…"): shows a "Chia sẻ" button beside the close button. */
+  shareHref?: string;
 }
 
 export function EventDetailModal({
@@ -303,6 +306,7 @@ export function EventDetailModal({
   showQuiz = true,
   topBar,
   mapHref,
+  shareHref,
 }: EventDetailModalProps) {
   const router = useRouter();
   const { openChatModes, chatModeDialog } = useChatModePicker();
@@ -375,6 +379,24 @@ export function EventDetailModal({
           >
             <X className="w-5 h-5 transition-transform duration-200 group-hover:rotate-90 text-content-heading group-hover:text-[var(--text-inverse)]" />
           </button>
+          {shareHref && (
+            <button
+              type="button"
+              onClick={() =>
+                void shareLink({
+                  path: shareHref,
+                  title: event.title,
+                  text: `Cùng tìm hiểu ${event.title} trên HistoryTalk`,
+                  copiedHint: `Gửi cho bạn bè hoặc học sinh để cùng xem ${event.title}.`,
+                })
+              }
+              aria-label={`Chia sẻ ${event.title}`}
+              title="Chia sẻ"
+              className="absolute top-4 right-16 md:top-7 md:right-[4.75rem] z-50 w-10 h-10 flex items-center justify-center rounded-sm transition-colors duration-200 cursor-pointer active:scale-95 group bg-[var(--bg-surface)] border border-[var(--text-primary)] hover:bg-[var(--text-primary)]"
+            >
+              <Share2 className="w-4 h-4 text-content-heading group-hover:text-[var(--text-inverse)]" aria-hidden="true" />
+            </button>
+          )}
 
           {/* ── Left 60% ── */}
           <div className="w-full md:w-[60%] shrink-0 h-[55dvh] md:h-full">

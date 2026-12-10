@@ -7,7 +7,7 @@ import { ChevronDown, ChevronRight, FileText, GraduationCap, MessageCircle, Mess
 import { documentService, type RagDocument } from "@/services/document.service";
 import { characterService, type Character } from "@/services/character.service";
 import { ROUTES } from "@/constants/routes";
-import { toast } from "sonner";
+import { shareLink } from "@/lib/share-link";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAuthRequiredNavigation } from "@/features/auth/use-auth-required-navigation";
 import { CHAT_MODE_LABELS } from "@/services/chat.service";
@@ -130,23 +130,13 @@ function lifeYears(c: Character) {
 }
 
 /** Link that opens this card on the characters page: the system share sheet where there is one, else the clipboard. */
-async function shareCharacter(target: ChatModeTarget) {
-  const url = `${window.location.origin}${ROUTES.CHARACTERS}?character=${encodeURIComponent(target.id)}`;
-  const text = `Trò chuyện với ${target.name} trên HistoryTalk`;
-  if (navigator.share) {
-    try {
-      await navigator.share({ title: target.name, text, url });
-      return;
-    } catch (error) {
-      if ((error as Error).name === "AbortError") return;
-    }
-  }
-  try {
-    await navigator.clipboard.writeText(url);
-    toast.success("Đã sao chép liên kết", { description: `Gửi cho bạn bè để cùng trò chuyện với ${target.name}.` });
-  } catch {
-    toast.error("Không sao chép được liên kết", { description: url });
-  }
+function shareCharacter(target: ChatModeTarget) {
+  return shareLink({
+    path: `${ROUTES.CHARACTERS}?character=${encodeURIComponent(target.id)}`,
+    title: target.name,
+    text: `Trò chuyện với ${target.name} trên HistoryTalk`,
+    copiedHint: `Gửi cho bạn bè để cùng trò chuyện với ${target.name}.`,
+  });
 }
 
 const sectionLabel = "mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted";
