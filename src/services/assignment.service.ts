@@ -5,6 +5,7 @@ import { axiosClient } from "@/configs/axios.client";
 import { useAuthStore } from "@/store/auth.store";
 import { fromPagination, type ApiPage, type Gender, type StudentImportResult } from "@/services/school.service";
 import { withServerPage } from "@/lib/utils/pagination";
+import { mapQuizQuestion, type QuizQuestion } from "@/services/quiz.service";
 
 // ─── Enums ─────────────────────────────────────────────────────────────────
 
@@ -422,6 +423,22 @@ export const assignmentService = {
     const res = await axiosClient.get(`/student/assignments/${assignmentId}`);
     return mapStudentAssignment(res.data.data);
   },
+  /**
+   * The assignment's own quiz session: created on first open, the same one afterwards, so its time limit runs from
+   * the first start (POST /student/assignments/{id}/quiz-session).
+   */
+  openQuizSession: async (assignmentId: string): Promise<AssignmentQuizSession> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/quiz-session`);
+    const raw = res.data.data;
+    return {
+      sessionId: raw.sessionId,
+      questions: (raw.questions ?? []).map(mapQuizQuestion),
+      startedAtMs: raw.startedAtMs ?? null,
+      serverTimeMs: raw.serverTimeMs ?? null,
+      limitedTime: raw.limitedTime ?? null,
+      resumed: !!raw.resumed,
+    };
+  },
   start: async (assignmentId: string): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/start`);
     return mapSubmission(res.data.data);
@@ -497,3 +514,15 @@ export const classroomStudentService = {
     return res.data.data;
   },
 };
+
+/** A quiz assignment's one session (see assignmentService.openQuizSession). Times are epoch ms of the server. */
+export interface AssignmentQuizSession {
+  sessionId: string;
+  questions: QuizQuestion[];
+  startedAtMs: number | null;
+  serverTimeMs: number | null;
+  /** Seconds; null = no time limit. */
+  limitedTime: number | null;
+  /** The student came back to a session already started. */
+  resumed: boolean;
+}

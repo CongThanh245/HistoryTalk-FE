@@ -75,7 +75,7 @@ import {
   useStartQuiz,
   useSubmitQuiz,
 } from "@/features/quiz/hooks";
-import { clearQuizProgress } from "@/features/quiz/progress-storage";
+import { clearQuizProgress, loadQuizProgress } from "@/features/quiz/progress-storage";
 import {
   isAnswerComplete,
   toAnswerPayload,
@@ -88,9 +88,10 @@ import {
 } from "@/features/saas/hooks-assignment-api";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
 import { useStudentLocalContent, useStudentLocalItem } from "@/features/saas/hooks-local-content";
-import type {
-  StudentAssignment,
-  SubmitAssignmentPayload,
+import {
+  assignmentService,
+  type StudentAssignment,
+  type SubmitAssignmentPayload,
 } from "@/services/assignment.service";
 import { characterService, type Character } from "@/services/character.service";
 import { chatService, type ChatScenario, type ChatSession, type ExamProgress } from "@/services/chat.service";
@@ -1017,6 +1018,11 @@ function AssignmentQuizRunner({
     id: string;
     questions: QuizQuestion[];
     startedAt: number;
+    /** From the session itself when the server gives it (it is what the server enforces). */
+    limitedTime?: number;
+    /** Answers / flags saved on this device for this same session (coming back to it). */
+    answers?: Record<string, AnswerData>;
+    flagged?: string[];
   } | null>(null);
   const [completed, setCompleted] = React.useState<{
     sessionId: string;
@@ -1038,8 +1044,8 @@ function AssignmentQuizRunner({
 
   const quizTimeLimit = a.timeLimitSeconds ?? quiz.data?.timeLimitSeconds ?? undefined;
 
-  const begin = React.useCallback(() => {
-    setFailed(null);
+  /** Server without the assignment quiz session endpoint: a fresh quiz session as before. */
+  const beginFresh = React.useCallback(() => {
     clearQuizProgress(a.targetId);
     startQuiz
       .mutateAsync({
@@ -1057,6 +1063,42 @@ function AssignmentQuizRunner({
         setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra.")),
       );
   }, [a.targetId, quizTimeLimit, startQuiz]);
+
+  /**
+   * The assignment has one quiz session: coming back (reload, leaving the page) continues it, timed from its first
+   * start on the server, with the answers saved on this device.
+   */
+  const begin = React.useCallback(() => {
+    setFailed(null);
+    assignmentService
+      .openQuizSession(a.assignmentId)
+      .then((s) => {
+        // Elapsed time by the server's clock, placed on this device's clock.
+        const startedAt =
+          s.startedAtMs != null && s.serverTimeMs != null ? Date.now() - (s.serverTimeMs - s.startedAtMs) : Date.now();
+        const saved = loadQuizProgress(a.targetId);
+        const mine = saved?.sessionId === s.sessionId ? saved : null;
+        setSession({
+          id: s.sessionId,
+          questions: s.questions,
+          startedAt,
+          limitedTime: s.limitedTime ?? undefined,
+          answers: mine?.answers,
+          flagged: mine?.flagged,
+        });
+        if (s.resumed) {
+          toast.info("Tiếp tục bài đang làm", { description: "Thời gian vẫn tính từ lần mở bài đầu tiên." });
+        }
+      })
+      .catch((e) => {
+        const status = apiErrorStatus(e);
+        if (status === 404 || status === 405) {
+          beginFresh();
+          return;
+        }
+        setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra."));
+      });
+  }, [a.assignmentId, a.targetId, beginFresh]);
 
   // Mot phien cho moi lan vao (StrictMode goi effect 2 lan o dev).
   React.useEffect(() => {
@@ -1184,7 +1226,9 @@ function AssignmentQuizRunner({
         onBack={onExit}
         // Khong co nut "Làm lại" trong bai tap: mo phien moi se tinh lai thoi gian lam bai.
         startTime={session.startedAt}
-        limitedTime={quizTimeLimit}
+        limitedTime={session.limitedTime ?? quizTimeLimit}
+        initialAnswers={session.answers}
+        initialFlagged={session.flagged}
       />
     </div>
   );
