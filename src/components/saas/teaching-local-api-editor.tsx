@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Eye, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
 import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
@@ -19,6 +19,7 @@ import { NewDocumentPanel } from "@/components/staff/new-document-panel";
 import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-editor";
+import { StaffDocumentDetailDialog } from "@/components/staff/staff-document-detail-dialog";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
@@ -44,6 +45,7 @@ import {
   localContentService,
   type LocalCharacterPayload,
   type LocalContextPayload,
+  type LocalDocument,
   type LocalDocumentType,
   type LocalEra,
   type LocalItem,
@@ -1565,6 +1567,8 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
   const [type, setType] = React.useState<LocalDocumentType>("TEXT");
   const [showErrors, setShowErrors] = React.useState(false);
   const [deleting, setDeleting] = React.useState<{ id: string; title: string } | null>(null);
+  /** Document opened in full (title, whole text the AI reads, source). */
+  const [viewing, setViewing] = React.useState<LocalDocument | null>(null);
 
   const titleErr = showErrors && (title.trim().length < 3 || title.trim().length > 255) ? "Tiêu đề từ 3 đến 255 ký tự" : null;
   const contentErr = showErrors && content.trim().length < 10 ? "Nội dung ít nhất 10 ký tự" : null;
@@ -1676,11 +1680,18 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
             <li key={d.docId} className="flex items-start gap-3 py-3">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-content-heading">{d.title}</p>
+                <button
+                  type="button"
+                  onClick={() => setViewing(d)}
+                  className="text-left font-semibold text-content-heading underline-offset-2 hover:underline"
+                >
+                  {d.title}
+                </button>
                 <p className="line-clamp-2 text-xs text-content-muted">{d.content}</p>
                 <p className="mt-1 text-[11px] text-content-muted">
                   {d.userName ?? "—"} · {formatDate(d.uploadDate)}
-                  {d.fileUrl && (
+                  {/* An uploaded PDF keeps only its file name here, not a link. */}
+                  {d.fileUrl && /^https?:\/\//i.test(d.fileUrl) && (
                     <>
                       {" · "}
                       <a href={d.fileUrl} target="_blank" rel="noreferrer" className="archive-link">
@@ -1690,8 +1701,12 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
                   )}
                 </p>
               </div>
+              <div className="flex shrink-0">
+                <IconAction label={`Xem tài liệu ${d.title}`} onClick={() => setViewing(d)}>
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </IconAction>
               {d.uid === myUid && (
-                <div className="flex shrink-0">
+                <>
                   <IconAction
                     label={`Sửa tài liệu ${d.title}`}
                     onClick={() => {
@@ -1709,8 +1724,9 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
                   <IconAction label={`Xóa tài liệu ${d.title}`} tone="danger" onClick={() => setDeleting({ id: d.docId, title: d.title })}>
                     <Trash2 className="h-4 w-4" />
                   </IconAction>
-                </div>
+                </>
               )}
+              </div>
             </li>
           ))}
         </ul>
@@ -1733,6 +1749,21 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
           }
           setDeleting(null);
         }}
+      />
+
+      <StaffDocumentDetailDialog
+        open={!!viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
+        title={viewing?.title ?? ""}
+        content={viewing?.content ?? ""}
+        meta={
+          viewing ? (
+            <p className="text-xs text-content-muted">
+              {viewing.userName ?? "—"} · {formatDate(viewing.uploadDate)} · Nội dung AI đọc khi học sinh hỏi
+            </p>
+          ) : null
+        }
+        emptyContentMessage="Tài liệu chưa có nội dung."
       />
     </section>
   );
