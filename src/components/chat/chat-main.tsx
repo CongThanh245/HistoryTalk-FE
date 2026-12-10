@@ -1282,6 +1282,7 @@ export function ChatMain({
           </>
         ) : (
           <>
+            <CharacterIntro character={character} />
             {displayItems.map((item, index) => {
               const at = displayItemDate(item);
               const newDay = index === 0 || vietnamDayKey(at) !== vietnamDayKey(displayItemDate(displayItems[index - 1]));
@@ -1664,6 +1665,50 @@ function VoiceCallBubble({
           Gọi lại
         </button>
       </div>
+    </div>
+  );
+}
+
+function characterInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const letters = words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]];
+  return letters.join("").toLocaleUpperCase("vi-VN");
+}
+
+/** Opens every conversation: who the learner is talking to, before the first message. */
+function CharacterIntro({ character }: { character: ChatCharacter }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [character.imageUrl]);
+  const description = character.description?.trim() || character.title?.trim();
+
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 pt-4 pb-6 text-center">
+      <div className="rounded-full p-1.5 border-2 border-[var(--accent-brass)] shadow-sm">
+        <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[var(--bg-deep)] border border-border-card flex items-center justify-center">
+          {!broken && isValidUrl(character.imageUrl) ? (
+            <img
+              src={character.imageUrl!}
+              alt={character.name}
+              className="w-full h-full object-cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <span className="text-4xl font-bold text-content-text">{characterInitials(character.name)}</span>
+          )}
+        </div>
+      </div>
+      <div className="space-y-1">
+        <h3 className="archive-title is-plain text-lg">👋 {character.name}</h3>
+        {character.title && description !== character.title.trim() && (
+          <p className="text-xs font-semibold text-content-muted">{character.title}</p>
+        )}
+      </div>
+      {description && (
+        <p className="max-w-md text-sm leading-relaxed text-content-text line-clamp-4" title={description}>
+          {description}
+        </p>
+      )}
     </div>
   );
 }
