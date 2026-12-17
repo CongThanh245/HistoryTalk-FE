@@ -70,6 +70,7 @@ export interface SubmissionItem {
   originalScore?: number | null;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  quizSessionId?: string | null;
   chatSessionId?: string | null;
   examSessionId?: string | null;
   examScore?: number | null;
@@ -212,6 +213,7 @@ export interface StudentAssignment {
   totalAwaySeconds?: number;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  quizSessionId?: string | null;
   chatSessionId?: string | null;
   examSessionId?: string | null;
   examScore?: number | null;
@@ -242,6 +244,7 @@ export interface StudentSubmission {
   totalAwaySeconds?: number;
   invalidatedAt?: string | null;
   invalidationReason?: string | null;
+  quizSessionId?: string | null;
   chatSessionId?: string | null;
   examSessionId?: string | null;
   examScore?: number | null;
