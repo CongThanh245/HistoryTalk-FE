@@ -2,6 +2,7 @@
 
 // So diem bai tap tren API that: GET/PUT/DELETE /teacher/assignments/{id}.
 import * as React from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -50,6 +51,11 @@ import {
   QuizTimeLimitInput,
   formatMinutesReadable,
 } from "@/components/quiz/quiz-time-limit-input";
+import { BattleMapCompareView } from "@/components/historical-map/BattleMapCompareView";
+import { isGradableMap } from "@/components/historical-map/battle-map-scoring";
+import { isBattleMap, type BattleMap } from "@/components/historical-map/battle-map.types";
+import { useEventDetail } from "@/features/events/hooks";
+import { useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -141,7 +147,7 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
     "Thời gian trễ",
     ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Bước 1 (Lượt chat)", "Bước 2 (Điểm vấn đáp)", "Vấn đáp (Đúng/Một phần/Tổng)"] : []),
     ...(assignment.assignmentType === "CONTEXT_READING" || assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Thời gian đọc"] : []),
-    ...(assignment.assignmentType === "BATTLE_MAP_MEMORY" ? ["Độ chính xác bản đồ (%)"] : []),
+    ...(assignment.assignmentType === "BATTLE_MAP_MEMORY" ? ["Độ chính xác bản đồ (%)", "Số lần so sánh thử"] : []),
     ...(assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Số bước VN", "Quiz VN (Đúng/Tổng)"] : []),
     "Bắt đầu",
     "Nộp lúc",
@@ -172,7 +178,10 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
           ? [formatDuration(r.readingDurationSeconds)]
           : []),
         ...(assignment.assignmentType === "BATTLE_MAP_MEMORY"
-          ? [r.mapAccuracyPercent != null ? `${r.mapAccuracyPercent.toFixed(1)}%` : ""]
+          ? [
+              r.mapAccuracyPercent != null ? `${r.mapAccuracyPercent.toFixed(1)}%` : "",
+              r.mapCompareCount != null ? `${r.mapCompareCount}/3` : "",
+            ]
           : []),
         ...(assignment.assignmentType === "VISUAL_NOVEL_READING"
           ? [
@@ -222,7 +231,23 @@ function AssignmentDetail({ id }: { id: string }) {
   const [logsTarget, setLogsTarget] = React.useState<SubmissionItem | null>(null);
   const [invalidateTarget, setInvalidateTarget] = React.useState<SubmissionItem | null>(null);
   const [restoreTarget, setRestoreTarget] = React.useState<SubmissionItem | null>(null);
+  const [mapReviewTarget, setMapReviewTarget] = React.useState<SubmissionItem | null>(null);
   const restore = useRestoreSubmission();
+
+  const isMapAssignment = query.data?.assignmentType === "BATTLE_MAP_MEMORY";
+  const targetId = query.data?.targetId;
+  const teacherLocal = useTeacherLocalContent(Boolean(isMapAssignment));
+  const localMapContext = React.useMemo(
+    () => (isMapAssignment && targetId ? teacherLocal.contexts.find((c) => c.id === targetId) ?? null : null),
+    [isMapAssignment, targetId, teacherLocal.contexts],
+  );
+  const globalMapEvent = useEventDetail(
+    isMapAssignment && targetId && !teacherLocal.isLoading && !localMapContext ? targetId : undefined,
+  );
+  const gradableBattleMap = React.useMemo<BattleMap | null>(() => {
+    const bm = localMapContext?.battleMap ?? globalMapEvent.data?.battleMap;
+    return isBattleMap(bm) && isGradableMap(bm) ? bm : null;
+  }, [localMapContext, globalMapEvent.data]);
   const [search, setSearch] = React.useState("");
   const [statusFilter, setStatusFilter] = React.useState<SubmissionFilterTab>("ALL");
   const [scoreBand, setScoreBand] = React.useState<ScoreBandFilter>("ALL");
@@ -652,6 +677,8 @@ function AssignmentDetail({ id }: { id: string }) {
           rows={paged}
           assignmentType={a.assignmentType}
           deadline={a.deadline}
+          canReviewMap={Boolean(gradableBattleMap)}
+          onReviewMap={setMapReviewTarget}
           onViewLogs={setLogsTarget}
           onInvalidate={setInvalidateTarget}
           onRestore={setRestoreTarget}
@@ -671,6 +698,30 @@ function AssignmentDetail({ id }: { id: string }) {
           />
         )}
       </div>
+
+      {mapReviewTarget &&
+        gradableBattleMap &&
+        mapReviewTarget.mapResult &&
+        isBattleMap(mapReviewTarget.mapAttempt) &&
+        typeof document !== "undefined" &&
+        createPortal(
+          <BattleMapCompareView
+            title={`${a.targetTitle ?? a.title} · ${mapReviewTarget.fullName}`}
+            answer={gradableBattleMap}
+            attempt={mapReviewTarget.mapAttempt}
+            score={mapReviewTarget.mapResult}
+            assignmentMeta={{
+              compareCount: mapReviewTarget.mapCompareCount ?? 0,
+              maxCompareCount: 3,
+              penaltyPerCompare: 1,
+              finalScore: mapReviewTarget.score,
+              reviewMode: true,
+            }}
+            onContinue={() => setMapReviewTarget(null)}
+            onClose={() => setMapReviewTarget(null)}
+          />,
+          document.body,
+        )}
 
       <EditAssignmentDialog open={editOpen} onOpenChange={setEditOpen} assignment={a} />
 
@@ -759,6 +810,8 @@ function SubmissionTable({
   rows,
   assignmentType,
   deadline,
+  canReviewMap = false,
+  onReviewMap,
   onViewLogs,
   onInvalidate,
   onRestore,
@@ -766,6 +819,8 @@ function SubmissionTable({
   rows: SubmissionItem[];
   assignmentType: AssignmentGradebook["assignmentType"];
   deadline: string;
+  canReviewMap?: boolean;
+  onReviewMap?: (item: SubmissionItem) => void;
   onViewLogs: (item: SubmissionItem) => void;
   onInvalidate: (item: SubmissionItem) => void;
   onRestore: (item: SubmissionItem) => void;
@@ -849,12 +904,30 @@ function SubmissionTable({
         ? [
             {
               accessorKey: "mapAccuracyPercent",
-              header: "Độ chính xác bản đồ",
-              cell: ({ row }) => (
-                <span className="tabular-nums font-semibold">
-                  {row.original.mapAccuracyPercent != null ? `${row.original.mapAccuracyPercent.toFixed(1)}%` : "—"}
-                </span>
-              ),
+              header: "Bản đồ trí nhớ",
+              cell: ({ row }) => {
+                const it = row.original;
+                const canOpen = Boolean(canReviewMap && onReviewMap && it.mapResult && isBattleMap(it.mapAttempt));
+                return (
+                  <div className="space-y-1 text-xs tabular-nums">
+                    <span className="font-semibold">
+                      {it.mapAccuracyPercent != null ? `${it.mapAccuracyPercent.toFixed(1)}%` : "—"}
+                    </span>
+                    <span className="block text-[11px] text-content-muted">
+                      So sánh thử: {it.mapCompareCount ?? 0}/3
+                    </span>
+                    {canOpen && (
+                      <button
+                        type="button"
+                        onClick={() => onReviewMap?.(it)}
+                        className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-semibold text-content-heading transition-colors hover:bg-[var(--bg-elevated)]"
+                      >
+                        <Eye className="h-3 w-3" aria-hidden="true" /> Xem bài vẽ
+                      </button>
+                    )}
+                  </div>
+                );
+              },
             } satisfies ColumnDef<SubmissionItem, unknown>,
           ]
         : []),

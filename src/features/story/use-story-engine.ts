@@ -24,25 +24,67 @@ function backgroundBefore(nodes: StoryFlowNode[], edges: StoryFlowEdge[], id: st
   return DEFAULT_BACKGROUND;
 }
 
+export interface StoryEngineInitialState {
+  nodeId?: string | null;
+  visitedNodeIds?: string[];
+  quizAnswers?: Record<string, string>;
+}
+
 /**
  * Walks a story graph for the visual-novel player. Pure client state, so the
  * same hook can drive the staff preview and (later) the learner screen.
  */
-export function useStoryEngine(nodes: StoryFlowNode[], edges: StoryFlowEdge[], startAt?: string | null) {
+export function useStoryEngine(
+  nodes: StoryFlowNode[],
+  edges: StoryFlowEdge[],
+  startAt?: string | null,
+  initialState?: StoryEngineInitialState | null,
+) {
   const startId = useMemo(() => {
     if (startAt && nodes.some((n) => n.id === startAt)) return startAt;
     const start = nodes.find((n) => n.data.kind === "start");
     return start ? nextNodeId(edges, start.id, "next") : null;
   }, [nodes, edges, startAt]);
 
-  const [currentId, setCurrentId] = useState<string | null>(startId);
-  const [background, setBackground] = useState(() => (startId ? backgroundBefore(nodes, edges, startId) : DEFAULT_BACKGROUND));
+  const initialNodeId =
+    initialState?.nodeId && nodes.some((n) => n.id === initialState.nodeId)
+      ? initialState.nodeId
+      : startId;
+  const initialQuizAnswers = initialState?.quizAnswers ?? {};
+  const initialScore = useMemo(() => {
+    let correct = 0;
+    let total = 0;
+    for (const [qNodeId, pickedId] of Object.entries(initialQuizAnswers)) {
+      const qNode = nodes.find((n) => n.id === qNodeId);
+      if (qNode?.data.kind === "quiz") {
+        total += 1;
+        if (pickedId === qNode.data.correctId) correct += 1;
+      }
+    }
+    return { correct, total };
+  }, [nodes, initialQuizAnswers]);
+
+  const [currentId, setCurrentId] = useState<string | null>(initialNodeId);
+  const [background, setBackground] = useState(() => (initialNodeId ? backgroundBefore(nodes, edges, initialNodeId) : DEFAULT_BACKGROUND));
   const [log, setLog] = useState<LogEntry[]>([]);
-  const [quiz, setQuiz] = useState<QuizResult | null>(null);
-  const [score, setScore] = useState({ correct: 0, total: 0 });
+  const [quiz, setQuiz] = useState<QuizResult | null>(() => {
+    const cur = nodes.find((n) => n.id === initialNodeId);
+    if (cur?.data.kind === "quiz" && initialQuizAnswers[cur.id]) {
+      const pickedId = initialQuizAnswers[cur.id];
+      return { pickedId, correct: pickedId === cur.data.correctId };
+    }
+    return null;
+  });
+  const [score, setScore] = useState(initialScore);
   const [steps, setSteps] = useState(0);
-  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>(() => (startId ? [startId] : []));
-  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>({});
+  const [visitedNodeIds, setVisitedNodeIds] = useState<string[]>(() =>
+    initialState?.visitedNodeIds && initialState.visitedNodeIds.length > 0
+      ? initialState.visitedNodeIds
+      : initialNodeId
+        ? [initialNodeId]
+        : [],
+  );
+  const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>(initialQuizAnswers);
 
   const node = useMemo(() => nodes.find((n) => n.id === currentId) ?? null, [nodes, currentId]);
   const speaker = node && "speakerId" in node.data ? findCharacter(node.data.speakerId) : null;

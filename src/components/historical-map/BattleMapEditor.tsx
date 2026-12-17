@@ -77,11 +77,19 @@ function readDraft(key: string | null) {
   } catch { return null; }
 }
 
-export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, aiContextId }: {
+export interface BattleMapAssignmentCompareConfig {
+  used: number;
+  max: number;
+  penaltyPerTry: number;
+  busy?: boolean;
+  onCompare: (map: BattleMap) => Promise<void>;
+}
+
+export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, aiContextId, assignmentCompare }: {
   initialValue: BattleMap; title: string; onClose: () => void;
   /** Identifies the map for the unsaved draft kept in this browser (e.g. the event id); omit to keep no draft. */
   draftId?: string;
-  /** Publishes the map to the server; rejects when the save failed. In practice mode: compares the drawing. */
+  /** Publishes the map to the server; rejects when the save failed. In practice mode: compares or submits the drawing. */
   onSave: (map: BattleMap) => Promise<void>;
   /** Narration from before phases existed (map pin description). Read-only: only seeds the first split. */
   legacyNarration?: string;
@@ -102,6 +110,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   practiceSteps?: Record<string, number>;
   /** Historical context the map belongs to: authors can then draft the map with AI from its documents. */
   aiContextId?: string;
+  /** Assignment mode: separates preview compare (with penalty) from final submit. */
+  assignmentCompare?: BattleMapAssignmentCompareConfig;
 }) {
   const { confirm, dialog: confirmDialog } = useConfirm();
   const practice = mode === "practice";
@@ -429,8 +439,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       body: <>Không chấm điểm, cứ thoải mái thử phương án của bạn. Bài vẽ tự lưu trên máy này, lần sau mở lại vẫn còn. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
     } : {
       target: '[data-tour="practice-compare"]',
-      title: "Xong thì bấm So sánh",
-      body: <>Bộ đếm cạnh đó cho biết bạn đã vẽ bao nhiêu ký hiệu. Bạn có thể vẽ tiếp và so sánh nhiều lần. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
+      title: assignmentCompare ? "So sánh thử & Nộp bài" : "Xong thì bấm So sánh",
+      body: assignmentCompare
+        ? <>Bạn có tối đa <b>{assignmentCompare.max} lần So sánh thử</b> (mỗi lần trừ <b>{assignmentCompare.penaltyPerTry} điểm</b>). Khi chắc chắn, bấm <b>Nộp bài</b> để chấm điểm chính thức.</>
+        : <>Bộ đếm cạnh đó cho biết bạn đã vẽ bao nhiêu ký hiệu. Bạn có thể vẽ tiếp và so sánh nhiều lần. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
     },
   ];
 
@@ -599,7 +611,17 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       </span>}
       <button type="button" onClick={undo} disabled={!doc.past.length} aria-label="Hoàn tác" title="Hoàn tác (Ctrl+Z)"><Undo2 size={16} /></button>
       <button type="button" onClick={redo} disabled={!doc.future.length} aria-label="Làm lại" title="Làm lại (Ctrl+Shift+Z)"><Redo2 size={16} /></button>
-      {learner && <button type="button" onClick={() => { setValue(v => ({ ...v, symbols: [], ...(sketch && { phases: [] }) })); setSelection([]); if (sketch) setPhaseId(null); }}
+      {learner && <button type="button" onClick={async () => {
+        if (value.symbols.length > 0 && !(await confirm({
+          title: "Xóa hết ký hiệu đã vẽ?",
+          description: "Toàn bộ các ký hiệu trên bản đồ sẽ bị xóa (bạn vẫn có thể bấm Hoàn tác Ctrl+Z để khôi phục).",
+          confirmLabel: "Xóa hết",
+          variant: "warning",
+        }))) return;
+        setValue(v => ({ ...v, symbols: [], ...(sketch && { phases: [] }) }));
+        setSelection([]);
+        if (sketch) setPhaseId(null);
+      }}
         disabled={!value.symbols.length && !(sketch && phases.length)}
         aria-label="Xóa hết ký hiệu" title={sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>Xóa hết</span></button>}
       {!learner && <>
@@ -622,6 +644,43 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>}
       {sketch
         ? <button type="button" data-tour="practice-compare" className={styles.primary} title="Bài vẽ đã tự lưu trên máy này" onClick={close}><Check size={16} /><span>Xong</span></button>
+        : practice && assignmentCompare
+        ? <>
+            <button
+              type="button"
+              data-tour="practice-compare"
+              aria-label="So sánh thử với lược đồ gốc"
+              title={
+                assignmentCompare.used >= assignmentCompare.max
+                  ? `Đã dùng hết ${assignmentCompare.max} lần so sánh thử`
+                  : `So sánh thử (trừ ${assignmentCompare.penaltyPerTry} điểm / lần)`
+              }
+              disabled={!canSave || busy || assignmentCompare.busy || assignmentCompare.used >= assignmentCompare.max}
+              onClick={() => {
+                pickTool(null);
+                setSelection([]);
+                void assignmentCompare.onCompare(value);
+              }}
+            >
+              <Eye size={16} />
+              <span>So sánh thử ({assignmentCompare.used}/{assignmentCompare.max} · -{assignmentCompare.penaltyPerTry}đ)</span>
+            </button>
+            <button
+              type="button"
+              className={styles.primary}
+              aria-label="Nộp bài chính thức"
+              title="Nộp bài và chấm điểm chính thức"
+              disabled={!canSave || busy || assignmentCompare.busy}
+              onClick={() => {
+                pickTool(null);
+                setSelection([]);
+                void save();
+              }}
+            >
+              <ClipboardCheck size={16} />
+              <span>Nộp bài</span>
+            </button>
+          </>
         : practice
         ? <button type="button" data-tour="practice-compare" className={styles.primary} aria-label="So sánh với lược đồ gốc" title="Chấm bài vẽ so với lược đồ gốc" disabled={!canSave || busy}
           onClick={() => { pickTool(null); setSelection([]); void save(); }}><ClipboardCheck size={16} /><span>So sánh</span></button>

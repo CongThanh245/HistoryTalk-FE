@@ -78,6 +78,8 @@ export interface SubmissionItem {
   examIncorrectCount?: number | null;
   examTotalQuestions?: number | null;
   mapAccuracyPercent?: number | null;
+  mapCompareCount?: number | null;
+  mapAttempt?: unknown;
   mapResult?: BattleMapServerResult | null;
   vnCompletedNodesCount?: number | null;
   vnQuizCorrectCount?: number | null;
@@ -120,6 +122,15 @@ export interface AntiCheatSummary {
 export interface ReadingHeartbeatResponse {
   readingDurationSeconds: number;
   minRequirement: number;
+  estimatedScore: number;
+}
+
+export interface BattleMapCompareResponse {
+  mapAccuracyPercent: number;
+  mapResult: BattleMapServerResult;
+  mapCompareCount: number;
+  maxCompareCount: number;
+  penaltyPerCompare: number;
   estimatedScore: number;
 }
 
@@ -209,6 +220,9 @@ export interface StudentAssignment {
   examIncorrectCount?: number | null;
   examTotalQuestions?: number | null;
   mapAccuracyPercent?: number | null;
+  mapCompareCount?: number | null;
+  mapAttempt?: unknown;
+  mapResult?: BattleMapServerResult | null;
   vnCompletedNodesCount?: number | null;
   vnQuizCorrectCount?: number | null;
   vnQuizTotalCount?: number | null;
@@ -236,6 +250,8 @@ export interface StudentSubmission {
   examIncorrectCount?: number | null;
   examTotalQuestions?: number | null;
   mapAccuracyPercent?: number | null;
+  mapCompareCount?: number | null;
+  mapAttempt?: unknown;
   mapResult?: BattleMapServerResult | null;
   vnCompletedNodesCount?: number | null;
   vnQuizCorrectCount?: number | null;
@@ -473,6 +489,23 @@ export const assignmentService = {
     });
     const data = res.data.data as ReadingHeartbeatResponse;
     return { ...data, estimatedScore: toNumber(data.estimatedScore) ?? 0 };
+  },
+  compareBattleMap: async (
+    assignmentId: string,
+    battleMapAttempt: unknown,
+    battleMapAspect: number,
+  ): Promise<BattleMapCompareResponse> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/battle-map/compare`, {
+      battleMapAttempt,
+      battleMapAspect,
+    });
+    const data = res.data.data as BattleMapCompareResponse;
+    return {
+      ...data,
+      mapAccuracyPercent: toNumber(data.mapAccuracyPercent) ?? 0,
+      penaltyPerCompare: toNumber(data.penaltyPerCompare) ?? 1,
+      estimatedScore: toNumber(data.estimatedScore) ?? 0,
+    };
   },
 };
 

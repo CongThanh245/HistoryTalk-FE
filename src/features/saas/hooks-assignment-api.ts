@@ -9,6 +9,7 @@ import {
   classroomStudentService,
   type ClassroomStudentListParams,
   type CreateAssignmentPayload,
+  type StudentAssignment,
   type StudentAssignmentListParams,
   type SubmitAssignmentPayload,
   type TeacherAssignmentListParams,
@@ -166,6 +167,20 @@ export function useSubmitAssignment() {
   return useMutation({
     mutationFn: ({ id, payload }: { id: string; payload?: SubmitAssignmentPayload }) => assignmentService.submit(id, payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: assignmentKeys.all }),
+  });
+}
+
+export function useCompareBattleMap() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, attempt, aspect }: { id: string; attempt: unknown; aspect: number }) =>
+      assignmentService.compareBattleMap(id, attempt, aspect),
+    onSuccess: (data, vars) => {
+      qc.setQueryData<StudentAssignment>(assignmentKeys.mineDetail(vars.id), (prev) =>
+        prev ? { ...prev, mapCompareCount: data.mapCompareCount } : prev,
+      );
+      void qc.invalidateQueries({ queryKey: assignmentKeys.mineDetail(vars.id) });
+    },
   });
 }
 
