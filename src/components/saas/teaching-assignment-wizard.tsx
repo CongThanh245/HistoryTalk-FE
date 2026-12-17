@@ -34,6 +34,11 @@ import type { ApiClassroom } from "@/services/school.service";
 import { useAuthStore } from "@/store/auth.store";
 import { cn } from "@/lib/utils/cn";
 import { DateTimeInput, todayIso } from "@/components/ui/date-input";
+import {
+  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  QuizTimeLimitInput,
+  formatMinutesReadable,
+} from "@/components/quiz/quiz-time-limit-input";
 
 /**
  * Form "Giao bài tập" tren API that (POST /teacher/assignments).
@@ -94,6 +99,10 @@ export function AssignmentWizard({
   const [deadline, setDeadline] = React.useState(defaultDeadline);
   const [minRequirement, setMinRequirement] = React.useState("");
   const [examQuestionCount, setExamQuestionCount] = React.useState("");
+  const [timeLimitSeconds, setTimeLimitSeconds] = React.useState<number | null>(
+    QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  );
+  const [quizDefaultTimeLimit, setQuizDefaultTimeLimit] = React.useState<number | null>(null);
   const [touched, setTouched] = React.useState(false);
 
   const chooseTarget = (t: Target) => {
@@ -109,18 +118,42 @@ export function AssignmentWizard({
               : "Kiểm tra: ";
     const autoPrevious = target ? `${prefix}${target.title}` : "";
     if (!title.trim() || title === autoPrevious) setTitle(`${prefix}${t.title}`.slice(0, 255));
+    if (type === "QUIZ_TEST") {
+      const fromQuiz =
+        t.preview?.kind === "localQuiz" || t.preview?.kind === "quiz"
+          ? t.preview.quiz.timeLimitSeconds ?? null
+          : null;
+      setQuizDefaultTimeLimit(fromQuiz && fromQuiz >= 60 ? fromQuiz : null);
+      setTimeLimitSeconds(fromQuiz && fromQuiz >= 60 ? fromQuiz : QUIZ_TIME_LIMIT_DEFAULT_SECONDS);
+    }
     setTarget(t);
   };
 
   const deadlineValue = fromDateTimeInput(deadline);
+  const deadlineMs = deadline ? new Date(deadline).getTime() : NaN;
   const min = minRequirement.trim() === "" ? null : Number(minRequirement);
   const examQ = examQuestionCount.trim() === "" ? null : Number(examQuestionCount);
+  const deadlineTooShortForQuiz =
+    type === "QUIZ_TEST" &&
+    timeLimitSeconds != null &&
+    Number.isFinite(deadlineMs) &&
+    deadlineMs - Date.now() < timeLimitSeconds * 1000;
   const errors = {
     classId: classId ? null : "Chọn lớp",
     type: type ? null : "Chọn loại bài",
     target: target ? null : "Chọn nội dung để giao",
     title: title.trim().length < 3 ? "Tên bài từ 3 đến 255 ký tự" : title.trim().length > 255 ? "Tên bài tối đa 255 ký tự" : null,
-    deadline: !deadlineValue ? "Chọn hạn nộp" : isPastDeadline(deadlineValue) ? "Hạn nộp phải ở tương lai" : null,
+    deadline: !deadlineValue
+      ? "Chọn hạn nộp"
+      : isPastDeadline(deadlineValue)
+        ? "Hạn nộp phải ở tương lai"
+        : deadlineTooShortForQuiz && timeLimitSeconds != null
+          ? `Hạn nộp phải cách hiện tại ít nhất bằng thời gian làm bài (${formatMinutesReadable(Math.round(timeLimitSeconds / 60))})`
+          : null,
+    timeLimitSeconds:
+      type === "QUIZ_TEST" && timeLimitSeconds == null
+        ? "Chọn thời gian làm bài hợp lệ (1–180 phút)"
+        : null,
     minRequirement:
       type !== "QUIZ_TEST" && min !== null && !(Number.isInteger(min) && min > 0)
         ? "Nhập số nguyên lớn hơn 0"
@@ -149,6 +182,7 @@ export function AssignmentWizard({
         deadline: deadlineValue,
         minRequirement: type !== "QUIZ_TEST" && min !== null ? min : undefined,
         examQuestionCount: type === "AI_CHAT_ROLEPLAY" && examQ !== null ? examQ : undefined,
+        timeLimitSeconds: type === "QUIZ_TEST" && timeLimitSeconds != null ? timeLimitSeconds : undefined,
       },
       {
         onSuccess: (created) => {
@@ -328,7 +362,17 @@ export function AssignmentWizard({
               </Field>
             )}
           </div>
-          {type === "QUIZ_TEST" && <p className="text-xs text-content-muted">Bài kiểm tra được hệ thống tự chấm theo thang 10; giới hạn thời gian làm bài (nếu có) được thiết lập ở bộ đề.</p>}
+          {type === "QUIZ_TEST" && (
+            <Field label="Thời gian làm bài cho lớp này" required error={show(errors.timeLimitSeconds)} htmlFor="as-time-limit">
+              <QuizTimeLimitInput
+                id="as-time-limit"
+                valueSeconds={timeLimitSeconds}
+                onChangeSeconds={setTimeLimitSeconds}
+                defaultFromQuizSeconds={quizDefaultTimeLimit}
+              />
+            </Field>
+          )}
+          {type === "QUIZ_TEST" && <p className="text-xs text-content-muted">Bài kiểm tra được hệ thống tự chấm theo thang 10; thời gian làm bài được lưu riêng cho bài tập này và không bị ảnh hưởng nếu sửa bộ đề gốc sau đó.</p>}
         </Panel>
       )}
 

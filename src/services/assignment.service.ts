@@ -4,8 +4,8 @@
 import { axiosClient } from "@/configs/axios.client";
 import { useAuthStore } from "@/store/auth.store";
 import { fromPagination, type ApiPage, type Gender, type StudentImportResult } from "@/services/school.service";
-import { withServerPage } from "@/lib/utils/pagination";
 import { mapQuizQuestion, type QuizQuestion } from "@/services/quiz.service";
+import { withServerPage } from "@/lib/utils/pagination";
 
 // ─── Enums ─────────────────────────────────────────────────────────────────
 
@@ -154,6 +154,8 @@ export interface CreateAssignmentPayload {
   minRequirement?: number;
   /** AI_CHAT_ROLEPLAY: so cau van dap Buoc 2 (3-10, mac dinh 5). */
   examQuestionCount?: number;
+  /** QUIZ_TEST: gioi han thoi gian lam bai (giay, 60-10800; override bo de). */
+  timeLimitSeconds?: number;
 }
 
 export interface UpdateAssignmentPayload {
@@ -162,6 +164,7 @@ export interface UpdateAssignmentPayload {
   deadline?: string;
   minRequirement?: number;
   examQuestionCount?: number;
+  timeLimitSeconds?: number;
   status?: AssignmentStatus;
 }
 

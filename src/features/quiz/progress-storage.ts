@@ -47,3 +47,54 @@ export function clearQuizProgress(quizId: string): void {
     // ignore
   }
 }
+
+// Draft riêng cho bài kiểm tra Assignment theo sessionId (không lẫn với luyện tập tự do).
+const ASSIGNMENT_DRAFT_PREFIX = "assignment-quiz-draft-v1:";
+
+export interface SavedAssignmentQuizDraft {
+  sessionId: string;
+  answers: Record<string, AnswerData>;
+  flagged: string[];
+  savedAt: number;
+}
+
+export function saveAssignmentQuizDraft(
+  sessionId: string,
+  answers: Record<string, AnswerData>,
+  flagged: string[],
+): void {
+  try {
+    const payload: SavedAssignmentQuizDraft = {
+      sessionId,
+      answers,
+      flagged,
+      savedAt: Date.now(),
+    };
+    localStorage.setItem(ASSIGNMENT_DRAFT_PREFIX + sessionId, JSON.stringify(payload));
+  } catch {
+    // best-effort
+  }
+}
+
+export function loadAssignmentQuizDraft(sessionId: string): SavedAssignmentQuizDraft | null {
+  try {
+    const raw = localStorage.getItem(ASSIGNMENT_DRAFT_PREFIX + sessionId);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as SavedAssignmentQuizDraft;
+    if (Date.now() - parsed.savedAt > MAX_AGE_MS) {
+      localStorage.removeItem(ASSIGNMENT_DRAFT_PREFIX + sessionId);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearAssignmentQuizDraft(sessionId: string): void {
+  try {
+    localStorage.removeItem(ASSIGNMENT_DRAFT_PREFIX + sessionId);
+  } catch {
+    // ignore
+  }
+}

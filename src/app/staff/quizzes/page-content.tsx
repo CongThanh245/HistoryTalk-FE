@@ -15,6 +15,10 @@ import { StaffShell } from "@/components/staff/staff-shell";
 import { StaffDataTable } from "@/components/staff/staff-data-table";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import {
+  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  QuizTimeLimitInput,
+} from "@/components/quiz/quiz-time-limit-input";
+import {
   EraBadge,
   type EraKey,
 } from "@/components/staff/staff-badge";
@@ -68,6 +72,7 @@ interface QuizDraft {
   quizId?: string;          // chỉ có khi edit
   title: string;
   contextId: string;
+  timeLimitSeconds: number | null;
   questions: QuizQuestion[];
 }
 
@@ -78,6 +83,7 @@ interface QuizDraft {
 const emptyDraft = (): QuizDraft => ({
   title: "",
   contextId: "",
+  timeLimitSeconds: QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
   questions: [],
 });
 
@@ -220,6 +226,7 @@ export default function StaffQuizzesPage() {
       quizId: q.quizId,
       title: q.title,
       contextId: q.contextId,
+      timeLimitSeconds: q.timeLimitSeconds && q.timeLimitSeconds >= 60 ? q.timeLimitSeconds : QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
       questions: q.questions.map(fromStaffQuestion),
     };
     setDraft(next);
@@ -230,13 +237,14 @@ export default function StaffQuizzesPage() {
 
   const handleSave = async () => {
     const title = draft.title.trim();
-    if (!title) return;
+    if (!title || draft.timeLimitSeconds == null) return;
 
     if (editorMode === "create") {
       createQuiz.mutate(
         {
           title,
           contextId: draft.contextId.trim(),
+          timeLimitSeconds: draft.timeLimitSeconds,
           questions: draft.questions.map(toQuestionPayload),
         },
         {
@@ -259,14 +267,16 @@ export default function StaffQuizzesPage() {
 
         const isMetadataChanged =
           title !== originalQuiz.title ||
-          draft.contextId !== originalQuiz.contextId;
+          draft.contextId !== originalQuiz.contextId ||
+          draft.timeLimitSeconds !== (originalQuiz.timeLimitSeconds ?? null);
 
         if (isMetadataChanged) {
           promises.push(
             staffQuizService.updateQuiz(quizId, {
               title,
               contextId: draft.contextId,
-                })
+              timeLimitSeconds: draft.timeLimitSeconds,
+            })
           );
         }
 
@@ -559,17 +569,20 @@ export default function StaffQuizzesPage() {
     const isDirty = JSON.stringify(draft) !== draftSnapshot;
     const canSave =
       !!(draft.title.trim()) &&
+      draft.timeLimitSeconds != null &&
       !questionFormOpen &&
       !createQuiz.isPending &&
       !updateQuiz.isPending &&
       !isSaving;
     const saveHint = !draft.title.trim()
       ? "Nhập tiêu đề để lưu."
-      : questionFormOpen
-        ? "Lưu hoặc hủy câu hỏi đang soạn trước."
-        : draft.questions.length === 0
-          ? "Bộ đề chưa có câu hỏi nào."
-          : null;
+      : draft.timeLimitSeconds == null
+        ? "Chọn thời gian làm bài hợp lệ (1–180 phút)."
+        : questionFormOpen
+          ? "Lưu hoặc hủy câu hỏi đang soạn trước."
+          : draft.questions.length === 0
+            ? "Bộ đề chưa có câu hỏi nào."
+            : null;
     // Roi editor khi con thay doi chua luu thi hoi lai, tranh mat cong soan.
     const leaveEditor = () => {
       if (isDirty || questionFormOpen) setLeaveConfirmOpen(true);
@@ -666,6 +679,14 @@ export default function StaffQuizzesPage() {
                   </Select>
                 );
               })()}
+            </Field>
+
+            <Field label="Thời gian làm bài *">
+              <QuizTimeLimitInput
+                id="staff-quiz-time-limit"
+                valueSeconds={draft.timeLimitSeconds}
+                onChangeSeconds={(secs) => setDraft((s) => ({ ...s, timeLimitSeconds: secs }))}
+              />
             </Field>
 
             {editorMode === "edit" && originalQuiz && (() => {

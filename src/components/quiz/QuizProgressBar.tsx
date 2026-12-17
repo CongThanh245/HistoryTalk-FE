@@ -26,9 +26,13 @@ interface QuizProgressBarProps {
 }
 
 export function formatTime(seconds: number) {
-  const safeSeconds = Math.max(0, seconds);
-  const minutes = Math.floor(safeSeconds / 60);
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
   const remainingSeconds = safeSeconds % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+  }
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
@@ -151,18 +155,18 @@ export function QuizProgressBar({
         )}
 
         {onRetry && (
-        <button
-          onClick={async () => {
-            if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
-            onRetry();
-          }}
-          aria-label="Làm lại"
-          className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
-          title="Làm lại"
-        >
-          <RotateCcw size={14} className="sm:hidden" aria-hidden="true" />
-          <span className="hidden sm:inline">Làm lại</span>
-        </button>
+          <button
+            onClick={async () => {
+              if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
+              onRetry();
+            }}
+            aria-label="Làm lại"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
+            title="Làm lại"
+          >
+            <RotateCcw size={14} className="sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">Làm lại</span>
+          </button>
         )}
       </div>
 

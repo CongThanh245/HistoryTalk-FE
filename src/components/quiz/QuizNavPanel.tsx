@@ -55,6 +55,7 @@ export function QuizNavPanel({
   const pct = Math.round((answeredCount / Math.max(totalQuestions, 1)) * 100);
 
   const handleRetry = async () => {
+    if (!onRetry) return;
     if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
     onRetry?.();
   };
@@ -187,14 +188,14 @@ export function QuizNavPanel({
         </button>
 
         {onRetry && (
-        <button
-          type="button"
-          onClick={handleRetry}
-          className="mx-auto flex items-center gap-1.5 text-[12px] font-semibold text-content-muted transition-colors hover:text-content-heading"
-        >
-          <RotateCcw size={13} aria-hidden="true" />
-          Làm lại từ đầu
-        </button>
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="mx-auto flex items-center gap-1.5 text-[12px] font-semibold text-content-muted transition-colors hover:text-content-heading"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            Làm lại từ đầu
+          </button>
         )}
       </div>
     </div>
