@@ -240,7 +240,7 @@ export function StoryPlayer({
       const target = e.target as HTMLElement;
       if (target.closest("input, textarea")) return;
       if (e.key === "Escape") {
-        if (document.querySelector('[data-slot="alert-dialog-content"]')) return;
+        if (assignmentMode || document.querySelector('[data-slot="alert-dialog-content"]')) return;
         onClose?.();
         return;
       }
@@ -305,7 +305,7 @@ export function StoryPlayer({
               <span className="max-sm:hidden">Bỏ qua</span>
             </ControlButton>
           )}
-          {onClose && (
+          {onClose && !assignmentMode && (
             <ControlButton label="Đóng (Esc)" onClick={onClose}>
               <X className="size-4" />
             </ControlButton>

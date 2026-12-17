@@ -98,39 +98,38 @@ export function AssignmentWorkBar({
 }: AssignmentWorkBarProps) {
   const [confirmEarly, setConfirmEarly] = React.useState(false);
 
-  const isReadingLike = mode === "CONTEXT_READING" || mode === "VISUAL_NOVEL_READING";
+  const isContextReading = mode === "CONTEXT_READING";
+  const isVisualNovel = mode === "VISUAL_NOVEL_READING";
   const isChatStep1 = mode === "AI_CHAT_ROLEPLAY" && chatStep === 1;
   const isChatStep2 = mode === "AI_CHAT_ROLEPLAY" && chatStep === 2;
 
   const safeReq = Math.max(1, isChatStep2 ? examTotal : required);
   const progressValue = isChatStep2 ? examAnswered : current;
-  const pct = Math.min(100, Math.round((progressValue / safeReq) * 100));
+  const pct = isVisualNovel ? (reachedEnd ? 100 : 0) : Math.min(100, Math.round((progressValue / safeReq) * 100));
   const met = isChatStep2
     ? examFinished
-    : mode === "VISUAL_NOVEL_READING"
-      ? reachedEnd && current >= safeReq
+    : isVisualNovel
+      ? reachedEnd
       : current >= safeReq;
   const estimatedScore = Math.min(10, (current / Math.max(1, required)) * 10);
 
-  const vnNotEnded = mode === "VISUAL_NOVEL_READING" && !reachedEnd;
+  const vnNotEnded = isVisualNovel && !reachedEnd;
   const step1NotMet = isChatStep1 && current < Math.max(1, required);
   const step2NotDone = isChatStep2 && !examFinished;
   const submitDisabled =
     submitting || startingExam || disabled || vnNotEnded || step1NotMet || step2NotDone;
 
-  const progressText =
-    mode === "CONTEXT_READING"
-      ? `Đã đọc ${formatClock(current)} / ${formatClock(safeReq)}`
-      : mode === "VISUAL_NOVEL_READING"
-        ? `Đã đọc ${formatClock(current)} / ${formatClock(safeReq)}${reachedEnd ? " · Đã tới kết thúc" : " · Đọc hết truyện để nộp"}`
-        : isChatStep1
-          ? `Bước 1/2 (Chat · 30%): ${current} / ${safeReq} lượt trả lời`
-          : `Bước 2/2 (Vấn đáp · 70%): ${examAnswered} / ${examTotal} câu`;
+  const progressText = isContextReading
+    ? `Đã đọc ${formatClock(current)} / ${formatClock(safeReq)}`
+    : isVisualNovel
+      ? reachedEnd
+        ? "Đã hoàn thành câu chuyện · Sẵn sàng nộp bài"
+        : "Đọc hết các giai đoạn câu chuyện để mở khóa nộp bài"
+      : isChatStep1
+        ? `Bước 1/2 (Chat · 30%): ${current} / ${safeReq} lượt trả lời`
+        : `Bước 2/2 (Vấn đáp · 70%): ${examAnswered} / ${examTotal} câu`;
 
-  const earlyDescription =
-    mode === "CONTEXT_READING"
-      ? `Bạn mới đọc ${formatSeconds(current)} trên yêu cầu ${formatSeconds(safeReq)}. Nếu nộp ngay, hệ thống sẽ chấm khoảng ${formatScore(estimatedScore)} / 10 điểm. Bạn muốn nộp luôn hay đọc tiếp để đạt 10 điểm?`
-      : `Bạn đã đọc hết kịch bản nhưng mới đọc ${formatSeconds(current)} trên yêu cầu ${formatSeconds(safeReq)}. Nếu nộp ngay, phần điểm đọc sẽ tính theo tỷ lệ hiện tại. Bạn muốn nộp luôn hay chờ thêm?`;
+  const earlyDescription = `Bạn mới đọc ${formatSeconds(current)} trên yêu cầu ${formatSeconds(safeReq)}. Nếu nộp ngay, hệ thống sẽ chấm khoảng ${formatScore(estimatedScore)} / 10 điểm. Bạn muốn nộp luôn hay đọc tiếp để đạt 10 điểm?`;
 
   const handleActionClick = () => {
     if (submitDisabled) return;
@@ -138,7 +137,7 @@ export function AssignmentWorkBar({
       onStartExamStep();
       return;
     }
-    if (isReadingLike && current < Math.max(1, required)) {
+    if (isContextReading && current < Math.max(1, required)) {
       setConfirmEarly(true);
       return;
     }
@@ -151,13 +150,9 @@ export function AssignmentWorkBar({
       : `Cần ${Math.max(1, required)} lượt chat`
     : isChatStep2
       ? examFinished
-        ? "Nộp bài tập"
+        ? "Nộp bài"
         : `Trả lời đủ ${examTotal} câu`
-      : vnNotEnded
-        ? "Đọc tới kết thúc để nộp"
-        : met
-          ? "Nộp bài"
-          : "Nộp bài";
+      : "Nộp bài";
 
   return (
     <>
@@ -192,10 +187,10 @@ export function AssignmentWorkBar({
                     Quá hạn (sẽ tính nộp muộn)
                   </span>
                 )}
-                {isReadingLike && paused && (
+                {isContextReading && paused && (
                   <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
                     <PauseCircle className="h-3 w-3" aria-hidden="true" />
-                    Tạm dừng (rời tab)
+                    Tạm dừng
                   </span>
                 )}
                 {violationCount > 0 && (
@@ -229,54 +224,60 @@ export function AssignmentWorkBar({
                   {met && isChatStep2 && " · Sẵn sàng nộp bài"}
                   {met && mode === "CONTEXT_READING" && " · Đủ đạt 10/10"}
                 </span>
-                <div
-                  className="h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-elevated)] sm:w-36"
-                  role="progressbar"
-                  aria-valuenow={pct}
-                  aria-valuemin={0}
-                  aria-valuemax={100}
-                >
+                {!isVisualNovel && (
                   <div
-                    className="h-full transition-all duration-300"
-                    style={{
-                      width: `${pct}%`,
-                      background: met ? "var(--jade)" : "var(--accent-gold)",
-                    }}
-                  />
-                </div>
+                    className="h-1.5 w-28 overflow-hidden rounded-full bg-[var(--bg-elevated)] sm:w-36"
+                    role="progressbar"
+                    aria-valuenow={pct}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                  >
+                    <div
+                      className="h-full transition-all duration-300"
+                      style={{
+                        width: `${pct}%`,
+                        background: met ? "var(--jade)" : "var(--accent-gold)",
+                      }}
+                    />
+                  </div>
+                )}
               </div>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-2">
             {extraActions}
-            <button
-              type="button"
-              onClick={handleActionClick}
-              disabled={submitDisabled}
-              className={cn(
-                "btn-crimson !py-2 !text-xs sm:!text-sm",
-                met && "!bg-[var(--jade)] hover:!opacity-95",
-              )}
-              title={
-                step1NotMet
-                  ? `Cần tối thiểu ${Math.max(1, required)} lượt trả lời từ nhân vật trước khi sang Bước 2`
-                  : step2NotDone
-                    ? `Hoàn thành toàn bộ ${examTotal} câu vấn đáp để nộp bài`
-                    : vnNotEnded
-                      ? "Đọc đến màn hình kết thúc của Visual Novel để nộp bài"
+            {vnNotEnded ? (
+              <span className="inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 py-2 text-xs font-medium text-content-muted">
+                Đang đọc…
+              </span>
+            ) : (
+              <button
+                type="button"
+                onClick={handleActionClick}
+                disabled={submitDisabled}
+                className={cn(
+                  "btn-crimson !py-2 !text-xs sm:!text-sm",
+                  met && "!bg-[var(--jade)] hover:!opacity-95",
+                )}
+                title={
+                  step1NotMet
+                    ? `Cần tối thiểu ${Math.max(1, required)} lượt trả lời từ nhân vật trước khi sang Bước 2`
+                    : step2NotDone
+                      ? `Hoàn thành toàn bộ ${examTotal} câu vấn đáp để nộp bài`
                       : undefined
-              }
-            >
-              {submitting || startingExam ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-              ) : isChatStep1 ? (
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              ) : (
-                <Send className="h-4 w-4" aria-hidden="true" />
-              )}
-              {startingExam ? "Đang tạo buổi vấn đáp..." : buttonLabel}
-            </button>
+                }
+              >
+                {submitting || startingExam ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : isChatStep1 ? (
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Send className="h-4 w-4" aria-hidden="true" />
+                )}
+                {startingExam ? "Đang tạo buổi vấn đáp..." : buttonLabel}
+              </button>
+            )}
           </div>
         </div>
       </div>

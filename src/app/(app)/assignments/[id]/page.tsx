@@ -262,7 +262,7 @@ function AssignmentDetail({
     return isStoryScript(ss) && isPlayableScript(ss) ? ss : null;
   }, [modalEvent]);
 
-  const requiredSeconds = a?.minRequirement ?? (isVisualNovel ? 30 : 60);
+  const requiredSeconds = a?.minRequirement ?? 60;
   const {
     elapsedSeconds,
     isPaused: readingPaused,
@@ -270,12 +270,15 @@ function AssignmentDetail({
   } = useCourseraReadingTimer({
     assignmentId: a?.assignmentId,
     initialSeconds: a?.readingDurationSeconds,
-    active: inProgressReading || inProgressVisualNovel,
+    active: inProgressReading && readingModalOpen,
   });
 
   const readingAntiCheat = useAssignmentAntiCheat({
     assignmentId: a?.assignmentId,
-    enabled: inProgressReading || inProgressVisualNovel || inProgressMap,
+    enabled:
+      (inProgressReading && readingModalOpen) ||
+      (inProgressVisualNovel && storyModalOpen) ||
+      inProgressMap,
     initialViolationCount: a?.tabSwitchCount ?? 0,
     initialTotalAwaySeconds: a?.totalAwaySeconds ?? 0,
   });
@@ -365,22 +368,15 @@ function AssignmentDetail({
       },
     );
 
-  const requestSubmitVisualNovelFromEnd = async () => {
-    if (elapsedSeconds < requiredSeconds) {
-      const readScore = Math.min(10, (elapsedSeconds / Math.max(1, requiredSeconds)) * 10);
-      const hasQuizNodes = Boolean(playableStoryScript?.nodes.some((n) => n.data.kind === "quiz"));
-      const ok = await confirm({
-        title: "Chưa đủ thời gian đọc tối thiểu",
-        description: hasQuizNodes
-          ? `Bạn mới đọc ${formatSeconds(elapsedSeconds)} / ${formatSeconds(requiredSeconds)} (phần điểm đọc hiện đạt ~${readScore.toFixed(1)}/10, chiếm 50% tổng điểm cùng 50% điểm câu hỏi). Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
-          : `Bạn mới đọc ${formatSeconds(elapsedSeconds)} / ${formatSeconds(requiredSeconds)} (điểm ước tính ~${readScore.toFixed(1)}/10). Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`,
-        confirmLabel: "Vẫn nộp bài",
-        cancelLabel: "Đọc tiếp",
-        variant: "warning",
-      });
-      if (!ok) return;
-    }
-    submitVisualNovel();
+  const requestCloseVisualNovel = async () => {
+    const ok = await confirm({
+      title: "Tạm dừng đọc câu chuyện?",
+      description: "Tiến trình đọc và các câu trả lời của bạn đã được lưu lại. Bạn có thể mở lại để tiếp tục bất cứ lúc nào.",
+      confirmLabel: "Tạm dừng & thoát",
+      cancelLabel: "Đọc tiếp",
+      variant: "warning",
+    });
+    if (ok) setStoryModalOpen(false);
   };
 
   const resolveMapAspect = async () =>
@@ -527,7 +523,7 @@ function AssignmentDetail({
           required={requiredSeconds}
           reachedEnd={storyProgress.reachedEnd}
           isLate={late}
-          paused={readingPaused}
+          paused={isReading ? (!readingModalOpen || readingPaused) : false}
           violationCount={readingAntiCheat.violationCount}
           submitting={submit.isPending}
           onSubmit={isVisualNovel ? submitVisualNovel : submitReading}
@@ -661,7 +657,7 @@ function AssignmentDetail({
               submitting={submit.isPending}
               onSubmit={submitReading}
               onBack={() => setReadingModalOpen(false)}
-              backLabel="Đóng để xem bài tập"
+              backLabel="Tạm dừng & thoát"
             />
           }
         />
@@ -742,8 +738,8 @@ function AssignmentDetail({
               violationCount={readingAntiCheat.violationCount}
               submitting={submit.isPending}
               onSubmit={submitVisualNovel}
-              onBack={() => setStoryModalOpen(false)}
-              backLabel="Đóng để xem bài tập"
+              onBack={() => void requestCloseVisualNovel()}
+              backLabel="Tạm dừng & thoát"
               wrapperClassName="static shrink-0"
             />
             <div className="relative min-h-0 flex-1">
@@ -755,9 +751,9 @@ function AssignmentDetail({
                 assignmentMode
                 initialProgress={storyProgress}
                 onProgressChange={handleStoryProgressChange}
-                onComplete={() => void requestSubmitVisualNovelFromEnd()}
-                completeLabel={submit.isPending ? "Đang nộp bài..." : "Nộp bài tập"}
-                onClose={() => setStoryModalOpen(false)}
+                onComplete={submitVisualNovel}
+                completeLabel={submit.isPending ? "Đang nộp..." : "Nộp bài"}
+                onClose={() => void requestCloseVisualNovel()}
               />
             </div>
           </div>,
@@ -941,28 +937,20 @@ function AssignmentActions({
             )}
           </div>
         )}
-        {a.assignmentType === "VISUAL_NOVEL_READING" && (
+        {a.assignmentType === "VISUAL_NOVEL_READING" && a.vnCompletedNodesCount != null && (
           <div className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs text-content-muted">
             <p>
-              Thời gian đọc:{" "}
-              <strong className="text-content-heading">
-                {formatSeconds(a.readingDurationSeconds ?? 0)} / {formatSeconds(a.minRequirement ?? 30)}
-              </strong>
+              Tiến trình:{" "}
+              <strong className="text-content-heading">{a.vnCompletedNodesCount} bước</strong>
+              {a.vnQuizTotalCount ? (
+                <>
+                  {" · "}Câu hỏi tương tác:{" "}
+                  <strong className="text-content-heading">
+                    {a.vnQuizCorrectCount ?? 0}/{a.vnQuizTotalCount} đúng
+                  </strong>
+                </>
+              ) : null}
             </p>
-            {a.vnCompletedNodesCount != null && (
-              <p>
-                Tiến trình:{" "}
-                <strong className="text-content-heading">{a.vnCompletedNodesCount} bước</strong>
-                {a.vnQuizTotalCount ? (
-                  <>
-                    {" · "}Câu hỏi tương tác:{" "}
-                    <strong className="text-content-heading">
-                      {a.vnQuizCorrectCount ?? 0}/{a.vnQuizTotalCount} đúng
-                    </strong>
-                  </>
-                ) : null}
-              </p>
-            )}
           </div>
         )}
       </div>
@@ -1136,7 +1124,7 @@ function AssignmentActions({
             : "Đọc tiếp Visual Novel"}
       </button>
     );
-    hint = `Đọc kịch bản Visual Novel tới màn hình kết thúc và trả lời các câu hỏi tương tác (nếu có). Cần đọc tối thiểu ${formatSeconds(a.minRequirement ?? 30)}; nếu có câu hỏi trong truyện, điểm = 50% đọc + 50% câu hỏi.`;
+    hint = "Đọc hết các giai đoạn của câu chuyện tới màn hình kết thúc và trả lời các câu hỏi tương tác (nếu có) để nộp bài.";
   } else {
     if (notStarted) {
       primary = (

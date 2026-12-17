@@ -348,18 +348,9 @@ export function AssignmentWizard({
               </Field>
             )}
             {type === "VISUAL_NOVEL_READING" && (
-              <Field
-                label="Thời gian đọc tối thiểu (giây)"
-                error={show(errors.minRequirement)}
-                hint={
-                  min && min > 0
-                    ? `= ${formatDuration(min)}. Học sinh cần đọc đến hết truyện.`
-                    : `Để trống = ${DEFAULT_MIN.VISUAL_NOVEL_READING} giây (mặc định). Có câu hỏi trong truyện: 50% đọc + 50% quiz.`
-                }
-                htmlFor="as-min"
-              >
-                <StaffFormInput id="as-min" type="number" min={1} step={1} value={minRequirement} onChange={(e) => setMinRequirement(e.target.value)} placeholder={String(DEFAULT_MIN.VISUAL_NOVEL_READING)} />
-              </Field>
+              <p className="sm:col-span-2 text-xs text-content-muted">
+                Học sinh đọc hết các giai đoạn của Visual Novel tới màn hình kết thúc và trả lời các câu hỏi tương tác (nếu có) để nộp bài.
+              </p>
             )}
           </div>
           {type === "QUIZ_TEST" && (
