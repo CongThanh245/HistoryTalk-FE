@@ -17,11 +17,15 @@ import {
   PenLine,
 } from "lucide-react";
 import type { QuizSet, QuizQuestion } from "@/services/quiz.service";
-import { saveQuizProgress } from "@/features/quiz/progress-storage";
+import {
+  saveAssignmentQuizDraft,
+  saveQuizProgress,
+} from "@/features/quiz/progress-storage";
 import {
   isAnswerComplete,
   type AnswerData,
 } from "@/features/quiz/question-data";
+import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { QuizCheer, type Cheer, type CheerTone } from "./QuizFx";
 import { QuizNavPanel } from "./QuizNavPanel";
 import { QuizProgressBar } from "./QuizProgressBar";
@@ -40,8 +44,10 @@ interface QuizSessionPageProps {
   ) => Promise<boolean>;
   onBack: () => void;
   onGoHome?: () => void;
-  onRetry: () => void;
+  onRetry?: () => void;
   startTime: number;
+  /** Bù lệch đồng hồ client so với server (serverTimeMs - Date.now()). */
+  clockOffsetMs?: number;
   limitedTime?: number;
   initialAnswers?: Record<string, AnswerData>;
   initialFlagged?: string[];
@@ -50,6 +56,8 @@ interface QuizSessionPageProps {
    * cuon trong khung cao co dinh, thanh tien do dinh o dau khi cuon.
    */
   embedded?: boolean;
+  /** Chế độ bài kiểm tra Assignment: ẩn nút làm lại, chặn thoát tự do (thoát = xác nhận & tự nộp bài). */
+  assignmentMode?: boolean;
 }
 
 export function QuizSessionPage({
@@ -61,16 +69,25 @@ export function QuizSessionPage({
   onGoHome,
   onRetry,
   startTime,
+  clockOffsetMs = 0,
   limitedTime,
   initialAnswers,
   initialFlagged,
   embedded = false,
+  assignmentMode = false,
 }: QuizSessionPageProps) {
+  const computeElapsed = useCallback(
+    () => Math.max(0, Math.floor((Date.now() + clockOffsetMs - startTime) / 1000)),
+    [clockOffsetMs, startTime],
+  );
   const [answers, setAnswers] = useState<Record<string, AnswerData>>(
     initialAnswers ?? {},
   );
-  const [elapsedSeconds, setElapsedSeconds] = useState(0);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(() =>
+    Math.max(0, Math.floor((Date.now() + clockOffsetMs - startTime) / 1000)),
+  );
   const [isSubmitted, setIsSubmitted] = useState(false);
+  const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
   // Cau nguoi dung tu danh dau de quay lai xem truoc khi nop bai (khong gui len server).
   const [flagged, setFlagged] = useState<Set<string>>(
     () => new Set(initialFlagged ?? []),
@@ -114,8 +131,8 @@ export function QuizSessionPage({
   );
 
   useEffect(() => {
-    const timer = window.setInterval(() => {
-      const nextElapsed = Math.floor((Date.now() - startTime) / 1000);
+    const tick = () => {
+      const nextElapsed = computeElapsed();
       setElapsedSeconds(nextElapsed);
 
       const submitAt = Math.max(
@@ -123,13 +140,50 @@ export function QuizSessionPage({
         0,
       );
       if (hasTimeLimit && nextElapsed >= submitAt) {
+        return true;
+      }
+      return false;
+    };
+
+    if (tick()) {
+      void submitOnce(answersRef.current, computeElapsed());
+      return;
+    }
+
+    const timer = window.setInterval(() => {
+      if (tick()) {
         window.clearInterval(timer);
-        void submitOnce(answersRef.current, nextElapsed);
+        void submitOnce(answersRef.current, computeElapsed());
       }
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [hasTimeLimit, limitedTime, startTime, submitOnce]);
+  }, [hasTimeLimit, limitedTime, computeElapsed, submitOnce]);
+
+  // Chế độ bài kiểm tra Assignment: cảnh báo beforeunload & chặn nút Back trình duyệt (popstate).
+  useEffect(() => {
+    if (!assignmentMode) return;
+
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (submittedRef.current) return;
+      e.preventDefault();
+      e.returnValue = "";
+    };
+
+    window.history.pushState({ assignmentQuizGuard: true }, "", window.location.href);
+    const handlePopState = () => {
+      if (submittedRef.current) return;
+      window.history.pushState({ assignmentQuizGuard: true }, "", window.location.href);
+      setExitConfirmOpen(true);
+    };
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      window.removeEventListener("popstate", handlePopState);
+    };
+  }, [assignmentMode]);
 
   // ── Hieu ung vui: loi co vu, chuoi lien tiep, phao giay khi tra loi het ──
   const [cheer, setCheer] = useState<Cheer | null>(null);
@@ -202,9 +256,13 @@ export function QuizSessionPage({
     [questions, celebrate],
   );
 
-  // Tu dong luu tam tien trinh moi khi tra loi / danh dau, de nguoi dung co
-  // the tiep tuc neu thoat giua chung (xem QuizFlow.handleStart).
+  // Tu dong luu tam tien trinh moi khi tra loi / danh dau.
+  // Assignment luu rieng theo sessionId de khong lan voi luyen tap tu do.
   useEffect(() => {
+    if (assignmentMode) {
+      saveAssignmentQuizDraft(sessionId, answers, Array.from(flagged));
+      return;
+    }
     saveQuizProgress({
       quizId: quiz.quizId,
       sessionId,
@@ -217,7 +275,7 @@ export function QuizSessionPage({
       savedAt: Date.now(),
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [answers, flagged]);
+  }, [answers, flagged, assignmentMode, sessionId]);
 
   const toggleFlag = useCallback((questionId: string) => {
     setFlagged((prev) => {
@@ -241,8 +299,20 @@ export function QuizSessionPage({
   );
 
   const handleSubmit = () => {
-    const elapsed = Math.floor((Date.now() - startTime) / 1000);
-    void submitOnce(answers, elapsed);
+    void submitOnce(answersRef.current, computeElapsed());
+  };
+
+  const handleRequestBack = () => {
+    if (assignmentMode && !submittedRef.current) {
+      setExitConfirmOpen(true);
+      return;
+    }
+    onBack();
+  };
+
+  const handleConfirmExitAndSubmit = () => {
+    setExitConfirmOpen(false);
+    void submitOnce(answersRef.current, computeElapsed());
   };
 
   // A quiz whose questions were all removed still starts a session with none: say so instead of cheering
@@ -274,13 +344,26 @@ export function QuizSessionPage({
       elapsedSeconds={elapsedSeconds}
       limitedTime={limitedTime}
       flagged={flagged}
-      onBack={onBack}
+      onBack={handleRequestBack}
       onGoHome={onGoHome}
-      onRetry={onRetry}
+      onRetry={assignmentMode ? undefined : onRetry}
       scrollToQuestion={scrollToQuestion}
       inset={!embedded}
     />
   );
+
+  const exitConfirmDialog = assignmentMode ? (
+    <ConfirmDialog
+      open={exitConfirmOpen}
+      onOpenChange={setExitConfirmOpen}
+      variant="danger"
+      title="Thoát và nộp bài kiểm tra?"
+      description={`Bạn đang làm bài kiểm tra (đã trả lời ${answeredCount}/${questions.length} câu). Nếu thoát ngay lúc này, hệ thống sẽ tự động nộp bài với các đáp án hiện tại và bạn không thể làm lại.`}
+      cancelLabel="Tiếp tục làm bài"
+      confirmLabel="Thoát & Nộp bài ngay"
+      onConfirm={handleConfirmExitAndSubmit}
+    />
+  ) : null;
 
   const questionList = (
     <>
@@ -409,7 +492,7 @@ export function QuizSessionPage({
             <div className="rounded-lg border border-border-card bg-[var(--bg-surface)] px-6 py-5">
               <button
                 type="button"
-                onClick={onBack}
+                onClick={handleRequestBack}
                 className="hidden items-center gap-1.5 text-[13px] font-medium text-content-muted transition-colors hover:text-content-heading lg:inline-flex"
               >
                 <ArrowLeft size={14} aria-hidden="true" />
@@ -436,11 +519,12 @@ export function QuizSessionPage({
               flagged={flagged}
               submitting={isSubmitted}
               onSubmit={handleSubmit}
-              onRetry={onRetry}
+              onRetry={assignmentMode ? undefined : onRetry}
               scrollToQuestion={scrollToQuestion}
             />
           </aside>
         </div>
+        {exitConfirmDialog}
         {fx}
       </div>
     );
@@ -448,6 +532,7 @@ export function QuizSessionPage({
 
   return (
     <div className="flex h-full flex-col bg-[var(--bg-content)]">
+      {exitConfirmDialog}
       {fx}
       {progressBar}
 

@@ -17,7 +17,8 @@ interface QuizNavPanelProps {
   /** So cau tra loi lien tiep (luyen tap: so cau dung lien tiep). */
   submitting: boolean;
   onSubmit: () => void;
-  onRetry: () => void;
+  /** Bo trong de an nut "Làm lại từ đầu" (vd. che do bai kiem tra Assignment). */
+  onRetry?: () => void;
   scrollToQuestion: (index: number) => void;
 }
 
@@ -54,6 +55,7 @@ export function QuizNavPanel({
   const pct = Math.round((answeredCount / Math.max(totalQuestions, 1)) * 100);
 
   const handleRetry = async () => {
+    if (!onRetry) return;
     if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
     onRetry();
   };
@@ -185,14 +187,16 @@ export function QuizNavPanel({
               : `Nộp bài (còn ${totalQuestions - answeredCount} câu)`}
         </button>
 
-        <button
-          type="button"
-          onClick={handleRetry}
-          className="mx-auto flex items-center gap-1.5 text-[12px] font-semibold text-content-muted transition-colors hover:text-content-heading"
-        >
-          <RotateCcw size={13} aria-hidden="true" />
-          Làm lại từ đầu
-        </button>
+        {onRetry && (
+          <button
+            type="button"
+            onClick={handleRetry}
+            className="mx-auto flex items-center gap-1.5 text-[12px] font-semibold text-content-muted transition-colors hover:text-content-heading"
+          >
+            <RotateCcw size={13} aria-hidden="true" />
+            Làm lại từ đầu
+          </button>
+        )}
       </div>
     </div>
   );

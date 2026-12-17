@@ -45,6 +45,11 @@ import {
 import type { AntiCheatEventType, AssignmentGradebook, SubmissionItem, SubmissionStatus, UpdateAssignmentPayload } from "@/services/assignment.service";
 import { cn } from "@/lib/utils/cn";
 import { DateTimeInput, todayIso } from "@/components/ui/date-input";
+import {
+  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  QuizTimeLimitInput,
+  formatMinutesReadable,
+} from "@/components/quiz/quiz-time-limit-input";
 
 const PAGE_SIZES = [10, 20, 50];
 
@@ -1156,6 +1161,10 @@ function EditAssignmentDialog({
       deadline: toDateTimeInput(a.deadline),
       minRequirement: a.minRequirement != null ? String(a.minRequirement) : "",
       examQuestionCount: a.examQuestionCount != null ? String(a.examQuestionCount) : "",
+      timeLimitSeconds:
+        a.assignmentType === "QUIZ_TEST"
+          ? (a.timeLimitSeconds && a.timeLimitSeconds >= 60 ? a.timeLimitSeconds : QUIZ_TIME_LIMIT_DEFAULT_SECONDS)
+          : null,
     }),
     [a],
   );
@@ -1167,18 +1176,37 @@ function EditAssignmentDialog({
   }
 
   const isQuiz = a.assignmentType === "QUIZ_TEST";
+  const hasAnyStarted = a.submissions.some(
+    (s) => s.status !== "NOT_STARTED" && s.status !== "EXEMPTED",
+  );
   const deadlineChanged = form.deadline !== initial.deadline;
+  const timeLimitChanged = isQuiz && form.timeLimitSeconds !== (a.timeLimitSeconds ?? null);
   const min = form.minRequirement.trim() === "" ? null : Number(form.minRequirement);
   const examQ = form.examQuestionCount.trim() === "" ? null : Number(form.examQuestionCount);
+  const deadlineMs = form.deadline ? new Date(form.deadline).getTime() : NaN;
+  const deadlineTooShortForQuiz =
+    isQuiz &&
+    (deadlineChanged || timeLimitChanged) &&
+    form.timeLimitSeconds != null &&
+    Number.isFinite(deadlineMs) &&
+    deadlineMs - Date.now() < form.timeLimitSeconds * 1000;
   const errors = {
     title: form.title.trim().length < 3 || form.title.trim().length > 255 ? "Tên bài từ 3 đến 255 ký tự" : null,
     deadline: !deadlineChanged
-      ? null
+      ? deadlineTooShortForQuiz && form.timeLimitSeconds != null
+        ? `Hạn nộp hiện tại không đủ cho thời gian làm bài (${formatMinutesReadable(Math.round(form.timeLimitSeconds / 60))})`
+        : null
       : !form.deadline
         ? "Chọn hạn nộp"
         : isPastDeadline(fromDateTimeInput(form.deadline))
           ? "Hạn nộp mới phải ở tương lai"
-          : null,
+          : deadlineTooShortForQuiz && form.timeLimitSeconds != null
+            ? `Hạn nộp mới phải cách hiện tại ít nhất ${formatMinutesReadable(Math.round(form.timeLimitSeconds / 60))}`
+            : null,
+    timeLimitSeconds:
+      isQuiz && form.timeLimitSeconds == null
+        ? "Chọn thời gian làm bài hợp lệ (1–180 phút)"
+        : null,
     minRequirement:
       !isQuiz && min !== null && !(Number.isInteger(min) && min > 0)
         ? "Nhập số nguyên lớn hơn 0"
@@ -1199,6 +1227,9 @@ function EditAssignmentDialog({
     if (form.title.trim() !== initial.title) payload.title = form.title.trim();
     if (form.description !== initial.description) payload.description = form.description;
     if (deadlineChanged) payload.deadline = fromDateTimeInput(form.deadline);
+    if (isQuiz && !hasAnyStarted && timeLimitChanged && form.timeLimitSeconds != null) {
+      payload.timeLimitSeconds = form.timeLimitSeconds;
+    }
     if (!isQuiz && min !== null && form.minRequirement !== initial.minRequirement) payload.minRequirement = min;
     if (a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && form.examQuestionCount !== initial.examQuestionCount) {
       payload.examQuestionCount = examQ;
@@ -1240,6 +1271,17 @@ function EditAssignmentDialog({
           <Field label="Hạn nộp" required error={errors.deadline} hint={`Hiện tại: ${formatLocalDateTime(a.deadline)}`} htmlFor="edit-due">
             <DateTimeInput component={StaffFormInput} id="edit-due" value={form.deadline} onValueChange={(v) => setForm((f) => ({ ...f, deadline: v }))} min={todayIso()} />
           </Field>
+          {isQuiz && (
+            <Field label="Thời gian làm bài" required error={errors.timeLimitSeconds} htmlFor="edit-time-limit">
+              <QuizTimeLimitInput
+                id="edit-time-limit"
+                valueSeconds={form.timeLimitSeconds}
+                onChangeSeconds={(secs) => setForm((f) => ({ ...f, timeLimitSeconds: secs }))}
+                disabled={hasAnyStarted}
+                disabledReason="Không thể thay đổi thời gian làm bài khi đã có học sinh bắt đầu làm bài."
+              />
+            </Field>
+          )}
           {!isQuiz && (
             <Field
               label={

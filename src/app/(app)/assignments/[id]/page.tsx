@@ -72,10 +72,12 @@ import { useEventDetail } from "@/features/events/hooks";
 import { useRole } from "@/features/auth/usePermission";
 import {
   useQuizDetail,
-  useStartQuiz,
   useSubmitQuiz,
 } from "@/features/quiz/hooks";
-import { clearQuizProgress } from "@/features/quiz/progress-storage";
+import {
+  clearAssignmentQuizDraft,
+  loadAssignmentQuizDraft,
+} from "@/features/quiz/progress-storage";
 import {
   isAnswerComplete,
   toAnswerPayload,
@@ -83,6 +85,7 @@ import {
 } from "@/features/quiz/question-data";
 import {
   useMyAssignment,
+  useOpenAssignmentQuizSession,
   useStartAssignment,
   useSubmitAssignment,
 } from "@/features/saas/hooks-assignment-api";
@@ -95,9 +98,7 @@ import type {
 import { characterService, type Character } from "@/services/character.service";
 import { chatService, type ChatScenario, type ChatSession, type ExamProgress } from "@/services/chat.service";
 import {
-  quizService,
   type QuizQuestion,
-  type QuizResult,
   type SubmitQuizResponse,
 } from "@/services/quiz.service";
 
@@ -282,7 +283,10 @@ function AssignmentDetail({
     return (
       <AssignmentQuizRunner
         assignment={a}
-        onExit={() => setTakingQuiz(false)}
+        onExit={() => {
+          setTakingQuiz(false);
+          void refetch();
+        }}
       />
     );
   }
@@ -617,18 +621,6 @@ function AssignmentDetail({
 
 // ─── Hanh dong chinh ───────────────────────────────────────────────────────
 
-/** Lan lam quiz da hoan thanh gan nhat cho quiz cua bai (BE khong loc theo quizId). */
-async function latestQuizResult(quizId: string): Promise<QuizResult | null> {
-  const res = await quizService.getMyResults({ page: 0, size: 50 });
-  const mine = res.content.filter((r) => r.quizId === quizId && r.completedAt);
-  mine.sort(
-    (x, y) =>
-      (parseLocal(y.completedAt)?.getTime() ?? 0) -
-      (parseLocal(x.completedAt)?.getTime() ?? 0),
-  );
-  return mine[0] ?? null;
-}
-
 /**
  * The chat to submit: the latest one with the character since the student started this assignment.
  * Older chats may already have been submitted for another assignment, which the server refuses to count twice,
@@ -700,7 +692,7 @@ function AssignmentActions({
   const open = !done && a.submissionStatus !== "EXEMPTED";
   const notStarted = a.submissionStatus === "NOT_STARTED";
 
-  // Lan lam / phien chat se dung de nop (bai kiem tra lam o trang luyen tap truoc day van nop duoc).
+  // Phien chat se dung de nop (QUIZ_TEST dung 1 luot chinh thuc trong Assignment, khong nop tu luyen tap).
   const evidence = useQuery({
     queryKey: [
       "assignments",
@@ -711,11 +703,11 @@ function AssignmentActions({
       a.targetId,
       a.startedAt,
     ],
-    queryFn: async () =>
-      type === "QUIZ_TEST"
-        ? { quiz: await latestQuizResult(a.targetId), chat: null, exam: null }
-        : { quiz: null, ...(await latestChatSession(a.targetId, a.startedAt)) },
-    enabled: open && (type === "QUIZ_TEST" || type === "AI_CHAT_ROLEPLAY"),
+    queryFn: async () => ({
+      quiz: null,
+      ...(await latestChatSession(a.targetId, a.startedAt)),
+    }),
+    enabled: open && type === "AI_CHAT_ROLEPLAY",
     staleTime: 0,
   });
 
@@ -814,37 +806,35 @@ function AssignmentActions({
   let hint: React.ReactNode;
 
   if (type === "QUIZ_TEST") {
-    const prev = evidence.data?.quiz;
+    const deadlineMs = parseLocal(a.deadline)?.getTime() ?? null;
+    const limitSecs = a.timeLimitSeconds ?? null;
+    const willExceedDeadline =
+      !late &&
+      deadlineMs !== null &&
+      limitSecs !== null &&
+      limitSecs > 0 &&
+      Date.now() + limitSecs * 1000 > deadlineMs;
     primary = (
       <button
         type="button"
         className="btn-crimson"
         disabled={busy}
-        onClick={async () => {
-          if (await ensureStarted()) onTakeQuiz();
-        }}
+        onClick={() => onTakeQuiz()}
       >
         {busy ? spinner : <Play className="h-4 w-4" aria-hidden="true" />}
-        {notStarted ? "Bắt đầu làm bài" : "Làm bài"}
+        {notStarted ? "Bắt đầu làm bài" : "Tiếp tục làm bài"}
       </button>
     );
-    if (prev) {
-      secondary = (
-        <button
-          type="button"
-          className="btn-line"
-          disabled={busy}
-          onClick={async () => {
-            if (await ensureStarted()) submitWith({ quizSessionId: prev.sessionId });
-          }}
-        >
-          <Send className="h-4 w-4" aria-hidden="true" /> Nộp lần trước · {prev.score}/{prev.totalQuestions} câu đúng
-        </button>
-      );
-    }
-    hint = prev
-      ? "Làm lại để cải thiện điểm, hoặc nộp luôn kết quả lần trước."
-      : "Bấm nộp là bài được nộp luôn.";
+    hint = willExceedDeadline && limitSecs ? (
+      <span className="block space-y-1.5">
+        <span className="block rounded-sm border border-[var(--accent-gold)] bg-[var(--gold-leaf-bg)] px-2.5 py-2 text-[12.5px] font-medium text-content-heading">
+          Chỉ còn ít thời gian tới hạn nộp ({formatDateTime(a.deadline)}). Bạn vẫn được làm đủ {Math.round(limitSecs / 60)} phút, nhưng nếu nộp sau hạn chót hệ thống sẽ ghi nhận là <strong>Nộp muộn</strong>.
+        </span>
+        <span className="block">Mỗi học sinh chỉ có 1 lượt làm bài chính thức; thoát giữa chừng sẽ tự động nộp bài.</span>
+      </span>
+    ) : (
+      "Mỗi học sinh chỉ có 1 lượt làm bài chính thức. Hết giờ hoặc thoát giữa chừng hệ thống sẽ tự động nộp bài."
+    );
   } else if (type === "AI_CHAT_ROLEPLAY") {
     const chat = evidence.data?.chat;
     const exam = evidence.data?.exam;
@@ -1001,7 +991,7 @@ function AssignmentActions({
 
 // ─── Lam bai kiem tra ngay trong trang ─────────────────────────────────────
 
-/** Mo mot phien quiz cho bai (POST /quizzes/{id}/start), nop quiz roi nop bai bang sessionId do va hien ket qua xem lai. */
+/** Mở đúng 1 phiên quiz chính thức cho bài tập (POST /student/assignments/{id}/quiz-session), đồng bộ giờ server. */
 function AssignmentQuizRunner({
   assignment: a,
   onExit,
@@ -1010,13 +1000,17 @@ function AssignmentQuizRunner({
   onExit: () => void;
 }) {
   const quiz = useQuizDetail(a.targetId);
-  const startQuiz = useStartQuiz();
+  const openQuizSession = useOpenAssignmentQuizSession();
   const submitQuiz = useSubmitQuiz();
   const submitAssignment = useSubmitAssignment();
   const [session, setSession] = React.useState<{
     id: string;
     questions: QuizQuestion[];
-    startedAt: number;
+    startedAtMs: number;
+    limitedTime?: number;
+    clockOffsetMs: number;
+    initialAnswers?: Record<string, AnswerData>;
+    initialFlagged?: string[];
   } | null>(null);
   const [completed, setCompleted] = React.useState<{
     sessionId: string;
@@ -1036,27 +1030,29 @@ function AssignmentQuizRunner({
     initialTotalAwaySeconds: a.totalAwaySeconds ?? 0,
   });
 
-  const quizTimeLimit = a.timeLimitSeconds ?? quiz.data?.timeLimitSeconds ?? undefined;
-
   const begin = React.useCallback(() => {
     setFailed(null);
-    clearQuizProgress(a.targetId);
-    startQuiz
-      .mutateAsync({
-        quizId: a.targetId,
-        limitedTime: quizTimeLimit,
-      })
-      .then((s) =>
+    openQuizSession
+      .mutateAsync(a.assignmentId)
+      .then((s) => {
+        const draft = s.resumed ? loadAssignmentQuizDraft(s.sessionId) : null;
+        if (!s.resumed) {
+          clearAssignmentQuizDraft(s.sessionId);
+        }
         setSession({
           id: s.sessionId,
           questions: s.questions,
-          startedAt: Date.now(),
-        }),
-      )
+          startedAtMs: s.startedAtMs,
+          limitedTime: s.limitedTime ?? a.timeLimitSeconds ?? undefined,
+          clockOffsetMs: s.serverTimeMs - Date.now(),
+          initialAnswers: draft?.answers,
+          initialFlagged: draft?.flagged,
+        });
+      })
       .catch((e) =>
         setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra.")),
       );
-  }, [a.targetId, quizTimeLimit, startQuiz]);
+  }, [a.assignmentId, a.timeLimitSeconds, openQuizSession]);
 
   // Mot phien cho moi lan vao (StrictMode goi effect 2 lan o dev).
   React.useEffect(() => {
@@ -1086,7 +1082,7 @@ function AssignmentQuizRunner({
             : [];
         }),
       });
-      clearQuizProgress(a.targetId);
+      clearAssignmentQuizDraft(session.id);
     } catch (e) {
       toast.error(
         apiErrorMessage(e, "Nộp bài kiểm tra thất bại. Vui lòng thử lại."),
@@ -1111,11 +1107,10 @@ function AssignmentQuizRunner({
       });
       return true;
     } catch (e) {
-      // Quiz da luu: em co the bam "Nộp lần làm trước" o trang bai tap.
       toast.error(
         apiErrorMessage(
           e,
-          "Đã lưu bài làm nhưng chưa nộp được bài tập. Bấm “Nộp lần làm trước” để thử lại.",
+          "Đã lưu bài làm nhưng chưa nộp được bài tập. Vui lòng quay lại bài tập để kiểm tra trạng thái.",
         ),
       );
       onExit();
@@ -1177,17 +1172,17 @@ function AssignmentQuizRunner({
       {/* Cau hoi chay theo chieu dai trang; cot thoi gian / nop bai dinh ben phai khi cuon. */}
       <QuizSessionPage
         embedded
+        assignmentMode
         quiz={quiz.data}
         questions={session.questions}
         sessionId={session.id}
         onSubmit={handleSubmit}
         onBack={onExit}
-        onRetry={() => {
-          setSession(null);
-          begin();
-        }}
-        startTime={session.startedAt}
-        limitedTime={quizTimeLimit}
+        startTime={session.startedAtMs}
+        clockOffsetMs={session.clockOffsetMs}
+        limitedTime={session.limitedTime}
+        initialAnswers={session.initialAnswers}
+        initialFlagged={session.initialFlagged}
       />
     </div>
   );

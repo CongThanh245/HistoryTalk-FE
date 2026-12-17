@@ -4,6 +4,7 @@
 import { axiosClient } from "@/configs/axios.client";
 import { useAuthStore } from "@/store/auth.store";
 import { fromPagination, type ApiPage, type Gender, type StudentImportResult } from "@/services/school.service";
+import { mapQuizQuestion, type QuizQuestion } from "@/services/quiz.service";
 import { withServerPage } from "@/lib/utils/pagination";
 
 // ─── Enums ─────────────────────────────────────────────────────────────────
@@ -153,6 +154,8 @@ export interface CreateAssignmentPayload {
   minRequirement?: number;
   /** AI_CHAT_ROLEPLAY: so cau van dap Buoc 2 (3-10, mac dinh 5). */
   examQuestionCount?: number;
+  /** QUIZ_TEST: gioi han thoi gian lam bai (giay, 60-10800; override bo de). */
+  timeLimitSeconds?: number;
 }
 
 export interface UpdateAssignmentPayload {
@@ -161,6 +164,7 @@ export interface UpdateAssignmentPayload {
   deadline?: string;
   minRequirement?: number;
   examQuestionCount?: number;
+  timeLimitSeconds?: number;
   status?: AssignmentStatus;
 }
 
@@ -255,6 +259,17 @@ export interface SubmitAssignmentPayload {
   battleMapAspect?: number;
   visitedNodeIds?: string[];
   storyQuizAnswers?: Record<string, string>;
+}
+
+export interface AssignmentQuizSessionResponse {
+  sessionId: string;
+  quizId: string;
+  title: string;
+  questions: QuizQuestion[];
+  startedAtMs: number;
+  limitedTime: number | null;
+  serverTimeMs: number;
+  resumed: boolean;
 }
 
 // ─── Classroom students ────────────────────────────────────────────────────
@@ -425,6 +440,14 @@ export const assignmentService = {
   start: async (assignmentId: string): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/start`);
     return mapSubmission(res.data.data);
+  },
+  openQuizSession: async (assignmentId: string): Promise<AssignmentQuizSessionResponse> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/quiz-session`);
+    const raw = res.data.data as AssignmentQuizSessionResponse & { questions?: unknown[] };
+    return {
+      ...raw,
+      questions: (raw.questions ?? []).map(mapQuizQuestion),
+    };
   },
   submit: async (assignmentId: string, payload: SubmitAssignmentPayload = {}): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/submit`, payload);

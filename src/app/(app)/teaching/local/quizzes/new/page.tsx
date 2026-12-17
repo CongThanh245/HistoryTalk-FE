@@ -8,6 +8,10 @@ import { ArrowLeft, Check, Download, Loader2, Plus, Upload } from "lucide-react"
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
+import {
+  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  QuizTimeLimitInput,
+} from "@/components/quiz/quiz-time-limit-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffFormInput, StaffFormSelect } from "@/components/staff/staff-form";
 import { QuizQuestionEditor, toQuestionPayload, type QuizQuestion } from "@/components/staff/quiz-question-editor";
@@ -70,9 +74,6 @@ function NewQuiz() {
   );
 }
 
-const HOUR_OPTIONS = Array.from({ length: 4 }, (_, i) => ({ value: String(i), label: `${i} giờ` }));
-const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => ({ value: String(i), label: `${i} phút` }));
-
 function Composer({
   contexts,
   initialContextId,
@@ -91,28 +92,31 @@ function Composer({
   const [contextId, setContextId] = React.useState(
     initialContextId && contexts.some((c) => c.value === initialContextId) ? initialContextId : contexts.length === 1 ? contexts[0].value : "",
   );
-  const [limitHours, setLimitHours] = React.useState("0");
-  const [limitMinutes, setLimitMinutes] = React.useState("0");
+  const [timeLimitSeconds, setTimeLimitSeconds] = React.useState<number | null>(
+    QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  );
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [formOpen, setFormOpen] = React.useState(false);
   const [leaveOpen, setLeaveOpen] = React.useState(false);
   const [downloadingTemplate, setDownloadingTemplate] = React.useState(false);
 
-  const hoursNum = Number(limitHours) || 0;
-  const minutesNum = hoursNum >= 3 ? 0 : Number(limitMinutes) || 0;
-  const timeLimitSeconds = hoursNum * 3600 + minutesNum * 60;
-
   const back = returnTo ?? ROUTES.TEACHING.LOCAL;
-  const dirty = !!title.trim() || questions.length > 0 || formOpen || timeLimitSeconds > 0;
+  const dirty =
+    !!title.trim() ||
+    questions.length > 0 ||
+    formOpen ||
+    timeLimitSeconds !== QUIZ_TIME_LIMIT_DEFAULT_SECONDS;
   const blocker = !title.trim()
     ? "Nhập tên bộ đề."
     : !contextId
       ? "Chọn sự kiện lịch sử của trường."
-      : formOpen
-        ? "Lưu hoặc hủy câu hỏi đang soạn trước."
-        : questions.length === 0
-          ? "Thêm ít nhất 1 câu hỏi."
-          : null;
+      : timeLimitSeconds == null
+        ? "Chọn thời gian làm bài hợp lệ (1–180 phút)."
+        : formOpen
+          ? "Lưu hoặc hủy câu hỏi đang soạn trước."
+          : questions.length === 0
+            ? "Thêm ít nhất 1 câu hỏi."
+            : null;
   const csvBlocker = !title.trim()
     ? "Nhập tên bộ đề trước khi chọn file CSV."
     : !contextId
@@ -176,7 +180,7 @@ function Composer({
         payload: {
           title: title.trim(),
           isPublished: true,
-          ...(timeLimitSeconds > 0 && { timeLimitSeconds }),
+          ...(timeLimitSeconds != null && timeLimitSeconds > 0 ? { timeLimitSeconds } : {}),
           questions: questions.map(toQuestionPayload),
         },
       },
@@ -208,33 +212,12 @@ function Composer({
             <StaffFormSelect value={contextId} onValueChange={setContextId} placeholder="Chọn sự kiện lịch sử" options={contexts} className="w-full" />
           </Field>
         </div>
-        <Field
-          label="Thời gian làm bài (tuỳ chọn)"
-          hint={
-            timeLimitSeconds > 0
-              ? `Giới hạn ${hoursNum > 0 ? `${hoursNum} giờ ` : ""}${minutesNum > 0 ? `${minutesNum} phút` : ""}`.trim() + " (học sinh sẽ thấy đồng hồ đếm ngược và tự nộp khi hết giờ)."
-              : "Chọn 0 giờ 0 phút = không giới hạn thời gian làm bài (tối đa 3 giờ)."
-          }
-        >
-          <div className="grid max-w-sm grid-cols-2 gap-3">
-            <StaffFormSelect
-              value={limitHours}
-              onValueChange={(v) => {
-                setLimitHours(v);
-                if (Number(v) >= 3) setLimitMinutes("0");
-              }}
-              placeholder="Giờ"
-              options={HOUR_OPTIONS}
-              className="w-full"
-            />
-            <StaffFormSelect
-              value={hoursNum >= 3 ? "0" : limitMinutes}
-              onValueChange={setLimitMinutes}
-              placeholder="Phút"
-              options={hoursNum >= 3 ? [MINUTE_OPTIONS[0]] : MINUTE_OPTIONS}
-              className="w-full"
-            />
-          </div>
+        <Field label="Thời gian làm bài" required htmlFor="nq-time-limit">
+          <QuizTimeLimitInput
+            id="nq-time-limit"
+            valueSeconds={timeLimitSeconds}
+            onChangeSeconds={setTimeLimitSeconds}
+          />
         </Field>
       </Panel>
 

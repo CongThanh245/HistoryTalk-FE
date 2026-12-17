@@ -7,8 +7,12 @@ import { ArrowLeft, Check, Eye, EyeOff, Pencil, Plus, Save, Trash2 } from "lucid
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
+import {
+  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
+  QuizTimeLimitInput,
+} from "@/components/quiz/quiz-time-limit-input";
 import { EmptyState } from "@/components/ui/empty-state";
-import { StaffFormInput, StaffFormSelect } from "@/components/staff/staff-form";
+import { StaffFormInput } from "@/components/staff/staff-form";
 import { QuestionAnswerSummary, QuestionForm, fromStaffQuestion, toQuestionPayload, type QuizQuestion } from "@/components/staff/quiz-question-editor";
 import { QueryState } from "@/components/saas/local-content-ui";
 import { Field, IconAction, Panel, SaasShell, SectionHeading } from "@/components/saas/saas-ui";
@@ -51,35 +55,33 @@ export default function LocalQuizPage() {
   );
 }
 
-const HOUR_OPTIONS = Array.from({ length: 4 }, (_, i) => ({ value: String(i), label: `${i} giờ` }));
-const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, i) => ({ value: String(i), label: `${i} phút` }));
-
 function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | null }) {
   const router = useRouter();
   const m = useLocalQuizMutations();
-  const initialTotalMinutes = quiz.timeLimitSeconds && quiz.timeLimitSeconds > 0 ? Math.min(180, Math.round(quiz.timeLimitSeconds / 60)) : 0;
-  const initialHours = Math.floor(initialTotalMinutes / 60);
-  const initialMinutes = initialTotalMinutes % 60;
+  const initialSeconds =
+    quiz.timeLimitSeconds && quiz.timeLimitSeconds >= 60
+      ? Math.min(10800, quiz.timeLimitSeconds)
+      : QUIZ_TIME_LIMIT_DEFAULT_SECONDS;
   const [title, setTitle] = React.useState(quiz.title);
-  const [limitHours, setLimitHours] = React.useState(String(initialHours));
-  const [limitMinutes, setLimitMinutes] = React.useState(String(initialMinutes));
+  const [timeLimitSeconds, setTimeLimitSeconds] = React.useState<number | null>(initialSeconds);
   const [adding, setAdding] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [deleteQuiz, setDeleteQuiz] = React.useState(false);
   const [deleteQuestion, setDeleteQuestion] = React.useState<QuizQuestion | null>(null);
 
-  const hoursNum = Number(limitHours) || 0;
-  const minutesNum = hoursNum >= 3 ? 0 : Number(limitMinutes) || 0;
-  const timeLimitSeconds = hoursNum * 3600 + minutesNum * 60;
-  const initialSeconds = initialTotalMinutes * 60;
-
   const questions = quiz.questions.map((q, i) => ({ ...fromStaffQuestion(q), orderIndex: i }));
-  const dirty = title.trim() !== quiz.title || timeLimitSeconds !== initialSeconds;
+  const dirty =
+    title.trim() !== quiz.title ||
+    timeLimitSeconds !== (quiz.timeLimitSeconds ?? null);
   const fail = (fallback: string) => (e: unknown) => toast.error(apiErrorMessage(e, fallback));
 
   const saveInfo = () => {
     if (!title.trim()) {
       toast.error("Nhập tên bộ đề");
+      return;
+    }
+    if (timeLimitSeconds == null) {
+      toast.error("Nhập thời gian làm bài hợp lệ (1–180 phút)");
       return;
     }
     m.update.mutate(
@@ -153,37 +155,16 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
         </div>
       )}
       <Panel>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-4">
           <Field label="Tên bộ đề" required htmlFor="lq-title">
             <StaffFormInput id="lq-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field
-            label="Thời gian làm bài (tuỳ chọn)"
-            hint={
-              timeLimitSeconds > 0
-                ? `Giới hạn ${hoursNum > 0 ? `${hoursNum} giờ ` : ""}${minutesNum > 0 ? `${minutesNum} phút` : ""}`.trim()
-                : "Chọn 0 giờ 0 phút = không giới hạn thời gian."
-            }
-          >
-            <div className="grid grid-cols-2 gap-3">
-              <StaffFormSelect
-                value={limitHours}
-                onValueChange={(v) => {
-                  setLimitHours(v);
-                  if (Number(v) >= 3) setLimitMinutes("0");
-                }}
-                placeholder="Giờ"
-                options={HOUR_OPTIONS}
-                className="w-full"
-              />
-              <StaffFormSelect
-                value={hoursNum >= 3 ? "0" : limitMinutes}
-                onValueChange={setLimitMinutes}
-                placeholder="Phút"
-                options={hoursNum >= 3 ? [MINUTE_OPTIONS[0]] : MINUTE_OPTIONS}
-                className="w-full"
-              />
-            </div>
+          <Field label="Thời gian làm bài" required htmlFor="lq-time-limit">
+            <QuizTimeLimitInput
+              id="lq-time-limit"
+              valueSeconds={timeLimitSeconds}
+              onChangeSeconds={setTimeLimitSeconds}
+            />
           </Field>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -198,7 +179,7 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
               {quiz.isPublished ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               {quiz.isPublished ? "Chuyển về nháp" : "Xuất bản"}
             </button>
-            <button type="button" className="btn-crimson disabled:opacity-60" disabled={!dirty || m.update.isPending} onClick={saveInfo}>
+            <button type="button" className="btn-crimson disabled:opacity-60" disabled={!dirty || timeLimitSeconds == null || m.update.isPending} onClick={saveInfo}>
               <Save className="h-4 w-4" aria-hidden="true" /> Lưu thông tin
             </button>
           </div>

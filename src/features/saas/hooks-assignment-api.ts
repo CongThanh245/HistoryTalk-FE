@@ -151,6 +151,16 @@ export function useStartAssignment() {
   });
 }
 
+export function useOpenAssignmentQuizSession() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => assignmentService.openQuizSession(id),
+    onSuccess: (_data, id) => {
+      void qc.invalidateQueries({ queryKey: assignmentKeys.mineDetail(id) });
+    },
+  });
+}
+
 export function useSubmitAssignment() {
   const qc = useQueryClient();
   return useMutation({

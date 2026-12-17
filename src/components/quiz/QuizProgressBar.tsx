@@ -18,16 +18,21 @@ interface QuizProgressBarProps {
   onBack: () => void;
   /** Bo trong de an nut "Về trang" (vd. lam bai kiem tra trong trang bai tap: "Quay lại" da du). */
   onGoHome?: () => void;
-  onRetry: () => void;
+  /** Bo trong de an nut "Làm lại" (vd. che do bai kiem tra Assignment). */
+  onRetry?: () => void;
   scrollToQuestion: (index: number) => void;
   /** QuizFlow dat nut mo danh sach de o goc trai: chua cho cho no. Trang bai tap khong co nut do. */
   inset?: boolean;
 }
 
 export function formatTime(seconds: number) {
-  const safeSeconds = Math.max(0, seconds);
-  const minutes = Math.floor(safeSeconds / 60);
+  const safeSeconds = Math.max(0, Math.floor(seconds));
+  const hours = Math.floor(safeSeconds / 3600);
+  const minutes = Math.floor((safeSeconds % 3600) / 60);
   const remainingSeconds = safeSeconds % 60;
+  if (hours > 0) {
+    return `${String(hours).padStart(2, "0")}:${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+  }
   return `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
 }
 
@@ -149,18 +154,20 @@ export function QuizProgressBar({
           </button>
         )}
 
-        <button
-          onClick={async () => {
-            if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
-            onRetry();
-          }}
-          aria-label="Làm lại"
-          className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
-          title="Làm lại"
-        >
-          <RotateCcw size={14} className="sm:hidden" aria-hidden="true" />
-          <span className="hidden sm:inline">Làm lại</span>
-        </button>
+        {onRetry && (
+          <button
+            onClick={async () => {
+              if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
+              onRetry();
+            }}
+            aria-label="Làm lại"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
+            title="Làm lại"
+          >
+            <RotateCcw size={14} className="sm:hidden" aria-hidden="true" />
+            <span className="hidden sm:inline">Làm lại</span>
+          </button>
+        )}
       </div>
 
       <div className="h-1 bg-[var(--border-default)]">
