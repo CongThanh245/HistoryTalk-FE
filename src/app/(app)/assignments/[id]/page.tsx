@@ -94,6 +94,7 @@ import {
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
 import { useStudentLocalContent, useStudentLocalItem } from "@/features/saas/hooks-local-content";
 import {
+  assignmentService,
   type StudentAssignment,
   type SubmitAssignmentPayload,
 } from "@/services/assignment.service";
@@ -316,15 +317,20 @@ function AssignmentDetail({
   if (!a) return null;
 
   if (takingQuiz) {
-    return (
-      <AssignmentQuizRunner
-        assignment={a}
-        onExit={() => {
-          setTakingQuiz(false);
-          void refetch();
-        }}
-      />
+    const quizContent = (
+      <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--bg-content)]">
+        <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
+          <AssignmentQuizRunner
+            assignment={a}
+            onExit={() => {
+              setTakingQuiz(false);
+              void refetch();
+            }}
+          />
+        </div>
+      </div>
     );
+    return typeof document !== "undefined" ? createPortal(quizContent, document.body) : quizContent;
   }
 
   const late = a.expired || a.submissionStatus === "MISSED";
@@ -1207,7 +1213,13 @@ function AssignmentQuizRunner({
     isLate: boolean;
   } | null>(null);
   const [failed, setFailed] = React.useState<string | null>(null);
+  const [reentryViolation, setReentryViolation] = React.useState<{
+    count: number;
+    awaySeconds: number;
+  } | null>(null);
   const startedRef = React.useRef(false);
+  const completedRef = React.useRef(false);
+  const leftAtStorageKey = `assignment-quiz-left-at-v1:${a.assignmentId}`;
 
   const quizAntiCheat = useAssignmentAntiCheat({
     assignmentId: a.assignmentId,
@@ -1215,6 +1227,21 @@ function AssignmentQuizRunner({
     initialViolationCount: a.tabSwitchCount ?? 0,
     initialTotalAwaySeconds: a.totalAwaySeconds ?? 0,
   });
+
+  // Ghi mốc rời trang khi học sinh F5 / đóng tab lúc đang làm bài kiểm tra.
+  React.useEffect(() => {
+    if (!session || completed || failed) return;
+    const handlePageHide = () => {
+      if (completedRef.current) return;
+      try {
+        window.localStorage.setItem(leftAtStorageKey, String(Date.now()));
+      } catch {
+        // ignore storage errors
+      }
+    };
+    window.addEventListener("pagehide", handlePageHide);
+    return () => window.removeEventListener("pagehide", handlePageHide);
+  }, [session, completed, failed, leftAtStorageKey]);
 
   const begin = React.useCallback(() => {
     setFailed(null);
@@ -1224,6 +1251,11 @@ function AssignmentQuizRunner({
         const draft = s.resumed ? loadAssignmentQuizDraft(s.sessionId) : null;
         if (!s.resumed) {
           clearAssignmentQuizDraft(s.sessionId);
+          try {
+            window.localStorage.removeItem(leftAtStorageKey);
+          } catch {
+            // ignore
+          }
         }
         const now = Date.now();
         setSession({
@@ -1237,12 +1269,51 @@ function AssignmentQuizRunner({
         });
         if (s.resumed) {
           toast.info("Tiếp tục bài đang làm", { description: "Thời gian vẫn tính từ lần mở bài đầu tiên." });
+          // Ghi nhận vi phạm rời trang (PAGE_LEAVE) khi học sinh F5/thoát ra rồi quay lại bài kiểm tra.
+          let savedLeftAtMs: number | null = null;
+          try {
+            const raw = window.localStorage.getItem(leftAtStorageKey);
+            if (raw) {
+              const parsed = Number(raw);
+              if (Number.isFinite(parsed) && parsed > 0 && parsed < now) {
+                savedLeftAtMs = parsed;
+              }
+            }
+            window.localStorage.removeItem(leftAtStorageKey);
+          } catch {
+            // ignore
+          }
+          const leftAtMs = savedLeftAtMs ?? now - 3000;
+          const awayDurationMs = Math.max(2500, now - leftAtMs);
+          void assignmentService
+            .logAntiCheatEvent(a.assignmentId, {
+              eventType: "PAGE_LEAVE",
+              leftAt: new Date(leftAtMs).toISOString(),
+              returnedAt: new Date(now).toISOString(),
+              awayDurationMs,
+            })
+            .then((summary) => {
+              if (summary?.logged) {
+                setReentryViolation({
+                  count: summary.tabSwitchCount,
+                  awaySeconds: summary.totalAwaySeconds,
+                });
+                toast.warning(
+                  `Đã ghi nhận rời khỏi màn hình bài kiểm tra (${Math.max(2, Math.round(awayDurationMs / 1000))} giây)`,
+                  {
+                    description: `Lần thứ ${summary.tabSwitchCount}. Giáo viên sẽ xem lại báo cáo này.`,
+                    duration: 5000,
+                  },
+                );
+              }
+            })
+            .catch(() => undefined);
         }
       })
       .catch((e) =>
         setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra.")),
       );
-  }, [a.assignmentId, a.timeLimitSeconds, openQuizSession]);
+  }, [a.assignmentId, a.timeLimitSeconds, leftAtStorageKey, openQuizSession]);
 
   // Mot phien cho moi lan vao (StrictMode goi effect 2 lan o dev).
   React.useEffect(() => {
@@ -1287,6 +1358,12 @@ function AssignmentQuizRunner({
       toast.success(
         `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
       );
+      completedRef.current = true;
+      try {
+        window.localStorage.removeItem(leftAtStorageKey);
+      } catch {
+        // ignore
+      }
       setCompleted({
         sessionId: session.id,
         questions: session.questions,
@@ -1346,6 +1423,8 @@ function AssignmentQuizRunner({
   if (!session || !quiz.data) {
     return <QuizSessionSkeleton />;
   }
+  const totalViolations = Math.max(quizAntiCheat.violationCount, reentryViolation?.count ?? 0);
+  const totalAwaySecs = Math.max(quizAntiCheat.totalAwaySeconds, reentryViolation?.awaySeconds ?? 0);
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3.5 py-2 text-xs">
@@ -1353,9 +1432,9 @@ function AssignmentQuizRunner({
           <ShieldAlert className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" />
           Chế độ giám sát bài làm đang bật: rời khỏi màn hình quá 2 giây sẽ được ghi nhận gửi giáo viên.
         </span>
-        {quizAntiCheat.violationCount > 0 && (
+        {totalViolations > 0 && (
           <span className="inline-flex items-center gap-1 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 font-semibold text-[var(--accent-danger)]">
-            Đã ghi nhận rời tab: {quizAntiCheat.violationCount} lần ({quizAntiCheat.totalAwaySeconds}s)
+            Đã ghi nhận rời tab: {totalViolations} lần ({totalAwaySecs}s)
           </span>
         )}
       </div>
