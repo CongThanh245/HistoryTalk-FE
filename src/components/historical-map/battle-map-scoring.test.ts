@@ -54,6 +54,28 @@ describe("scoreBattleMap", () => {
     expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "cavalry", 50, 50)])).percent).toBe(50);
   });
 
+  test("phases_sameStep_fullCredit_otherStep_halfCredit", () => {
+    const phases = [{ id: "p1", title: "1", narration: "", camera: "auto" as const }, { id: "p2", title: "2", narration: "", camera: "auto" as const }];
+    const answer = { ...map([{ ...pt("a", "infantry", 50, 50), phaseId: "p1" }]), phases };
+    expect(scoreBattleMap(answer, { ...map([{ ...pt("u", "infantry", 50, 50), phaseId: "p1" }]), phases }).percent).toBe(100);
+    expect(scoreBattleMap(answer, { ...map([{ ...pt("u", "infantry", 50, 50), phaseId: "p2" }]), phases }).percent).toBe(50);
+    expect(scoreBattleMap(answer, { ...map([pt("u", "infantry", 50, 50)]), phases }).percent).toBe(50);
+  });
+
+  test("phases_unknownPhaseCountsAsStartingLayer", () => {
+    const phases = [{ id: "p1", title: "1", narration: "", camera: "auto" as const }];
+    const answer = { ...map([{ ...pt("a", "fort", 50, 50), phaseId: "gone" }]), phases };
+    expect(scoreBattleMap(answer, { ...map([pt("u", "fort", 50, 50)]), phases }).percent).toBe(100);
+  });
+
+  test("phases_prefersSameStepPair", () => {
+    const phases = [{ id: "p1", title: "1", narration: "", camera: "auto" as const }, { id: "p2", title: "2", narration: "", camera: "auto" as const }];
+    const answer = { ...map([{ ...pt("a1", "infantry", 50, 50), phaseId: "p1" }, { ...pt("a2", "infantry", 51, 50), phaseId: "p2" }]), phases };
+    const attempt = { ...map([{ ...pt("u2", "infantry", 51, 50), phaseId: "p2" }, { ...pt("u1", "infantry", 50, 50), phaseId: "p1" }]), phases };
+    const s = scoreBattleMap(answer, attempt);
+    expect(s.matches).toEqual([{ answerId: "a1", attemptId: "u1", score: 1 }, { answerId: "a2", attemptId: "u2", score: 1 }]);
+  });
+
   test("otherFaction_halfCredit", () => {
     expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 50, 50, "b")])).percent).toBe(50);
   });

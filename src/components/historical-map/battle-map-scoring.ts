@@ -4,7 +4,8 @@ import { isLineSymbol, SYMBOL_GROUPS, type BattleMap, type BattleSymbol, type Ba
 /**
  * Scores a learner's redrawing of a battle map against the admin's map, both on the same background image.
  * Symbols are paired by kind and side, scored on position (point symbols) or route (line symbols), and the
- * total is an F1-style percentage, so missing symbols and extra ones both lower it.
+ * total is an F1-style percentage, so missing symbols and extra ones both lower it. On a map split into phases,
+ * a symbol drawn in another step than the answer's gets half credit.
  */
 
 /** Distance, in % of the image width, at which a symbol stops counting as placed right. */
@@ -85,10 +86,17 @@ function geometry(answer: BattleSymbol, attempt: BattleSymbol, aspect: number) {
   return Math.max(0, 1 - gap / SCORE_TOLERANCE);
 }
 
+/**
+ * Step a symbol belongs to on a map split into phases: its phase id when the answer has that phase, otherwise
+ * "" (the starting positions / always-shown layer). On a map without phases every symbol is in the same step.
+ */
+const stepOf = (s: BattleSymbol, phases: ReadonlySet<string>) => (s.phaseId && phases.has(s.phaseId) ? s.phaseId : "");
+
 /** Throws when `answer` is not gradable (see isGradableMap). `aspect` is the image width / height. */
 export function scoreBattleMap(answer: BattleMap, attempt: BattleMap, aspect = 1): BattleMapScore {
   if (!isGradableMap(answer)) throw new Error("Lược đồ này chưa chấm được");
   const ratio = Number.isFinite(aspect) && aspect > 0 ? aspect : 1;
+  const phases = new Set((answer.phases ?? []).map(p => p.id));
   const answers = answer.symbols.filter(isScoredSymbol);
   const attempts = attempt.symbols.filter(isScoredSymbol);
 
@@ -97,7 +105,9 @@ export function scoreBattleMap(answer: BattleMap, attempt: BattleMap, aspect = 1
     if (!comparable(a, u)) return;
     const geom = geometry(a, u, ratio);
     if (geom <= 0) return;
-    const score = geom * (a.type === u.type ? 1 : 0.5) * (a.factionId === u.factionId ? 1 : 0.5);
+    // Drawn in another step of the battle than the answer: half credit, like another type or side.
+    const step = stepOf(a, phases) === stepOf(u, phases) ? 1 : 0.5;
+    const score = geom * (a.type === u.type ? 1 : 0.5) * (a.factionId === u.factionId ? 1 : 0.5) * step;
     candidates.push({ ai, ui, score });
   }));
   // Greedy: best pairs first; ties fall back to answer then attempt order so the result is stable.
