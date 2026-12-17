@@ -38,8 +38,17 @@ function useCountUp(target: number, durationMs = 900) {
 const RING_RADIUS = 52;
 const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
+export interface BattleMapAssignmentMeta {
+  compareCount: number;
+  maxCompareCount: number;
+  penaltyPerCompare: number;
+  estimatedScore?: number | null;
+  finalScore?: number | null;
+  reviewMode?: boolean;
+}
+
 /** "Kết quả so sánh": score and rank, progress against earlier tries, what is missing, and the maps side by side. */
-export function BattleMapCompareView({ title, answer, attempt, score, progress, onContinue, onRestart, onClose }: {
+export function BattleMapCompareView({ title, answer, attempt, score, progress, assignmentMeta, onSubmitFinal, onContinue, onRestart, onClose }: {
   /** Event title. */
   title: string;
   answer: BattleMap;
@@ -47,10 +56,14 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   score: BattleMapScore;
   /** This browser's record before and after this comparison. */
   progress?: { previous: PracticeRecord | null; record: PracticeRecord };
+  /** Assignment mode metadata: compare penalty + read-only review mode. */
+  assignmentMeta?: BattleMapAssignmentMeta;
+  /** Final submit callback when preview-comparing inside an assignment. */
+  onSubmitFinal?: () => void;
   /** "Vẽ tiếp": back to the drawing. */
   onContinue: () => void;
   /** "Làm lại": a blank sheet. */
-  onRestart: () => void;
+  onRestart?: () => void;
   /** "Đóng": back to the battle page. */
   onClose: () => void;
 }) {
@@ -98,12 +111,21 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   return <section className={styles.compare} role="dialog" aria-modal="true" aria-labelledby="battle-compare-title">
     <header className={styles.header}>
       <div className={styles.headerTitle}>
-        <h1 id="battle-compare-title">Kết quả so sánh</h1>
+        <h1 id="battle-compare-title">
+          {assignmentMeta?.reviewMode ? "Xem lại bài vẽ đối chiếu" : "Kết quả so sánh"}
+        </h1>
         <p>{title}</p>
       </div>
       <div className={styles.actions}>
-        <button type="button" className={styles.primary} autoFocus onClick={onContinue}><PenLine size={15} />Vẽ tiếp</button>
-        <button type="button" onClick={onRestart}><RotateCcw size={15} />Làm lại</button>
+        {!assignmentMeta?.reviewMode && (
+          <button type="button" className={styles.primary} autoFocus onClick={onContinue}><PenLine size={15} />Vẽ tiếp</button>
+        )}
+        {!assignmentMeta?.reviewMode && onSubmitFinal && (
+          <button type="button" className={styles.primary} onClick={onSubmitFinal}>Nộp bài chính thức</button>
+        )}
+        {!assignmentMeta && onRestart && (
+          <button type="button" onClick={onRestart}><RotateCcw size={15} />Làm lại</button>
+        )}
         <button type="button" onClick={onClose}><X size={15} />Đóng</button>
       </div>
     </header>
@@ -133,6 +155,24 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
 
           {isNewBest && <span className={styles.newBest}><Trophy size={14} aria-hidden="true" />Kỷ lục mới!</span>}
         </div>
+
+        {assignmentMeta && (
+          <div className={styles.hints}>
+            <h2>Chấm điểm bài tập</h2>
+            <p className={styles.note} style={{ marginTop: 4 }}>
+              Đã dùng <b>{assignmentMeta.compareCount}/{assignmentMeta.maxCompareCount}</b> lần so sánh thử
+              {assignmentMeta.compareCount > 0
+                ? ` (trừ ${assignmentMeta.compareCount * assignmentMeta.penaltyPerCompare} điểm).`
+                : " (không bị trừ điểm)."}
+              {assignmentMeta.reviewMode && assignmentMeta.finalScore != null && (
+                <> Điểm chốt: <b>{assignmentMeta.finalScore.toFixed(2)} / 10</b>.</>
+              )}
+              {!assignmentMeta.reviewMode && assignmentMeta.estimatedScore != null && (
+                <> Điểm dự kiến nếu nộp ngay: <b>{assignmentMeta.estimatedScore.toFixed(2)} / 10</b>.</>
+              )}
+            </p>
+          </div>
+        )}
 
         <div className={styles.progressRow}>
           {delta !== null && delta !== 0 && <span className={cn(styles.chip, delta > 0 ? styles.chipUp : styles.chipDown)}>

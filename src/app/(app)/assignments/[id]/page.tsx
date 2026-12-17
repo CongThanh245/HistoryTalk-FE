@@ -27,6 +27,7 @@ import {
 } from "lucide-react";
 import { Mascot } from "@/components/mascot/Mascot";
 import { toast } from "sonner";
+import { useConfirm } from "@/components/commons/use-confirm";
 import { EmptyState } from "@/components/ui/empty-state";
 import { EventDetailModal } from "@/components/event/event-detail-drawer";
 import { BattleMapEditor } from "@/components/historical-map/BattleMapEditor";
@@ -84,6 +85,7 @@ import {
   type AnswerData,
 } from "@/features/quiz/question-data";
 import {
+  useCompareBattleMap,
   useMyAssignment,
   useOpenAssignmentQuizSession,
   useStartAssignment,
@@ -118,6 +120,7 @@ export default function MyAssignmentDetailPage() {
     >
       {role === "SCHOOL_STUDENT" ? (
         <AssignmentDetail
+          key={id}
           id={id}
           takingQuiz={takingQuiz}
           setTakingQuiz={setTakingQuiz}
@@ -148,21 +151,51 @@ function AssignmentDetail({
   setTakingQuiz: (v: boolean) => void;
 }) {
   const router = useRouter();
+  const { confirm, dialog: confirmDialog } = useConfirm();
   const { data: a, isLoading, isError, error, refetch } = useMyAssignment(id);
   const submit = useSubmitAssignment();
+  const compareBattleMap = useCompareBattleMap();
   const [readingModalOpen, setReadingModalOpen] = React.useState(false);
   const [mapChallengeOpen, setMapChallengeOpen] = React.useState(false);
   const [mapCompareResult, setMapCompareResult] = React.useState<{
     attempt: BattleMap;
     score: BattleMapScore;
+    compareCount: number;
+    maxCompareCount: number;
+    penaltyPerCompare: number;
+    estimatedScore?: number | null;
+    finalScore?: number | null;
+    reviewMode?: boolean;
   } | null>(null);
   const [storyModalOpen, setStoryModalOpen] = React.useState(false);
-  const [storyProgress, setStoryProgress] = React.useState<StoryProgressSnapshot>({
-    visitedNodeIds: [],
-    quizAnswers: {},
-    reachedEnd: false,
-    nodeId: null,
+  const vnDraftKey = `assignment-vn-progress-v1:${id}`;
+  const [storyProgress, setStoryProgress] = React.useState<StoryProgressSnapshot>(() => {
+    if (typeof window !== "undefined") {
+      try {
+        const raw = window.localStorage.getItem(vnDraftKey);
+        if (raw) return JSON.parse(raw) as StoryProgressSnapshot;
+      } catch {
+        // ignore storage errors
+      }
+    }
+    return {
+      visitedNodeIds: [],
+      quizAnswers: {},
+      reachedEnd: false,
+      nodeId: null,
+    };
   });
+  const handleStoryProgressChange = React.useCallback(
+    (snapshot: StoryProgressSnapshot) => {
+      setStoryProgress(snapshot);
+      try {
+        window.localStorage.setItem(vnDraftKey, JSON.stringify(snapshot));
+      } catch {
+        // best-effort
+      }
+    },
+    [vnDraftKey],
+  );
 
   const isReading = a?.assignmentType === "CONTEXT_READING";
   const isMapMemory = a?.assignmentType === "BATTLE_MAP_MEMORY";
@@ -242,7 +275,7 @@ function AssignmentDetail({
 
   const readingAntiCheat = useAssignmentAntiCheat({
     assignmentId: a?.assignmentId,
-    enabled: inProgressReading || inProgressVisualNovel || (inProgressMap && mapChallengeOpen),
+    enabled: inProgressReading || inProgressVisualNovel || inProgressMap,
     initialViolationCount: a?.tabSwitchCount ?? 0,
     initialTotalAwaySeconds: a?.totalAwaySeconds ?? 0,
   });
@@ -319,6 +352,11 @@ function AssignmentDetail({
       {
         onSuccess: (s) => {
           setStoryModalOpen(false);
+          try {
+            window.localStorage.removeItem(vnDraftKey);
+          } catch {
+            // ignore
+          }
           toast.success(
             `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
           );
@@ -327,8 +365,26 @@ function AssignmentDetail({
       },
     );
 
-  const submitBattleMapAttempt = async (attempt: BattleMap) => {
-    const aspect = await new Promise<number>((resolve) => {
+  const requestSubmitVisualNovelFromEnd = async () => {
+    if (elapsedSeconds < requiredSeconds) {
+      const readScore = Math.min(10, (elapsedSeconds / Math.max(1, requiredSeconds)) * 10);
+      const hasQuizNodes = Boolean(playableStoryScript?.nodes.some((n) => n.data.kind === "quiz"));
+      const ok = await confirm({
+        title: "Chưa đủ thời gian đọc tối thiểu",
+        description: hasQuizNodes
+          ? `Bạn mới đọc ${formatSeconds(elapsedSeconds)} / ${formatSeconds(requiredSeconds)} (phần điểm đọc hiện đạt ~${readScore.toFixed(1)}/10, chiếm 50% tổng điểm cùng 50% điểm câu hỏi). Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`
+          : `Bạn mới đọc ${formatSeconds(elapsedSeconds)} / ${formatSeconds(requiredSeconds)} (điểm ước tính ~${readScore.toFixed(1)}/10). Bạn có chắc chắn muốn nộp bài ngay bây giờ không?`,
+        confirmLabel: "Vẫn nộp bài",
+        cancelLabel: "Đọc tiếp",
+        variant: "warning",
+      });
+      if (!ok) return;
+    }
+    submitVisualNovel();
+  };
+
+  const resolveMapAspect = async () =>
+    new Promise<number>((resolve) => {
       const url = gradableBattleMap?.imageUrl;
       if (!url) {
         resolve(1);
@@ -340,6 +396,31 @@ function AssignmentDetail({
       img.onerror = () => resolve(1);
       img.src = url;
     });
+
+  const compareBattleMapAttempt = async (attempt: BattleMap) => {
+    const aspect = await resolveMapAspect();
+    try {
+      const res = await compareBattleMap.mutateAsync({
+        id: a.assignmentId,
+        attempt,
+        aspect,
+      });
+      setMapCompareResult({
+        attempt,
+        score: res.mapResult,
+        compareCount: res.mapCompareCount,
+        maxCompareCount: res.maxCompareCount,
+        penaltyPerCompare: res.penaltyPerCompare,
+        estimatedScore: res.estimatedScore,
+        reviewMode: false,
+      });
+    } catch (e) {
+      toast.error(apiErrorMessage(e, "Không so sánh thử được bản đồ"));
+    }
+  };
+
+  const executeSubmitBattleMap = async (attempt: BattleMap) => {
+    const aspect = await resolveMapAspect();
     submit.mutate(
       {
         id: a.assignmentId,
@@ -352,7 +433,15 @@ function AssignmentDetail({
         onSuccess: (s) => {
           setMapChallengeOpen(false);
           if (s.mapResult) {
-            setMapCompareResult({ attempt, score: s.mapResult });
+            setMapCompareResult({
+              attempt,
+              score: s.mapResult,
+              compareCount: s.mapCompareCount ?? a.mapCompareCount ?? 0,
+              maxCompareCount: 3,
+              penaltyPerCompare: 1,
+              finalScore: s.score,
+              reviewMode: true,
+            });
           }
           toast.success(
             `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}${s.mapAccuracyPercent != null ? ` (${formatScore(s.mapAccuracyPercent)}% chính xác)` : ""}`,
@@ -361,6 +450,37 @@ function AssignmentDetail({
         onError: (e) => toast.error(apiErrorMessage(e, "Không nộp được bài bản đồ")),
       },
     );
+  };
+
+  const submitBattleMapAttempt = async (attempt: BattleMap) => {
+    const usedCompare = a.mapCompareCount ?? 0;
+    const symbolCount = attempt.symbols.filter(isScoredSymbol).length;
+    const targetCount = gradableBattleMap ? gradableBattleMap.symbols.filter(isScoredSymbol).length : 0;
+    const ok = await confirm({
+      title: "Nộp bài thử thách bản đồ?",
+      description: `Bạn đã vẽ ${symbolCount}${targetCount ? `/${targetCount}` : ""} ký hiệu và dùng ${usedCompare}/3 lần so sánh thử${usedCompare > 0 ? ` (trừ ${usedCompare} điểm)` : ""}. Sau khi nộp, hệ thống sẽ chấm điểm chính thức và không thể sửa lại.`,
+      confirmLabel: "Nộp bài chính thức",
+      cancelLabel: "Quay lại vẽ tiếp",
+      variant: "warning",
+    });
+    if (!ok) return;
+    await executeSubmitBattleMap(attempt);
+  };
+
+  const openSubmittedMapReview = () => {
+    if (!gradableBattleMap || !a.mapResult || !isBattleMap(a.mapAttempt)) {
+      toast.error("Không tìm thấy dữ liệu bản vẽ đã nộp để xem lại");
+      return;
+    }
+    setMapCompareResult({
+      attempt: a.mapAttempt,
+      score: a.mapResult,
+      compareCount: a.mapCompareCount ?? 0,
+      maxCompareCount: 3,
+      penaltyPerCompare: 1,
+      finalScore: a.score,
+      reviewMode: true,
+    });
   };
 
   const openReading = () => {
@@ -394,6 +514,7 @@ function AssignmentDetail({
   const req = requirementText(a);
   return (
     <div className="space-y-5">
+      {confirmDialog}
       {back}
 
       {/* Live progress bar shown right on the assignment detail whenever a reading or visual novel assignment is IN_PROGRESS */}
@@ -507,6 +628,8 @@ function AssignmentDetail({
             assignment={a}
             localContextLoading={localContext.isLoading}
             globalEventLoading={shouldFetchGlobal && globalEvent.isLoading}
+            canReviewMap={Boolean(isMapMemory && done && gradableBattleMap && a.mapResult && isBattleMap(a.mapAttempt))}
+            onReviewMap={openSubmittedMapReview}
             onTakeQuiz={() => setTakingQuiz(true)}
             onOpenReading={openReading}
             onOpenMapChallenge={openMapChallenge}
@@ -556,6 +679,13 @@ function AssignmentDetail({
             draftId={`assignment-map:${a.assignmentId}`}
             onClose={() => setMapChallengeOpen(false)}
             onSave={submitBattleMapAttempt}
+            assignmentCompare={{
+              used: a.mapCompareCount ?? 0,
+              max: 3,
+              penaltyPerTry: 1,
+              busy: compareBattleMap.isPending || submit.isPending,
+              onCompare: compareBattleMapAttempt,
+            }}
             practiceTarget={gradableBattleMap.symbols.filter(isScoredSymbol).length}
             practiceSteps={practiceStepTargets(gradableBattleMap)}
           />,
@@ -571,8 +701,24 @@ function AssignmentDetail({
             answer={gradableBattleMap}
             attempt={mapCompareResult.attempt}
             score={mapCompareResult.score}
+            assignmentMeta={{
+              compareCount: mapCompareResult.compareCount,
+              maxCompareCount: mapCompareResult.maxCompareCount,
+              penaltyPerCompare: mapCompareResult.penaltyPerCompare,
+              estimatedScore: mapCompareResult.estimatedScore,
+              finalScore: mapCompareResult.finalScore,
+              reviewMode: mapCompareResult.reviewMode,
+            }}
+            onSubmitFinal={
+              mapCompareResult.reviewMode
+                ? undefined
+                : () => {
+                    const attemptToSubmit = mapCompareResult.attempt;
+                    setMapCompareResult(null);
+                    void submitBattleMapAttempt(attemptToSubmit);
+                  }
+            }
             onContinue={() => setMapCompareResult(null)}
-            onRestart={() => setMapCompareResult(null)}
             onClose={() => setMapCompareResult(null)}
           />,
           document.body,
@@ -606,8 +752,10 @@ function AssignmentDetail({
                 edges={playableStoryScript.edges}
                 title={playableStoryScript.title || a.title}
                 allowSkip={false}
-                onProgressChange={setStoryProgress}
-                onComplete={submitVisualNovel}
+                assignmentMode
+                initialProgress={storyProgress}
+                onProgressChange={handleStoryProgressChange}
+                onComplete={() => void requestSubmitVisualNovelFromEnd()}
                 completeLabel={submit.isPending ? "Đang nộp bài..." : "Nộp bài tập"}
                 onClose={() => setStoryModalOpen(false)}
               />
@@ -671,6 +819,8 @@ function AssignmentActions({
   assignment: a,
   localContextLoading,
   globalEventLoading,
+  canReviewMap,
+  onReviewMap,
   onTakeQuiz,
   onOpenReading,
   onOpenMapChallenge,
@@ -679,6 +829,8 @@ function AssignmentActions({
   assignment: StudentAssignment;
   localContextLoading: boolean;
   globalEventLoading: boolean;
+  canReviewMap?: boolean;
+  onReviewMap?: () => void;
   onTakeQuiz: () => void;
   onOpenReading: () => void;
   onOpenMapChallenge: () => void;
@@ -757,17 +909,63 @@ function AssignmentActions({
   }
   if (done) {
     return (
-      <Notice
-        icon={CheckCircle2}
-        title={
-          a.submissionStatus === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"
-        }
-        tone="success"
-      >
-        Nộp lúc {formatDateTime(a.submittedAt)}
-        {a.score !== null ? ` · Điểm ${formatScore(a.score)} / 10.` : "."} Bài
-        đã nộp không thể nộp lại.
-      </Notice>
+      <div className="space-y-3">
+        <Notice
+          icon={CheckCircle2}
+          title={
+            a.submissionStatus === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"
+          }
+          tone="success"
+        >
+          Nộp lúc {formatDateTime(a.submittedAt)}
+          {a.score !== null ? ` · Điểm ${formatScore(a.score)} / 10.` : "."} Bài
+          đã nộp không thể nộp lại.
+        </Notice>
+        {a.assignmentType === "BATTLE_MAP_MEMORY" && (
+          <div className="space-y-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs text-content-muted">
+            <p>
+              Độ chính xác:{" "}
+              <strong className="text-content-heading">
+                {a.mapAccuracyPercent != null ? `${formatScore(a.mapAccuracyPercent)}%` : "—"}
+              </strong>
+              {" · "}So sánh thử:{" "}
+              <strong className="text-content-heading">
+                {a.mapCompareCount ?? 0}/3 lần
+                {(a.mapCompareCount ?? 0) > 0 ? ` (-${a.mapCompareCount}đ)` : ""}
+              </strong>
+            </p>
+            {canReviewMap && onReviewMap && (
+              <button type="button" className="btn-line w-full justify-center !py-2 !text-xs" onClick={onReviewMap}>
+                <MapIcon className="h-3.5 w-3.5" aria-hidden="true" /> Xem lại bài vẽ đối chiếu
+              </button>
+            )}
+          </div>
+        )}
+        {a.assignmentType === "VISUAL_NOVEL_READING" && (
+          <div className="space-y-1 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs text-content-muted">
+            <p>
+              Thời gian đọc:{" "}
+              <strong className="text-content-heading">
+                {formatSeconds(a.readingDurationSeconds ?? 0)} / {formatSeconds(a.minRequirement ?? 30)}
+              </strong>
+            </p>
+            {a.vnCompletedNodesCount != null && (
+              <p>
+                Tiến trình:{" "}
+                <strong className="text-content-heading">{a.vnCompletedNodesCount} bước</strong>
+                {a.vnQuizTotalCount ? (
+                  <>
+                    {" · "}Câu hỏi tương tác:{" "}
+                    <strong className="text-content-heading">
+                      {a.vnQuizCorrectCount ?? 0}/{a.vnQuizTotalCount} đúng
+                    </strong>
+                  </>
+                ) : null}
+              </p>
+            )}
+          </div>
+        )}
+      </div>
     );
   }
 
@@ -919,7 +1117,7 @@ function AssignmentActions({
             : "Tiếp tục vẽ lại lược đồ"}
       </button>
     );
-    hint = `Vẽ lại lược đồ trận đánh theo trí nhớ và bấm Chấm điểm / Nộp bài. Hệ thống tự đối chiếu hình học trên Server (đạt ${a.minRequirement ?? 100}% độ chính xác để đạt 10/10 điểm).`;
+    hint = `Vẽ lại lược đồ trận đánh theo trí nhớ. Bạn có tối đa 3 lần “So sánh thử” (mỗi lần trừ 1 điểm), rồi bấm “Nộp bài” để chấm chính thức (đạt ${a.minRequirement ?? 100}% độ chính xác để đạt 10/10 điểm trước khi trừ phạt).`;
   } else if (type === "VISUAL_NOVEL_READING") {
     primary = (
       <button

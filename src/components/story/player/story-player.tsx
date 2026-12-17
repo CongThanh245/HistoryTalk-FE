@@ -151,6 +151,8 @@ export function StoryPlayer({
   onComplete,
   completeLabel = "Tiếp tục",
   allowSkip = true,
+  assignmentMode = false,
+  initialProgress = null,
   reserveTopRight = false,
 }: {
   nodes: StoryFlowNode[];
@@ -170,10 +172,14 @@ export function StoryPlayer({
   completeLabel?: string;
   /** Hide the top-bar skip button in graded assignment mode so learners finish reading. */
   allowSkip?: boolean;
+  /** Graded assignment mode: lock quiz answers, hide restart & demo chat buttons, persist progress. */
+  assignmentMode?: boolean;
+  /** Saved progress to resume where the learner left off. */
+  initialProgress?: StoryProgressSnapshot | null;
   /** Leave room at the top right for a close button laid over the player (mobile drawer). */
   reserveTopRight?: boolean;
 }) {
-  const engine = useStoryEngine(nodes, edges, startAt);
+  const engine = useStoryEngine(nodes, edges, startAt, initialProgress);
   const { node, speaker, speakerName } = engine;
   const d = node?.data ?? null;
 
@@ -185,9 +191,10 @@ export function StoryPlayer({
   if (speaker && speaker.id !== chatCharacter?.id) setChatCharacter(speaker);
 
   const characterVoice = useCharacterVoice();
+  const canOpenChat = Boolean(chatCharacter && (!assignmentMode || onOpenChat));
 
   const openChat = () => {
-    if (!chatCharacter) return;
+    if (!canOpenChat || !chatCharacter) return;
     setAuto(false);
     characterVoice.stop();
     if (onOpenChat) onOpenChat(chatCharacter);
@@ -233,6 +240,7 @@ export function StoryPlayer({
       const target = e.target as HTMLElement;
       if (target.closest("input, textarea")) return;
       if (e.key === "Escape") {
+        if (document.querySelector('[data-slot="alert-dialog-content"]')) return;
         onClose?.();
         return;
       }
@@ -272,7 +280,7 @@ export function StoryPlayer({
           <p className="truncate text-[13px] font-semibold">{title}</p>
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-1.5">
-          {chatCharacter && (
+          {canOpenChat && chatCharacter && (
             <ControlButton label={`Hỏi ${chatCharacter.name} trong khung chat (H)`} highlight onClick={openChat}>
               <MessageCircle className="size-4" />
               <span className="max-sm:hidden">Hỏi {chatCharacter.name}</span>
@@ -286,9 +294,11 @@ export function StoryPlayer({
             {voice ? <Volume2 className="size-4" /> : <VolumeX className="size-4" />}
             <span className="max-sm:hidden">Giọng đọc</span>
           </ControlButton>
-          <ControlButton label="Xem lại từ đầu" onClick={engine.restart}>
-            <RotateCcw className="size-4" />
-          </ControlButton>
+          {!assignmentMode && (
+            <ControlButton label="Xem lại từ đầu" onClick={engine.restart}>
+              <RotateCcw className="size-4" />
+            </ControlButton>
+          )}
           {onComplete && allowSkip && (
             <ControlButton label="Bỏ qua phần kể chuyện" onClick={onComplete}>
               <SkipForward className="size-4" />
@@ -420,10 +430,12 @@ export function StoryPlayer({
               </div>
             )}
             <div className="mt-5 flex flex-wrap gap-2">
-              <button type="button" onClick={engine.restart} className="flex-1 cursor-pointer rounded-sm border border-white/30 py-2.5 text-[14px] font-semibold hover:border-white">
-                Xem lại
-              </button>
-              {d.unlockCharacters && chatCharacter && (
+              {!assignmentMode && (
+                <button type="button" onClick={engine.restart} className="flex-1 cursor-pointer rounded-sm border border-white/30 py-2.5 text-[14px] font-semibold hover:border-white">
+                  Xem lại
+                </button>
+              )}
+              {d.unlockCharacters && canOpenChat && chatCharacter && (
                 <button
                   type="button"
                   onClick={openChat}
