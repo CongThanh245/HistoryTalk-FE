@@ -104,12 +104,35 @@ export interface PaymentHistoryPage {
   hasPrevious: boolean;
 }
 
+/**
+ * One row per plan of the catalog, in the shape the plan screens use: the id is the plan id (what checkout and
+ * the upgrade quote take), the title is the tier's, the daily tokens are the tier's. Inactive tiers and plans,
+ * and plans without a price or duration, are left out.
+ */
+export function catalogToPaymentTiers(catalog: CatalogTier[]): PaymentTier[] {
+  return catalog
+    .filter((tier) => tier.isActive !== false)
+    .flatMap((tier) =>
+      (tier.plans ?? [])
+        .filter((plan) => plan.isActive !== false && plan.price != null && plan.durationMonths > 0)
+        .map((plan) => ({
+          tierId: plan.planId,
+          title: tier.title,
+          amount: plan.price,
+          noMonth: plan.durationMonths,
+          limitedToken: tier.dailyToken ?? 0,
+          isActive: true,
+        })),
+    );
+}
+
 // ── Service ──────────────────────────────────────────────
 
 export const paymentService = {
+  /** Plans on sale, one row per plan (id = planId), from the `GET /payments/plans` catalog. */
   getTiers: async (): Promise<PaymentTier[]> => {
-    const res = await axiosClient.get("/payments/tiers");
-    return res.data.data;
+    const res = await axiosClient.get("/payments/plans");
+    return catalogToPaymentTiers(res.data.data ?? []);
   },
 
   /** Previews the price of a tier, deducting the unused part of an active paid plan. Creates no order. */
@@ -124,7 +147,7 @@ export const paymentService = {
     return res.data.data ?? [];
   },
 
-  /** `id` is the plan (the ids of /payments/tiers are plan ids): sent as `planId`, and as the older `tierId`. */
+  /** `id` is the plan (the ids getTiers returns are plan ids): sent as `planId`, and as the older `tierId`. */
   checkout: async (tierId: string): Promise<CheckoutResponse> => {
     const res = await axiosClient.post("/payments/checkout", { planId: tierId, tierId });
     return res.data.data;

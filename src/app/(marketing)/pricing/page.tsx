@@ -170,7 +170,7 @@ export default function PricingPage() {
   const tierPlans = useMemo(() => {
     const grouped = groupTierPlans(usingFallback ? fallbackTiers : data ?? []);
     if (!data || usingFallback || grouped.some((plan) => plan.isFree)) return grouped;
-    // The tier/plan split does not sell Free, so /payments/tiers leaves it out: it still has a card here.
+    // The tier/plan split does not sell Free, so /payments/plans leaves it out: it still has a card here.
     const free: PaymentTier = { tierId: "free", title: "Free", amount: 0, noMonth: 1, limitedToken: 0, isActive: true };
     return [{ key: "free", title: "Free", isFree: true, monthly: free, dailyTokens: 0 }, ...grouped];
   }, [data, usingFallback]);
