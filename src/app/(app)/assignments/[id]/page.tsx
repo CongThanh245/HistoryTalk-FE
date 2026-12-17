@@ -318,7 +318,10 @@ function AssignmentDetail({
 
   if (takingQuiz) {
     const quizContent = (
-      <div className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--bg-content)]">
+      <div
+        className="fixed inset-0 z-[70] overflow-y-auto bg-[var(--bg-main)]"
+        style={{ background: "var(--bg-content-decorated)" }}
+      >
         <div className="mx-auto max-w-6xl px-4 py-5 sm:px-6">
           <AssignmentQuizRunner
             assignment={a}
