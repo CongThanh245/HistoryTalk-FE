@@ -109,6 +109,9 @@ export function requirementText(
     const examQ = a.examQuestionCount ?? 5;
     return `B1: ${turns} lượt chat (30%) · B2: ${examQ} câu vấn đáp (70%)`;
   }
+  if (a.assignmentType === "VISUAL_NOVEL_READING") {
+    return "Đọc hết câu chuyện & trả lời câu hỏi (nếu có)";
+  }
   const meta = ASSIGNMENT_TYPE_META[a.assignmentType];
   if (!meta?.requirementUnit) return null;
   if (a.minRequirement === null) return `${meta.defaultRequirement} ${meta.requirementUnit} (mặc định)`;
