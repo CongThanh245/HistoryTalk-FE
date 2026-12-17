@@ -103,6 +103,7 @@ export function AssignmentWizard({
     QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
   );
   const [quizDefaultTimeLimit, setQuizDefaultTimeLimit] = React.useState<number | null>(null);
+  const [customizingTimeLimit, setCustomizingTimeLimit] = React.useState(false);
   const [touched, setTouched] = React.useState(false);
 
   const chooseTarget = (t: Target) => {
@@ -125,6 +126,7 @@ export function AssignmentWizard({
           : null;
       setQuizDefaultTimeLimit(fromQuiz && fromQuiz >= 60 ? fromQuiz : null);
       setTimeLimitSeconds(fromQuiz && fromQuiz >= 60 ? fromQuiz : QUIZ_TIME_LIMIT_DEFAULT_SECONDS);
+      setCustomizingTimeLimit(false);
     }
     setTarget(t);
   };
@@ -354,16 +356,55 @@ export function AssignmentWizard({
             )}
           </div>
           {type === "QUIZ_TEST" && (
-            <Field label="Thời gian làm bài cho lớp này" required error={show(errors.timeLimitSeconds)} htmlFor="as-time-limit">
-              <QuizTimeLimitInput
-                id="as-time-limit"
-                valueSeconds={timeLimitSeconds}
-                onChangeSeconds={setTimeLimitSeconds}
-                defaultFromQuizSeconds={quizDefaultTimeLimit}
-              />
-            </Field>
+            <div className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-sm text-content-text">
+                  Thời gian làm bài:{" "}
+                  <strong className="text-content-heading">
+                    {timeLimitSeconds != null ? formatMinutesReadable(Math.round(timeLimitSeconds / 60)) : "Chưa hợp lệ"}
+                  </strong>
+                  {!customizingTimeLimit && (
+                    <span className="ml-1.5 text-xs text-content-muted">
+                      ({quizDefaultTimeLimit ? "theo bộ đề" : "mặc định"})
+                    </span>
+                  )}
+                </p>
+                {customizingTimeLimit ? (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-content-muted underline-offset-2 hover:text-content-heading hover:underline"
+                    onClick={() => {
+                      setTimeLimitSeconds(quizDefaultTimeLimit ?? QUIZ_TIME_LIMIT_DEFAULT_SECONDS);
+                      setCustomizingTimeLimit(false);
+                    }}
+                  >
+                    Dùng mặc định bộ đề
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    className="text-xs font-semibold text-[var(--accent-gold)] underline-offset-2 hover:underline"
+                    onClick={() => setCustomizingTimeLimit(true)}
+                  >
+                    Đổi riêng cho lớp này
+                  </button>
+                )}
+              </div>
+              {customizingTimeLimit && (
+                <Field label="Tùy chỉnh thời gian làm bài cho lớp này" required error={show(errors.timeLimitSeconds)} htmlFor="as-time-limit">
+                  <QuizTimeLimitInput
+                    id="as-time-limit"
+                    valueSeconds={timeLimitSeconds}
+                    onChangeSeconds={setTimeLimitSeconds}
+                    defaultFromQuizSeconds={quizDefaultTimeLimit}
+                  />
+                </Field>
+              )}
+              <p className="text-xs text-content-muted">
+                Bài kiểm tra tự chấm theo thang 10; thời gian làm bài được lưu riêng cho bài tập này và không bị ảnh hưởng nếu sửa bộ đề gốc sau đó.
+              </p>
+            </div>
           )}
-          {type === "QUIZ_TEST" && <p className="text-xs text-content-muted">Bài kiểm tra được hệ thống tự chấm theo thang 10; thời gian làm bài được lưu riêng cho bài tập này và không bị ảnh hưởng nếu sửa bộ đề gốc sau đó.</p>}
         </Panel>
       )}
 
