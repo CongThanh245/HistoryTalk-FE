@@ -73,6 +73,7 @@ import { useEventDetail } from "@/features/events/hooks";
 import { useRole } from "@/features/auth/usePermission";
 import {
   useQuizDetail,
+  useQuizSessionDetail,
   useSubmitQuiz,
 } from "@/features/quiz/hooks";
 import {
@@ -157,6 +158,7 @@ function AssignmentDetail({
   const submit = useSubmitAssignment();
   const compareBattleMap = useCompareBattleMap();
   const [readingModalOpen, setReadingModalOpen] = React.useState(false);
+  const [reviewingQuiz, setReviewingQuiz] = React.useState(false);
   const [mapChallengeOpen, setMapChallengeOpen] = React.useState(false);
   const [mapCompareResult, setMapCompareResult] = React.useState<{
     attempt: BattleMap;
@@ -334,6 +336,16 @@ function AssignmentDetail({
       </div>
     );
     return typeof document !== "undefined" ? createPortal(quizContent, document.body) : quizContent;
+  }
+
+  if (reviewingQuiz && a.quizSessionId) {
+    return (
+      <AssignmentQuizReview
+        assignment={a}
+        sessionId={a.quizSessionId}
+        onExit={() => setReviewingQuiz(false)}
+      />
+    );
   }
 
   const late = a.expired || a.submissionStatus === "MISSED";
@@ -633,6 +645,8 @@ function AssignmentDetail({
             assignment={a}
             localContextLoading={localContext.isLoading}
             globalEventLoading={shouldFetchGlobal && globalEvent.isLoading}
+            canReviewQuiz={Boolean(a.assignmentType === "QUIZ_TEST" && done && a.quizSessionId)}
+            onReviewQuiz={() => setReviewingQuiz(true)}
             canReviewMap={Boolean(isMapMemory && done && gradableBattleMap && a.mapResult && isBattleMap(a.mapAttempt))}
             onReviewMap={openSubmittedMapReview}
             onTakeQuiz={() => setTakingQuiz(true)}
@@ -824,6 +838,8 @@ function AssignmentActions({
   assignment: a,
   localContextLoading,
   globalEventLoading,
+  canReviewQuiz,
+  onReviewQuiz,
   canReviewMap,
   onReviewMap,
   onTakeQuiz,
@@ -834,6 +850,8 @@ function AssignmentActions({
   assignment: StudentAssignment;
   localContextLoading: boolean;
   globalEventLoading: boolean;
+  canReviewQuiz?: boolean;
+  onReviewQuiz?: () => void;
   canReviewMap?: boolean;
   onReviewMap?: () => void;
   onTakeQuiz: () => void;
@@ -926,6 +944,15 @@ function AssignmentActions({
           {a.score !== null ? ` · Điểm ${formatScore(a.score)} / 10.` : "."} Bài
           đã nộp không thể nộp lại.
         </Notice>
+        {a.assignmentType === "QUIZ_TEST" && canReviewQuiz && onReviewQuiz && (
+          <button
+            type="button"
+            className="btn-line w-full justify-center !py-2 !text-xs"
+            onClick={onReviewQuiz}
+          >
+            <ListChecks className="h-3.5 w-3.5" aria-hidden="true" /> Xem lại kết quả làm bài
+          </button>
+        )}
         {a.assignmentType === "BATTLE_MAP_MEMORY" && (
           <div className="space-y-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] p-3 text-xs text-content-muted">
             <p>
@@ -1458,6 +1485,92 @@ function AssignmentQuizRunner({
         initialFlagged={session.initialFlagged}
       />
     </div>
+  );
+}
+
+function AssignmentQuizReview({
+  assignment: a,
+  sessionId,
+  onExit,
+}: {
+  assignment: StudentAssignment;
+  sessionId: string;
+  onExit: () => void;
+}) {
+  const quiz = useQuizDetail(a.targetId);
+  const { data: sessionDetail, isLoading, isError, error, refetch } = useQuizSessionDetail(sessionId);
+
+  if (isLoading) {
+    return <QuizSessionSkeleton />;
+  }
+
+  if (isError || !sessionDetail) {
+    return (
+      <div className="space-y-4">
+        <Notice icon={Info} title="Không tải được kết quả bài kiểm tra" tone="danger">
+          {apiErrorMessage(error, "Vui lòng kiểm tra kết nối rồi thử lại.")}
+        </Notice>
+        <div className="flex gap-2">
+          <button type="button" className="btn-crimson" onClick={() => void refetch()}>
+            Thử lại
+          </button>
+          <button type="button" className="btn-line" onClick={onExit}>
+            Quay lại bài tập
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  const answers: Record<string, AnswerData> = {};
+  const correctAnswers: number[] = [];
+  const wrongAnswers: number[] = [];
+  sessionDetail.questions.forEach((q, idx) => {
+    if (q.submittedAnswer !== null && q.submittedAnswer !== undefined) {
+      answers[q.questionId] = q.submittedAnswer;
+    }
+    if (q.correct) {
+      correctAnswers.push(idx);
+    } else {
+      wrongAnswers.push(idx);
+    }
+  });
+
+  const startedMs = parseLocal(sessionDetail.startedAt)?.getTime();
+  const completedMs = parseLocal(sessionDetail.completedAt)?.getTime();
+  const durationSeconds =
+    startedMs !== undefined && completedMs !== undefined && completedMs >= startedMs
+      ? Math.round((completedMs - startedMs) / 1000)
+      : undefined;
+
+  const quizInfo = quiz.data ?? {
+    quizId: sessionDetail.quizId,
+    title: sessionDetail.quizTitle || a.targetTitle || a.title,
+    era: "ALL" as const,
+    playCount: 0,
+  };
+
+  return (
+    <QuizResultPage
+      quiz={quizInfo}
+      questions={sessionDetail.questions}
+      answers={answers}
+      submitResult={{
+        score: sessionDetail.score,
+        totalQuestions: sessionDetail.totalQuestions,
+        percentage: sessionDetail.percentage,
+        durationSeconds,
+        correctAnswers,
+        wrongAnswers,
+      }}
+      sessionId={sessionId}
+      onRetry={onExit}
+      assignmentMode={{
+        score10: a.score,
+        isLate: a.submissionStatus === "LATE_SUBMITTED",
+        onBackToAssignment: onExit,
+      }}
+    />
   );
 }
 
