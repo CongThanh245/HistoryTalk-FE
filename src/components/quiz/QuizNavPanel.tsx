@@ -17,7 +17,7 @@ interface QuizNavPanelProps {
   /** So cau tra loi lien tiep (luyen tap: so cau dung lien tiep). */
   submitting: boolean;
   onSubmit: () => void;
-  /** Bo trong de an nut "Làm lại từ đầu" (vd. che do bai kiem tra Assignment). */
+  /** Khong co (bai tap duoc giao): khong hien nut "Làm lại". */
   onRetry?: () => void;
   scrollToQuestion: (index: number) => void;
 }
@@ -57,7 +57,7 @@ export function QuizNavPanel({
   const handleRetry = async () => {
     if (!onRetry) return;
     if (answeredCount > 0 && !(await confirm({ title: "Làm lại từ đầu?", description: "Các câu đã trả lời sẽ bị xóa.", confirmLabel: "Làm lại", variant: "warning" }))) return;
-    onRetry();
+    onRetry?.();
   };
 
   return (

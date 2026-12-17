@@ -331,9 +331,18 @@ export function ChatMain({
     [character.id, getSpeechContext],
   );
 
+  // Tu doc cau tra loi moi (doc ngay trong luc chu dang hien): dang doc thi icon loa cua tin do phai bat.
+  const [autoSpeaking, setAutoSpeaking] = useState(false);
+  // Nguoi hoc da tat giong cua cau tra loi nay: cac cau con lai cua luot stream khong duoc doc tiep.
+  const autoSpeechMutedRef = useRef(false);
+  useEffect(() => speechPlayer.subscribe((busy) => {
+    if (!busy) setAutoSpeaking(false);
+  }), [speechPlayer]);
+
   const stopSpeech = useCallback(() => {
     speechPlayer.stop();
     setSpeakingMessageId(null);
+    setAutoSpeaking(false);
   }, [speechPlayer]);
 
   /** Đọc lại một tin nhắn: từng câu được đọc ngay khi có âm thanh, giọng giống trên mọi thiết bị. */
@@ -361,13 +370,14 @@ export function ChatMain({
     [speechPlayer, stopSpeech],
   );
 
-  const speak = useCallback((text: string, messageId: string) => {
-    if (speakingMessageId === messageId) {
+  const speak = useCallback((text: string, messageId: string, autoSpoken = false) => {
+    if (speakingMessageId === messageId || (autoSpoken && autoSpeaking)) {
+      autoSpeechMutedRef.current = true;
       stopSpeech();
       return;
     }
     void speakMessage(text, messageId);
-  }, [speakingMessageId, speakMessage, stopSpeech]);
+  }, [speakingMessageId, autoSpeaking, speakMessage, stopSpeech]);
 
   /** Set when the chat closes: a reply still streaming in must not start the voice again afterwards. */
   const leftRef = useRef(false);
@@ -401,6 +411,11 @@ export function ChatMain({
     [data?.messages, voiceCallDraftMessages, optimisticMessages],
   );
   const displayItems = useMemo(() => groupChatDisplayItems(messages), [messages]);
+  // Tin cua nhan vat vua duoc tu doc (luon la tin tra loi moi nhat).
+  const lastAssistantId = useMemo(
+    () => [...messages].reverse().find((m) => m.role === "ASSISTANT" && !isVoiceMessage(m))?.id ?? null,
+    [messages],
+  );
   // Questions the character never answered (the AI failed and the backend kept an empty reply, or none). Without a
   // marker they just sat there, looking like the chat ignored the learner.
   const unansweredIds = useMemo(() => {
@@ -628,7 +643,8 @@ export function ChatMain({
         .replace(/\[\s*\]/g, "")
         .replace(/\s{2,}/g, " ")
         .trim();
-    if (!text || leftRef.current) return;
+    if (!text || leftRef.current || autoSpeechMutedRef.current) return;
+    setAutoSpeaking(true);
     for (const segment of splitSpeechSegments(text)) {
       void speechPlayer.enqueue(segment);
     }
@@ -640,6 +656,7 @@ export function ChatMain({
    * Resolves false when the answer was not graded; the toast then offers to send it again.
    */
   const sendExamAnswer = (examSessionId: string, content: string): Promise<boolean> => {
+    autoSpeechMutedRef.current = false;
     const tempUserMsg: ChatMessage = {
       id: `temp-${Date.now()}`,
       sessionId: examSessionId,
@@ -699,10 +716,6 @@ export function ChatMain({
             quotes: resData.quotesUsed,
             examVerdict: resData.examVerdict,
           };
-          if (speechPlayer.isPlaying()) {
-            setSpeakingMessageId(assistantMsg.id);
-          }
-
           qc.setQueryData(
             queryKeys.chat.messages(examSessionId),
             (old: GetMessagesResponse | undefined) => ({
@@ -761,6 +774,7 @@ export function ChatMain({
   const handleSend = async (content: string, type?: "TEXT" | "VOICE"): Promise<boolean> => {
     // Cancel any ongoing speech when starting a new message
     stopSpeech();
+    autoSpeechMutedRef.current = false;
     // Mở khóa âm thanh ngay trong thao tác của người dùng, vì trình duyệt chặn phát tự động.
     void getSpeechContext().catch(() => {});
 
@@ -939,10 +953,6 @@ export function ChatMain({
           createdAt: new Date().toISOString(),
           quotes: resData.quotesUsed,
         };
-
-        if (speechPlayer.isPlaying()) {
-          setSpeakingMessageId(newAssistantMsg.id);
-        }
 
         qc.setQueryData(
           queryKeys.chat.messages(currentSessionId!),
@@ -1272,6 +1282,7 @@ export function ChatMain({
           </>
         ) : (
           <>
+            <CharacterIntro character={character} />
             {displayItems.map((item, index) => {
               const at = displayItemDate(item);
               const newDay = index === 0 || vietnamDayKey(at) !== vietnamDayKey(displayItemDate(displayItems[index - 1]));
@@ -1298,8 +1309,11 @@ export function ChatMain({
                   key={item.message.id}
                   message={item.message}
                   character={character}
-                  speak={(text) => speak(text, item.message.id)}
-                  isSpeaking={speakingMessageId === item.message.id}
+                  speak={(text) => speak(text, item.message.id, item.message.id === lastAssistantId)}
+                  isSpeaking={
+                    speakingMessageId === item.message.id ||
+                    (autoSpeaking && !isStreaming && item.message.id === lastAssistantId)
+                  }
                   onViewQuote={
                     item.message.role === "ASSISTANT" ? onOpenCitation : undefined
                   }
@@ -1363,6 +1377,9 @@ export function ChatMain({
                   createdAt: new Date().toISOString()
                 }}
                 character={character}
+                // Cau tra loi dang hien chu duoc doc bang giong nhan vat; loa chi de tat/bat giong do.
+                speak={(text) => speak(text, "streaming-bubble", true)}
+                isSpeaking={autoSpeaking || speakingMessageId === "streaming-bubble"}
               />
             )}
             {(isStreaming && !streamingMessage && streamingMessageType !== "VOICE") && (
@@ -1648,6 +1665,50 @@ function VoiceCallBubble({
           Gọi lại
         </button>
       </div>
+    </div>
+  );
+}
+
+function characterInitials(name: string): string {
+  const words = name.trim().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return "?";
+  const letters = words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]];
+  return letters.join("").toLocaleUpperCase("vi-VN");
+}
+
+/** Opens every conversation: who the learner is talking to, before the first message. */
+function CharacterIntro({ character }: { character: ChatCharacter }) {
+  const [broken, setBroken] = useState(false);
+  useEffect(() => setBroken(false), [character.imageUrl]);
+  const description = character.description?.trim() || character.title?.trim();
+
+  return (
+    <div className="flex flex-col items-center gap-3 px-6 pt-4 pb-6 text-center">
+      <div className="rounded-full p-1.5 border-2 border-[var(--accent-brass)] shadow-sm">
+        <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[var(--bg-deep)] border border-border-card flex items-center justify-center">
+          {!broken && isValidUrl(character.imageUrl) ? (
+            <img
+              src={character.imageUrl!}
+              alt={character.name}
+              className="w-full h-full object-cover"
+              onError={() => setBroken(true)}
+            />
+          ) : (
+            <span className="text-4xl font-bold text-content-text">{characterInitials(character.name)}</span>
+          )}
+        </div>
+      </div>
+      <div className="space-y-1">
+        <h3 className="archive-title is-plain text-lg">👋 {character.name}</h3>
+        {character.title && description !== character.title.trim() && (
+          <p className="text-xs font-semibold text-content-muted">{character.title}</p>
+        )}
+      </div>
+      {description && (
+        <p className="max-w-md text-sm leading-relaxed text-content-text line-clamp-4" title={description}>
+          {description}
+        </p>
+      )}
     </div>
   );
 }

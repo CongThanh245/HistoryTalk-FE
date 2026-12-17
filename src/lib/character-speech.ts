@@ -156,6 +156,10 @@ export interface StreamingSpeechPlayer {
   /** Dừng ngay: hủy các câu đang tải và đang phát. */
   stop(): void;
   isPlaying(): boolean;
+  /** Con cau dang tai hoac dang phat (ke ca luc chua co am thanh). */
+  isBusy(): boolean;
+  /** Bao moi lan chuyen giua ban va ranh; tra ve ham huy dang ky. */
+  subscribe(listener: (busy: boolean) => void): () => void;
 }
 
 /**
@@ -173,6 +177,13 @@ export function createStreamingSpeechPlayer(options: {
   let context: AudioContext | null = null;
   const sources = new Set<AudioBufferSourceNode>();
   const controllers = new Set<AbortController>();
+  const listeners = new Set<(busy: boolean) => void>();
+  let pending = 0;
+  const setPending = (next: number) => {
+    const wasBusy = pending > 0;
+    pending = Math.max(0, next);
+    if (wasBusy !== pending > 0) listeners.forEach((listener) => listener(pending > 0));
+  };
 
   const schedule = (ctx: AudioContext, destination: AudioNode, samples: Float32Array<ArrayBuffer>, rate: number) => {
     const buffer = ctx.createBuffer(1, samples.length, rate);
@@ -237,22 +248,30 @@ export function createStreamingSpeechPlayer(options: {
   return {
     enqueue(text: string) {
       const currentGeneration = generation;
+      setPending(pending + 1);
+      const settle = <T,>(value: T) => {
+        // Cau cua luot da bi stop() thi da duoc tru het luc stop.
+        if (currentGeneration === generation) setPending(pending - 1);
+        return value;
+      };
       const scheduled = downloadChain.then(() =>
         currentGeneration === generation ? download(text, currentGeneration) : 0,
       );
       downloadChain = scheduled.catch(() => 0);
-      return scheduled.then(
-        async (endTime) => {
-          await waitUntil(endTime, currentGeneration);
-          return endTime > 0 && currentGeneration === generation;
-        },
-        (err) => {
-          if (currentGeneration === generation) {
-            console.warn("[CharacterSpeech] Không đọc được câu:", err);
-          }
-          return false;
-        },
-      );
+      return scheduled
+        .then(
+          async (endTime) => {
+            await waitUntil(endTime, currentGeneration);
+            return endTime > 0 && currentGeneration === generation;
+          },
+          (err) => {
+            if (currentGeneration === generation) {
+              console.warn("[CharacterSpeech] Không đọc được câu:", err);
+            }
+            return false;
+          },
+        )
+        .then(settle);
     },
 
     stop() {
@@ -268,10 +287,22 @@ export function createStreamingSpeechPlayer(options: {
       });
       sources.clear();
       nextStartTime = 0;
+      setPending(0);
     },
 
     isPlaying() {
       return sources.size > 0;
+    },
+
+    isBusy() {
+      return pending > 0;
+    },
+
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => {
+        listeners.delete(listener);
+      };
     },
   };
 }

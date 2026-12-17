@@ -18,7 +18,7 @@ interface QuizProgressBarProps {
   onBack: () => void;
   /** Bo trong de an nut "Về trang" (vd. lam bai kiem tra trong trang bai tap: "Quay lại" da du). */
   onGoHome?: () => void;
-  /** Bo trong de an nut "Làm lại" (vd. che do bai kiem tra Assignment). */
+  /** Khong co (bai tap duoc giao): khong hien nut "Làm lại". */
   onRetry?: () => void;
   scrollToQuestion: (index: number) => void;
   /** QuizFlow dat nut mo danh sach de o goc trai: chua cho cho no. Trang bai tap khong co nut do. */

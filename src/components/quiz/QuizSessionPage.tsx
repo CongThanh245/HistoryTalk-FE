@@ -44,6 +44,7 @@ interface QuizSessionPageProps {
   ) => Promise<boolean>;
   onBack: () => void;
   onGoHome?: () => void;
+  /** Khong co (bai tap duoc giao): an nut "Làm lại", de thoi gian lam bai khong bi tinh lai. */
   onRetry?: () => void;
   startTime: number;
   /** Bù lệch đồng hồ client so với server (serverTimeMs - Date.now()). */

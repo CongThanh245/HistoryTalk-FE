@@ -63,7 +63,11 @@ export function EventsClient() {
         }
         onSelectEvent={handleSelectEvent}
       />
-      <EventDetailModal event={visibleEvent} onClose={handleClose} />
+      <EventDetailModal
+        event={visibleEvent}
+        onClose={handleClose}
+        shareHref={visibleEvent ? `${pathname}?event=${encodeURIComponent(visibleEvent.id)}` : undefined}
+      />
     </>
   );
 }

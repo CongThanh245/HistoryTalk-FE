@@ -261,17 +261,6 @@ export interface SubmitAssignmentPayload {
   storyQuizAnswers?: Record<string, string>;
 }
 
-export interface AssignmentQuizSessionResponse {
-  sessionId: string;
-  quizId: string;
-  title: string;
-  questions: QuizQuestion[];
-  startedAtMs: number;
-  limitedTime: number | null;
-  serverTimeMs: number;
-  resumed: boolean;
-}
-
 // ─── Classroom students ────────────────────────────────────────────────────
 
 export interface ClassroomStudent {
@@ -437,17 +426,25 @@ export const assignmentService = {
     const res = await axiosClient.get(`/student/assignments/${assignmentId}`);
     return mapStudentAssignment(res.data.data);
   },
+  /**
+   * The assignment's own quiz session: created on first open, the same one afterwards, so its time limit runs from
+   * the first start (POST /student/assignments/{id}/quiz-session).
+   */
+  openQuizSession: async (assignmentId: string): Promise<AssignmentQuizSession> => {
+    const res = await axiosClient.post(`/student/assignments/${assignmentId}/quiz-session`);
+    const raw = res.data.data;
+    return {
+      sessionId: raw.sessionId,
+      questions: (raw.questions ?? []).map(mapQuizQuestion),
+      startedAtMs: raw.startedAtMs ?? null,
+      serverTimeMs: raw.serverTimeMs ?? null,
+      limitedTime: raw.limitedTime ?? null,
+      resumed: !!raw.resumed,
+    };
+  },
   start: async (assignmentId: string): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/start`);
     return mapSubmission(res.data.data);
-  },
-  openQuizSession: async (assignmentId: string): Promise<AssignmentQuizSessionResponse> => {
-    const res = await axiosClient.post(`/student/assignments/${assignmentId}/quiz-session`);
-    const raw = res.data.data as AssignmentQuizSessionResponse & { questions?: unknown[] };
-    return {
-      ...raw,
-      questions: (raw.questions ?? []).map(mapQuizQuestion),
-    };
   },
   submit: async (assignmentId: string, payload: SubmitAssignmentPayload = {}): Promise<StudentSubmission> => {
     const res = await axiosClient.post(`/student/assignments/${assignmentId}/submit`, payload);
@@ -520,3 +517,15 @@ export const classroomStudentService = {
     return res.data.data;
   },
 };
+
+/** A quiz assignment's one session (see assignmentService.openQuizSession). Times are epoch ms of the server. */
+export interface AssignmentQuizSession {
+  sessionId: string;
+  questions: QuizQuestion[];
+  startedAtMs: number | null;
+  serverTimeMs: number | null;
+  /** Seconds; null = no time limit. */
+  limitedTime: number | null;
+  /** The student came back to a session already started. */
+  resumed: boolean;
+}

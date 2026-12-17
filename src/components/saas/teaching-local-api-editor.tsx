@@ -4,7 +4,7 @@ import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { cn } from "@/lib/utils/cn";
-import { ArrowLeft, Check, CircleAlert, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
+import { ArrowLeft, Check, CircleAlert, Eye, FileText, Globe, ImageIcon, Loader2, Lock, MessagesSquare, Pencil, Plus, Save, Trash2, Upload, UserRound } from "lucide-react";
 import { LocalTestChat } from "@/components/saas/local-test-chat";
 import { toast } from "sonner";
 
@@ -19,6 +19,7 @@ import { NewDocumentPanel } from "@/components/staff/new-document-panel";
 import { documentService } from "@/services/document.service";
 import { StaffPublishToggle } from "@/components/staff/staff-publish-toggle";
 import { PortraitSettingsEditor } from "@/components/staff/portrait-settings-editor";
+import { StaffDocumentDetailDialog } from "@/components/staff/staff-document-detail-dialog";
 import { useInitialSection, useScrollSections } from "@/components/staff/use-scroll-sections";
 import { Field, IconAction, Panel, formatDate } from "@/components/saas/saas-ui";
 import { LocalItemPreview, LocalReviewBadge, ReviewNote, reviewState } from "@/components/saas/local-content-ui";
@@ -26,6 +27,10 @@ import { LinkedContextsPanel, LocalStoryPanel } from "@/components/saas/local-co
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import {
+  audienceGaps,
+  audienceOfContexts,
+  sameAudience,
+  useCharacterContexts,
   useLocalContentMutations,
   useLocalDocumentMutations,
   useLocalDocuments,
@@ -40,6 +45,7 @@ import {
   localContentService,
   type LocalCharacterPayload,
   type LocalContextPayload,
+  type LocalDocument,
   type LocalDocumentType,
   type LocalEra,
   type LocalItem,
@@ -308,27 +314,146 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const patchCtx = (p: Partial<CtxForm>) => setForm((f) => ({ ...f, ctx: { ...f.ctx, ...p } }));
   const patchChr = (p: Partial<ChrForm>) => setForm((f) => ({ ...f, chr: { ...f.chr, ...p } }));
 
+  /** Who sees this audience, for messages: "toàn trường" or "lớp 10A1, 10A2". */
+  const describeAudience = (a: { scope: LocalScope; classIds: string[] }) => {
+    if (a.scope === "SCHOOL_WIDE") return "toàn trường";
+    const names = classes.filter((c) => a.classIds.includes(c.id)).map((c) => c.className);
+    return names.length ? `lớp ${names.join(", ")}` : `${a.classIds.length} lớp`;
+  };
+
+  // Events the character is linked to (saved links, or the one picked for a new character), to compare audiences.
+  const linkedQuery = useCharacterContexts(kind === "CHARACTER" ? item?.id : undefined);
+  const linkedEvents: LocalItem[] =
+    kind !== "CHARACTER" ? [] : item ? (linkedQuery.data ?? []) : contexts.filter((c) => c.id === form.chr.contextId);
+  const linkedReady = kind === "CHARACTER" && (!item || linkedQuery.isSuccess);
+  /**
+   * A character linked to events is seen by exactly their students (one event: the same audience; several: all of
+   * them together). It is not picked by hand: it changes with the events, so the two never drift apart.
+   */
+  const lockedAudience = linkedReady && linkedEvents.length ? audienceOfContexts(linkedEvents) : null;
+  /** The form as it is saved: a linked character's audience is the one of its events. */
+  // Same audience in another class order is left as it is, so the form does not look unsaved.
+  const effectiveForm: FormState =
+    lockedAudience && !sameAudience(lockedAudience, { scope: form.scope, classIds: form.classIds })
+      ? { ...form, scope: lockedAudience.scope, classIds: lockedAudience.classIds }
+      : form;
+  const gaps = linkedReady && linkedEvents.length ? audienceGaps({ scope: effectiveForm.scope, classIds: effectiveForm.classIds }, linkedEvents) : null;
+
+  /**
+   * New character: picking its event also sets who sees it, the same students as the event (the teacher can still
+   * change it below).
+   */
+  const pickContext = (contextId: string) => {
+    const target = audienceOfContexts(contexts.filter((c) => c.id === contextId));
+    setForm((f) => ({ ...f, chr: { ...f.chr, contextId }, ...(target ? { scope: target.scope, classIds: target.classIds } : {}) }));
+    if (target && !sameAudience(target, { scope: form.scope, classIds: form.classIds })) {
+      toast.info(`Học sinh thấy nhân vật: ${describeAudience(target)}`, { description: "Đã chỉnh theo sự kiện lịch sử vừa chọn." });
+    }
+  };
+
+  /**
+   * Saved character, after a new link: its audience follows its events right away and is saved, so it is never
+   * seen by students who see none of them (e.g. a school-wide character whose only event is for 10A1).
+   */
+  const followLinkedEvents = async (linkedContexts: LocalItem[]) => {
+    if (!item) return;
+    const target = audienceOfContexts(linkedContexts);
+    const current = { scope: item.contentScope, classIds: item.classIds ?? [] };
+    if (!target || sameAudience(target, current)) {
+      toast.success("Đã liên kết sự kiện lịch sử");
+      return;
+    }
+    try {
+      await mutations.updateCharacter.mutateAsync({
+        id: item.id,
+        payload: { contentScope: target.scope, classIds: target.classIds },
+      });
+      // Only the sharing part changes: other unsaved edits in the form stay unsaved.
+      const withTarget = <T extends { scope: LocalScope; classIds: string[] }>(f: T): T => ({ ...f, scope: target.scope, classIds: target.classIds });
+      setForm(withTarget);
+      setSavedForm((saved) => JSON.stringify(withTarget(JSON.parse(saved) as FormState)));
+      toast.success(`Đã liên kết. Học sinh thấy nhân vật: ${describeAudience(target)}`, {
+        description: "Phạm vi nhân vật đã chỉnh theo các sự kiện lịch sử nó tham gia.",
+      });
+    } catch (error) {
+      toast.error(apiErrorMessage(error, "Đã liên kết, nhưng chưa chỉnh được phạm vi nhân vật. Hãy chỉnh ở mục Lớp được xem."));
+    }
+  };
+
+  /**
+   * Saving an event whose audience changed: the teacher's characters linked to it follow (each one: the students of
+   * all its events together). Done around the event's own save so a published story never loses a speaker on the way:
+   * first each character reaches both the old and the new students, then the event changes, then the character
+   * narrows to its final audience.
+   */
+  const saveContextWithCharacters = async (ctx: LocalItem, saveContext: () => Promise<LocalItem>) => {
+    const before = { scope: ctx.contentScope, classIds: ctx.classIds ?? [] };
+    const after = { scope: effectiveForm.scope, classIds: effectiveForm.classIds };
+    if (sameAudience(before, after)) return saveContext();
+
+    const pool = await localContentService.list("CHARACTER", { page: 1, size: 200 }).catch(() => null);
+    const linked = (pool?.items ?? []).filter((c) => c.contextIds?.includes(ctx.id));
+    const mine = linked.filter((c) => !myUid || c.createdBy?.uid === myUid);
+    const others = linked.filter((c) => !mine.includes(c));
+    const plans = await Promise.all(
+      mine.map(async (c) => {
+        const events = await localContentService.listCharacterContexts(c.id).catch(() => [] as LocalItem[]);
+        const withEvent = (a: typeof after) => events.map((e) => (e.id === ctx.id ? { ...e, contentScope: a.scope, classIds: a.classIds } : e));
+        return {
+          character: c,
+          current: { scope: c.contentScope, classIds: c.classIds ?? [] },
+          bridge: audienceOfContexts([...withEvent(before), ...withEvent(after)]),
+          final: audienceOfContexts(withEvent(after)),
+        };
+      }),
+    );
+    const failed: string[] = [];
+    const setAudience = async (c: LocalItem, a: typeof after) => {
+      try {
+        await mutations.updateCharacter.mutateAsync({ id: c.id, payload: { contentScope: a.scope, classIds: a.classIds } });
+      } catch {
+        if (!failed.includes(c.name)) failed.push(c.name);
+      }
+    };
+    for (const p of plans) if (p.bridge && !sameAudience(p.bridge, p.current)) await setAudience(p.character, p.bridge);
+    const saved = await saveContext();
+    for (const p of plans) {
+      const from = p.bridge && !sameAudience(p.bridge, p.current) ? p.bridge : p.current;
+      if (p.final && !sameAudience(p.final, from)) await setAudience(p.character, p.final);
+    }
+    const followed = plans.filter((p) => p.final && !sameAudience(p.final, p.current) && !failed.includes(p.character.name));
+    if (followed.length) toast.success(`Nhân vật cũng đổi theo: ${followed.map((p) => p.character.name).join(", ")}`);
+    if (failed.length) toast.error(`Chưa đổi được phạm vi của ${failed.join(", ")}`, { description: "Mở nhân vật đó và bấm Lưu để đồng bộ với sự kiện." });
+    if (others.length)
+      toast.warning(`Nhân vật của thầy cô khác chưa đổi theo: ${others.map((c) => c.name).join(", ")}`, {
+        description: "Chỉ người soạn mới đổi được phạm vi nhân vật đó.",
+      });
+    return saved;
+  };
+
   /** `publish`: create → published or draft; edit → true publishes, undefined keeps the current status. */
   /** True when it saved. */
   const save = async (publish?: boolean): Promise<boolean> => {
     setShowErrors(true);
-    const found = Object.entries(validate(kind, form)).find(([, v]) => v);
+    const found = Object.entries(validate(kind, effectiveForm)).find(([, v]) => v);
     if (found) {
       setTab(FIELD_TAB[found[0]] ?? "basic");
       toast.error(found[1]);
       return false;
     }
-    const submitted = JSON.stringify(form);
+    const submitted = JSON.stringify(effectiveForm);
     try {
       let saved: LocalItem;
       if (kind === "CONTEXT") {
         saved = item
-          ? await mutations.updateContext.mutateAsync({ id: item.id, payload: contextPayload(form, publish) })
-          : await mutations.createContext.mutateAsync(contextPayload(form, !!publish));
+          ? await saveContextWithCharacters(item, () =>
+              mutations.updateContext.mutateAsync({ id: item.id, payload: contextPayload(effectiveForm, publish) }),
+            )
+          : await mutations.createContext.mutateAsync(contextPayload(effectiveForm, !!publish));
       } else {
         saved = item
-          ? await mutations.updateCharacter.mutateAsync({ id: item.id, payload: characterPayload(form, item, publish) })
-          : await mutations.createCharacter.mutateAsync(characterPayload(form, undefined, !!publish));
+          ? await mutations.updateCharacter.mutateAsync({ id: item.id, payload: characterPayload(effectiveForm, item, publish) })
+          : await mutations.createCharacter.mutateAsync(characterPayload(effectiveForm, undefined, !!publish));
       }
       if (!item)
         toast.success(`Đã tạo “${saved.name}”`, {
@@ -348,6 +473,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       if (!item) router.replace(ROUTES.TEACHING.LOCAL_EDIT(saved.id, kind));
       else {
         setShowErrors(false);
+        setForm(effectiveForm);
         setSavedForm(submitted);
       }
       return true;
@@ -389,7 +515,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   if (item && readOnly) return <LocalReadOnlyView kind={kind} item={item} myUid={myUid} />;
 
   const contextOptions = [{ value: NONE, label: "Không liên kết" }, ...contexts.map((c) => ({ value: c.id, label: c.name }))];
-  const sharingDirty = !!item && (form.scope !== item.contentScope || form.classIds.join() !== (item.classIds ?? []).join());
+  const sharingDirty = !!item && (effectiveForm.scope !== item.contentScope || effectiveForm.classIds.join() !== (item.classIds ?? []).join());
 
   const label = LOCAL_KIND_LABELS[kind].toLowerCase();
   const name = kind === "CONTEXT" ? form.ctx.name : form.chr.name;
@@ -399,13 +525,19 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const storyChecked = kind === "CHARACTER" && !!item;
   const hideChecked = () => (storyChecked ? void cascade.guard([item!.id], "ẩn", () => void hide()) : void hide());
   // Only a scope / class change can hide the character from a story's students.
+  // A published story goes back to draft only when the character stops reaching its event's students: widening the
+  // audience never does. Until the links have loaded, every story of the character is assumed to be at risk.
+  const missedIds = gaps ? new Set(gaps.missed.map((e) => e.id)) : null;
   const saveChecked = (publish?: boolean) =>
-    storyChecked && sharingDirty ? void cascade.guard([item!.id], "lưu", () => void save(publish)) : void save(publish);
+    storyChecked && sharingDirty && (!missedIds || missedIds.size > 0)
+      ? void cascade.guard([item!.id], "lưu", () => void save(publish), missedIds ? (u) => missedIds.has(u.contextId) : undefined)
+      : void save(publish);
 
   // Uploads only fill the form: say which button at the bottom keeps them (it differs between create and edit).
   const saveHint = !item ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.` : "Bấm «Lưu thay đổi» ở cuối trang để cập nhật.";
   /** Unsaved form changes: lights "Lưu thay đổi"; links to the full-screen story editor ask before leaving them. */
-  const formDirty = JSON.stringify(form) !== savedForm;
+  // A linked character still out of line with its events counts as unsaved: saving puts it in line.
+  const formDirty = JSON.stringify(effectiveForm) !== savedForm;
   // Editing only saves: the status stays as it is (publishing / hiding is the header switch, which also saves).
   const saveButton = (
     <button type="button" className="btn-crimson disabled:opacity-50" onClick={() => saveChecked()} disabled={busy || !formDirty}>
@@ -579,10 +711,10 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
             <StaffFormSection id="context" index={sectionNo("context")} title={TAB_LABEL.context}>
               {item ? (
                 // Saved character: links are managed one by one through the link API.
-                <LinkedContextsPanel characterId={item.id} canEdit={isMine} />
+                <LinkedContextsPanel characterId={item.id} canEdit={isMine} onLinked={(linked) => void followLinkedEvents(linked)} />
               ) : (
-                <Field label="Sự kiện lịch sử liên kết" hint="Sự kiện lịch sử bạn soạn hoặc sự kiện lịch sử toàn trường của đồng nghiệp. Lưu nhân vật xong có thể liên kết thêm.">
-                  <StaffFormSelect value={form.chr.contextId} onValueChange={(contextId) => patchChr({ contextId })} options={contextOptions} className="w-full" />
+                <Field label="Sự kiện lịch sử liên kết" hint="Sự kiện lịch sử bạn soạn hoặc sự kiện lịch sử toàn trường của đồng nghiệp. Học sinh thấy nhân vật sẽ theo sự kiện này. Lưu nhân vật xong có thể liên kết thêm.">
+                  <StaffFormSelect value={form.chr.contextId} onValueChange={pickContext} options={contextOptions} className="w-full" />
                 </Field>
               )}
             </StaffFormSection>
@@ -590,8 +722,17 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
 
           <StaffFormSection id="classes" index={sectionNo("classes")} title={TAB_LABEL.classes} hasError={tabHasError("classes")}>
             <SharingPanel
-              scope={form.scope}
-              classIds={form.classIds}
+              locked={
+                lockedAudience
+                  ? {
+                      who: describeAudience(lockedAudience),
+                      events: linkedEvents.map((e) => e.name),
+                      outOfLine: !!item && sharingDirty,
+                    }
+                  : undefined
+              }
+              scope={effectiveForm.scope}
+              classIds={effectiveForm.classIds}
               classes={classes}
               lockedClasses={!!item?.classIds?.length}
               dirty={sharingDirty}
@@ -819,6 +960,7 @@ function LocalReadOnlyView({ kind, item, myUid }: { kind: LocalKind; item: Local
  * The API keeps the current classes when an empty list is sent, so assigned classes cannot all be removed.
  */
 function SharingPanel({
+  locked,
   scope,
   classIds,
   classes,
@@ -827,6 +969,8 @@ function SharingPanel({
   error,
   onChange,
 }: {
+  /** A character linked to events: its audience is theirs and is not picked here. */
+  locked?: { who: string; events: string[]; outOfLine: boolean };
   scope: LocalScope;
   classIds: string[];
   classes: { id: string; className: string; classCode: string }[];
@@ -836,6 +980,35 @@ function SharingPanel({
   onChange: (patch: Partial<Pick<FormState, "scope" | "classIds">>) => void;
 }) {
   const wide = scope === "SCHOOL_WIDE";
+  if (locked) {
+    return (
+      <section aria-label="Ai thấy nội dung này" className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-[13.5px] font-semibold text-content-heading">Học sinh thấy</p>
+          {dirty && <span className="text-xs font-semibold text-[var(--accent-gold)]">Chưa lưu</span>}
+        </div>
+        <div className="flex items-start gap-3 rounded-lg border border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)] p-3">
+          {wide ? (
+            <Globe className="mt-0.5 h-4 w-4 shrink-0 text-[var(--men-lam)]" aria-hidden="true" />
+          ) : (
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
+          )}
+          <span>
+            <span className="block text-sm font-semibold text-content-heading first-letter:uppercase">{locked.who}</span>
+            <span className="block text-xs text-content-muted">
+              Theo sự kiện lịch sử {locked.events.map((e) => `“${e}”`).join(", ")}. Muốn đổi, hãy đổi phạm vi ở sự kiện lịch sử: nhân vật
+              sẽ đổi theo.
+            </span>
+          </span>
+        </div>
+        {locked.outOfLine && (
+          <p role="status" className="rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning)]">
+            Phạm vi đang lưu của nhân vật khác với sự kiện lịch sử. Bấm «Lưu thay đổi» để đồng bộ.
+          </p>
+        )}
+      </section>
+    );
+  }
   const toggleClass = (id: string, on: boolean) => onChange({ classIds: on ? [...classIds, id] : classIds.filter((c) => c !== id) });
   const option = (active: boolean) =>
     cn(
@@ -1394,6 +1567,8 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
   const [type, setType] = React.useState<LocalDocumentType>("TEXT");
   const [showErrors, setShowErrors] = React.useState(false);
   const [deleting, setDeleting] = React.useState<{ id: string; title: string } | null>(null);
+  /** Document opened in full (title, whole text the AI reads, source). */
+  const [viewing, setViewing] = React.useState<LocalDocument | null>(null);
 
   const titleErr = showErrors && (title.trim().length < 3 || title.trim().length > 255) ? "Tiêu đề từ 3 đến 255 ký tự" : null;
   const contentErr = showErrors && content.trim().length < 10 ? "Nội dung ít nhất 10 ký tự" : null;
@@ -1505,11 +1680,18 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
             <li key={d.docId} className="flex items-start gap-3 py-3">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-content-heading">{d.title}</p>
+                <button
+                  type="button"
+                  onClick={() => setViewing(d)}
+                  className="text-left font-semibold text-content-heading underline-offset-2 hover:underline"
+                >
+                  {d.title}
+                </button>
                 <p className="line-clamp-2 text-xs text-content-muted">{d.content}</p>
                 <p className="mt-1 text-[11px] text-content-muted">
                   {d.userName ?? "—"} · {formatDate(d.uploadDate)}
-                  {d.fileUrl && (
+                  {/* An uploaded PDF keeps only its file name here, not a link. */}
+                  {d.fileUrl && /^https?:\/\//i.test(d.fileUrl) && (
                     <>
                       {" · "}
                       <a href={d.fileUrl} target="_blank" rel="noreferrer" className="archive-link">
@@ -1519,8 +1701,12 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
                   )}
                 </p>
               </div>
+              <div className="flex shrink-0">
+                <IconAction label={`Xem tài liệu ${d.title}`} onClick={() => setViewing(d)}>
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                </IconAction>
               {d.uid === myUid && (
-                <div className="flex shrink-0">
+                <>
                   <IconAction
                     label={`Sửa tài liệu ${d.title}`}
                     onClick={() => {
@@ -1538,8 +1724,9 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
                   <IconAction label={`Xóa tài liệu ${d.title}`} tone="danger" onClick={() => setDeleting({ id: d.docId, title: d.title })}>
                     <Trash2 className="h-4 w-4" />
                   </IconAction>
-                </div>
+                </>
               )}
+              </div>
             </li>
           ))}
         </ul>
@@ -1562,6 +1749,21 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
           }
           setDeleting(null);
         }}
+      />
+
+      <StaffDocumentDetailDialog
+        open={!!viewing}
+        onOpenChange={(o) => !o && setViewing(null)}
+        title={viewing?.title ?? ""}
+        content={viewing?.content ?? ""}
+        meta={
+          viewing ? (
+            <p className="text-xs text-content-muted">
+              {viewing.userName ?? "—"} · {formatDate(viewing.uploadDate)} · Nội dung AI đọc khi học sinh hỏi
+            </p>
+          ) : null
+        }
+        emptyContentMessage="Tài liệu chưa có nội dung."
       />
     </section>
   );

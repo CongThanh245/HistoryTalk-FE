@@ -32,7 +32,16 @@ import { cn } from "@/lib/utils/cn";
  * A saved character can join several contexts (POST/DELETE .../characters/{id}/contexts/{contextId}). The picker lists
  * the teacher's own contexts and colleagues' school-wide ones; the API also accepts official HistoryTalk contexts.
  */
-export function LinkedContextsPanel({ characterId, canEdit }: { characterId: string; canEdit: boolean }) {
+export function LinkedContextsPanel({
+  characterId,
+  canEdit,
+  onLinked,
+}: {
+  characterId: string;
+  canEdit: boolean;
+  /** After a new link: every event the character is now linked to (so its audience can follow them). */
+  onLinked?: (contexts: LocalItem[]) => void;
+}) {
   const linked = useCharacterContexts(characterId);
   const { contexts } = useTeacherLocalContent(canEdit);
   const { link, unlink } = useCharacterContextLinks(characterId);
@@ -46,9 +55,11 @@ export function LinkedContextsPanel({ characterId, canEdit }: { characterId: str
     if (!pick) return;
     const name = contexts.find((c) => c.id === pick)?.name ?? "sự kiện lịch sử";
     link.mutate(pick, {
-      onSuccess: () => {
+      onSuccess: async () => {
         setPick("");
-        toast.success(`Đã liên kết với “${name}”`);
+        const fresh = await linked.refetch();
+        if (onLinked && fresh.data) onLinked(fresh.data);
+        else toast.success(`Đã liên kết với “${name}”`);
       },
       onError: (e) => toast.error(apiErrorMessage(e, "Không liên kết được sự kiện lịch sử.")),
     });

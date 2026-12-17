@@ -91,9 +91,9 @@ import {
 } from "@/features/saas/hooks-assignment-api";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
 import { useStudentLocalContent, useStudentLocalItem } from "@/features/saas/hooks-local-content";
-import type {
-  StudentAssignment,
-  SubmitAssignmentPayload,
+import {
+  type StudentAssignment,
+  type SubmitAssignmentPayload,
 } from "@/services/assignment.service";
 import { characterService, type Character } from "@/services/character.service";
 import { chatService, type ChatScenario, type ChatSession, type ExamProgress } from "@/services/chat.service";
@@ -1039,15 +1039,19 @@ function AssignmentQuizRunner({
         if (!s.resumed) {
           clearAssignmentQuizDraft(s.sessionId);
         }
+        const now = Date.now();
         setSession({
           id: s.sessionId,
           questions: s.questions,
-          startedAtMs: s.startedAtMs,
+          startedAtMs: s.startedAtMs ?? now,
           limitedTime: s.limitedTime ?? a.timeLimitSeconds ?? undefined,
-          clockOffsetMs: s.serverTimeMs - Date.now(),
+          clockOffsetMs: s.serverTimeMs != null ? s.serverTimeMs - now : 0,
           initialAnswers: draft?.answers,
           initialFlagged: draft?.flagged,
         });
+        if (s.resumed) {
+          toast.info("Tiếp tục bài đang làm", { description: "Thời gian vẫn tính từ lần mở bài đầu tiên." });
+        }
       })
       .catch((e) =>
         setFailed(apiErrorMessage(e, "Không mở được bài kiểm tra.")),
@@ -1178,6 +1182,7 @@ function AssignmentQuizRunner({
         sessionId={session.id}
         onSubmit={handleSubmit}
         onBack={onExit}
+        // Khong co nut "Làm lại" trong bai tap: mo phien moi se tinh lai thoi gian lam bai.
         startTime={session.startedAtMs}
         clockOffsetMs={session.clockOffsetMs}
         limitedTime={session.limitedTime}
