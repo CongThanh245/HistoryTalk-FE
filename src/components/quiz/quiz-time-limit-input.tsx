@@ -81,14 +81,13 @@ export function QuizTimeLimitInput({
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const next = e.target.value;
+    const next = e.target.value.replace(/\D/g, "").slice(0, 3);
     setText(next);
-    const trimmed = next.trim();
-    if (!trimmed) {
+    if (!next) {
       onChangeSeconds(null);
       return;
     }
-    const parsed = Number(trimmed);
+    const parsed = Number(next);
     if (Number.isInteger(parsed) && parsed >= QUIZ_TIME_LIMIT_MIN_MINUTES && parsed <= QUIZ_TIME_LIMIT_MAX_MINUTES) {
       onChangeSeconds(parsed * 60);
     } else {
@@ -124,11 +123,9 @@ export function QuizTimeLimitInput({
         <div className="relative w-32">
           <StaffFormInput
             id={id}
-            type="number"
+            type="text"
             inputMode="numeric"
-            min={QUIZ_TIME_LIMIT_MIN_MINUTES}
-            max={QUIZ_TIME_LIMIT_MAX_MINUTES}
-            step={1}
+            maxLength={3}
             disabled={disabled}
             value={text}
             onChange={handleInputChange}
