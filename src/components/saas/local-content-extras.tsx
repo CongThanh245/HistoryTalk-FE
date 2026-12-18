@@ -163,7 +163,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           </div>
           <div className="min-w-0 flex-1 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
+              <p className="truncate text-sm font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
               <span
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -262,7 +262,7 @@ export function ContextQuizzesPanel({ contextId, canEdit }: { contextId: string;
             <li key={q.quizId}>
               <Link href={ROUTES.TEACHING.LOCAL_QUIZ(q.quizId)} className="group flex items-center gap-3 py-3">
                 <div className="min-w-0 flex-1">
-                  <p className="font-semibold text-content-heading group-hover:text-[var(--accent-gold)]">{q.title}</p>
+                  <p className="text-sm font-semibold text-content-heading group-hover:text-[var(--accent-gold)]">{q.title}</p>
                   <p className="text-xs text-content-muted">
                     {q.questions.length} câu hỏi
                     {q.updatedDate ? ` · cập nhật ${formatDate(q.updatedDate)}` : ""}

@@ -1709,7 +1709,7 @@ function DocumentsPanel({
                 <button
                   type="button"
                   onClick={() => setViewing(d)}
-                  className="text-left font-semibold text-content-heading underline-offset-2 hover:underline"
+                  className="break-words text-left text-sm font-semibold text-content-heading underline-offset-2 hover:underline"
                 >
                   {d.title}
                 </button>

@@ -428,7 +428,7 @@ function ReviewDocuments({ item }: { item: LocalItem }) {
             <li key={d.docId} className="flex items-start gap-3 py-2.5">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="font-semibold text-content-heading">{d.title}</p>
+                <p className="break-words text-sm font-semibold text-content-heading">{d.title}</p>
                 <p className={cn("whitespace-pre-line text-content-muted", open === d.docId ? "text-sm leading-relaxed" : "line-clamp-3 text-xs")}>{d.content}</p>
                 {d.content && d.content.length > 200 && (
                   <button

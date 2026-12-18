@@ -405,7 +405,7 @@ export function TeacherClassAssignments({
                     </div>
                     <Link
                       href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)}
-                      className="block font-semibold text-content-heading hover:text-[var(--accent-gold)]"
+                      className="block text-sm font-semibold text-content-heading hover:text-[var(--accent-gold)]"
                     >
                       {a.title}
                     </Link>

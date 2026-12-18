@@ -55,7 +55,7 @@ function TrashList({ kind }: { kind: LocalKind }) {
           {rows.map((c) => (
             <li key={c.id} className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:gap-4">
               <div className="min-w-0 flex-1">
-                <p className="font-semibold text-content-heading">{c.name}</p>
+                <p className="text-sm font-semibold text-content-heading">{c.name}</p>
                 <p className="text-xs text-content-muted">
                   {c.description || c.title ? localMeta(c) : LOCAL_KIND_LABELS[kind]}
                   {c.deletedAt && ` · xóa ${formatDate(c.deletedAt)}`}
