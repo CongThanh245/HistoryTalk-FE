@@ -68,9 +68,9 @@ function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
           </div>
           <div className="flex items-center gap-1 min-w-0">
             <School className="w-3 h-3 shrink-0 text-text-tertiary" />
-            <span className="truncate text-[10px] text-text-secondary">{entitlements.planLabel}</span>
+            <span className="truncate text-[11px] text-text-secondary">{entitlements.planLabel}</span>
           </div>
-          <span className="text-[10px] whitespace-nowrap text-text-muted">
+          <span className="text-[11px] whitespace-nowrap text-text-muted">
             {quota.bonus > 0 ? `+${fmt(quota.bonus)} được duyệt thêm · ` : ""}Làm mới lúc 00:00
           </span>
         </div>
@@ -105,9 +105,9 @@ function TeacherQuotaCard({ isExpanded, remaining, planLabel }: { isExpanded: bo
           <span className="text-[13px] font-semibold tabular-nums text-text-primary">{fmt(remaining)}</span>
           <div className="flex items-center gap-1 min-w-0">
             <School className="w-3 h-3 shrink-0 text-text-tertiary" />
-            <span className="truncate text-[10px] text-text-secondary">{planLabel}</span>
+            <span className="truncate text-[11px] text-text-secondary">{planLabel}</span>
           </div>
-          <span className="text-[10px] whitespace-nowrap text-text-muted">Làm mới lúc 00:00</span>
+          <span className="text-[11px] whitespace-nowrap text-text-muted">Làm mới lúc 00:00</span>
         </div>
       </Link>
     </div>

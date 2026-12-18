@@ -1133,10 +1133,11 @@ function EditorPreview({
   const hasImg = isValidUrl(img);
   const videoUrl = video?.value.trim() ?? "";
   const youtube = videoUrl ? getYouTubeEmbedUrl(videoUrl) : null;
-  const card = "overflow-hidden rounded-lg border border-[var(--border-default)] bg-[var(--bg-surface)]";
-  const head = "border-b border-[var(--border-default)] px-3 py-2 text-xs font-semibold text-content-heading";
+  // The form is already a card: each medium is a label, its picture and its buttons, not a box inside the box.
+  const frame = "relative aspect-video overflow-hidden rounded-sm bg-[var(--bg-deep)]";
+  const head = "text-sm font-semibold text-content-heading";
   const empty = "flex h-full flex-col items-center justify-center gap-1 px-4 text-center text-xs text-content-muted";
-  const foot = "space-y-2 border-t border-[var(--border-default)] px-3 py-2.5";
+  const foot = "space-y-2";
   const [removingVideo, setRemovingVideo] = React.useState(false);
 
   const removeVideo = async () => {
@@ -1173,7 +1174,7 @@ function EditorPreview({
           </button>
         )}
       </div>
-      <p className="text-[11px] text-content-muted">PNG, JPG, WEBP · tối đa {IMAGE_MAX_MB} MB</p>
+      <p className="text-xs text-content-muted">PNG, JPG, WEBP · <span className="whitespace-nowrap">tối đa {IMAGE_MAX_MB} MB</span></p>
       {err(image.errKey) && (
         <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
           {err(image.errKey)}
@@ -1187,9 +1188,9 @@ function EditorPreview({
     <div className="space-y-4">
       {kind === "CONTEXT" ? (
         <div className="grid gap-4 sm:grid-cols-2">
-          <div className={card}>
+          <div className="min-w-0 space-y-2.5">
             <p className={head}>{image.label}</p>
-            <div className="relative aspect-video bg-[var(--bg-deep)]">
+            <div className={frame}>
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
                 <img src={img} alt={form.ctx.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-contain" />
@@ -1203,9 +1204,9 @@ function EditorPreview({
             {imageControls}
           </div>
           {video && (
-            <div className={card}>
+            <div className="min-w-0 space-y-2.5">
               <p className={head}>{video.label}</p>
-              <div className="relative aspect-video bg-[var(--bg-deep)]">
+              <div className={frame}>
                 {youtube ? (
                   <iframe
                     src={youtube}
@@ -1247,7 +1248,7 @@ function EditorPreview({
                     </button>
                   )}
                 </div>
-                <p className="text-[11px] text-content-muted">MP4, WEBM, OGG, MOV · tối đa {VIDEO_MAX_MB} MB</p>
+                <p className="text-xs text-content-muted">MP4, WEBM, OGG, MOV · <span className="whitespace-nowrap">tối đa {VIDEO_MAX_MB} MB</span></p>
                 {err(video.errKey) && (
                   <p className="text-xs font-medium text-[var(--accent-danger)]" role="alert">
                     {err(video.errKey)}
@@ -1260,8 +1261,8 @@ function EditorPreview({
       ) : (
         <>
         {/* Picture on the left, what it is for and its buttons on the right (a lone 220px column left the rest empty). */}
-        <div className={cn(card, "flex flex-col sm:flex-row")}>
-            <div className="relative aspect-[3/4] w-full shrink-0 bg-[var(--bg-deep)] sm:w-48">
+        <div className="flex flex-col gap-4 sm:flex-row sm:gap-5">
+            <div className="relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-sm bg-[var(--bg-deep)] sm:w-48">
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
                 <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
@@ -1272,7 +1273,7 @@ function EditorPreview({
                 </div>
               )}
             </div>
-            <div className="flex min-w-0 flex-1 flex-col gap-3 p-4">
+            <div className="flex min-w-0 flex-1 flex-col gap-3">
               <div>
                 <p className="text-sm font-semibold text-content-heading">Ảnh nhân vật</p>
                 <p className="mt-1 text-xs leading-5 text-content-muted">
@@ -1714,7 +1715,7 @@ function DocumentsPanel({
                   {d.title}
                 </button>
                 <p className="line-clamp-2 text-xs text-content-muted">{d.content}</p>
-                <p className="mt-1 text-[11px] text-content-muted">
+                <p className="mt-1 text-xs text-content-muted">
                   {d.userName ?? "—"} · {formatDate(d.uploadDate)}
                   {/* An uploaded PDF keeps only its file name here, not a link. */}
                   {d.fileUrl && /^https?:\/\//i.test(d.fileUrl) && (

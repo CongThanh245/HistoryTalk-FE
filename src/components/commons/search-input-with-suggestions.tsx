@@ -92,7 +92,7 @@ export function SearchInputWithSuggestions({
           }}
           onFocus={() => setIsOpen(true)}
           onKeyDown={handleKeyDown}
-          className="flex-1 bg-transparent text-sm outline-none text-content-text"
+          className="flex-1 bg-transparent text-sm outline-none text-content-text placeholder:text-content-subtle"
         />
         {query && (
           <button

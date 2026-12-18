@@ -26,7 +26,7 @@
   --text-primary: #111111;
   --text-secondary: #2E2C29;
   --text-tertiary: #5F5B55;
-  --text-muted: #8F8A82;
+  --text-muted: #6B665F;
   --text-inverse: #F5F2EA;
   --text-on-dark: #F5F2EA;
   --text-on-dark-muted: rgba(245, 242, 234, 0.7);
@@ -57,12 +57,12 @@
   --accent-earth: #6F6A62;
   --accent-bronze: #7A1F12;
   --accent-blood: #B8321F;
-  --accent-danger: #C9620E;
+  --accent-danger: #A34D08;
 
   /* ─────────────────────────────
       Status
    ───────────────────────────── */
-  --status-success: #3F6B45;
+  --status-success: #3A6340;
   --status-success-bg: rgba(63, 107, 69, 0.1);
   --status-success-border: rgba(63, 107, 69, 0.24);
   --status-warning: #B7791F;
@@ -94,7 +94,7 @@
   --content-heading: #111111;
   --content-text: #2E2C29;
   --content-muted: #5F5B55;
-  --content-subtle: #8F8A82;
+  --content-subtle: #6B665F;
   --card-light-bg: #F5F2EA;
   --card-light-border: rgba(17, 17, 17, 0.16);
   --card-light-hover: rgba(184, 50, 31, 0.04);
@@ -202,7 +202,7 @@
   --text-primary: #EDEAE3;
   --text-secondary: #CFCAC0;
   --text-tertiary: #9C968C;
-  --text-muted: #6E6962;
+  --text-muted: #968F86;
   --text-inverse: #111111;
   --text-on-dark: #F5F2EA;
   --text-on-dark-muted: rgba(245, 242, 234, 0.65);
@@ -254,7 +254,7 @@
   --content-heading: #EDEAE3;
   --content-text: #DDD8CE;
   --content-muted: #9C968C;
-  --content-subtle: #6E6962;
+  --content-subtle: #968F86;
   --card-light-bg: #1E1C1A;
   --card-light-border: rgba(237, 234, 227, 0.12);
   --card-light-hover: rgba(224, 100, 74, 0.05);
