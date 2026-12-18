@@ -1701,7 +1701,7 @@ function DocumentsPanel({
       ) : list.length === 0 ? (
         <p className="text-sm text-content-muted">Chưa có tài liệu nào.</p>
       ) : (
-        <ul className="divide-y divide-[var(--border-default)] border-y border-border-card">
+        <ul className="divide-y divide-[var(--border-default)] border-t border-border-card">
           {list.map((d) => (
             <li key={d.docId} className="flex items-start gap-3 py-3">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
