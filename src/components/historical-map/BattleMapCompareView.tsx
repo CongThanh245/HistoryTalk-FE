@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Eye, Flag, PenLine, RotateCcw, Star, Trophy, TrendingDown, TrendingUp, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { BattleMapCanvas } from "./BattleMapCanvas";
-import { buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
+import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
 import { CORRECT_SCORE, type BattleMapScore } from "./battle-map-scoring";
 import type { BattleMap } from "./battle-map.types";
@@ -71,8 +71,17 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   const [pinned, setPinned] = useState(false);
   const [holding, setHolding] = useState(false);
   const pressStart = useRef(0);
-  const showAnswer = pinned || holding;
-  const compareMap = useMemo(() => buildCompareMap(answer, attempt, score), [answer, attempt, score]);
+  /**
+   * A graded assignment's preview comparison ("So sánh thử") must not reveal the answer, or one try would be enough
+   * to copy it: only the learner's own symbols are shown, coloured by status, and the original map stays hidden.
+   * The review after the final submission shows everything.
+   */
+  const hideAnswer = !!assignmentMeta && !assignmentMeta.reviewMode;
+  const showAnswer = !hideAnswer && (pinned || holding);
+  const compareMap = useMemo(() => {
+    const full = buildCompareMap(answer, attempt, score);
+    return hideAnswer ? { ...full, symbols: full.symbols.filter(s => !s.id.startsWith(ANSWER_PREFIX)) } : full;
+  }, [answer, attempt, score, hideAnswer]);
   const hints = useMemo(() => missingHints(answer, score), [answer, score]);
   const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
   const partial = score.matches.length - correct;
@@ -201,7 +210,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <span className={styles.hintCount}>{h.count}×</span>
               <span>{h.label}{h.faction && <> <em style={{ color: h.color ?? undefined }}>· {h.faction}</em></>}</span>
             </li>)}
-            {hints.length > 5 && <li className={styles.hintMore}>và {hints.length - 5} nhóm khác, xem các ký hiệu đỏ trên lược đồ.</li>}
+            {hints.length > 5 && <li className={styles.hintMore}>và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu đỏ trên lược đồ."}</li>}
           </ul>
         </div>}
 
@@ -212,7 +221,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
       </aside>
 
       <div className={styles.canvasWrap}>
-        <div className={styles.viewSwitch}>
+        {!hideAnswer && <div className={styles.viewSwitch}>
           <button type="button" aria-pressed={showAnswer} className={styles.peek}
             title="Nhấn giữ để xem lược đồ gốc, thả ra để quay lại. Bấm một lần để bật / tắt."
             onPointerDown={e => {
@@ -232,7 +241,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
             <Eye size={15} aria-hidden="true" />
             {pinned ? "Đang xem lược đồ gốc · bấm để quay lại" : holding ? "Lược đồ gốc" : "Giữ để xem lược đồ gốc"}
           </button>
-        </div>
+        </div>}
         <div className={styles.canvas}>{canvas}</div>
       </div>
     </div>
