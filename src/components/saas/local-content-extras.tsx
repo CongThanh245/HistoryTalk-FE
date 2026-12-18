@@ -157,13 +157,11 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
     // Under the form's own "Kịch bản kể chuyện" section title: no card, no second heading.
     <div className="space-y-3">
       {script && status && stats ? (
-        <div className="flex flex-col gap-4 rounded-md border border-[var(--border-default)] p-4 sm:flex-row sm:items-center">
-          <div className="flex size-12 shrink-0 items-center justify-center rounded-md bg-[var(--accent-blood)]/10 text-[var(--accent-blood)]">
-            <BookOpen className="size-6" aria-hidden="true" />
-          </div>
-          <div className="min-w-0 flex-1 space-y-1.5">
+        // Wraps on the column's own width: the buttons go under the text instead of over it when the form is narrow.
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <div className="min-w-0 flex-1 basis-72 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="truncate text-sm font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
+              <p className="min-w-0 break-words text-sm font-semibold text-content-heading">{script.title || "Kịch bản chưa đặt tên"}</p>
               <span
                 className={cn(
                   "inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
@@ -199,8 +197,7 @@ export function LocalStoryPanel({ item, canEdit, dirty = false }: { item: LocalI
           )}
         </div>
       ) : (
-        <div className="flex flex-col items-center gap-3 rounded-md border border-dashed border-[var(--border-default)] px-4 py-6 text-center">
-          <BookOpen className="size-6 text-content-muted" aria-hidden="true" />
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-content-muted">Chưa có kịch bản kể chuyện.</p>
           {canEdit && (
             <GuardedEditorLink href={editHref} dirty={dirty} className="btn-crimson">
