@@ -40,7 +40,6 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     isPending,
     initialEditing,
     initialTab,
-    isExtractPdfDocumentPending = false,
     onUpdateDocument,
   } = props;
 
@@ -70,6 +69,8 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
   const [viewerLoading, setViewerLoading] = React.useState(false);
 
   /* ── PDF file for create mode ── */
+  /** Why the document being written cannot be saved yet (see NewDocumentPanel.onBlockChange). */
+  const [documentBlock, setDocumentBlock] = React.useState<string | null>(null);
   const [pendingPdfFile, setPendingPdfFile] = React.useState<File | null>(null);
   const [pendingPdfFileUrl, setPendingPdfFileUrl] = React.useState<string | null>(null);
   const [pendingPdfPageCount, setPendingPdfPageCount] = React.useState<number | null>(null);
@@ -179,12 +180,10 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
 
   const draftValidationErrors = React.useMemo(() => validateContextDraft(draft), [draft]);
   const hasDraftErrors = hasValidationErrors(draftValidationErrors);
-  // Blocked while a PDF pick is still being extracted so Save can't fire
-  // before pendingPdfFileUrl/documentContent are actually populated — the
-  // pending file would otherwise silently get dropped from the create call.
+  // A PDF still being extracted is caught in handleSaveClick (documentBlock), which says why it cannot save yet.
   // Field errors don't disable Save: clicking it runs showValidationErrors, which marks every invalid field and
   // jumps to its tab. A silently disabled button left staff guessing which required field was missing.
-  const canSave = !isPending && !isExtractPdfDocumentPending;
+  const canSave = !isPending;
   const canPublish = !isEditing || !hasDraftErrors;
   const publishBlockedMessage = "⚠ Cần hoàn tất các trường bắt buộc trước khi xuất bản.";
 
@@ -200,6 +199,11 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
   const handleSaveClick = async () => {
     if (hasDraftErrors) {
       showValidationErrors();
+      return;
+    }
+    if (documentBlock) {
+      setActiveTab("rag");
+      toast.error("Tài liệu chưa sẵn sàng", { description: documentBlock });
       return;
     }
     setErrors({});
@@ -227,6 +231,7 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     setLeaveDialogOpen,
 
     errors,
+    setDocumentBlock,
     tabHasError,
     activeTab,
     setActiveTab,

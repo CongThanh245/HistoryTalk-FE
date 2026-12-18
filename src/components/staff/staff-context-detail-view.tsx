@@ -129,6 +129,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
     leaveDialogOpen,
     setLeaveDialogOpen,
     errors,
+    setDocumentBlock,
     tabHasError,
     activeTab,
     setActiveTab,
@@ -657,7 +658,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   <div className="mb-3">
                     {/* Remounts (empty) once a saved document shows up in the list, so it is not saved twice. */}
                     <NewDocumentPanel
-                      key={`doc-panel-${documents.length}`}
+                      key={`doc-panel-${isEditing}-${documents.length}`}
                       disabled={!isEditing}
                       onCreateText={async (data) => {
                         if (mode === "edit") {
@@ -686,6 +687,8 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                       isCreatePdfPending={isCreatePdfDocumentPending}
                       // Create page: the document rides on "Tạo sự kiện lịch sử" — no second Create button to miss.
                       deferred
+                      onBlockChange={setDocumentBlock}
+                      saveLabel={isCreated ? "Lưu thay đổi" : "Tạo sự kiện lịch sử"}
                       onDraftChange={(doc) => {
                         set("documentTitle")(doc?.title ?? "");
                         set("documentContent")(doc?.content ?? "");

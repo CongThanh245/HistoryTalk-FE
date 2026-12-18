@@ -39,6 +39,13 @@ interface NewDocumentPanelProps {
    */
   deferred?: boolean;
   onDraftChange?: (doc: { title: string; content: string; fileUrl?: string; file?: File } | null) => void;
+  /**
+   * Deferred mode: why the page cannot be saved yet (PDF still being read, document half written), or null. Pages
+   * check it before saving, so a document is never dropped or refused after the item itself was created.
+   */
+  onBlockChange?: (reason: string | null) => void;
+  /** Deferred mode: label of the page's button that saves the document, e.g. "Tạo nhân vật". */
+  saveLabel?: string;
   /** Prefilled search term for the "Wikipedia" source, e.g. the character's name. */
   wikiDefaultQuery?: string;
   /** Opens straight into the text editor with this content (read on mount only — remount via key to replace). */
@@ -70,6 +77,8 @@ export function NewDocumentPanel({
   isCreatePdfPending,
   deferred = false,
   onDraftChange,
+  onBlockChange,
+  saveLabel = "Lưu thay đổi",
   wikiDefaultQuery,
   initialText,
 }: NewDocumentPanelProps) {
@@ -112,6 +121,20 @@ export function NewDocumentPanel({
       report?.({ title: title.trim(), content: content.trim(), fileUrl: extracted.fileUrl, file: file ?? undefined });
     else report?.(null);
   }, [deferred, step, pdfPhase, title, content, extracted, file]);
+
+  const isExtracting = step === "pdf" && pdfPhase === "extracting";
+  const started = (step === "text" || (step === "pdf" && pdfPhase === "review")) && !!(title.trim() || content.trim());
+  const incomplete = started ? documentError(title, content) : null;
+  const blockReason = isExtracting
+    ? "PDF đang được đọc. Chờ đọc xong hoặc bấm Hủy trong mục Tài liệu."
+    : incomplete && `${incomplete} Bổ sung hoặc bấm «Bỏ tài liệu».`;
+  const onBlockChangeRef = React.useRef(onBlockChange);
+  React.useEffect(() => {
+    onBlockChangeRef.current = onBlockChange;
+  });
+  React.useEffect(() => {
+    if (deferred) onBlockChangeRef.current?.(blockReason);
+  }, [deferred, blockReason]);
 
   const isBusy = !!isCreateTextPending || !!isCreatePdfPending || pdfPhase === "extracting" || !!isExtractPdfPending;
 
@@ -394,7 +417,7 @@ export function NewDocumentPanel({
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             maxLength={255}
-          placeholder="Tiêu đề tài liệu (3–255 ký tự)"
+            placeholder="Tiêu đề tài liệu (3–255 ký tự)"
             disabled={isBusy}
           />
         </div>
@@ -629,7 +652,13 @@ export function NewDocumentPanel({
       {deferred ? (
         // No second Create button on create pages: the document goes out with the page's own one.
         <div className="-mx-3 -mb-3 flex items-center justify-between gap-2 border-t px-3 py-2.5 text-xs text-content-muted border-card-light-border">
-          <span>{canSubmit ? "Tài liệu sẽ được lưu cùng lúc khi bấm nút Tạo / Lưu thay đổi của trang." : "Điền tiêu đề và nội dung để đính kèm tài liệu."}</span>
+          <span role="status" className={cn(incomplete && "text-[var(--status-warning)]")}>
+            {canSubmit
+              ? `Tài liệu đã sẵn sàng, sẽ được lưu khi bấm «${saveLabel}».`
+              : isExtracting
+                ? "Đang đọc PDF..."
+                : (incomplete ?? (step === "pdf" ? "Chọn file PDF để đính kèm tài liệu." : "Điền tiêu đề và nội dung để đính kèm tài liệu."))}
+          </span>
           <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={isBusy}>
             Bỏ tài liệu
           </Button>
@@ -637,9 +666,10 @@ export function NewDocumentPanel({
       ) : (
       <div
         // In the flow, not sticky: inside a page that has its own sticky save bar, a sticky row floated over the text.
-        className="-mx-3 -mb-3 mt-3 flex justify-end gap-2 border-t px-3 py-2.5"
+        className="-mx-3 -mb-3 mt-3 flex items-center justify-end gap-2 border-t px-3 py-2.5"
         style={{ borderColor: "var(--card-light-border)", background: "var(--bg-elevated)" }}
       >
+        {incomplete && <span role="status" className="mr-auto text-xs text-[var(--status-warning)]">{incomplete}</span>}
         <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={isBusy}>
           Hủy
         </Button>
@@ -661,7 +691,7 @@ export function NewDocumentPanel({
           }}
         >
           <Upload className="mr-1.5 h-3.5 w-3.5" />
-          {isBusy ? "Đang tạo..." : step === "text" ? "Tạo tài liệu" : "Tạo tài liệu PDF"}
+          {isExtracting ? "Đang đọc PDF..." : isBusy ? "Đang tạo..." : step === "text" ? "Tạo tài liệu" : "Tạo tài liệu PDF"}
         </Button>
       </div>
       )}

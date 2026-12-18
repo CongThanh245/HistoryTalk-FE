@@ -156,6 +156,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     leaveDialogOpen,
     setLeaveDialogOpen,
     errors,
+    setDocumentBlock,
     tabHasError,
     activeTab,
     setActiveTab,
@@ -306,6 +307,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
     nonce: 0,
     doc: null,
   });
+  // Saved or cancelled: forget the picked article, or the emptied panel would open with it again and save it twice.
+  if (!isEditing && wikiDoc.doc) setWikiDoc((w) => ({ ...w, doc: null }));
   const applyWikipedia = (fill: WikiCharacterFill) => {
     if (fill.name) set("name")(fill.name);
     if (fill.title) set("title")(fill.title);
@@ -810,10 +813,12 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       {/* Deferred: the document is saved by the page's Tạo / Lưu thay đổi, not a second button. Remounts
                           (empty) once a saved document shows up in the list, so it is not saved twice. */}
                       <NewDocumentPanel
-                        key={`doc-panel-${documents.length}-${wikiDoc.nonce}-${restoredDocument.nonce}`}
+                        key={`doc-panel-${isEditing}-${documents.length}-${wikiDoc.nonce}-${restoredDocument.nonce}`}
                         deferred
                         wikiDefaultQuery={draft.name}
                         initialText={wikiDoc.doc ?? restoredDocument.doc}
+                        onBlockChange={setDocumentBlock}
+                        saveLabel={isCreated ? "Lưu thay đổi" : "Tạo nhân vật"}
                         onDraftChange={(doc) => {
                           set("documentTitle")(doc?.title ?? "");
                           set("documentContent")(doc?.content ?? "");

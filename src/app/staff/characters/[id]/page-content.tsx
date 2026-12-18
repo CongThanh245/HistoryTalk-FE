@@ -95,8 +95,8 @@ export default function EditCharacterPage() {
     try {
       await updateCharacter.mutateAsync({ id, data: payload });
     } catch {
-      // useUpdateCharacter already shows the API error toast.
-      return;
+      // useUpdateCharacter already shows the API error toast; keep the form open so the edit can be fixed.
+      return false;
     }
 
     // A document written/extracted in the Tài liệu tab is saved by this same "Lưu thay đổi" (no separate button).
@@ -110,9 +110,11 @@ export default function EditCharacterPage() {
           ...(draft.pendingPdfFileUrl ? { fileUrl: draft.pendingPdfFileUrl, pdfFile: draft.pendingPdfFile } : { type: "TEXT" as const }),
         });
       } catch {
-        // The hook toasts the error.
+        // The hook toasts the error; stay in editing so the document is not lost and can be retried.
+        return false;
       }
     }
+    return true;
   };
 
   if (isLoadingChar) {

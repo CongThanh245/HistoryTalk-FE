@@ -134,7 +134,7 @@ export default function EditContextPage() {
       initialEditing={openCharactersTab}
       initialDraft={initialDraft}
       onSave={handleSave}
-      isPending={updateEvent.isPending}
+      isPending={updateEvent.isPending || createHistoricalDocument.isPending}
       documents={historicalDocuments.data ?? []}
       isLoadingDocuments={historicalDocuments.isLoading}
       onDeleteDocument={(docId) => deleteHistoricalDocument.mutate(docId)}

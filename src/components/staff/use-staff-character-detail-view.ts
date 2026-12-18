@@ -103,7 +103,6 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     onUnmapContext,
     initialContexts,
     initialEditing,
-    isExtractPdfDocumentPending = false,
     onUpdateDocument,
   } = props;
 
@@ -138,6 +137,8 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   const [viewerLoading, setViewerLoading] = React.useState(false);
 
   /* ── PDF File for Create Mode ── */
+  /** Why the document being written cannot be saved yet (see NewDocumentPanel.onBlockChange). */
+  const [documentBlock, setDocumentBlock] = React.useState<string | null>(null);
   const [pendingPdfFile, setPendingPdfFile] = React.useState<File | null>(null);
   const [pendingPdfFileUrl, setPendingPdfFileUrl] = React.useState<string | null>(null);
   const [pendingPdfPageCount, setPendingPdfPageCount] = React.useState<number | null>(null);
@@ -481,14 +482,13 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   // existing "initializing" state (input disabled, spinner shown) rather
   // than silently letting the user keep chatting in a session that's about
   // to be discarded and then yanking them into a new, empty one mid-message.
-  const prevPendingRef = React.useRef(false);
+  const [savedNonce, setSavedNonce] = React.useState(0);
+  const handledSaveRef = React.useRef(0);
   const characterExistedBeforeSaveRef = React.useRef(false);
   const chatRelevantChangedRef = React.useRef(false);
   React.useEffect(() => {
-    if (isPending && !prevPendingRef.current) {
-      characterExistedBeforeSaveRef.current = isCreated;
-    }
-    if (prevPendingRef.current && !isPending) {
+    if (handledSaveRef.current !== savedNonce) {
+      handledSaveRef.current = savedNonce;
       const nowCreated = !!(createdCharacterId || draft.id);
       if (nowCreated) {
         setIsEditing(false);
@@ -523,8 +523,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
         }
       }
     }
-    prevPendingRef.current = isPending;
-  }, [isPending, createdCharacterId, draft.id, isCreated, activeChatContextId, characterId, createSession, sessionId]);
+  }, [savedNonce, createdCharacterId, draft.id, activeChatContextId, characterId, createSession, sessionId]);
 
   // ── Test panel mode: Phỏng vấn (the admin asks) or Vấn đáp (the character asks and grades) ──
   const [isStartingTestExam, setIsStartingTestExam] = React.useState(false);
@@ -633,11 +632,9 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   const hasDraftErrors = hasValidationErrors(draftValidationErrors);
   const hasSaveErrors = hasValidationErrors(saveValidationErrors);
   const hasPublishErrors = hasValidationErrors(publishValidationErrors);
-  // Blocked while a PDF pick is still being extracted so Save can't fire
-  // before pendingPdfFileUrl/documentContent are actually populated — the
-  // pending file would otherwise silently get dropped from the create call.
+  // A PDF still being extracted is caught in handleSaveClick (documentBlock), which says why it cannot save yet.
   // Field errors don't disable Save: handleSaveClick marks every invalid field and jumps to its tab (as for events).
-  const canSave = !isPending && !isExtractPdfDocumentPending;
+  const canSave = !isPending;
   const canStartChat = isCreated && mappedContexts.length > 0 && !hasPublishErrors;
   const canPublishCharacter = !isEditing || (!hasPublishErrors && mappedContexts.length > 0 && !hasUnpublishedLinkedContext);
   const publishBlockedMessage =
@@ -656,9 +653,14 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     toast.error("Vui lòng kiểm tra các trường bắt buộc và định dạng ngày tháng.");
   };
 
-  const handleSaveClick = () => {
+  const handleSaveClick = async () => {
     if (hasSaveErrors) {
       showValidationErrors();
+      return;
+    }
+    if (documentBlock) {
+      setActiveTab("rag");
+      toast.error("Tài liệu chưa sẵn sàng", { description: documentBlock });
       return;
     }
     // Snapshot now, before onSave resolves: once the save succeeds the
@@ -672,7 +674,8 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     // in local hook state (not in `draft`) so their pickers can reset
     // independently of form fields — they have to be merged back in here or
     // the selected files never reach onSave.
-    onSave({
+    characterExistedBeforeSaveRef.current = isCreated;
+    const saved = await onSave({
       ...draft,
       pendingPdfFile,
       pendingPdfFileUrl,
@@ -681,6 +684,8 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
       pendingVideoFile,
       ...(!characterId && { pendingContextIds: pendingLinksRef.current.map((c) => c.contextId) }),
     });
+    // Leave editing only on success: after a failed save (e.g. a duplicate name) the edits stay in the form.
+    if (saved !== false) setSavedNonce((n) => n + 1);
   };
 
   /*
@@ -763,6 +768,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
 
     // validation
     errors,
+    setDocumentBlock,
     tabHasError,
     activeTab,
     setActiveTab,

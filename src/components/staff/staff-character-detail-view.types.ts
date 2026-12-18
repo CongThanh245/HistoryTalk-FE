@@ -77,7 +77,8 @@ export const EMPTY_CHARACTER_DRAFT: CharacterDraft = {
 export interface StaffCharacterDetailViewProps {
   mode: "create" | "edit";
   initialDraft?: CharacterDraft;
-  onSave: (draft: CharacterDraft) => void;
+  /** Resolves to false when the save failed, so the form stays in editing with what was typed. */
+  onSave: (draft: CharacterDraft) => void | Promise<boolean | void>;
   isPending: boolean;
   eventOptions: HistoricalEvent[];
   isLoadingEvents: boolean;

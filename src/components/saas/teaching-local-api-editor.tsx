@@ -279,8 +279,13 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const showChat = canTestChat && (chatOpen ?? wide);
   /** Wide screen with the chat open: the Content Admin's split layout (form column + chat). */
   const docked = showChat && wide;
-  /** Create mode: documents to upload right after the item is created. */
+  /** The document being added in "Tài liệu": saved by the page's own Tạo / Lưu thay đổi button, right after the item. */
   const [pendingDoc, setPendingDoc] = React.useState<PendingDoc | null>(null);
+  /** Why that document cannot be saved yet (PDF still being read, text too short), or null. */
+  const [documentBlock, setDocumentBlock] = React.useState<string | null>(null);
+  /** Empties the document panel once its document is saved. */
+  const [docPanelNonce, setDocPanelNonce] = React.useState(0);
+  const { add: addDocument } = useLocalDocumentMutations(kind, item?.id ?? "");
   const [showErrors, setShowErrors] = React.useState(false);
   const [deleteOpen, setDeleteOpen] = React.useState(false);
   // A character used in a published story: hiding / deleting / narrowing it moves the story back to draft.
@@ -296,7 +301,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const err = (k: string) => errors[k] ?? null;
   const tabHasError = (t: Tab) => Object.entries(errors).some(([k, v]) => v && FIELD_TAB[k] === t);
   const saving = mutations.createContext.isPending || mutations.updateContext.isPending
-    || mutations.createCharacter.isPending || mutations.updateCharacter.isPending;
+    || mutations.createCharacter.isPending || mutations.updateCharacter.isPending || addDocument.isPending;
   const state = item ? reviewState(item) : null;
   const published = state === "PUBLISHED";
   const busy = saving || mutations.setStatus.isPending;
@@ -441,6 +446,11 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       toast.error(found[1]);
       return false;
     }
+    if (documentBlock) {
+      goTo("rag");
+      toast.error("Tài liệu chưa sẵn sàng", { description: documentBlock });
+      return false;
+    }
     const submitted = JSON.stringify(effectiveForm);
     try {
       let saved: LocalItem;
@@ -475,6 +485,17 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
         setShowErrors(false);
         setForm(effectiveForm);
         setSavedForm(submitted);
+        if (pendingDoc) {
+          try {
+            await addDocument.mutateAsync(pendingDoc);
+            setPendingDoc(null);
+            setDocPanelNonce((n) => n + 1);
+          } catch (error) {
+            // The panel keeps the document, so "Lưu thay đổi" can be pressed again.
+            toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
+            return false;
+          }
+        }
       }
       return true;
     } catch (error) {
@@ -537,7 +558,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
   const saveHint = !item ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.` : "Bấm «Lưu thay đổi» ở cuối trang để cập nhật.";
   /** Unsaved form changes: lights "Lưu thay đổi"; links to the full-screen story editor ask before leaving them. */
   // A linked character still out of line with its events counts as unsaved: saving puts it in line.
-  const formDirty = JSON.stringify(effectiveForm) !== savedForm;
+  const formDirty = JSON.stringify(effectiveForm) !== savedForm || (!!item && (!!pendingDoc || !!documentBlock));
   // Editing only saves: the status stays as it is (publishing / hiding is the header switch, which also saves).
   const saveButton = (
     <button type="button" className="btn-crimson disabled:opacity-50" onClick={() => saveChecked()} disabled={busy || !formDirty}>
@@ -700,9 +721,17 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           {(
             <StaffFormSection id="rag" index={sectionNo("rag")} title={TAB_LABEL.rag}>
               {item ? (
-                <DocumentsPanel kind={kind} itemId={item.id} canEdit={isMine} myUid={myUid} />
+                <DocumentsPanel
+                  kind={kind}
+                  itemId={item.id}
+                  canEdit={isMine}
+                  myUid={myUid}
+                  newDocument={
+                    <PendingDocumentsPanel key={docPanelNonce} kind={kind} itemId={item.id} saveLabel="Lưu thay đổi" onChange={setPendingDoc} onBlockChange={setDocumentBlock} />
+                  }
+                />
               ) : (
-                <PendingDocumentsPanel kind={kind} onChange={setPendingDoc} />
+                <PendingDocumentsPanel kind={kind} saveLabel={`Tạo ${label}`} onChange={setPendingDoc} onBlockChange={setDocumentBlock} />
               )}
             </StaffFormSection>
           )}
@@ -1492,19 +1521,33 @@ const DOC_TYPE_OPTIONS: { value: LocalDocumentType; label: string }[] = [
 
 /* ───────────────────────── Documents picked before the item exists ───────────────────────── */
 
-/** The document written or read from a PDF while creating: saved right after "Tạo" (documents hang off the item). */
+/** The document written or read from a PDF: saved right after the item itself (documents hang off the item). */
 export type PendingDoc = { title: string; content: string; type: "TEXT" | "PDF" };
 
 /**
- * Create mode, same as the Content Admin's create page: the panel has no button of its own. Whatever is written, or
- * read from a PDF, is saved with the page's "Tạo" button (a PDF without a title takes the file name).
+ * Create and edit, same as the Content Admin's pages: the panel has no button of its own. Whatever is written, or
+ * read from a PDF, is saved with the page's "Tạo" / "Lưu thay đổi" button.
  */
-function PendingDocumentsPanel({ kind, onChange }: { kind: LocalKind; onChange: (doc: PendingDoc | null) => void }) {
+function PendingDocumentsPanel({
+  kind,
+  itemId,
+  saveLabel,
+  onChange,
+  onBlockChange,
+}: {
+  kind: LocalKind;
+  itemId?: string;
+  saveLabel: string;
+  onChange: (doc: PendingDoc | null) => void;
+  onBlockChange: (reason: string | null) => void;
+}) {
   return (
     <div className="space-y-3">
-      <p className="text-sm text-content-muted">AI trả lời dựa trên tài liệu này.</p>
+      {!itemId && <p className="text-sm text-content-muted">AI trả lời dựa trên tài liệu này.</p>}
       <NewDocumentPanel
         deferred
+        saveLabel={saveLabel}
+        onBlockChange={onBlockChange}
         onDraftChange={(d) =>
           onChange(
             d
@@ -1517,7 +1560,7 @@ function PendingDocumentsPanel({ kind, onChange }: { kind: LocalKind; onChange: 
           )
         }
         onCreateText={async () => {}}
-        onExtractPdf={extractLocalPdf(kind, undefined)}
+        onExtractPdf={extractLocalPdf(kind, itemId)}
         onCreatePdf={async () => {}}
       />
     </div>
@@ -1553,10 +1596,23 @@ function extractLocalPdf(kind: LocalKind, itemId: string | undefined) {
   };
 }
 
-function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; itemId: string; canEdit: boolean; myUid?: string }) {
+function DocumentsPanel({
+  kind,
+  itemId,
+  canEdit,
+  myUid,
+  newDocument,
+}: {
+  kind: LocalKind;
+  itemId: string;
+  canEdit: boolean;
+  myUid?: string;
+  /** "Tài liệu mới" panel; its document is saved by the page. */
+  newDocument?: React.ReactNode;
+}) {
   const docs = useLocalDocuments(kind, itemId);
-  const { add, update, remove } = useLocalDocumentMutations(kind, itemId);
-  /** Document being edited in the form; null = the form adds a new one. */
+  const { update, remove } = useLocalDocumentMutations(kind, itemId);
+  /** Document being edited in the form. */
   const [editingId, setEditingId] = React.useState<string | null>(null);
 
   /** PDF → the backend extracts the text and sends it to the AI (title defaults to the file name). */
@@ -1575,16 +1631,11 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
 
   const submit = async () => {
     setShowErrors(true);
-    if (title.trim().length < 3 || title.trim().length > 255 || content.trim().length < 10) return;
+    if (!editingId || title.trim().length < 3 || title.trim().length > 255 || content.trim().length < 10) return;
     try {
       const payload = { title: title.trim(), content: content.trim(), fileUrl: fileUrl.trim() || undefined, type };
-      if (editingId) {
-        await update.mutateAsync({ docId: editingId, payload });
-        toast.success("Đã cập nhật tài liệu", { description: "AI đọc lại tài liệu ở chế độ nền." });
-      } else {
-        await add.mutateAsync(payload);
-        toast.success("Đã thêm tài liệu", { description: "AI sẽ dùng tài liệu này khi trả lời về nội dung." });
-      }
+      await update.mutateAsync({ docId: editingId, payload });
+      toast.success("Đã cập nhật tài liệu", { description: "AI đọc lại tài liệu ở chế độ nền." });
       setEditingId(null);
       setTitle("");
       setContent("");
@@ -1593,7 +1644,7 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
       setShowErrors(false);
       setOpen(false);
     } catch (error) {
-      toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
+      toast.error(apiErrorMessage(error, "Không cập nhật được tài liệu. Vui lòng thử lại."));
     }
   };
 
@@ -1607,32 +1658,7 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
         chính xác hơn khi học sinh hỏi về nội dung này.
       </p>
 
-      {canEdit && !open && (
-        <NewDocumentPanel
-          key={`doc-panel-${list.length}`}
-          onCreateText={async (d) => {
-            try {
-              await add.mutateAsync({ title: d.title, content: d.content, type: "TEXT" });
-              toast.success("Đã thêm tài liệu", { description: "AI sẽ dùng tài liệu này khi trả lời về nội dung." });
-            } catch (error) {
-              toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
-              throw error;
-            }
-          }}
-          isCreateTextPending={add.isPending}
-          onExtractPdf={extractLocalPdf(kind, itemId)}
-          onCreatePdf={async (d) => {
-            try {
-              await add.mutateAsync({ title: d.title, content: d.content, type: "PDF" });
-              toast.success("Đã thêm tài liệu PDF", { description: "AI sẽ dùng nội dung đã đọc từ PDF khi trả lời." });
-            } catch (error) {
-              toast.error(apiErrorMessage(error, "Không thêm được tài liệu. Vui lòng thử lại."));
-              throw error;
-            }
-          }}
-          isCreatePdfPending={add.isPending}
-        />
-      )}
+      {canEdit && newDocument}
 
       {open && (
         <Panel className="space-y-4">
@@ -1661,8 +1687,8 @@ function DocumentsPanel({ kind, itemId, canEdit, myUid }: { kind: LocalKind; ite
             >
               Hủy
             </button>
-            <button type="button" className="btn-crimson disabled:opacity-60" onClick={submit} disabled={add.isPending}>
-              {add.isPending || update.isPending ? "Đang lưu..." : editingId ? "Lưu tài liệu" : "Thêm tài liệu"}
+            <button type="button" className="btn-crimson disabled:opacity-60" onClick={submit} disabled={update.isPending}>
+              {update.isPending ? "Đang lưu..." : "Cập nhật tài liệu này"}
             </button>
           </div>
         </Panel>
