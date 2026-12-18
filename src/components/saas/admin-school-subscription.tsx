@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { MAX_INT } from "@/lib/utils/content-validation";
 import { CalendarCheck2, Loader2, PlusCircle, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 
@@ -34,7 +35,9 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
   const customQuotaError =
     pkg === "ENTERPRISE_CUSTOM" && (!Number.isInteger(customQuotaNumber) || customQuotaNumber <= 0)
       ? "Nhập số token lớn hơn 0"
-      : null;
+      : pkg === "ENTERPRISE_CUSTOM" && customQuotaNumber > MAX_INT
+        ? `Tối đa ${formatNumber(MAX_INT)} token`
+        : null;
   const renewOptions: EnterprisePackage[] = isCustom ? [...PACKAGE_ORDER, "ENTERPRISE_CUSTOM"] : PACKAGE_ORDER;
   const nextPackagePool =
     school.nextPackageType === "ENTERPRISE_CUSTOM"
@@ -49,8 +52,10 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
   const inMay = now.getMonth() === 4;
   const fromSeptember = now.getMonth() >= 8;
   const busy = renew.isPending || activate.isPending || topUp.isPending;
+  // The school pool is an Integer on the backend, so the top-up must still fit in it.
+  const maxTopUp = Math.max(0, MAX_INT - Math.max(0, school.totalSchoolTokenQuota ?? 0));
   const tokens = Number(amount.replace(/[.\s,]/g, ""));
-  const amountError = !Number.isInteger(tokens) || tokens < TOP_UP_MIN ? `Tối thiểu ${formatNumber(TOP_UP_MIN)} token` : null;
+  const amountError = !Number.isInteger(tokens) || tokens < TOP_UP_MIN ? `Tối thiểu ${formatNumber(TOP_UP_MIN)} token` : tokens > maxTopUp ? `Tối đa ${formatNumber(maxTopUp)} token` : null;
   const carryOver = Math.floor(Math.max(0, school.unallocatedTokenQuota) * 0.2);
 
   const fail = (fallback: string) => (e: unknown) => toast.error(apiErrorMessage(e, fallback));

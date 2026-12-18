@@ -255,12 +255,22 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
     }
 
     if (isRegister) {
+      // RegisterRequest: user name 3–50, password ≥ 8 (the backend answers these with a general message only).
+      const nameLength = userName.trim().length;
+      if (nameLength < 3 || nameLength > 50) {
+        toast.error("Tên người dùng từ 3 đến 50 ký tự");
+        return;
+      }
+      if (password.length < 8) {
+        toast.error("Mật khẩu tối thiểu 8 ký tự");
+        return;
+      }
       if (password !== confirmPassword) {
         toast.error("Mật khẩu không khớp");
         return;
       }
       register.mutate(
-        { userName, email, password, confirmPassword },
+        { userName: userName.trim(), email: email.trim(), password, confirmPassword },
         {
           onSuccess: () => {
             toast.success("Đã đăng ký tài khoản", {
@@ -276,7 +286,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
       );
     } else {
       login.mutate(
-        { email, password },
+        { email: email.trim(), password },
         {
           onError: (err: AuthError) => {
             const message = err?.response?.data?.message ?? err?.message ?? "Email hoặc mật khẩu không đúng";

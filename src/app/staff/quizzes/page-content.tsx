@@ -569,6 +569,8 @@ export default function StaffQuizzesPage() {
     const isDirty = JSON.stringify(draft) !== draftSnapshot;
     const canSave =
       !!(draft.title.trim()) &&
+      !!draft.contextId &&
+      draft.questions.length > 0 &&
       draft.timeLimitSeconds != null &&
       !questionFormOpen &&
       !createQuiz.isPending &&
@@ -576,12 +578,14 @@ export default function StaffQuizzesPage() {
       !isSaving;
     const saveHint = !draft.title.trim()
       ? "Nhập tiêu đề để lưu."
+      : !draft.contextId
+      ? "Chọn sự kiện lịch sử liên kết."
       : draft.timeLimitSeconds == null
         ? "Chọn thời gian làm bài hợp lệ (1–180 phút)."
         : questionFormOpen
           ? "Lưu hoặc hủy câu hỏi đang soạn trước."
           : draft.questions.length === 0
-            ? "Bộ đề chưa có câu hỏi nào."
+            ? "Thêm ít nhất 1 câu hỏi."
             : null;
     // Roi editor khi con thay doi chua luu thi hoi lai, tranh mat cong soan.
     const leaveEditor = () => {
@@ -620,11 +624,12 @@ export default function StaffQuizzesPage() {
               <Input
                 value={draft.title}
                 onChange={(e) => setDraft((s) => ({ ...s, title: e.target.value }))}
+                maxLength={255}
                 placeholder="VD: Chiến thắng Bạch Đằng 938"
               />
             </Field>
 
-            <Field label="Sự kiện lịch sử liên kết">
+            <Field label="Sự kiện lịch sử liên kết *">
               {(() => {
                 const allContexts = contextsData?.content ?? [];
                 const q = contextSearch.trim().toLowerCase();

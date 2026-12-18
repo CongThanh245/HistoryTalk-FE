@@ -37,6 +37,11 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
       return;
     }
 
+    if (password.length < 8 || password.length > 100) {
+      toast.error("Mật khẩu từ 8 đến 100 ký tự");
+      return;
+    }
+
     if (password !== confirmPassword) {
       toast.error("Mật khẩu không khớp");
       return;

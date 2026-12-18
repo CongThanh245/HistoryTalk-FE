@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { MAX_INT } from "@/lib/utils/content-validation";
 import { Check, Coins, Pencil, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
@@ -322,9 +323,9 @@ function TierDialog({
   const levelTaken = tiers.some((t) => t.level === level && t.tierId !== editing?.tierId);
   const errors = {
     code: !form.code.trim() ? "Nhập mã hạng" : form.code.trim().length > 50 ? "Tối đa 50 ký tự" : null,
-    title: !form.title.trim() ? "Nhập tên hiển thị" : null,
-    level: form.level === "" || !Number.isInteger(level) || level < 0 ? "Cấp là số nguyên từ 0" : levelTaken ? "Đã có hạng ở cấp này" : null,
-    dailyToken: !Number.isInteger(daily) || daily < 1 ? "Ít nhất 1 token" : null,
+    title: !form.title.trim() ? "Nhập tên hiển thị" : form.title.trim().length > 50 ? "Tối đa 50 ký tự" : null,
+    level: form.level === "" || !Number.isInteger(level) || level < 0 || level > 1000 ? "Cấp là số nguyên từ 0 đến 1000" : levelTaken ? "Đã có hạng ở cấp này" : null,
+    dailyToken: !Number.isInteger(daily) || daily < 1 ? "Số nguyên, ít nhất 1 token" : daily > MAX_INT ? "Số token quá lớn" : null,
   };
   const valid = !Object.values(errors).some(Boolean);
   const pending = create.isPending || update.isPending;
@@ -352,7 +353,7 @@ function TierDialog({
             <StaffFormInput value={form.code} disabled={free} maxLength={50} placeholder="VD: PREMIUM" onChange={(e) => setForm((f) => ({ ...f, code: e.target.value.toUpperCase() }))} />
           </FormField>
           <FormField label="Tên hiển thị" error={form.title ? errors.title : null}>
-            <StaffFormInput value={form.title} placeholder="VD: premium" onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
+            <StaffFormInput value={form.title} maxLength={50} placeholder="VD: premium" onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))} />
           </FormField>
           <FormField label="Cấp" error={errors.level}>
             <StaffFormInput type="number" min={0} value={form.level} disabled={free} onChange={(e) => setForm((f) => ({ ...f, level: e.target.value }))} />
@@ -417,7 +418,7 @@ function PlanDialog({ state, onClose }: { state: PlanDialogState; onClose: () =>
       );
   }
   const price = Number(form.price);
-  const priceError = form.price !== "" && (!Number.isInteger(price) || price < 1) ? "Giá là số nguyên từ 1 đồng" : null;
+  const priceError = form.price !== "" && (!Number.isInteger(price) || price < 1 || price > MAX_INT) ? "Giá là số nguyên từ 1 đến 2.147.483.647 đồng" : null;
   const valid = form.price !== "" && !priceError && free.length > 0;
   const pending = create.isPending || update.isPending;
 

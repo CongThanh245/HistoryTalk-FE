@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { documentError } from "@/lib/utils/content-validation";
 import { FileText, File, Plus, X, Upload, Eye, RotateCcw, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Switch } from "@/components/ui/switch";
@@ -359,7 +360,7 @@ export function NewDocumentPanel({
 
   const showContentEditor = step === "text" || (step === "pdf" && pdfPhase === "review");
   const canSubmit =
-    title.trim() && (step === "text" ? content.trim() : pdfPhase === "review" && content.trim() && !!extracted);
+    !documentError(title, content) && (step === "text" || (pdfPhase === "review" && !!extracted));
 
   return (
     <div
@@ -392,7 +393,8 @@ export function NewDocumentPanel({
           <StaffFormInput
             value={title}
             onChange={(e) => setTitle(e.target.value)}
-            placeholder="Tiêu đề tài liệu"
+            maxLength={255}
+          placeholder="Tiêu đề tài liệu (3–255 ký tự)"
             disabled={isBusy}
           />
         </div>

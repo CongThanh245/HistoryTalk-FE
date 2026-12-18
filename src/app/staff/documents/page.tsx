@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { documentError } from "@/lib/utils/content-validation";
 import type { ColumnDef } from "@tanstack/react-table";
 import {
   useMutation,
@@ -494,6 +495,12 @@ export default function StaffDocumentsPage() {
 
       if (!title || !content) {
         toast.error("Vui lòng nhập tiêu đề và nội dung");
+        return;
+      }
+
+      const invalid = documentError(title, content);
+      if (invalid) {
+        toast.error(invalid);
         return;
       }
 

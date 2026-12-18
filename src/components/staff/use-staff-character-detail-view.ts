@@ -2,6 +2,7 @@ import * as React from "react";
 import { toast } from "sonner";
 import { isValidUrl } from "@/lib/utils/url";
 import {
+  documentError,
   hasValidationErrors,
   validateCharacterDraft,
   validateContextDraft,
@@ -39,7 +40,7 @@ function getCharacterRelatedValidationFields(
     field === "bornYear" ||
     field === "isBornBc"
   ) {
-    return ["bornDay", "bornMonth", "bornYear", "deathYear"];
+    return ["bornDay", "bornMonth", "bornYear", "deathDay", "deathMonth", "deathYear"];
   }
 
   if (
@@ -261,6 +262,11 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     if (!editingDocument || !onUpdateDocument) return;
     const docId = getDocumentId(editingDocument);
     if (!docId) return;
+    const invalid = documentError(editDraftTitle, editDraftContent);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
     setIsSavingDocumentEdit(true);
     try {
       await onUpdateDocument(docId, { title: editDraftTitle.trim(), content: editDraftContent.trim() });
@@ -291,6 +297,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
     description: "",
     era: "" as EventEraBackend | "",
     year: "",
+    isBC: false,
     location: "",
     imageUrl: "",
     videoUrl: "",
@@ -306,7 +313,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
           const nextErrors = validateContextDraft(next);
           setQuickErrors((prev) => {
             const updated = { ...prev };
-            const errorField = field as ContextValidationField;
+            const errorField = (field === "isBC" ? "year" : field) as ContextValidationField;
             if (nextErrors[errorField]) {
               updated[errorField] = nextErrors[errorField];
             } else {
@@ -318,7 +325,7 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
         });
 
   const resetQuickCtx = () =>
-    setQuickCtx({ name: "", description: "", era: "", year: "", location: "", imageUrl: "", videoUrl: "", isPublished: false });
+    setQuickCtx({ name: "", description: "", era: "", year: "", isBC: false, location: "", imageUrl: "", videoUrl: "", isPublished: false });
 
   // Reset state/sync when props change (especially for edit mode). Skipped
   // while actively editing so an unrelated parent re-render (background
@@ -629,7 +636,8 @@ export function useStaffCharacterDetailView(props: StaffCharacterDetailViewProps
   // Blocked while a PDF pick is still being extracted so Save can't fire
   // before pendingPdfFileUrl/documentContent are actually populated — the
   // pending file would otherwise silently get dropped from the create call.
-  const canSave = !hasSaveErrors && !isPending && !isExtractPdfDocumentPending;
+  // Field errors don't disable Save: handleSaveClick marks every invalid field and jumps to its tab (as for events).
+  const canSave = !isPending && !isExtractPdfDocumentPending;
   const canStartChat = isCreated && mappedContexts.length > 0 && !hasPublishErrors;
   const canPublishCharacter = !isEditing || (!hasPublishErrors && mappedContexts.length > 0 && !hasUnpublishedLinkedContext);
   const publishBlockedMessage =

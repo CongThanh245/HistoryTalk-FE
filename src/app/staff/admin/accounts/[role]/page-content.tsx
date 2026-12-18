@@ -2,6 +2,8 @@
 
 import { ListHeader } from "@/components/commons/list-header";
 import * as React from "react";
+import { accountProfileError, normalizeMobile } from "@/lib/utils/content-validation";
+import { isValidEmail } from "@/components/saas/saas-ui";
 import { useParams } from "next/navigation";
 import { formatVietnamDate, parseUtcDate } from "@/lib/utils/datetime";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -219,10 +221,17 @@ export default function AdminAccountsPage() {
     setFormOpen(true);
   }
 
+  // RegisterStaffRequest: user name 3–50, password ≥ 8. AdminUpdateUserRequest: user name 3–100, mobile number format.
+  const creating = formMode === "create";
+  const formError =
+    accountProfileError(creating ? { userName: formData.userName, fullName: formData.fullName } : formData, creating ? 50 : 100) ??
+    (creating && !isValidEmail(formData.email ?? "") ? "Email không hợp lệ." : null) ??
+    (creating && password.length < 8 ? "Mật khẩu tối thiểu 8 ký tự." : null);
+
   function handleFormSave() {
     if (formMode === "create") {
       if (!formData.userName?.trim() || !formData.fullName?.trim() || !formData.email?.trim()) return;
-      if (password.length < 6 || password !== confirmPassword) return;
+      if (formError || password !== confirmPassword) return;
       createUser.mutate(
         {
           userName: formData.userName.trim(),
@@ -237,14 +246,14 @@ export default function AdminAccountsPage() {
       return;
     }
 
-    if (!formTarget || !formData.userName?.trim()) return;
+    if (!formTarget || formError) return;
     const updates = {
-      userName: formData.userName,
-      fullName: formData.fullName,
+      userName: formData.userName?.trim(),
+      fullName: formData.fullName?.trim(),
       dob: formData.dob ?? undefined,
       gender: formData.gender ?? undefined,
-      phoneNumber: formData.phoneNumber ?? undefined,
-      address: formData.address ?? undefined,
+      phoneNumber: formData.phoneNumber != null ? normalizeMobile(formData.phoneNumber) : undefined,
+      address: formData.address?.trim() ?? undefined,
       avatarUrl: formData.avatarUrl ?? undefined,
     };
     updateUser.mutate(
@@ -258,9 +267,9 @@ export default function AdminAccountsPage() {
       ? !!formData.userName?.trim() &&
         !!formData.fullName?.trim() &&
         !!formData.email?.trim() &&
-        password.length >= 6 &&
+        !formError &&
         password === confirmPassword
-      : !!formData.userName?.trim();
+      : !formError;
 
 
 
@@ -609,7 +618,7 @@ export default function AdminAccountsPage() {
                     type="password"
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Tối thiểu 6 ký tự"
+                    placeholder="Tối thiểu 8 ký tự"
                     className="h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)] text-content-heading"
                   />
                 </div>
@@ -669,6 +678,10 @@ export default function AdminAccountsPage() {
               </>
             )}
           </div>
+
+          {formError && (creating ? !!(formData.userName?.trim() && formData.email?.trim() && password) : true) && (
+            <p role="alert" className="text-xs text-destructive">{formError}</p>
+          )}
 
           <DialogFooter>
             <Button

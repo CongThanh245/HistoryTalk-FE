@@ -1,5 +1,6 @@
 "use client";
 
+import { accountProfileError, normalizeMobile } from "@/lib/utils/content-validation";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
@@ -232,11 +233,17 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    const invalid = accountProfileError(form);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
+    // Empty text is sent as "" so that clearing a field really clears it.
     updateProfile({
-      fullName: form.fullName || undefined,
-      userName: form.userName || undefined,
-      phoneNumber: form.phoneNumber || undefined,
-      address: form.address || undefined,
+      fullName: form.fullName.trim(),
+      userName: form.userName.trim(),
+      phoneNumber: normalizeMobile(form.phoneNumber),
+      address: form.address.trim(),
       dob: form.dob || undefined,
       gender: normalizeGender(form.gender) || undefined,
     });

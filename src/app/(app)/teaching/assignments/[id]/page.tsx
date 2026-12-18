@@ -1285,7 +1285,11 @@ function EditAssignmentDialog({
         ? "Nhập số nguyên lớn hơn 0"
         : a.assignmentType === "BATTLE_MAP_MEMORY" && min !== null && min > 100
           ? "Ngưỡng độ chính xác tối đa là 100%"
-          : null,
+          : a.assignmentType === "AI_CHAT_ROLEPLAY" && min !== null && min > 200
+            ? "Tối đa 200 lượt"
+            : min !== null && min > 14400
+              ? "Tối đa 14.400 giây (4 giờ)"
+              : null,
     examQuestionCount:
       a.assignmentType === "AI_CHAT_ROLEPLAY" && examQ !== null && !(Number.isInteger(examQ) && examQ >= 3 && examQ <= 10)
         ? "Số câu vấn đáp từ 3 đến 10"

@@ -92,7 +92,19 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
     setForm((prev) => (prev ? { ...prev, [key]: value } : prev));
   }
 
-  const isValid = !!form && form.title.trim() !== "" && form.target >= 1 && form.rewardTokens >= 0;
+  const inRange = (n: number, min: number, max: number) => Number.isInteger(n) && n >= min && n <= max;
+  const error = !form
+    ? null
+    : !form.title.trim()
+      ? "Nhập tiêu đề nhiệm vụ."
+      : !inRange(form.target, 1, 1000)
+        ? "Mục tiêu là số nguyên từ 1 đến 1.000."
+        : !inRange(form.rewardTokens, 0, 1_000_000)
+          ? "Thưởng là số nguyên từ 0 đến 1.000.000 token."
+          : !inRange(form.order, 0, 1000)
+            ? "Thứ tự là số nguyên từ 0 đến 1.000."
+            : null;
+  const isValid = !!form && !error;
 
   return (
     <Dialog open={!!quest} onOpenChange={onOpenChange}>
@@ -131,6 +143,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
               <Input
                 value={form.title}
                 onChange={(e) => set("title", e.target.value)}
+                maxLength={255}
                 placeholder="VD: Trò chuyện với một nhân vật lịch sử"
                 className="h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)] text-content-heading"
               />
@@ -169,6 +182,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
               <Label className="text-content-heading text-[13px]">Thứ tự hiển thị</Label>
               <Input
                 type="number"
+                min={0}
                 value={form.order}
                 onChange={(e) => set("order", Number(e.target.value))}
                 className="h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)] text-content-heading"
@@ -216,12 +230,14 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
           </div>
         )}
 
+        {error && <p role="alert" className="text-xs text-destructive">{error}</p>}
+
         <DialogFooter>
           <Button variant="outline" onClick={() => onOpenChange(false)} className="rounded-sm border-card-light-border">
             Huỷ
           </Button>
           <Button
-            onClick={() => form && onSave(form)}
+            onClick={() => form && onSave({ ...form, title: form.title.trim() })}
             disabled={!isValid || isPending}
             className="rounded-sm border-0 bg-[var(--accent-gold)] text-white hover:bg-[var(--accent-bronze)]"
           >

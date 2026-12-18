@@ -1196,6 +1196,10 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                   placeholder="VD: 938"
                                   className="text-sm h-9"
                                 />
+                                <label htmlFor="qc-bc" className="flex items-center gap-2 text-xs text-[var(--content-muted)] cursor-pointer">
+                                  <Checkbox id="qc-bc" checked={quickCtx.isBC} onCheckedChange={(v) => setQuickContextField("isBC")(!!v)} />
+                                  Trước Công nguyên (TCN)
+                                </label>
                                 <ValidationErrorText message={quickErrors.year} />
                               </div>
                             </div>
@@ -1289,6 +1293,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                   description: quickCtx.description.trim(),
                                   era: quickCtx.era as EventEraBackend,
                                   year: Number(quickCtx.year),
+                                  beforeTCN: quickCtx.isBC,
                                   location: quickCtx.location.trim() || undefined,
                                   imageUrl: quickCtx.imageUrl.trim() || undefined,
                                   videoUrl: quickCtx.videoUrl.trim() || undefined,

@@ -1,6 +1,7 @@
 import * as React from "react";
 import { toast } from "sonner";
 import {
+  documentError,
   hasValidationErrors,
   validateContextDraft,
   type ContextValidationField,
@@ -97,9 +98,10 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     setDraft((s) => {
       const next = { ...s, [field]: val };
 
-      if (VALIDATED_FIELDS.includes(field as ContextValidationField)) {
+      // The TCN box changes which years are valid.
+      const errorField = (field === "isBC" ? "year" : field) as ContextValidationField;
+      if (VALIDATED_FIELDS.includes(errorField)) {
         const nextErrors = validateContextDraft(next);
-        const errorField = field as ContextValidationField;
         setErrors((prev) => {
           const updated = { ...prev };
           if (nextErrors[errorField]) {
@@ -133,6 +135,11 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     if (!editingDocument || !onUpdateDocument) return;
     const docId = getDocumentId(editingDocument);
     if (!docId) return;
+    const invalid = documentError(editDraftTitle, editDraftContent);
+    if (invalid) {
+      toast.error(invalid);
+      return;
+    }
     setIsSavingDocumentEdit(true);
     try {
       await onUpdateDocument(docId, { title: editDraftTitle.trim(), content: editDraftContent.trim() });
