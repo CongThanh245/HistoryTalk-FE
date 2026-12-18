@@ -192,7 +192,7 @@ function QuickAddMenu({ menu, onPick, onClose }: { menu: QuickAdd; onPick: (kind
               <Icon className="size-3.5" />
             </span>
             <span className="flex-1 font-medium">{meta.label}</span>
-            <kbd className="rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[10px] text-[var(--text-muted)]">{meta.shortcut}</kbd>
+            <kbd className="rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[11px] text-[var(--text-muted)]">{meta.shortcut}</kbd>
           </button>
         );
       })}

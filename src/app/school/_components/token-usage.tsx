@@ -72,7 +72,7 @@ export function ClassTokenUsagePanel() {
             <StaffFormSelect
               value={sortBy}
               onValueChange={(v) => setSortBy(v as CompetitionSort)}
-              className="w-full sm:w-48"
+              className="w-full sm:w-56"
               searchable={false}
               options={[
                 { value: "completion", label: "Xếp: Hoàn thành bài tập" },
@@ -83,7 +83,7 @@ export function ClassTokenUsagePanel() {
             <StaffFormSelect
               value={statusFilter}
               onValueChange={(v) => setStatusFilter(v as "ACTIVE" | typeof ALL)}
-              className="w-full sm:w-40"
+              className="w-full sm:w-48"
               searchable={false}
               options={[
                 { value: "ACTIVE", label: "Lớp đang hoạt động" },
@@ -145,7 +145,7 @@ export function ClassTokenUsagePanel() {
                       <span className="flex items-center gap-1.5 font-semibold text-content-heading group-hover:text-[var(--accent-gold)]">
                         <span className="truncate">Lớp {r.className}</span>
                         {r.status !== "ACTIVE" && (
-                          <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1.5 py-0 text-[10px] font-normal text-content-muted">
+                          <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1.5 py-0 text-[11px] font-normal text-content-muted">
                             {r.status === "ARCHIVED" ? "Lưu trữ" : r.status}
                           </span>
                         )}
@@ -174,11 +174,11 @@ export function ClassTokenUsagePanel() {
                       <span className="block text-sm font-bold tabular-nums text-content-heading">
                         {r.avgAssignmentScore != null ? `${formatScore(r.avgAssignmentScore)}/10` : "—"}
                       </span>
-                      <span className="block text-[10px] text-content-muted">điểm TB</span>
+                      <span className="block text-[11px] text-content-muted">điểm TB</span>
                     </span>
                     <span className="hidden text-right sm:block">
                       <span className="block text-sm font-bold tabular-nums text-[var(--accent-gold)]">{formatNumber(r.tokensUsedTotal)}</span>
-                      <span className="block text-[10px] text-content-muted tabular-nums">
+                      <span className="block text-[11px] text-content-muted tabular-nums">
                         hôm nay {formatNumber(r.tokensUsedToday)}
                       </span>
                     </span>

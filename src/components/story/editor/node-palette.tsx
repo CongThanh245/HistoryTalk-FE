@@ -39,7 +39,7 @@ export function NodePalette({ onAdd }: { onAdd: (kind: StoryNodeKind) => void })
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]">
                   {meta.label}
                   {meta.shortcut && (
-                    <kbd className="ml-auto rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[10px] font-normal text-[var(--text-muted)]">
+                    <kbd className="ml-auto rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[11px] font-normal text-[var(--text-muted)]">
                       {meta.shortcut}
                     </kbd>
                   )}

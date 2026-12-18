@@ -64,7 +64,7 @@ export function AssignmentScenarioPicker({
                   <span className="relative block aspect-[16/7] w-full bg-[var(--bg-main)]">
                     {isValidUrl(s.contextImage) && (
                       // eslint-disable-next-line @next/next/no-img-element -- context images come from several storage hosts
-                      <img src={s.contextImage!} alt="" className="absolute inset-0 h-full w-full object-cover" />
+                      <img referrerPolicy="no-referrer" src={s.contextImage!} alt="" className="absolute inset-0 h-full w-full object-cover" />
                     )}
                   </span>
                   <span className="flex flex-1 flex-col gap-1 p-3">

@@ -616,7 +616,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className={cn("relative grid h-10 w-10 shrink-0 place-items-center overflow-hidden bg-[var(--status-neutral-bg)] text-content-muted", kind === "CONTEXT" ? "rounded-lg" : "rounded-full")}>
             {isValidUrl(imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
-              <img src={imageUrl} alt="" className="h-full w-full object-cover" />
+              <img referrerPolicy="no-referrer" src={imageUrl} alt="" className="h-full w-full object-cover" />
             ) : kind === "CONTEXT" ? (
               <ImageIcon className="h-4 w-4" aria-hidden="true" />
             ) : (
@@ -867,7 +867,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
           <div className={cn("overflow-hidden rounded-sm bg-[var(--bg-deep)]", kind === "CONTEXT" ? "aspect-video" : "mx-auto aspect-[3/4] w-2/3")}>
             {isValidUrl(imageUrl) ? (
               // eslint-disable-next-line @next/next/no-img-element -- uploaded to the school storage
-              <img src={imageUrl} alt={name || LOCAL_KIND_LABELS[kind]} className="h-full w-full object-cover" />
+              <img referrerPolicy="no-referrer" src={imageUrl} alt={name || LOCAL_KIND_LABELS[kind]} className="h-full w-full object-cover" />
             ) : (
               <button
                 type="button"
@@ -1193,7 +1193,7 @@ function EditorPreview({
             <div className={frame}>
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
-                <img src={img} alt={form.ctx.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-contain" />
+                <img referrerPolicy="no-referrer" src={img} alt={form.ctx.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-contain" />
               ) : (
                 <div className={empty}>
                   <ImageIcon className="h-5 w-5" aria-hidden="true" />
@@ -1265,7 +1265,7 @@ function EditorPreview({
             <div className="relative aspect-[3/4] w-full shrink-0 overflow-hidden rounded-sm bg-[var(--bg-deep)] sm:w-48">
               {hasImg ? (
                 // eslint-disable-next-line @next/next/no-img-element -- uploaded to the system's storage
-                <img src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
+                <img referrerPolicy="no-referrer" src={img} alt={form.chr.name || "Ảnh nhân vật"} className="h-full w-full object-cover" />
               ) : (
                 <div className={empty}>
                   <ImageIcon className="h-5 w-5" aria-hidden="true" />
@@ -1710,7 +1710,7 @@ function DocumentsPanel({
                 <button
                   type="button"
                   onClick={() => setViewing(d)}
-                  className="break-words text-left text-sm font-semibold text-content-heading underline-offset-2 hover:underline"
+                  className="text-left text-sm [overflow-wrap:anywhere] font-semibold text-content-heading underline-offset-2 hover:underline"
                 >
                   {d.title}
                 </button>

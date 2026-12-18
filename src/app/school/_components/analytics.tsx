@@ -76,13 +76,13 @@ function ShareBar({ label, value, percent, percentLabel, color, sub }: { label: 
       <div className="mb-1 flex justify-between gap-2 text-xs font-semibold">
         <span className="text-content-muted">{label}</span>
         <span className="tabular-nums text-content-heading">
-          {value} <span className="text-[10px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
+          {value} <span className="text-[11px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-sm bg-[var(--status-neutral-bg)]">
         <div className="h-full transition-all duration-700" style={{ width: `${Math.min(100, percent)}%`, background: color }} />
       </div>
-      {sub && <p className="mt-0.5 text-[10px] text-content-muted">{sub}</p>}
+      {sub && <p className="mt-0.5 text-[11px] text-content-muted">{sub}</p>}
     </div>
   );
 }
@@ -292,9 +292,9 @@ export function SchoolAnalyticsSection() {
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {topCharacters.map((c, idx) => (
-              <div key={c.characterId} className="relative flex items-center gap-3 rounded-sm border border-[var(--card-light-border)] p-3">
+              <div key={c.characterId} className="relative flex items-center gap-3 py-2 pl-3">
                 <span
-                  className="absolute -left-2 -top-2 grid h-6 w-6 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                  className="absolute left-0 top-0 z-10 grid h-6 w-6 place-items-center rounded-sm text-[11px] font-extrabold text-white"
                   style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
                 >
                   {idx + 1}
@@ -308,8 +308,8 @@ export function SchoolAnalyticsSection() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
-                  {c.title && <p className="truncate text-[10px] text-content-muted">{c.title}</p>}
-                  <p className="mt-1 flex items-center gap-1.5 text-[10px] text-content-muted">
+                  {c.title && <p className="truncate text-[11px] text-content-muted">{c.title}</p>}
+                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-content-muted">
                     <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
                     <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
                   </p>
@@ -329,12 +329,12 @@ export function SchoolAnalyticsSection() {
           ) : content.isError ? (
             <EmptyLine>Chưa tải được kho nội dung.</EmptyLine>
           ) : (
-            <div className="space-y-3">
+            <div className="divide-y divide-[var(--border-default)]">
               {[
-                { label: "Sự kiện lịch sử", data: content.data.historicalContexts, tone: "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]" },
-                { label: "Nhân vật", data: content.data.characters, tone: "border-[var(--quest-quiz)]/20 bg-[var(--quest-quiz-bg)] text-[var(--quest-quiz)]" },
+                { label: "Sự kiện lịch sử", data: content.data.historicalContexts, tone: "text-[var(--accent-gold)]" },
+                { label: "Nhân vật", data: content.data.characters, tone: "text-[var(--quest-quiz)]" },
               ].map((row) => (
-                <div key={row.label} className={cn("rounded-sm border p-3", row.tone)}>
+                <div key={row.label} className={cn("py-3", row.tone)}>
                   <div className="mb-1.5 flex items-center justify-between">
                     <span className="text-[13px] font-semibold">{row.label}</span>
                     <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(row.data.total)}</span>
@@ -345,7 +345,7 @@ export function SchoolAnalyticsSection() {
                   </p>
                 </div>
               ))}
-              <div className="rounded-sm border border-accent-blue/20 bg-accent-blue/10 p-3 text-accent-blue">
+              <div className="py-3 text-accent-blue">
                 <div className="mb-1.5 flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Tài liệu</span>
                   <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(content.data.documents.total)}</span>
@@ -430,7 +430,7 @@ export function SchoolAnalyticsSection() {
                   </span>
                   <span className="text-right">
                     <span className="block text-sm font-bold tabular-nums text-content-heading">{formatNumber(u.totalTokens)}</span>
-                    <span className="block text-[10px] text-content-muted">token</span>
+                    <span className="block text-[11px] text-content-muted">token</span>
                   </span>
                 </li>
               ))}

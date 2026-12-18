@@ -226,7 +226,7 @@ function TeachersContent() {
                 )}
               </div>
             ) : (
-              <div className={cn("relative overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]", teachers.isFetching && "opacity-70")}>
+              <div className={cn("relative overflow-x-auto rounded-sm border-b border-border-card", teachers.isFetching && "opacity-70")}>
                 <FetchingBar active={teachers.isFetching} />
                 <Table className="min-w-max">
                   <caption className="sr-only">Danh sách giáo viên</caption>

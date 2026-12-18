@@ -250,10 +250,10 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
           <Link
             href={ROUTES.SCHOOL.TOKENS}
             className={cn(
-              "flex items-center gap-3 rounded-sm border px-3 py-2.5 motion-safe:transition-colors",
+              "flex items-center gap-3 rounded-sm px-3 py-2.5 motion-safe:transition-colors",
               pending > 0
-                ? "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] hover:border-[var(--status-warning)]"
-                : "border-[var(--border-default)] hover:border-[var(--text-primary)]",
+                ? "bg-[var(--status-warning-bg)] hover:bg-[var(--status-warning-border)]"
+                : "hover:bg-[var(--status-neutral-bg)]",
             )}
           >
             <Zap className={cn("h-4 w-4 shrink-0", pending > 0 ? "text-[var(--status-warning)]" : "text-content-muted")} aria-hidden="true" />
@@ -338,7 +338,7 @@ export function PoolStrip() {
 
 function MiniStat({ icon: Icon, label, value }: { icon: typeof Coins; label: string; value: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-sm border border-[var(--border-default)] px-3 py-2.5">
+    <div className="flex items-center gap-3 px-3 py-2.5">
       <Icon className="h-4 w-4 shrink-0 text-content-muted" aria-hidden="true" />
       <span>
         <span className="block text-[13px] font-semibold text-content-muted">{label}</span>

@@ -28,7 +28,7 @@ export function StaffContextStorySection({ contextId, contextPublished, dirty }:
           <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang tải kịch bản...
         </p>
       ) : script ? (
-        <div className="rounded-sm border border-border-card bg-[var(--bg-elevated)] p-4 text-sm">
+        <div className="text-sm">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold text-[var(--content-heading)]">{script.title || "Kịch bản chưa đặt tên"}</p>
             <span
@@ -51,7 +51,7 @@ export function StaffContextStorySection({ contextId, contextPublished, dirty }:
           {!contextPublished && <p className="mt-1 text-xs text-[var(--content-muted)]">Sự kiện lịch sử chưa xuất bản nên người học chưa thấy kịch bản.</p>}
         </div>
       ) : (
-        <p className="rounded-sm border border-dashed border-[var(--border-strong)] px-4 py-3 text-sm text-[var(--content-muted)]">
+        <p className="text-sm text-[var(--content-muted)]">
           Sự kiện lịch sử chưa có kịch bản kể chuyện.
         </p>
       )}

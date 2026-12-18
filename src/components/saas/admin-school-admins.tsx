@@ -300,7 +300,7 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
         <div className="space-y-3">
           <div
             className={cn(
-              "overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)] transition-opacity",
+              "overflow-x-auto rounded-sm border-b border-border-card transition-opacity",
               isPlaceholderData && "opacity-60",
             )}
             aria-busy={isFetching}

@@ -183,19 +183,19 @@ export function AssignmentWorkBar({
                   </span>
                 )}
                 {isLate && (
-                  <span className="shrink-0 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-danger)]">
+                  <span className="shrink-0 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-danger)]">
                     Quá hạn (sẽ tính nộp muộn)
                   </span>
                 )}
                 {isContextReading && paused && (
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--status-warning)]">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
                     <PauseCircle className="h-3 w-3" aria-hidden="true" />
                     Tạm dừng
                   </span>
                 )}
                 {violationCount > 0 && (
                   <span
-                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--accent-danger)]"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--accent-danger)]"
                     title="Hệ thống ghi nhận số lần bạn rời màn hình làm bài quá 2 giây"
                   >
                     <ShieldAlert className="h-3 w-3" aria-hidden="true" />

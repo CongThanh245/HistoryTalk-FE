@@ -190,7 +190,7 @@ export function ClassRosterManager({ classId, canManage }: { classId: string; ca
               )}
             </div>
           ) : (
-            <div className={cn("relative overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]", students.isFetching && "opacity-70")}>
+            <div className={cn("relative overflow-x-auto rounded-sm border-b border-border-card", students.isFetching && "opacity-70")}>
               <FetchingBar active={students.isFetching} />
               <Table className="min-w-max">
                 <caption className="sr-only">Danh sách học sinh của lớp</caption>

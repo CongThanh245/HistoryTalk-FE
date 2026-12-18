@@ -1475,7 +1475,7 @@ export function Avatar3DModal({
                 <div className="relative h-32 w-32 overflow-hidden rounded-full border-2 border-[color-mix(in_srgb,_var(--accent-gold)_60%,_transparent)] bg-black/30">
                   {portraitImage ? (
                     // eslint-disable-next-line @next/next/no-img-element -- character portraits come from several hosts
-                    <img src={portraitImage} alt="" className="h-full w-full object-cover object-top" />
+                    <img referrerPolicy="no-referrer" src={portraitImage} alt="" className="h-full w-full object-cover object-top" />
                   ) : (
                     <span className="grid h-full w-full place-items-center text-4xl font-bold text-[var(--accent-gold)]">{character.name.charAt(0)}</span>
                   )}
@@ -1567,7 +1567,7 @@ export function Avatar3DModal({
                 )}>
                   {portraitImage ? (
                     // eslint-disable-next-line @next/next/no-img-element -- character portrait of any host
-                    <img src={portraitImage} alt={character.name} className="h-full w-full object-cover" />
+                    <img referrerPolicy="no-referrer" src={portraitImage} alt={character.name} className="h-full w-full object-cover" />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center text-[72px] font-bold text-[var(--accent-gold-soft)]">
                       {character.name[0]}
@@ -1593,7 +1593,7 @@ export function Avatar3DModal({
                 ) : portraitImage ? (
                   // No face found in the portrait: it stays a still image.
                   // eslint-disable-next-line @next/next/no-img-element -- character portrait of any host
-                  <img src={portraitImage} alt={character.name} className="h-full w-full object-contain" />
+                  <img referrerPolicy="no-referrer" src={portraitImage} alt={character.name} className="h-full w-full object-contain" />
                 ) : (
                   <div className="flex h-full w-full items-center justify-center text-[96px] font-bold text-[var(--accent-gold-soft)]">
                     {character.name[0]}

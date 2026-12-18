@@ -60,7 +60,7 @@ export function MaterialCard({ item, task, teacher }: { item: LocalItem; task?: 
       <div className="relative h-28 shrink-0 overflow-hidden bg-[var(--bg-elevated)]">
         {item.imageUrl ? (
           // eslint-disable-next-line @next/next/no-img-element
-          <img src={item.imageUrl} alt="" className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-[1.03]" />
+          <img referrerPolicy="no-referrer" src={item.imageUrl} alt="" className="h-full w-full object-cover motion-safe:transition-transform group-hover:scale-[1.03]" />
         ) : (
           <div
             className={cn(

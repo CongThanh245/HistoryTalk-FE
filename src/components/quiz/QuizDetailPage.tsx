@@ -27,7 +27,7 @@ function QuizEventCard({ contextId }: { contextId: string }) {
     <div className="mt-6 overflow-hidden rounded-lg border border-border-card bg-[var(--bg-elevated)] sm:flex">
       {event.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element -- event cover from the content storage
-        <img src={event.imageUrl} alt={event.title} className="aspect-video w-full object-cover sm:aspect-auto sm:w-48 sm:shrink-0" />
+        <img referrerPolicy="no-referrer" src={event.imageUrl} alt={event.title} className="aspect-video w-full object-cover sm:aspect-auto sm:w-48 sm:shrink-0" />
       )}
       <div className="min-w-0 space-y-1.5 p-4">
         <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">Sự kiện lịch sử của đề</p>

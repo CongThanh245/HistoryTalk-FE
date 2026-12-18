@@ -346,7 +346,7 @@ function StudentsContent() {
                 )}
               </div>
             ) : (
-              <div className={cn("relative overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]", students.isFetching && "opacity-70")}>
+              <div className={cn("relative overflow-x-auto rounded-sm border-b border-border-card", students.isFetching && "opacity-70")}>
                 <FetchingBar active={students.isFetching} />
                 <Table className="min-w-max">
                   <caption className="sr-only">Danh sách học sinh</caption>
@@ -417,7 +417,7 @@ function StudentsContent() {
                           <TableCell className="px-3 py-2.5">
                             <p className="flex max-w-[280px] items-center gap-1.5 text-sm" title={s.email}>
                               <span className="truncate">{s.email}</span>
-                              {isShadowEmail(s.email) && <NeutralBadge className="shrink-0 px-1.5 text-[10px]">Email hệ thống</NeutralBadge>}
+                              {isShadowEmail(s.email) && <NeutralBadge className="shrink-0 px-1.5 text-[11px]">Email hệ thống</NeutralBadge>}
                             </p>
                             <p className="max-w-[280px] truncate font-mono text-xs text-content-muted" title={s.userName}>
                               {s.userName}

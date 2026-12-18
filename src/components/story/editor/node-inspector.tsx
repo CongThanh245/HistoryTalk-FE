@@ -123,7 +123,7 @@ function BackgroundTile({ css, name, active, onClick }: { css: string; name: str
       )}
       style={{ background: css }}
     >
-      <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[9.5px] text-white">{name}</span>
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[11px] text-white">{name}</span>
     </button>
   );
 }
@@ -134,7 +134,7 @@ function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void })
   return (
     <label
       className={cn(
-        "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[10.5px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
+        "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[11px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
         busy && "pointer-events-none opacity-60",
       )}
       title="Tải ảnh của bạn làm cảnh nền"
@@ -245,7 +245,7 @@ function NarratorPicker({ value, onChange }: { value: string | null; onChange: (
             <span className="grid h-24 place-items-end justify-center bg-[var(--bg-deep)]">
               {c.portraitUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
-                <img src={c.portraitUrl} alt="" className="h-full w-full object-contain object-bottom" />
+                <img referrerPolicy="no-referrer" src={c.portraitUrl} alt="" className="h-full w-full object-contain object-bottom" />
               ) : (
                 <span className="mb-2">
                   <CharacterAvatar character={c} size={48} />
@@ -402,7 +402,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   type="button"
                   onClick={() => set({ background: null })}
                   className={cn(
-                    "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight text-[var(--text-tertiary)]",
+                    "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[11px] leading-tight text-[var(--text-tertiary)]",
                     d.background === null ? "border-[var(--accent-gold)] text-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
                   )}
                 >
@@ -413,7 +413,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   type="button"
                   onClick={() => setSearchOpen(true)}
                   title="Tìm ảnh tự do trên Wikimedia Commons"
-                  className="grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[10.5px] leading-tight border-[var(--border-strong)] text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                  className="grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[11px] leading-tight border-[var(--border-strong)] text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                 >
                   <span className="flex flex-col items-center gap-0.5">
                     <Search className="size-4" aria-hidden="true" />
@@ -572,7 +572,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         ].map(([value, label]) => (
           <div key={label} className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-2.5 text-center">
             <p className="font-display text-[20px] font-bold leading-none">{value}</p>
-            <p className="mt-1 text-[10.5px] uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
+            <p className="mt-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
           </div>
         ))}
       </div>

@@ -102,7 +102,7 @@ export function StaffDataTable<TData>({
 
   return (
     <div
-      className={cn("relative rounded-lg border overflow-x-auto overflow-y-hidden bg-[var(--bg-surface)] border-border-card", className)}
+      className={cn("relative rounded-sm border-b overflow-x-auto overflow-y-hidden border-border-card", className)}
     >
       <FetchingBar active={isFetching && !isLoading} />
       <Table className="min-w-max">

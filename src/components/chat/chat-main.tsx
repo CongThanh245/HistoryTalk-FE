@@ -1052,7 +1052,7 @@ export function ChatMain({
           className="w-11 h-11 rounded-sm flex items-center justify-center shrink-0 overflow-hidden bg-[var(--bg-deep)] border border-border-card"
         >
           {!headerAvatarBroken && isValidUrl(character.imageUrl) ? (
-            <img
+            <img referrerPolicy="no-referrer"
               src={character.imageUrl!}
               alt={character.name}
               className="w-full h-full object-cover"
@@ -1080,7 +1080,7 @@ export function ChatMain({
                     aria-label="Lưu ý: nhân vật do AI nhập vai"
                     className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 border border-[var(--border-strong)] text-content-muted hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                   >
-                    <span className="text-[10px] font-bold leading-none">!</span>
+                    <span className="text-[11px] font-bold leading-none">!</span>
                   </button>
                 </TooltipTrigger>
                 <TooltipContent
@@ -1323,7 +1323,7 @@ export function ChatMain({
                     <p className="-mt-2 pl-16 pr-4">
                       <span
                         className={cn(
-                          "inline-block rounded-sm border px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em]",
+                          "inline-block rounded-sm border px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em]",
                           EXAM_VERDICT_LABELS[item.message.examVerdict].className,
                         )}
                       >
@@ -1397,7 +1397,7 @@ export function ChatMain({
         {/* Token usage display */}
         {/* Token cua cau tra loi vua nhan: prompt (cau hoi + ngu canh + tai lieu gui cho AI) va phan hoi, theo so API tra ve. */}
         {lastTokenUsage && !isStreaming && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 text-[10px] text-content-muted">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 text-[11px] text-content-muted">
             {!isStaffOrAdmin && (
               <>
                 <div className="flex items-center gap-1.5">
@@ -1687,7 +1687,7 @@ function CharacterIntro({ character }: { character: ChatCharacter }) {
       <div className="rounded-full p-1.5 border-2 border-[var(--accent-brass)] shadow-sm">
         <div className="w-32 h-32 sm:w-36 sm:h-36 rounded-full overflow-hidden bg-[var(--bg-deep)] border border-border-card flex items-center justify-center">
           {!broken && isValidUrl(character.imageUrl) ? (
-            <img
+            <img referrerPolicy="no-referrer"
               src={character.imageUrl!}
               alt={character.name}
               className="w-full h-full object-cover"
@@ -1752,7 +1752,7 @@ function VoiceCallTranscriptDialog({
                       : "bg-bg-elevated text-content-heading border border-(--border-strong)",
                   )}
                 >
-                  <p className="mb-1 text-[10px] font-bold uppercase tracking-[0.08em] opacity-70">
+                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">
                     {isUser ? "Bạn" : character.name} - {formatVietnamTime(message.createdAt)}
                   </p>
                   {isUser ? <p>{message.content}</p> : <MarkdownMessage text={message.content} />}

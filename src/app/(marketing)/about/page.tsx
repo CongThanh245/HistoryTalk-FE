@@ -289,7 +289,7 @@ function TeamGroup({
             <li key={m.name} className="flex items-center gap-3 rounded-sm border border-(--border-default) bg-(--bg-surface) p-3">
               {m.photo ? (
                 // eslint-disable-next-line @next/next/no-img-element -- static team photo
-                <img src={m.photo} alt={m.name} className="h-14 w-14 shrink-0 rounded-sm object-cover object-top" />
+                <img referrerPolicy="no-referrer" src={m.photo} alt={m.name} className="h-14 w-14 shrink-0 rounded-sm object-cover object-top" />
               ) : (
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-sm bg-(--accent-gold) font-display text-lg font-extrabold text-white">
                   {m.name.charAt(0)}

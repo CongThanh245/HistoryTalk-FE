@@ -158,7 +158,7 @@ export function AccountsTable<T>({
 
   return (
     <div className={cn("space-y-3", className)}>
-      <div className="overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]">
+      <div className="overflow-x-auto rounded-sm border-b border-border-card">
         <Table className="min-w-max">
           {caption && <caption className="sr-only">{caption}</caption>}
           <TableHeader>

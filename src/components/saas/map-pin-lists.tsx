@@ -140,7 +140,7 @@ const DUE_CHIP: Record<PinDue["state"], string> = {
 
 export function DueChip({ due, className }: { due: PinDue; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-sm border px-1.5 py-px text-[10.5px] font-bold leading-4", DUE_CHIP[due.state], className)}>
+    <span className={cn("inline-flex items-center rounded-sm border px-1.5 py-px text-[11px] font-bold leading-4", DUE_CHIP[due.state], className)}>
       {due.label}
     </span>
   );
@@ -708,7 +708,7 @@ export function BattleOverviewList({
                         {[formatYear(b.year), b.location].filter(Boolean).join(" · ")}
                       </span>
                       {/* Mot dong cham trang thai thay cho ba nhan: day = da co, rong = con thieu. */}
-                      <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[10.5px] font-semibold leading-4">
+                      <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-semibold leading-4">
                         <StatusDot ok={!!b.coordinates} label="Ghim" />
                         <StatusDot ok={b.hasNarration} label="Thuyết minh" />
                         <StatusDot ok={b.hasBattleMap} label="Lược đồ" />

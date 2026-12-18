@@ -464,7 +464,7 @@ export default function StaffQuizzesPage() {
       cell: ({ row: r }) => (
         <div className="whitespace-nowrap text-xs text-content-muted">
           <p>{r.original.updatedDate ? <FormattedDate date={r.original.updatedDate} /> : "—"}</p>
-          <p className="mt-0.5 opacity-70">bởi {getCreatorName(r.original.createdBy)}</p>
+          <p className="mt-0.5">bởi {getCreatorName(r.original.createdBy)}</p>
         </div>
       ),
     },

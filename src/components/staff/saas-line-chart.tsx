@@ -270,7 +270,7 @@ export function SaaSLineChart({ dates, series }: SaaSLineChartProps) {
             return (
               <span
                 key={idx}
-                className="absolute text-[9px] font-bold text-[var(--content-muted)]"
+                className="absolute text-[11px] font-bold text-[var(--content-muted)]"
                 style={{
                   left: `${pct}%`,
                   transform: `translateX(-${pct}%)`,
@@ -292,7 +292,7 @@ export function SaaSLineChart({ dates, series }: SaaSLineChartProps) {
               transform: `translate(${(N > 1 ? hoveredIdx / (N - 1) : 0.5) > 0.7 ? "-105%" : "12px"}, -50%)`,
             }}
           >
-            <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-soft)] border border-[var(--card-light-border)] rounded-sm py-2 px-3.5 text-[10px] min-w-[155px]">
+            <div className="bg-[var(--bg-surface)] shadow-[var(--shadow-soft)] border border-[var(--card-light-border)] rounded-sm py-2 px-3.5 text-[11px] min-w-[155px]">
               <div className="font-bold border-b border-[var(--border-default)] pb-1 mb-1.5 text-[var(--content-heading)]">
                 {dates[hoveredIdx]}
               </div>

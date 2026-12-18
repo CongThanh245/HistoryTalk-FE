@@ -94,6 +94,7 @@ export function preloadPortraitFace(): Promise<void> {
 export function loadPortraitImage(url: string) {
   return new Promise<HTMLImageElement>((resolve, reject) => {
     const image = new Image();
+    image.referrerPolicy = "no-referrer";
     // Needed both for MediaPipe and for uploading the image as a WebGL texture.
     image.crossOrigin = "anonymous";
     image.onload = () => resolve(image);

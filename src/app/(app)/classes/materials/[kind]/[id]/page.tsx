@@ -129,7 +129,7 @@ function LocalCharacterDetail({ item, teacher }: { item: LocalItem; teacher?: bo
         <div className="relative mx-auto aspect-[3/4] w-full max-w-[240px] overflow-hidden rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)]">
           {item.imageUrl ? (
             // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
-            <img src={item.imageUrl} alt={item.name} className="h-full w-full object-cover object-top" />
+            <img referrerPolicy="no-referrer" src={item.imageUrl} alt={item.name} className="h-full w-full object-cover object-top" />
           ) : (
             <span className="grid h-full w-full place-items-center text-content-subtle" aria-hidden="true">
               <UserRound className="h-14 w-14" />

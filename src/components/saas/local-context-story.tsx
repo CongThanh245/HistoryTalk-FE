@@ -180,7 +180,7 @@ export function LocalContextStory({
                           className="group flex w-full cursor-pointer items-center gap-3 rounded-md border border-white/20 bg-white/5 p-3 text-left transition-colors hover:border-[#D9B25C] hover:bg-white/10"
                         >
                           {c.imageUrl ? (
-                            <img src={c.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-sm object-cover object-top" />
+                            <img referrerPolicy="no-referrer" src={c.imageUrl} alt="" className="h-16 w-16 shrink-0 rounded-sm object-cover object-top" />
                           ) : (
                             <span className="grid h-16 w-16 shrink-0 place-items-center rounded-sm bg-[var(--accent-gold)]">
                               <UserRound className="h-7 w-7" aria-hidden="true" />

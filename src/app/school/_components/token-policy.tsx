@@ -147,7 +147,7 @@ function EditableQuota({
   const error = !draft.trim() ? "Nhập số token" : !Number.isInteger(n) || n < min ? `Tối thiểu ${formatNumber(min)} token` : null;
 
   return (
-    <div className="flex flex-col gap-2 rounded-lg border border-border-card px-4 py-3">
+    <div className="flex flex-col gap-2 border-t border-[var(--border-default)] py-3">
       <span className="text-[13px] font-semibold text-[var(--text-tertiary)]">{label}</span>
       {editing ? (
         <div className="flex flex-wrap items-center gap-2">

@@ -149,10 +149,10 @@ export function BackgroundSearchDialog({
                   className="group block w-full cursor-pointer overflow-hidden rounded-sm border border-[var(--border-default)] text-left hover:border-[var(--text-primary)]"
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element -- remote Wikimedia thumbnails */}
-                  <img src={img.thumb} alt={img.title} loading="lazy" className="aspect-video w-full bg-[var(--bg-deep)] object-cover" />
+                  <img referrerPolicy="no-referrer" src={img.thumb} alt={img.title} loading="lazy" className="aspect-video w-full bg-[var(--bg-deep)] object-cover" />
                   <span className="block px-2 py-1.5">
                     <span className="block truncate text-[12px] font-semibold text-content-heading">{img.title}</span>
-                    <span className="block truncate text-[10.5px] text-content-muted">
+                    <span className="block truncate text-[11px] text-content-muted">
                       {img.license}
                       {img.artist ? ` · ${img.artist}` : ""}
                     </span>

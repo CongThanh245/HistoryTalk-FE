@@ -161,7 +161,7 @@ function statusBadge(status: string) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-[10px] font-bold uppercase tracking-[0.1em]",
+        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-[11px] font-bold uppercase tracking-[0.1em]",
         cfg.classes
       )}
     >
@@ -172,7 +172,7 @@ function statusBadge(status: string) {
 }
 
 const FIELD_LABEL =
-  "flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary";
+  "flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary";
 const FIELD_INPUT = "h-10 rounded-sm border text-sm focus-visible:border-[var(--text-primary)]";
 const CRIMSON_SUBMIT =
   "h-[42px] gap-2 rounded-sm px-6 text-[13px] font-bold uppercase tracking-[0.08em] bg-[var(--accent-gold)] text-[#FFFFFF] hover:bg-[var(--accent-bronze)]";
@@ -271,7 +271,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
 
   return (
     <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
-      <aside className="rounded-sm border border-border-card bg-[var(--bg-elevated)] lg:sticky lg:top-6 lg:self-start">
+      <aside className="rounded-sm bg-[var(--bg-elevated)] lg:sticky lg:top-6 lg:self-start">
         <div className="border-b border-[var(--text-primary)] px-4 py-2">
         </div>
 
@@ -328,17 +328,17 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           </p>
 
           {isSchoolAccount ? (
-            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-secondary">
+            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               <School className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{entitlements.planLabel}</span>
             </span>
           ) : proUser ? (
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
               <Crown className="w-3.5 h-3.5 fill-current" />
               {profile?.tierTitle}
             </span>
           ) : (
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
               <Sparkles className="w-3.5 h-3.5" />
               Tài khoản cơ bản
             </span>
@@ -454,7 +454,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           </div>
         </section>
 
-        <div className="flex justify-end border-t border-[var(--text-primary)] pt-5">
+        <div className="flex justify-end pt-1">
           <Button
             type="submit"
             disabled={isPending}
@@ -474,7 +474,7 @@ function ProfileMiniStat({ label, value, className }: { label: string; value: st
       <dd className="truncate font-display text-lg font-extrabold leading-tight tabular-nums text-text-primary">
         {value}
       </dd>
-      <dt className="mt-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+      <dt className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
         {label}
       </dt>
     </div>
@@ -596,11 +596,11 @@ function BillingTab() {
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             {proUser ? (
-              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[10px] px-2 py-1 border-0 bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]">
+              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[11px] px-2 py-1 border-0 bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]">
                 ✦ PRO
               </Badge>
             ) : (
-              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[10px] px-2 py-1 bg-transparent text-text-tertiary border border-border-strong">
+              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[11px] px-2 py-1 bg-transparent text-text-tertiary border border-border-strong">
                 Free
               </Badge>
             )}
@@ -628,7 +628,7 @@ function BillingTab() {
                 <p className="font-display text-3xl font-extrabold leading-none tabular-nums text-text-primary">
                   {(profile?.token ?? 0).toLocaleString("vi-VN")}
                 </p>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                   Token AI còn lại
                 </p>
               </div>
@@ -651,7 +651,7 @@ function BillingTab() {
                   {formatRemainingTime(profile.subscriptionEndTime) && (
                     <span
                       className={cn(
-                        "rounded-sm px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em]",
+                        "rounded-sm px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em]",
                         proUser
                           ? "bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]"
                           : "border border-border-default text-text-tertiary"
@@ -661,7 +661,7 @@ function BillingTab() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                   Ngày hết hạn gói
                 </p>
               </div>
@@ -746,7 +746,7 @@ function BillingTab() {
           </div>
         ) : (
           <div className="rounded-sm border border-border-card">
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_140px] gap-4 border-b border-[var(--text-primary)] bg-bg-elevated px-4 py-2.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_150px_140px] gap-4 border-b border-[var(--text-primary)] bg-bg-elevated px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary sm:grid">
               <span>Gói</span>
               <span>Trạng thái</span>
               <span className="text-right">Số tiền</span>
@@ -1027,7 +1027,7 @@ export default function ProfilePage() {
 
           <div className="absolute bottom-3 right-0 flex items-end gap-4">
             {proUser && profile?.tierTitle && (
-              <div className="hidden sm:flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
+              <div className="hidden sm:flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
                 <Crown className="w-3.5 h-3.5 fill-current" />
                 {profile.tierTitle}
               </div>

@@ -68,7 +68,7 @@ export function ContextStoryIntro({
       <div className="absolute inset-0" style={{ background: bg.css }} />
       <div className="absolute inset-0 bg-[linear-gradient(to_bottom,rgba(0,0,0,0.35)_0%,transparent_30%,rgba(0,0,0,0.85)_100%)]" />
       {narrator?.portraitUrl && (
-        <img
+        <img referrerPolicy="no-referrer"
           src={narrator.portraitUrl}
           alt=""
           className="story-portrait-in pointer-events-none absolute bottom-0 left-[6%] h-[82%] w-auto object-contain object-bottom drop-shadow-[0_20px_40px_rgba(0,0,0,0.55)] max-md:left-1/2 max-md:h-[70%] max-md:-translate-x-1/2 max-md:opacity-60"

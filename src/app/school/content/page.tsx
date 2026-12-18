@@ -227,7 +227,7 @@ function ContentReview() {
         {filtered.length === 0 ? (
           <EmptyState title={EMPTY[tab]} description="Đổi bộ lọc hoặc chọn trạng thái khác." />
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)]">
+          <div className="overflow-x-auto rounded-sm border-b border-border-card">
             <Table className="min-w-[860px]">
               <TableHeader>
                 <TableRow className="border-b border-border-card">
@@ -428,7 +428,7 @@ function ReviewDocuments({ item }: { item: LocalItem }) {
             <li key={d.docId} className="flex items-start gap-3 py-2.5">
               <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
               <div className="min-w-0 flex-1 space-y-0.5">
-                <p className="break-words text-sm font-semibold text-content-heading">{d.title}</p>
+                <p className="text-sm [overflow-wrap:anywhere] font-semibold text-content-heading">{d.title}</p>
                 <p className={cn("whitespace-pre-line text-content-muted", open === d.docId ? "text-sm leading-relaxed" : "line-clamp-3 text-xs")}>{d.content}</p>
                 {d.content && d.content.length > 200 && (
                   <button

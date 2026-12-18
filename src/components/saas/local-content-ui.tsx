@@ -153,7 +153,7 @@ export function LocalItemPreview({ item, hideImage = false }: { item: LocalItem;
     <div className="space-y-4">
       {item.imageUrl && !hideImage && (
         // eslint-disable-next-line @next/next/no-img-element -- teacher-provided URL of any host
-        <img src={item.imageUrl} alt="" className="max-h-72 w-full rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)] object-contain" />
+        <img referrerPolicy="no-referrer" src={item.imageUrl} alt="" className="max-h-72 w-full rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)] object-contain" />
       )}
       {item.type === "CONTEXT" ? (
         <>
@@ -211,7 +211,7 @@ function BattleMapBlock({ item }: { item: LocalItem }) {
     <div className="space-y-2">
       <h4 className="text-[13px] font-semibold text-[var(--text-tertiary)]">Lược đồ trận đánh</h4>
       {/* eslint-disable-next-line @next/next/no-img-element -- uploaded battle map image */}
-      <img src={map.imageUrl} alt={`Lược đồ ${item.name}`} className="max-h-56 w-full rounded-sm border border-[var(--border-default)] object-cover" />
+      <img referrerPolicy="no-referrer" src={map.imageUrl} alt={`Lược đồ ${item.name}`} className="max-h-56 w-full rounded-sm border border-[var(--border-default)] object-cover" />
       <button type="button" className="btn-ink" onClick={() => setOpen(true)}>
         <MapIcon className="h-4 w-4" aria-hidden="true" /> Xem diễn biến trận đánh
       </button>

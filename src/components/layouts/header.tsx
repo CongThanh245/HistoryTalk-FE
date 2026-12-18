@@ -15,6 +15,8 @@ import { ThemeToggle } from "./theme-toggle";
  */
 export default function Header({ showSearch = true }: { showSearch?: boolean }) {
   const user = useAuthStore((s) => s.user);
+  // The saved session is read after the first paint: without this, signed-in users saw "Đăng nhập" flash.
+  const hasHydrated = useAuthStore((s) => s.hasHydrated);
   const { toggleMobileSidebar } = useSidebar();
 
   return (
@@ -43,7 +45,7 @@ export default function Header({ showSearch = true }: { showSearch?: boolean }) 
 
         <HeaderStreak />
 
-        {!user && (
+        {hasHydrated && !user && (
           <>
             <ThemeToggle />
             <MagneticButton href="/login" variant="header" rounded="full" size="sm">

@@ -572,15 +572,15 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 />
 
                 <div className="grid gap-4 border-t pt-4 border-[var(--card-light-border)] sm:grid-cols-2">
-                  <div className="min-w-0 overflow-hidden rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
-                    <p className="border-b px-3 py-2 text-xs font-semibold border-[var(--card-light-border)] text-[var(--content-heading)]">
+                  <div className="min-w-0 space-y-2">
+                    <p className="text-xs font-semibold text-[var(--content-heading)]">
                       Xem trước ảnh
                     </p>
-                    <div className="group relative aspect-video bg-[var(--bg-deep)]">
+                    <div className="group relative aspect-video overflow-hidden rounded-sm bg-[var(--bg-deep)]">
                       {imagePreviewSrc ? (
                         <>
                           {/* eslint-disable-next-line @next/next/no-img-element -- may be a local blob of a not-yet-uploaded file */}
-                          <img src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="absolute inset-0 h-full w-full object-cover" />
+                          <img referrerPolicy="no-referrer" src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="absolute inset-0 h-full w-full object-cover" />
                           <button
                             type="button"
                             onClick={() => setImageLightboxOpen(true)}
@@ -598,11 +598,11 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     </div>
                   </div>
 
-                  <div className="min-w-0 overflow-hidden rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
-                    <p className="border-b px-3 py-2 text-xs font-semibold border-[var(--card-light-border)] text-[var(--content-heading)]">
+                  <div className="min-w-0 space-y-2">
+                    <p className="text-xs font-semibold text-[var(--content-heading)]">
                       Xem trước video
                     </p>
-                    <div className="group relative aspect-video">
+                    <div className="group relative aspect-video overflow-hidden rounded-sm">
                       {hasVideo && (
                         <button
                           type="button"
@@ -643,12 +643,12 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   </p>
                 </div>
 
-                <div className="rounded-sm border p-3 border-[var(--card-light-border)]">
+                <div>
                   <div className="mb-2 flex items-center justify-between gap-3">
                     <p className="text-sm font-semibold text-[var(--content-heading)]">
                       {mode === "edit" ? "Tài liệu đã import" : "Tài liệu"}
                       {mode === "edit" && documents.length > 0 && (
-                        <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded-sm bg-[var(--accent-gold)]/10 text-[var(--accent-gold)]">
+                        <span className="ml-1.5 text-[11px] px-1.5 py-0.5 rounded-sm bg-[var(--accent-gold)]/10 text-[var(--accent-gold)]">
                           {documents.length}
                         </span>
                       )}
@@ -702,14 +702,14 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     isLoadingDocuments ? (
                       <p className="text-xs text-[var(--content-muted)]">Đang tải tài liệu...</p>
                     ) : documents.length ? (
-                      <div className="space-y-2">
+                      <div className="divide-y divide-[var(--card-light-border)] border-t border-[var(--card-light-border)]">
                         {documents.map((document, index) => {
                           const documentId = getDocumentId(document);
 
                           return (
                             <div
                               key={documentId ?? `historical-document-${index}`}
-                              className="flex items-start gap-2 rounded-sm border p-2 border-[var(--card-light-border)] bg-[var(--bg-elevated)]"
+                              className="flex items-start gap-2 py-2.5"
                             >
                               <button
                                 type="button"
@@ -805,11 +805,11 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 {isLoadingCharactersInContext ? (
                   <p className="text-xs text-[var(--content-muted)]">Đang tải nhân vật...</p>
                 ) : charactersInContext.length ? (
-                  <div className="space-y-2">
+                  <div className="divide-y divide-[var(--card-light-border)]">
                     {charactersInContext.map((character) => (
                       <div
                         key={character.id}
-                        className="flex items-center gap-3 rounded-sm border p-2.5 border-[var(--card-light-border)] bg-[var(--bg-elevated)]"
+                        className="flex items-center gap-3 py-2.5"
                       >
                         <StaffImageHoverPreview
                           src={character.avatarUrl}
@@ -938,7 +938,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 title="Xem đầy đủ ảnh"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element -- may be a local blob of a not-yet-uploaded file */}
-                <img src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-cover" />
+                <img referrerPolicy="no-referrer" src={imagePreviewSrc} alt={draft.name || "Ảnh sự kiện lịch sử"} className="h-full w-full object-cover" />
               </button>
             ) : (
               <button
@@ -1040,7 +1040,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
           <DialogTitle className="sr-only">Xem đầy đủ ảnh sự kiện lịch sử</DialogTitle>
           {imagePreviewSrc && (
             // eslint-disable-next-line @next/next/no-img-element -- intrinsic size is unknown; the box must hug the image
-            <img
+            <img referrerPolicy="no-referrer"
               src={imagePreviewSrc}
               alt={draft.name || "Ảnh sự kiện lịch sử"}
               className="block h-auto max-h-[88vh] w-auto max-w-[92vw]"
@@ -1140,7 +1140,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                       </span>
                     ) : null;
                   })()}
-                  <span className="text-[10px] text-[var(--content-muted)]">
+                  <span className="text-[11px] text-[var(--content-muted)]">
                     {editDraftContent.length.toLocaleString("vi-VN")} ký tự
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-content-muted">

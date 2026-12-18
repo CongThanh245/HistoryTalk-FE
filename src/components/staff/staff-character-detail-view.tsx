@@ -700,7 +700,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                 >
                   {pendingImagePreviewUrl && (
                     // eslint-disable-next-line @next/next/no-img-element -- local blob preview, not an optimizable remote asset
-                    <img
+                    <img referrerPolicy="no-referrer"
                       src={pendingImagePreviewUrl}
                       alt="Xem trước ảnh"
                       className="object-cover w-32 h-32 mt-1 border rounded-sm border-[var(--card-light-border)]"
@@ -802,7 +802,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       Tài liệu RAG kèm theo
                     </p>
                   </div>
-                  <div className="p-3 border rounded-sm border-[var(--card-light-border)]">
+                  <div>
                     <div className="flex items-center justify-between gap-3 mb-2">
                       <p className="text-sm font-semibold text-[var(--content-heading)]">
                         {mode === "edit" ? "Tài liệu đã import" : "Tài liệu"}
@@ -858,14 +858,14 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       isLoadingDocuments ? (
                         <p className="text-xs text-[var(--content-muted)]">Đang tải tài liệu...</p>
                       ) : documents.length ? (
-                        <div className="space-y-2">
+                        <div className="divide-y divide-[var(--card-light-border)] border-t border-[var(--card-light-border)]">
                           {documents.map((document, index) => {
                             const documentId = getDocumentId(document);
 
                             return (
                               <div
                                 key={documentId ?? `character-document-${index}`}
-                                className="flex items-start gap-2 p-2 border rounded-sm border-[var(--card-light-border)] bg-[var(--bg-elevated)]"
+                                className="flex items-start gap-2 py-2.5"
                               >
                                 <button
                                   type="button"
@@ -1063,7 +1063,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       <PlusIcon className="h-3.5 w-3.5 shrink-0" />
                       Tạo nhanh sự kiện lịch sử mới
                       <span
-                        className="ml-auto text-[10px] font-normal px-1.5 py-0.5 rounded-sm text-[var(--accent-blue)] bg-accent-blue/10"
+                        className="ml-auto text-[11px] font-normal px-1.5 py-0.5 rounded-sm text-[var(--accent-blue)] bg-accent-blue/10"
                       >
                         Mới
                       </span>

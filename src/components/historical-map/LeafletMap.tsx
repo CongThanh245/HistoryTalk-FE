@@ -1077,7 +1077,7 @@ function createCustomIcon(
   const badge = siteNumber ? `<span class="battle-pin-site" aria-hidden="true">${siteNumber}</span>` : "";
   return L.divIcon({
     html: `<div class="battle-pin ${isSelected ? "battle-pin--selected" : ""}">
-      <div class="battle-pin-photo"><img src="${escapeHtml(battle?.imageUrl || "/war.jpg")}" alt="" /></div>${badge}
+      <div class="battle-pin-photo"><img referrerpolicy="no-referrer" src="${escapeHtml(battle?.imageUrl || "/war.jpg")}" alt="" /></div>${badge}
       <span class="battle-pin-year">${year < 0 ? `${Math.abs(year)} TCN` : year}</span>
       <span class="battle-pin-name">${escapeHtml(title)}</span>
     </div>`,
@@ -1162,6 +1162,7 @@ function createBattlePreview(pin: MapPin, battle?: HistoricalEvent) {
   preview.className = "battle-preview-content";
   const image = document.createElement("img");
   image.className = "battle-preview-image";
+  image.referrerPolicy = "no-referrer"; // Google Drive refuses images asked for with a referrer
   image.src = battle?.imageUrl || "/war.jpg";
   image.alt = "";
   image.addEventListener("error", () => { image.src = "/war.jpg"; }, { once: true });

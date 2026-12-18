@@ -154,7 +154,7 @@ function TierCard({
   const missing = DURATIONS.filter((d) => !tier.plans.some((p) => p.durationMonths === d));
 
   return (
-    <article className={cn("rounded-lg border bg-[var(--bg-main)] p-5", tier.isActive ? "border-[var(--border-default)]" : "border-dashed border-[var(--border-strong)] opacity-80")}>
+    <article className={cn("border-t border-[var(--border-strong)] pt-5", !tier.isActive && "opacity-80")}>
       {/* Header */}
       <div className="flex flex-wrap items-start gap-3">
         <span className="grid h-10 min-w-10 shrink-0 place-items-center rounded-sm border border-[var(--border-strong)] px-2 text-xs font-bold tracking-wide text-content-heading">

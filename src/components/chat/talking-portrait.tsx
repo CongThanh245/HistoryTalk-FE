@@ -378,7 +378,7 @@ export function TalkingPortrait({
   return (
     <div className="relative h-full w-full">
       {/* eslint-disable-next-line @next/next/no-img-element -- character portrait of any host */}
-      <img src={imageUrl} alt="" aria-hidden="true"
+      <img referrerPolicy="no-referrer" src={imageUrl} alt="" aria-hidden="true"
         className={`absolute inset-0 h-full w-full object-contain transition-opacity duration-300 ${ready ? "opacity-0" : "opacity-100"}`} />
       <canvas ref={canvasRef} className={`relative block h-full w-full transition-opacity duration-300 ${ready ? "opacity-100" : "opacity-0"}`} />
     </div>

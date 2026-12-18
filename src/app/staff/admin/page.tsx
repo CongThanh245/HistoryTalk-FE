@@ -490,7 +490,7 @@ export default function AdminDashboardPage() {
                   <span className="text-[var(--content-muted)]">{school.schoolCode}</span>
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-bold",
+                      "rounded-full px-2 py-0.5 text-[11px] font-bold",
                       school.status === "ACTIVE"
                         ? "bg-[var(--status-success)]/15 text-[var(--status-success)]"
                         : "bg-[var(--accent-danger)]/15 text-[var(--accent-danger)]",
@@ -900,7 +900,7 @@ export default function AdminDashboardPage() {
                             <span className="text-[var(--content-muted)]">{r.label}</span>
                             <span className="text-[var(--content-heading)]">
                               {r.count.toLocaleString("vi-VN")}{" "}
-                              <span className="text-[var(--content-muted)] font-normal text-[10px]">({pct}%)</span>
+                              <span className="text-[var(--content-muted)] font-normal text-[11px]">({pct}%)</span>
                             </span>
                           </div>
                           <div className="h-2 bg-[var(--card-light-border)] overflow-hidden">
@@ -949,7 +949,7 @@ export default function AdminDashboardPage() {
                             <span className="text-[var(--content-muted)]">{t.tierTitle}</span>
                             <span className="text-[var(--content-heading)]">
                               {formatVND(t.revenue)}{" "}
-                              <span className="text-[var(--content-muted)] font-normal text-[10px]">
+                              <span className="text-[var(--content-muted)] font-normal text-[11px]">
                                 ({pct}%)
                               </span>
                             </span>
@@ -967,7 +967,7 @@ export default function AdminDashboardPage() {
                               }}
                             />
                           </div>
-                          <div className="flex justify-between text-[10px] text-[var(--content-muted)] mt-0.5">
+                          <div className="flex justify-between text-[11px] text-[var(--content-muted)] mt-0.5">
                             <span>Đơn hàng: {t.paidOrders} đơn</span>
                             <span>Giá trị trung bình: {t.paidOrders > 0 ? formatVND(Math.round(t.revenue / t.paidOrders)) : "0 đ"}</span>
                           </div>
@@ -1017,7 +1017,7 @@ export default function AdminDashboardPage() {
                             <span className="text-[var(--content-muted)]">{t.tierTitle}</span>
                             <span className="text-[var(--content-heading)]">
                               {(t.users ?? 0).toLocaleString("vi-VN")}{" "}
-                              <span className="text-[var(--content-muted)] font-normal text-[10px]">
+                              <span className="text-[var(--content-muted)] font-normal text-[11px]">
                                 ({pct}%)
                               </span>
                             </span>
@@ -1073,7 +1073,7 @@ export default function AdminDashboardPage() {
                     <div key={row.status}>
                       <div className="flex justify-between text-xs font-semibold mb-1">
                         <span className="text-[var(--content-muted)]">{meta.label}</span>
-                        <span className="text-[var(--content-heading)]">{row.count.toLocaleString("vi-VN")} <span className="text-[var(--content-muted)] font-normal text-[10px]">({pct}%)</span></span>
+                        <span className="text-[var(--content-heading)]">{row.count.toLocaleString("vi-VN")} <span className="text-[var(--content-muted)] font-normal text-[11px]">({pct}%)</span></span>
                       </div>
                       <div className="h-1.5 bg-[var(--card-light-border)] overflow-hidden">
                         <div
@@ -1121,7 +1121,7 @@ export default function AdminDashboardPage() {
                             {ROLE_LABELS[r.role] ?? r.role} · {r.users.toLocaleString("vi-VN")} người
                           </span>
                           <span className="text-[var(--content-heading)]">
-                            {r.totalTokens.toLocaleString("vi-VN")} <span className="text-[10px] font-normal text-[var(--content-muted)]">({pctVal.toFixed(1)}%)</span>
+                            {r.totalTokens.toLocaleString("vi-VN")} <span className="text-[11px] font-normal text-[var(--content-muted)]">({pctVal.toFixed(1)}%)</span>
                           </span>
                         </div>
                         <div className="h-2 overflow-hidden bg-[var(--card-light-border)]">
@@ -1130,7 +1130,7 @@ export default function AdminDashboardPage() {
                             style={{ width: `${Math.min(100, pctVal)}%`, background: r.role === "TEACHER" ? "var(--quest-quiz)" : "var(--accent-blue)" }}
                           />
                         </div>
-                        <div className="mt-0.5 text-[10px] text-[var(--content-muted)]">Định mức ngày: {r.defaultDailyQuota.toLocaleString("vi-VN")}</div>
+                        <div className="mt-0.5 text-[11px] text-[var(--content-muted)]">Định mức ngày: {r.defaultDailyQuota.toLocaleString("vi-VN")}</div>
                       </div>
                     );
                   })
@@ -1161,13 +1161,13 @@ export default function AdminDashboardPage() {
                             {c.className}
                             {c.gradeLevel != null && <span className="font-normal text-[var(--content-muted)]"> · Khối {c.gradeLevel}</span>}
                           </p>
-                          <p className="truncate text-[10.5px] text-[var(--content-muted)]">
+                          <p className="truncate text-[11px] text-[var(--content-muted)]">
                             {c.teacherName ?? "Chưa có giáo viên"} · {c.studentCount} học sinh
                           </p>
                         </div>
                         <div className="shrink-0 text-right">
                           <p className="font-bold text-[var(--content-heading)]">{c.tokensUsedTotal.toLocaleString("vi-VN")}</p>
-                          <p className="text-[10px] text-[var(--content-muted)]">
+                          <p className="text-[11px] text-[var(--content-muted)]">
                             {(c.percentageOfSchoolUsage ?? 0).toFixed(1)}% trường · hôm nay {c.tokensUsedToday.toLocaleString("vi-VN")}
                           </p>
                         </div>
@@ -1214,7 +1214,7 @@ export default function AdminDashboardPage() {
                       ))}
                     </div>
                   ) : (
-                    <span className="rounded-sm border border-[var(--card-light-border)] px-2 py-0.5 text-[10px] font-bold text-[var(--content-muted)]">
+                    <span className="rounded-sm border border-[var(--card-light-border)] px-2 py-0.5 text-[11px] font-bold text-[var(--content-muted)]">
                       {isB2B ? "Trường học" : "HistoryTalk"}
                     </span>
                   )}
@@ -1241,11 +1241,10 @@ export default function AdminDashboardPage() {
                       return (
                         <div
                           key={c.characterId}
-                          className="relative flex items-center gap-3 rounded-sm border p-3 transition-all duration-300"
-                          style={{ borderColor: "var(--card-light-border)" }}
+                          className="relative flex items-center gap-3 py-2 pl-3"
                         >
                           <span
-                            className="absolute -top-2 -left-2 flex h-6 w-6 items-center justify-center rounded-sm text-[11px] font-extrabold text-white"
+                            className="absolute left-0 top-0 z-10 flex h-6 w-6 items-center justify-center rounded-sm text-[11px] font-extrabold text-white"
                             style={{ background: rankColor }}
                           >
                             {rank}
@@ -1267,7 +1266,7 @@ export default function AdminDashboardPage() {
                               {c.name}
                             </div>
                             {c.title && (
-                              <div className="truncate text-[10px] text-[var(--content-muted)]" title={c.title}>
+                              <div className="truncate text-[11px] text-[var(--content-muted)]" title={c.title}>
                                 {c.title}
                               </div>
                             )}
@@ -1276,7 +1275,7 @@ export default function AdminDashboardPage() {
                               <span className="text-xs font-extrabold text-[var(--content-heading)]">
                                 {c.totalMessages.toLocaleString("vi-VN")}
                               </span>
-                              <span className="text-[10px] text-[var(--content-muted)]">tin nhắn</span>
+                              <span className="text-[11px] text-[var(--content-muted)]">tin nhắn</span>
                             </div>
                           </div>
                         </div>
@@ -1310,27 +1309,27 @@ export default function AdminDashboardPage() {
                     {/* Left Column: Stats & Top Quizzes */}
                     <div className="space-y-4">
                       <div className="grid grid-cols-2 gap-3">
-                        <div className="p-3 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
+                        <div>
                           <span className="text-xs font-medium text-[var(--content-muted)]">Tổng số Quiz</span>
                           <div className="text-lg font-bold text-[var(--content-heading)] mt-0.5">{(quiz?.summary.totalQuizzes ?? 0).toLocaleString("vi-VN")}</div>
-                          <div className="text-[10px] text-[var(--content-muted)] mt-0.5">Đã xuất bản: {quiz?.summary.publishedQuizzes ?? 0}</div>
+                          <div className="text-[11px] text-[var(--content-muted)] mt-0.5">Đã xuất bản: {quiz?.summary.publishedQuizzes ?? 0}</div>
                         </div>
-                        <div className="p-3 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
+                        <div>
                           <span className="text-xs font-medium text-[var(--content-muted)]">Tỷ lệ hoàn thành</span>
                           <div className="text-lg font-bold text-[var(--status-success)] mt-0.5">{(quiz?.summary.completionRate ?? 0).toFixed(1)}%</div>
-                          <div className="text-[10px] text-[var(--content-muted)] mt-0.5">Hoàn thành: {quiz?.summary.completedSessions ?? 0}/{quiz?.summary.startedSessions ?? 0} lượt</div>
+                          <div className="text-[11px] text-[var(--content-muted)] mt-0.5">Hoàn thành: {quiz?.summary.completedSessions ?? 0}/{quiz?.summary.startedSessions ?? 0} lượt</div>
                         </div>
                       </div>
 
                       <div>
                         <h4 className="text-sm font-semibold text-[var(--content-heading)] mb-2">Bộ đề được làm nhiều nhất</h4>
-                        <div className="space-y-2 max-h-[170px] overflow-y-auto pr-1">
+                        <div className="divide-y divide-[var(--border-default)] max-h-[170px] overflow-y-auto pr-1">
                           {(quiz?.topQuizzes ?? []).slice(0, 3).map((q) => (
-                            <div key={q.quizId} className="p-2 rounded-sm border border-[var(--card-light-border)] flex items-center justify-between text-xs hover:bg-[var(--card-light-hover)] transition-all">
+                            <div key={q.quizId} className="py-2 flex items-center justify-between text-xs">
                               <div className="truncate max-w-[70%]">
                                 <div className="font-bold text-[var(--content-heading)] truncate" title={q.title}>{q.title}</div>
                               </div>
-                              <div className="text-right text-[10px]">
+                              <div className="text-right text-[11px]">
                                 <div>Đã làm: <strong className="text-[var(--content-heading)]">{q.completedSessions}/{q.startedSessions} lượt</strong></div>
                                 <div>Đạt trung bình: <strong className="text-[var(--status-warning)]">{q.averageScorePercentage.toFixed(1)}%</strong></div>
                               </div>
@@ -1346,13 +1345,13 @@ export default function AdminDashboardPage() {
                         <HelpCircleIcon className="h-4 w-4 text-[var(--accent-danger)]" />
                         <h4 className="text-sm font-semibold text-[var(--content-heading)]">Câu hỏi hay sai nhất</h4>
                       </div>
-                      <div className="space-y-2 max-h-[250px] overflow-y-auto pr-1">
+                      <div className="divide-y divide-[var(--border-default)] max-h-[250px] overflow-y-auto pr-1">
                         {(quiz?.topWrongQuestions ?? []).slice(0, 3).map((q) => (
-                          <div key={q.questionId} className="p-2.5 rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-xs flex flex-col gap-1">
+                          <div key={q.questionId} className="py-2.5 first:pt-0 text-xs flex flex-col gap-1">
                             <div className="font-medium text-[var(--content-heading)] line-clamp-2">
                               {q.questionContent || q.questionId}
                             </div>
-                            <div className="flex justify-between items-center text-[10px] text-[var(--content-muted)] mt-1 border-t border-[var(--border-default)] pt-1">
+                            <div className="flex justify-between items-center text-[11px] text-[var(--content-muted)]">
                               <span>Quiz: <strong className="text-[var(--content-heading)] truncate max-w-[120px] inline-block align-bottom">{q.quizTitle}</strong></span>
                               <span className="text-[var(--accent-danger)] font-bold">Tỷ lệ sai: {q.wrongRate.toFixed(1)}% ({q.wrongAnswers}/{q.totalAnswers})</span>
                             </div>
@@ -1376,13 +1375,13 @@ export default function AdminDashboardPage() {
                 </CardTitle>
               </div>
             </CardHeader>
-            <CardContent className="border-t border-[var(--border-default)] pt-4 space-y-3">
+            <CardContent className="border-t border-[var(--border-default)] pt-1 divide-y divide-[var(--border-default)]">
               {contentLoading ? (
                 Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full rounded-sm" />)
               ) : (
                 <>
                   {/* Historical Contexts */}
-                  <div className="rounded-sm p-3 border border-accent-gold/30 bg-[var(--accent-gold-active-bg)]">
+                  <div className="py-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[13px] font-semibold text-[var(--accent-gold)]">
                         Sự kiện lịch sử {isB2B ? "(Trường học)" : "(HistoryTalk)"}
@@ -1396,7 +1395,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Characters */}
-                  <div className="rounded-sm p-3 border border-[var(--quest-quiz)]/20 bg-[var(--quest-quiz-bg)]">
+                  <div className="py-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[13px] font-semibold text-[var(--quest-quiz)]">
                         Nhân vật {isB2B ? "(Trường học)" : "(HistoryTalk)"}
@@ -1410,7 +1409,7 @@ export default function AdminDashboardPage() {
                   </div>
 
                   {/* Documents */}
-                  <div className="rounded-sm p-3 border border-accent-blue/20 bg-accent-blue/10">
+                  <div className="py-3">
                     <div className="flex items-center justify-between mb-2">
                       <span className="text-[13px] font-semibold text-accent-blue">Tài liệu</span>
                       <span className="text-lg font-bold tabular-nums text-[var(--content-heading)]">{(content?.documents.total ?? 0).toLocaleString("vi-VN")}</span>
@@ -1422,7 +1421,7 @@ export default function AdminDashboardPage() {
 
                   {/* Local content (B2B) — chỉ hiển thị riêng khi xem toàn hệ thống */}
                   {scope === "ALL" && (content?.localHistoricalContexts || content?.localCharacters) && (
-                    <div className="rounded-sm p-3 border border-[var(--card-light-border)]">
+                    <div className="py-3">
                       <div className="flex items-center gap-1.5 mb-2">
                         <SchoolIcon className="h-3.5 w-3.5 text-[var(--content-muted)]" />
                         <span className="text-[13px] font-semibold text-[var(--content-heading)]">Nội dung Trường học</span>

@@ -315,7 +315,7 @@ export function SegmentedFilter<T extends string>({
 /** Plain table shell matching StaffDataTable (framed, tinted header row, horizontal scroll on phones). */
 export function TableShell({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("overflow-x-auto rounded-lg border border-border-card bg-[var(--bg-surface)] [&_thead_tr]:bg-[var(--bg-deep)] [&_thead_tr]:border-border-card", className)}>
+    <div className={cn("overflow-x-auto rounded-sm border-b border-border-card [&_thead_tr]:bg-[var(--bg-deep)] [&_thead_tr]:border-border-card", className)}>
       <table className="w-full min-w-max caption-bottom text-sm">{children}</table>
     </div>
   );

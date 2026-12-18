@@ -40,12 +40,12 @@
   --accent-gold-glow: rgba(184, 50, 31, 0.2);
   --gold-on-light: #9A2A18;
   --accent-on-ink: #F08C74;
-  --accent-brass: #9A7426;
+  --accent-brass: #7C5C1A;
   /* Learning energy (gamification): thếp vàng, men lam, ngọc bích */
   --gold-leaf: #C9961F;
   --gold-leaf-bg: rgba(201, 150, 31, 0.14);
   --men-lam: #1F4E9C;
-  --jade: #1E8A6E;
+  --jade: #136B54;
   --accent-brass-soft: rgba(154, 116, 38, 0.14);
   --accent-brass-on-ink: #D9B25C;
   --accent-blue: #2F4A5C;
@@ -57,7 +57,7 @@
   --accent-earth: #6F6A62;
   --accent-bronze: #7A1F12;
   --accent-blood: #B8321F;
-  --accent-danger: #A34D08;
+  --accent-danger: #9C4A08;
 
   /* ─────────────────────────────
       Status
@@ -114,7 +114,7 @@
   --quest-chat-bg: rgba(184, 50, 31, 0.08);
   --quest-quiz: #1F4E9C;
   --quest-quiz-bg: rgba(31, 78, 156, 0.1);
-  --quest-read: #1E8A6E;
+  --quest-read: #136B54;
   --quest-read-bg: rgba(30, 138, 110, 0.1);
 
   /* ─────────────────────────────

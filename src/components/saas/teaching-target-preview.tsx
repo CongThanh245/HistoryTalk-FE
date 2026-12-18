@@ -154,9 +154,9 @@ function Cover({ src, alt }: { src?: string | null; alt: string }) {
   return (
     <div className="relative aspect-[16/9] w-full overflow-hidden rounded-sm border border-[var(--border-default)] bg-[var(--surface-muted,#1f1a17)]">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl" />
+      <img referrerPolicy="no-referrer" src={src} alt="" aria-hidden className="absolute inset-0 size-full scale-110 object-cover opacity-50 blur-xl" />
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} alt={alt} className="relative size-full object-contain" />
+      <img referrerPolicy="no-referrer" src={src} alt={alt} className="relative size-full object-contain" />
     </div>
   );
 }
@@ -358,7 +358,7 @@ function FocusBlock({
         <div className="space-y-3 rounded-sm border border-[var(--border-strong)] p-3">
           {map.imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={map.imageUrl} alt={`Ảnh nền lược đồ ${title}`} className="max-h-56 w-full rounded-sm object-contain" />
+            <img referrerPolicy="no-referrer" src={map.imageUrl} alt={`Ảnh nền lược đồ ${title}`} className="max-h-56 w-full rounded-sm object-contain" />
           )}
           <p className="flex items-center gap-2 text-sm text-content-muted">
             <MapIcon className="h-4 w-4 shrink-0" aria-hidden="true" /> {map.factions.length} phe · {map.symbols.length} ký hiệu · {phases.length} giai đoạn

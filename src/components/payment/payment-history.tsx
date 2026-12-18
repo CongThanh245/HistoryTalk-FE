@@ -270,7 +270,7 @@ function PaginationBar({
   if (totalPages <= 1) return null;
 
   return (
-    <div className="flex items-center justify-between gap-4 border-t border-[var(--border-default)] pt-4">
+    <div className="flex items-center justify-between gap-4">
       <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">
         Trang {page + 1}/{totalPages}
       </p>

@@ -237,7 +237,7 @@ export function ChatModeDialog({
                   <div className="h-28 w-28 shrink-0 overflow-hidden rounded-sm border border-border-card bg-[var(--bg-deep)]">
                     {isValidUrl(target.imageUrl) ? (
                       // eslint-disable-next-line @next/next/no-img-element -- character images come from several storage hosts
-                      <img src={target.imageUrl!} alt="" className="h-full w-full object-cover object-top" />
+                      <img referrerPolicy="no-referrer" src={target.imageUrl!} alt="" className="h-full w-full object-cover object-top" />
                     ) : (
                       <span className="grid h-full w-full place-items-center">
                         <ScrollText className="h-8 w-8 text-content-muted" aria-hidden="true" />
@@ -328,7 +328,7 @@ export function ChatModeDialog({
                         >
                           <span className="block aspect-[3/4] overflow-hidden rounded-sm border border-border-card bg-[var(--bg-deep)]">
                             {/* eslint-disable-next-line @next/next/no-img-element -- character images come from several storage hosts */}
-                            <img
+                            <img referrerPolicy="no-referrer"
                               src={isValidUrl(c.imageUrl) ? c.imageUrl! : "/card.jpg"}
                               alt=""
                               className="h-full w-full object-cover object-top transition-transform group-hover:scale-105"

@@ -133,7 +133,7 @@ export function SearchInputWithSuggestions({
               {suggestions.some((s) => s.type === "character") && (
                 <>
                   <div
-                    className="px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.14em] text-text-tertiary"
+                    className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-text-tertiary"
                   >
                     Nhân vật
                   </div>
@@ -185,7 +185,7 @@ export function SearchInputWithSuggestions({
               {suggestions.some((s) => s.type === "event") && (
                 <>
                   <div
-                    className="px-3 py-1.5 mt-1 text-[10px] font-bold uppercase tracking-[0.14em] border-t border-border-default text-text-tertiary"
+                    className="px-3 py-1.5 mt-1 text-[11px] font-bold uppercase tracking-[0.14em] border-t border-border-default text-text-tertiary"
                   >
                     Sự kiện
                   </div>

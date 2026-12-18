@@ -109,7 +109,7 @@ function StoryCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/15 to-transparent" />
         <span
           className={cn(
-            "absolute right-3 top-3 rounded-sm px-2 py-0.5 text-[10.5px] font-bold uppercase tracking-wider",
+            "absolute right-3 top-3 rounded-sm px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider",
             state === "published" && "bg-[#3D6B63] text-white",
             state === "draft" && "bg-black/55 text-white/90 backdrop-blur",
             state === "none" && "border border-white/40 bg-black/30 text-white/80 backdrop-blur",
@@ -118,7 +118,7 @@ function StoryCard({
           {state === "published" ? "Đã xuất bản" : state === "draft" ? "Nháp" : "Chưa có kịch bản"}
         </span>
         {entry.storage === "local" && script && (
-          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-sm bg-[#D9B25C] px-2 py-0.5 text-[10.5px] font-bold text-[#111]" title="Chỉ lưu trên trình duyệt này">
+          <span className="absolute left-3 top-3 flex items-center gap-1 rounded-sm bg-[#D9B25C] px-2 py-0.5 text-[11px] font-bold text-[#111]" title="Chỉ lưu trên trình duyệt này">
             <HardDrive className="size-3" /> Trên máy này
           </span>
         )}
@@ -284,7 +284,7 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Tìm sự kiện lịch sử hoặc kịch bản…"
-            className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-9 pr-3 text-[14px] outline-none hover:border-[var(--text-primary)] focus:border-[var(--text-primary)]"
+            className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-9 pr-3 text-[14px] outline-none placeholder:text-content-subtle hover:border-[var(--text-primary)] focus:border-[var(--text-primary)]"
           />
         </label>
         <StaffFormSelect

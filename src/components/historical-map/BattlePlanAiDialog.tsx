@@ -292,7 +292,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
               // The picture fits the screen (a tall map no longer runs off it); the frame hugs it so clicks map to it.
               <div className="relative mx-auto w-fit cursor-crosshair select-none self-start border border-[var(--border-default)]" onClick={placeAt}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- any URL or data: URL the author picked */}
-                <img src={map.imageUrl} alt="Ảnh nền lược đồ" className="block max-h-[70dvh] w-auto max-w-full" draggable={false} />
+                <img referrerPolicy="no-referrer" src={map.imageUrl} alt="Ảnh nền lược đồ" className="block max-h-[70dvh] w-auto max-w-full" draggable={false} />
                 {plan.anchors.filter(a => positions[a.id]).map(a => (
                   <span key={a.id} style={{ left: `${positions[a.id].x}%`, top: `${positions[a.id].y}%` }}
                     className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-1.5 py-0.5 text-[11px] font-semibold",

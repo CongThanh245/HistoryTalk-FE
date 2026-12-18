@@ -310,7 +310,7 @@ export default function AdminAccountsPage() {
                   {u.email}
                 </p>
                 {meta.showTier && u.tierTitle && (
-                  <span className="text-[10px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
+                  <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
                     {u.tierTitle}
                   </span>
                 )}

@@ -140,7 +140,7 @@ export function UserProfileDropdown({
               {user?.email ?? "—"}
             </p>
             {roleLabel && (
-              <span className="mt-1 inline-flex w-fit items-center rounded-sm border border-[var(--border-strong)] px-1.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+              <span className="mt-1 inline-flex w-fit items-center rounded-sm border border-[var(--border-strong)] px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                 {roleLabel}
               </span>
             )}
@@ -164,7 +164,7 @@ export function UserProfileDropdown({
             {/* PRO tier label */}
             {proUser && profile?.tierTitle && (
               <span
-                className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] mt-1 px-1.5 py-0.5 rounded-sm w-fit text-white bg-accent-gold"
+                className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] mt-1 px-1.5 py-0.5 rounded-sm w-fit text-white bg-accent-gold"
               >
                 ✦ {profile.tierTitle}
               </span>

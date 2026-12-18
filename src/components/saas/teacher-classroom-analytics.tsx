@@ -208,7 +208,7 @@ function StudentTable({
               </span>
               {isQuizFallback && (
                 <span
-                  className="ml-1.5 rounded-sm bg-[var(--status-neutral-bg)] px-1.5 py-0.5 text-[10px] font-medium text-content-muted"
+                  className="ml-1.5 rounded-sm bg-[var(--status-neutral-bg)] px-1.5 py-0.5 text-[11px] font-medium text-content-muted"
                   title="Điểm quy đổi từ Quiz tự luyện (chưa có bài tập được chấm)"
                 >
                   Quiz
@@ -445,17 +445,17 @@ function KpiGrid({
             title="Câu hỏi lớp hay sai nhất"
             description="Những câu trắc nghiệm học sinh trong lớp trả lời sai nhiều nhất để thầy cô ôn tập trọng tâm."
           />
-          <div className="grid gap-2.5 md:grid-cols-2">
+          <div className="grid gap-x-8 md:grid-cols-2">
             {data.topWrongQuestions!.slice(0, 5).map((q) => (
               <div
                 key={q.questionId}
-                className="flex flex-col justify-between gap-1.5 rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] p-3 text-xs"
+                className="flex flex-col justify-between gap-1.5 border-t border-[var(--border-default)] py-3 text-xs"
               >
                 <p className="line-clamp-2 font-medium text-content-heading flex items-start gap-1.5">
                   <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-danger)]" aria-hidden="true" />
                   <span>{q.questionContent || q.questionId}</span>
                 </p>
-                <p className="flex items-center justify-between gap-2 border-t border-[var(--border-default)] pt-1.5 text-[11px] text-content-muted">
+                <p className="flex items-center justify-between gap-2 text-[11px] text-content-muted">
                   <span className="truncate">Quiz: {q.quizTitle}</span>
                   <b className="shrink-0 tabular-nums text-[var(--accent-danger)]">
                     Sai {q.wrongRate.toFixed(1)}% ({q.wrongAnswers}/{q.totalAnswers})

@@ -314,7 +314,7 @@ export function VoiceChatModal({
               }}
             >
               {character.imageUrl ? (
-                <img
+                <img referrerPolicy="no-referrer"
                   src={character.imageUrl}
                   alt={character.name}
                   className="w-full h-full object-cover"

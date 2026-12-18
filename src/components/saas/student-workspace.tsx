@@ -156,7 +156,7 @@ function MaterialsPreview() {
             <>
               <span className="relative block aspect-[4/5] overflow-hidden rounded-sm bg-[var(--bg-deep)]">
                 {/* eslint-disable-next-line @next/next/no-img-element -- teacher-provided image of any host */}
-                <img
+                <img referrerPolicy="no-referrer"
                   src={isValidUrl(item.imageUrl) ? item.imageUrl! : "/card.jpg"}
                   alt=""
                   className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"

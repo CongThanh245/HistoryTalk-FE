@@ -11,7 +11,7 @@ interface Props {
 
 function normalizeHistoricalImageUrls(raw: string): string {
   if (!raw) return "";
-  let text = raw
+  const text = raw
     .replace(/!\[([^\]]*)\]\s+\(([^)]+)\)/g, "![$1]($2)")
     .replace(
       /https?:\/\/[^\s)\]]+\/storage\/v1\/object\/public\/[^/]+\/(staging|published)\/historical-images\/([a-zA-Z0-9_.-]+)/gi,
@@ -78,7 +78,7 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ text }: Pro
       if (!src) return null;
       return (
         <span className="my-3 block">
-          <img
+          <img referrerPolicy="no-referrer"
             src={src}
             alt={alt || "Ảnh tư liệu lịch sử"}
             className="max-h-96 w-auto max-w-full rounded-md border border-[var(--card-light-border)] object-contain shadow-xs bg-black/5"

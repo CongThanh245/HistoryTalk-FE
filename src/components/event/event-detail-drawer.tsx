@@ -498,7 +498,7 @@ export function EventDetailModal({
                         >
                           <span className="block aspect-[3/4] overflow-hidden rounded-sm bg-[var(--bg-deep)]">
                             {/* eslint-disable-next-line @next/next/no-img-element -- character images come from several storage hosts */}
-                            <img
+                            <img referrerPolicy="no-referrer"
                               src={portrait}
                               alt=""
                               className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"

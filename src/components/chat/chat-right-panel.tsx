@@ -342,14 +342,14 @@ export function ChatRightPanel({
               </h3>
               {activeCharacter.side && (
                 <span
-                  className="text-[9px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-sm shrink-0 text-[var(--text-primary)] border border-border-card"
+                  className="text-[11px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-sm shrink-0 text-[var(--text-primary)] border border-border-card"
                 >
                   {activeCharacter.side}
                 </span>
               )}
             </div>
             <p
-              className="text-[10px] font-bold uppercase tracking-[0.1em] mt-0.5 leading-snug text-content-muted"
+              className="text-[11px] font-bold uppercase tracking-[0.1em] mt-0.5 leading-snug text-content-muted"
             >
               {activeCharacter.title}
             </p>
@@ -488,7 +488,7 @@ export function ChatRightPanel({
                       )}
                     >
                       <span className={cn(
-                        "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[9px] font-bold uppercase tracking-[0.08em]",
+                        "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[11px] font-bold uppercase tracking-[0.08em]",
                         session.mode === "EXAM" ? "border-[var(--text-primary)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-content-muted",
                       )}>
                         {CHAT_MODE_LABELS[session.mode === "EXAM" ? "EXAM" : "CHAT"]}
@@ -505,7 +505,7 @@ export function ChatRightPanel({
                         className="w-2.5 h-2.5 text-content-muted"
                       />
                       <span
-                        className="text-[9px] font-semibold uppercase tracking-[0.08em] text-content-muted"
+                        className="text-[11px] font-semibold uppercase tracking-[0.08em] text-content-muted"
                       >
                         {formatDate(session.lastMessageAt)} · {session.messageCount} tin
                       </span>
@@ -595,13 +595,13 @@ export function ChatRightPanel({
                       {char.name}
                     </p>
                     <p
-                      className="text-[10px] truncate mt-0.5 text-content-text"
+                      className="text-[11px] truncate mt-0.5 text-content-text"
                     >
                       {char.title}
                     </p>
                     {char.side && (
                       <span
-                        className="text-[9px] font-bold uppercase tracking-[0.1em] text-content-muted"
+                        className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted"
                       >
                         {char.side}
                       </span>
@@ -706,7 +706,7 @@ export function ChatRightPanel({
                   {doc.title}
                 </p>
                 <p
-                  className="text-[10px] mt-0.5 line-clamp-2 text-content-text"
+                  className="text-[11px] mt-0.5 line-clamp-2 text-content-text"
                 >
                   {doc.content}
                 </p>

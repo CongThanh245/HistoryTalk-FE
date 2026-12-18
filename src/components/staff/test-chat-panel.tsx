@@ -209,7 +209,7 @@ export function TestSessionControls({
 
       {open && (
         <div className="absolute right-0 top-full z-30 mt-1 w-72 overflow-hidden rounded-sm border border-[var(--text-primary)] bg-[var(--bg-main)] shadow-[var(--shadow-soft)]">
-          <p className="border-b border-[var(--border-default)] px-3 py-2 text-[10px] font-bold uppercase tracking-widest text-[var(--content-muted)]">
+          <p className="border-b border-[var(--border-default)] px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-[var(--content-muted)]">
             Phiên thử của sự kiện lịch sử này
           </p>
           <ul className="max-h-72 overflow-y-auto">
@@ -230,7 +230,7 @@ export function TestSessionControls({
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-xs font-semibold">{s.title || "Cuộc trò chuyện"}</span>
-                      <span className="block truncate text-[10px] opacity-70">
+                      <span className="block truncate text-[11px] opacity-70">
                         {CHAT_MODE_LABELS[s.mode === "EXAM" ? "EXAM" : "CHAT"]} · {s.messageCount} tin
                         {s.lastMessageAt ? ` · ${formatVietnamDateTime(s.lastMessageAt)}` : ""}
                       </span>

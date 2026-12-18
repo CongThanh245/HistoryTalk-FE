@@ -473,7 +473,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
           }}>
           {/* A native image preserves its intrinsic ratio and supports arbitrary admin URLs. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={value.imageUrl} alt={title} draggable={false} onLoad={e => {
+          <img referrerPolicy="no-referrer" src={value.imageUrl} alt={title} draggable={false} onLoad={e => {
             const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
             if (w && h) setAspect(w / h);
             setImageState({ src: value.imageUrl, status: "ready" });

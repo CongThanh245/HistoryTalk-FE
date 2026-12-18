@@ -371,7 +371,7 @@ function PointPlacer({
       onPointerLeave={() => setDragging(null)}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- crop of a remote image for point placing */}
-      <img
+      <img referrerPolicy="no-referrer"
         src={imageUrl}
         alt=""
         draggable={false}
@@ -401,7 +401,7 @@ function PointPlacer({
           style={{ ...toBox(points[marker.key]), background: marker.color }}
         />
       ))}
-      <div className="pointer-events-none absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-x-2 text-[10px] text-white/80">
+      <div className="pointer-events-none absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-x-2 text-[11px] text-white/80">
         {MARKERS.filter((m, i) => i !== 1).map((marker) => (
           <span key={marker.key} className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full" style={{ background: marker.color }} />

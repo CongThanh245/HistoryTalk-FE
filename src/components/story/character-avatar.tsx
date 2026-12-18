@@ -27,9 +27,10 @@ export function CharacterAvatar({ character, size = 24 }: { character: StoryChar
     );
   }
   return (
-    <span
-      style={{ ...style, backgroundImage: `url(${character.portraitUrl})`, backgroundColor: character.accent }}
-      className="shrink-0 rounded-full border border-[var(--border-strong)] bg-[length:260%] bg-[position:50%_14%] bg-no-repeat"
-    />
+    // An <img>, not a CSS background: only an image can leave out the referrer, which Google Drive portraits need.
+    <span style={{ ...style, backgroundColor: character.accent }} className="relative shrink-0 overflow-hidden rounded-full border border-[var(--border-strong)]">
+      {/* eslint-disable-next-line @next/next/no-img-element -- remote portrait, cropped to the face */}
+      <img referrerPolicy="no-referrer" src={character.portraitUrl} alt="" draggable={false} className="absolute left-[-80%] top-[14%] w-[260%] max-w-none -translate-y-[14%]" />
+    </span>
   );
 }
