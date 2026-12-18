@@ -1434,15 +1434,35 @@ function AssignmentQuizRunner({
   }
 
   if (failed) {
+    // The quiz was submitted but submitting the assignment failed (e.g. the network dropped between the two
+    // calls): the backend refuses a new session and asks for "Nộp lần làm trước", which submits that attempt.
+    const previousAttemptDone = failed.includes("Nộp lần làm trước");
+    const submitPreviousAttempt = () => {
+      submitAssignment
+        .mutateAsync({ id: a.assignmentId, payload: a.quizSessionId ? { quizSessionId: a.quizSessionId } : {} })
+        .then((s) => {
+          toast.success(
+            `${s.status === "LATE_SUBMITTED" ? "Đã nộp muộn" : "Đã nộp bài"}${s.score !== null ? `: ${formatScore(s.score)} / 10 điểm` : ""}`,
+          );
+          onExit();
+        })
+        .catch((e) => toast.error(apiErrorMessage(e, "Không nộp được bài. Vui lòng thử lại.")));
+    };
     return (
       <div className="space-y-4">
-        <Notice icon={Info} title="Không mở được bài kiểm tra" tone="danger">
+        <Notice icon={Info} title={previousAttemptDone ? "Bài làm chưa được nộp" : "Không mở được bài kiểm tra"} tone="danger">
           {failed}
         </Notice>
         <div className="flex gap-2">
-          <button type="button" className="btn-crimson" onClick={begin}>
-            Thử lại
-          </button>
+          {previousAttemptDone ? (
+            <button type="button" className="btn-crimson" disabled={submitAssignment.isPending} onClick={submitPreviousAttempt}>
+              Nộp lần làm trước
+            </button>
+          ) : (
+            <button type="button" className="btn-crimson" onClick={begin}>
+              Thử lại
+            </button>
+          )}
           <button type="button" className="btn-line" onClick={onExit}>
             Quay lại bài tập
           </button>
