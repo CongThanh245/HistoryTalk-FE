@@ -182,7 +182,8 @@ export function requirementText(
     return `Đạt ${min ?? 100}% độ chính xác bản đồ`;
   }
   if (type === "VISUAL_NOVEL_READING") {
-    return min != null ? `Đọc hết truyện · tối thiểu ${formatDuration(min)}` : "Đọc hết kịch bản Visual Novel";
+    // Graded on finishing the story; the backend ignores the reading time.
+    return "Đọc hết kịch bản Visual Novel";
   }
   if (min == null) return "—";
   return `Đọc tối thiểu ${formatDuration(min)}`;

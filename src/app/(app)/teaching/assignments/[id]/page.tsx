@@ -785,15 +785,15 @@ function AssignmentDetail({ id }: { id: string }) {
         open={cancelOpen}
         onOpenChange={setCancelOpen}
         variant="danger"
-        title="Xóa / Hủy bài tập?"
-        description={`Học sinh lớp ${a.className} sẽ không còn thấy “${a.title}” và không nộp được nữa. Bài tập và các phiên làm bài liên quan sẽ được chuyển vào trạng thái đã hủy/xóa mềm. Nếu chỉ muốn ngừng nhận bài mà học sinh vẫn xem được, hãy dùng “Đóng bài”.`}
-        confirmLabel="Xóa / Hủy bài tập"
-        cancelLabel="Đóng"
+        title="Hủy bài tập này?"
+        description={`Học sinh lớp ${a.className} sẽ không còn thấy “${a.title}” và không nộp được nữa. Không hoàn tác được. Nếu chỉ muốn ngừng nhận bài mà học sinh vẫn xem được, hãy dùng “Đóng bài”.`}
+        confirmLabel="Hủy bài tập"
+        cancelLabel="Giữ lại"
         isPending={cancel.isPending}
         onConfirm={() =>
           cancel.mutate(a.assignmentId, {
             onSuccess: () => {
-              toast.success("Đã xóa/hủy bài tập thành công.");
+              toast.success("Đã hủy bài tập.");
               setCancelOpen(false);
               router.push(`${ROUTES.TEACHING.ASSIGNMENTS}?classId=${encodeURIComponent(a.classroomId)}`);
             },

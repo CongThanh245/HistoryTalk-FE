@@ -429,11 +429,11 @@ export default function StaffContextsPage() {
               {showTrash ? "Thùng rác" : "Danh sách sự kiện lịch sử"}
             </h2>
             <p className="text-sm text-content-muted">
-              {isLoading ? (
+              {(showTrash ? isTrashLoading : isLoading) ? (
                 "Đang tải..."
               ) : (
                 <>
-                  {displayedItems.length} bản ghi
+                  {showTrash ? trashItems.length : displayedItems.length} sự kiện lịch sử
                   <FetchingBadge active={isFetching} />
                 </>
               )}

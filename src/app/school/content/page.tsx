@@ -79,7 +79,7 @@ const ACTION_DIALOG: Record<Action, { title: (name: string) => string; descripti
   RETURN: {
     title: (name) => `Trả lại ${name}?`,
     description: "Nội dung trở về bản nháp, học sinh không còn thấy. Giáo viên chỉnh sửa theo ghi chú rồi xuất bản lại.",
-    notePlaceholder: "Cần chỉnh sửa gì? Giáo viên sẽ thấy ghi chú này.",
+    notePlaceholder: "Bắt buộc: cần chỉnh sửa gì? Giáo viên sẽ thấy ghi chú này.",
   },
 };
 
@@ -303,6 +303,8 @@ function ContentReview() {
         title={dialog ? dialog.title(dialogName) : ""}
         description={pending?.action === "PUBLISH" ? "Học sinh của trường sẽ thấy lại nội dung này." : dialog?.description}
         confirmLabel={pending ? ACTION_META[pending.action].label : undefined}
+        // Without a note the teacher only sees the item turn into a draft, with no reason why.
+        confirmDisabled={pending?.action === "RETURN" && !note.trim()}
         onConfirm={() => {
           if (pending) void apply(pending.action, pending.targets, note.trim() || undefined);
           setPending(null);
@@ -310,7 +312,7 @@ function ContentReview() {
       >
         <StoryCascadeNotice usages={storyUsages} />
         <label className="block space-y-1.5">
-          <span className="text-xs font-semibold text-content-heading">Ghi chú cho giáo viên</span>
+          <span className="text-xs font-semibold text-content-heading">Ghi chú cho giáo viên{pending?.action === "RETURN" && " *"}</span>
           <StaffFormTextarea
             value={note}
             onChange={(e) => setNote(e.target.value)}

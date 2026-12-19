@@ -707,7 +707,8 @@ function SchoolItemPicker({
   const isMine = useIsMine();
   const all = (kind === "CONTEXT" ? local.contexts : local.characters).filter((item) => isMine(item.createdBy) === (owner === "mine"));
   const usable = all.filter((item) => usableLocal(item) && (kind !== "CONTEXT" || matchesContextFilter(item, contextFilter)));
-  const drafts = all.length - usable.length;
+  // Only unpublished items count as drafts: a published event without a battle map is not "nháp hoặc bị ẩn".
+  const drafts = all.filter((item) => !usableLocal(item) && (kind !== "CONTEXT" || matchesContextFilter(item, contextFilter))).length;
   const noun =
     kind === "CHARACTER"
       ? "nhân vật"
@@ -807,7 +808,11 @@ function SchoolQuizPicker({
     id: z.quizId,
     title: z.title,
     meta: [`${z.questions.length} câu`, z.contextTitle].filter(Boolean).join(" · "),
-    preview: { kind: "localQuiz", quiz: z },
+    preview: {
+      kind: "localQuiz",
+      quiz: z,
+      editHref: owner === "mine" ? `${ROUTES.TEACHING.LOCAL_QUIZ(z.quizId)}?returnTo=${encodeURIComponent(`${returnTo}&targetId=${z.quizId}`)}` : undefined,
+    },
   }));
   // A quiz follows who sees its context.
   const blocked: Record<string, React.ReactNode> = {};

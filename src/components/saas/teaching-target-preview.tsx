@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 import { BookOpenText, Check, ExternalLink, FileText, Loader2, Map as MapIcon, Play } from "lucide-react";
 
@@ -37,7 +38,8 @@ export type TargetPreview =
   | { kind: "local"; item: LocalItem; focus?: PreviewFocus }
   | { kind: "event"; id: string; focus?: PreviewFocus }
   | { kind: "character"; id: string }
-  | { kind: "localQuiz"; quiz: LocalQuiz }
+  /** `editHref`: only on the teacher's own quizzes. */
+  | { kind: "localQuiz"; quiz: LocalQuiz; editHref?: string }
   | { kind: "quiz"; quiz: QuizSet };
 
 export interface PreviewTarget {
@@ -107,7 +109,7 @@ function PreviewBody({ preview }: { preview: TargetPreview }) {
     case "character":
       return <CharacterPreview id={preview.id} />;
     case "localQuiz":
-      return <LocalQuizPreview quiz={preview.quiz} />;
+      return <LocalQuizPreview quiz={preview.quiz} editHref={preview.editHref} />;
     case "quiz":
       return <LibraryQuizPreview quiz={preview.quiz} />;
   }
@@ -434,9 +436,14 @@ function CharacterPreview({ id }: { id: string }) {
 }
 
 /** Bo de cua truong: giao vien xem duoc tung cau hoi. */
-function LocalQuizPreview({ quiz }: { quiz: LocalQuiz }) {
+function LocalQuizPreview({ quiz, editHref }: { quiz: LocalQuiz; editHref?: string }) {
   return (
     <>
+      {editHref && (
+        <Link href={editHref} className="archive-link text-sm">
+          Sửa hoặc xóa bộ đề này
+        </Link>
+      )}
       <Facts
         items={[
           ["Số câu", `${quiz.questions.length} câu`],

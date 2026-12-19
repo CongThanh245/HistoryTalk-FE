@@ -168,7 +168,7 @@ function SchoolsContent() {
                       <PlainHeader>Gói</PlainHeader>
                     </TableHead>
                     <TableHead className="px-3" aria-sort={ariaSort("totalSchoolTokenQuota")}>
-                      <SortHeader label="Quỹ token đã phân bổ" column="totalSchoolTokenQuota" {...sortProps} />
+                      <SortHeader label="Quỹ token đã dùng" column="totalSchoolTokenQuota" {...sortProps} />
                     </TableHead>
                     <TableHead className="hidden px-3 min-[1400px]:table-cell">
                       <PlainHeader>Liên hệ</PlainHeader>
@@ -233,7 +233,7 @@ function SchoolsContent() {
                                 <span className="text-content-muted"> / {formatNumber(pool.total)}</span>
                               </p>
                               <TokenBar used={pool.allocated} quota={pool.total} className="h-1.5" />
-                              <p className="text-[11px] text-content-muted">Còn {formatNumber(pool.unallocated)} chưa phân bổ</p>
+                              <p className="text-[11px] text-content-muted">Còn {formatNumber(pool.unallocated)}</p>
                             </div>
                           </TableCell>
                           <TableCell className="hidden px-3 py-2.5 min-[1400px]:table-cell">

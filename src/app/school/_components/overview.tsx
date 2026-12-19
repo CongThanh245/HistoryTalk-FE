@@ -57,9 +57,9 @@ export function OverviewWidgets() {
 
       {/* Cards straight under the heading, like the row above: no card-in-card frame. */}
       <section className="space-y-4">
-        <SectionHeading title="Tình hình nộp bài" description="Tổng hợp bài nộp của học sinh trên toàn trường." />
+        <SectionHeading title="Tình hình nộp bài" description="Mỗi học sinh được giao một bài tính là một lượt." />
         <StaffStatsGrid className="sm:grid-cols-2 lg:grid-cols-4">
-          <StaffStatCard label="Tổng bài nộp" value={analyticsStat(analytics.data?.assignmentStats?.totalSubmissions)} tone="muted" />
+          <StaffStatCard label="Lượt bài được giao" value={analyticsStat(analytics.data?.assignmentStats?.totalSubmissions)} tone="muted" />
           <StaffStatCard label="Hoàn thành" value={formatRate(analytics, analytics.data?.assignmentStats?.completedRate)} tone="green" />
           <StaffStatCard label="Nộp muộn" value={formatRate(analytics, analytics.data?.assignmentStats?.lateSubmittedRate)} tone="amber" />
           <StaffStatCard label="Chưa làm" value={formatRate(analytics, analytics.data?.assignmentStats?.notStartedRate)} tone="red" />

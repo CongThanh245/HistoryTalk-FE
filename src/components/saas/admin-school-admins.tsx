@@ -497,7 +497,7 @@ function confirmCopy(kind: ConfirmKind, a: ApiSchoolAdmin) {
     case "delete":
       return {
         title: "Xóa quản trị trường?",
-        description: `${a.fullName} sẽ không đăng nhập được nữa. Đây là xóa mềm: dữ liệu được giữ lại để tra cứu và tài khoản vẫn hiện trong danh sách với trạng thái Đã khóa.`,
+        description: `${a.fullName} sẽ không đăng nhập được nữa. Dữ liệu được giữ lại để tra cứu và tài khoản vẫn hiện trong danh sách với trạng thái Đã khóa.`,
         confirmLabel: "Xóa tài khoản",
         variant: "danger" as const,
       };

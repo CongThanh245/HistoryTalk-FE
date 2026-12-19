@@ -126,7 +126,7 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
       </dl>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button type="button" className="btn-crimson disabled:opacity-60" disabled={busy} onClick={() => setAction("renew")}>
+        <button type="button" className="btn-crimson disabled:opacity-60" disabled={busy || !inMay} title={inMay ? undefined : "Chỉ gia hạn được trong tháng 5"} onClick={() => setAction("renew")}>
           <RefreshCw className="h-4 w-4" aria-hidden="true" /> Gia hạn năm học tới
         </button>
         <button
@@ -152,7 +152,7 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
         onOpenChange={(o) => !o && setAction(null)}
         variant="primary"
         title={`Gia hạn ${school.name} cho năm học tới?`}
-        description={`Gói mới bắt đầu từ 01/09. ${inMay ? "" : "Máy chủ chỉ nhận gia hạn trong tháng 5."}`}
+        description="Gói mới bắt đầu từ 01/09."
         confirmLabel="Gia hạn"
         onConfirm={confirm}
       >
