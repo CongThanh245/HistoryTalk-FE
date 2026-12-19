@@ -25,7 +25,6 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
-import { answersOpenAt } from "@/features/saas/answers-open-at";
 import { Mascot } from "@/components/mascot/Mascot";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -611,7 +610,7 @@ function AssignmentDetail({
               {[
                 { icon: ListChecks, text: "Đọc câu hỏi và chọn đáp án; đổi đáp án thoải mái trước khi nộp." },
                 { icon: Send, text: "Bấm nộp khi xong. Bài được nộp cho thầy cô ngay." },
-                { icon: CheckCircle2, text: "Điểm = số câu đúng / tổng số câu × 10. Đáp án đúng của từng câu mở sau hạn nộp." },
+                { icon: CheckCircle2, text: "Điểm = số câu đúng / tổng số câu × 10, kèm đáp án đúng của từng câu." },
               ].map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
                   <Icon className="mt-1 h-4 w-4 shrink-0 text-[var(--gold-on-light)]" aria-hidden="true" />
@@ -1437,7 +1436,6 @@ function AssignmentQuizRunner({
         assignmentMode={{
           score10: completed.score10,
           isLate: completed.isLate,
-          answersOpenAt: answersOpenAt(a.deadline),
           onBackToAssignment: onExit,
         }}
       />
@@ -1599,7 +1597,6 @@ function AssignmentQuizReview({
       assignmentMode={{
         score10: a.score,
         isLate: a.submissionStatus === "LATE_SUBMITTED",
-        answersOpenAt: answersOpenAt(a.deadline),
         onBackToAssignment: onExit,
       }}
     />

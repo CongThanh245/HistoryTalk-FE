@@ -1,15 +1,7 @@
 import { describe, expect, test } from "bun:test";
-import { answersOpenAt } from "./answers-open-at";
 import { isPersonName } from "@/lib/utils/content-validation";
 import { isSymbolInYear } from "@/components/historical-map/battle-map.types";
 import { canAskForBoost } from "./school-pool";
-
-test("answers stay closed until the deadline", () => {
-  const now = Date.parse("2026-12-19T10:00:00Z");
-  expect(answersOpenAt("2026-12-20T10:00:00Z", now)?.toISOString()).toBe("2026-12-20T10:00:00.000Z");
-  expect(answersOpenAt("2026-12-19T09:59:00Z", now)).toBeNull();
-  expect(answersOpenAt(null, now)).toBeNull();
-});
 
 describe("person names", () => {
   for (const ok of ["Nguyễn Thị Minh Khai", "H'Hen Niê", "Y Ban", "Đỗ Thị Hà", "Nguyễn Thị Hà".normalize("NFD")])
