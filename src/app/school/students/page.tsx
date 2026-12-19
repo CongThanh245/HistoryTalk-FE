@@ -475,7 +475,7 @@ function StudentsContent() {
         open={!!deactivateTarget}
         onOpenChange={(o) => !o && !deactivate.isPending && setDeactivateTarget(null)}
         title="Vô hiệu hóa tài khoản học sinh?"
-        description={`${deactivateTarget?.fullName ?? ""} sẽ bị khóa đăng nhập vĩnh viễn và rời khỏi lớp hiện tại. Lịch sử học tập được giữ lại; token chưa dùng vẫn nằm trong quỹ chung của trường. Dùng khi học sinh tốt nghiệp hoặc chuyển trường.`}
+        description={`${deactivateTarget?.fullName ?? ""} sẽ không đăng nhập được nữa và rời khỏi lớp hiện tại. Bạn vẫn có thể mở khóa rồi thêm lại vào lớp. Lịch sử học tập được giữ lại; token chưa dùng vẫn nằm trong quỹ chung của trường. Dùng khi học sinh tốt nghiệp hoặc chuyển trường.`}
         confirmLabel="Vô hiệu hóa"
         variant="danger"
         isPending={deactivate.isPending}
