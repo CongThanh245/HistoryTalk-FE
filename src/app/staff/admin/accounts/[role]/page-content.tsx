@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import { ListHeader } from "@/components/commons/list-header";
 import * as React from "react";
 import { accountProfileError, normalizeMobile } from "@/lib/utils/content-validation";
@@ -181,13 +182,13 @@ export default function AdminAccountsPage() {
 
   // Derived
   const filtered = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeText(search);
     if (!q) return allUsers;
     return allUsers.filter(
       (u) =>
-        u.userName?.toLowerCase().includes(q) ||
-        u.email?.toLowerCase().includes(q) ||
-        u.fullName?.toLowerCase().includes(q)
+        normalizeText(u.userName ?? "").includes(q) ||
+        normalizeText(u.email ?? "").includes(q) ||
+        normalizeText(u.fullName ?? "").includes(q)
     );
   }, [allUsers, search]);
 

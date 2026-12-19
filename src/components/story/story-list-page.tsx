@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -231,10 +232,10 @@ export function StoryListPage({ source }: { source: StoryListSource }) {
   }, [entries]);
 
   const visible = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeText(search);
     return (entries ?? [])
       .filter((e) => filter === "all" || filterOf(e) === filter)
-      .filter((e) => !q || e.name.toLowerCase().includes(q) || e.script?.title.toLowerCase().includes(q))
+      .filter((e) => !q || normalizeText(e.name).includes(q) || normalizeText(e.script?.title ?? "").includes(q))
       // Contexts with a story first, most recently edited on top.
       .sort((a, b) => Number(!!b.script) - Number(!!a.script) || (b.script?.updatedAt ?? "").localeCompare(a.script?.updatedAt ?? ""));
   }, [entries, filter, search]);

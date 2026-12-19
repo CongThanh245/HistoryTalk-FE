@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import * as React from "react";
 import type { ColumnDef, SortingFn } from "@tanstack/react-table";
 import {
@@ -632,11 +633,11 @@ export default function StaffQuizzesPage() {
             <Field label="Sự kiện lịch sử liên kết *">
               {(() => {
                 const allContexts = contextsData?.content ?? [];
-                const q = contextSearch.trim().toLowerCase();
+                const q = normalizeText(contextSearch);
                 const filtered = q
                   ? allContexts.filter(
                     (c) =>
-                      c.title.toLowerCase().includes(q) ||
+                      normalizeText(c.title).includes(q) ||
                       c.id.toLowerCase().includes(q),
                   )
                   : allContexts;

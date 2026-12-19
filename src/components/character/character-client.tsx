@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { ChevronRight, LayoutGrid, List } from "lucide-react";
 import { EraFilter } from "@/components/commons/era-filter";
 import { SearchInput } from "@/components/commons/search-input";
+import { normalizeText } from "@/lib/utils/normalize-text";
 import { useQuery } from "@tanstack/react-query";
 import {
   characterService,
@@ -43,7 +44,15 @@ function useCharacters(era: EventEra, search: string, page: number) {
 
   return useQuery({
     queryKey: queryKeys.characters.list(params), // ← đổi
-    queryFn: () => characterService.getAll(params), // ← đổi
+    queryFn: async () => {
+      const res = await characterService.getAll(params);
+      if (!params.search || res.content.length || page > 1) return res;
+      // The API matches accents exactly; "ngo quyen" falls back to comparing names without them.
+      const q = normalizeText(params.search);
+      const all = await characterService.getAll({ ...params, search: undefined, limit: 100 });
+      const content = all.content.filter((c) => normalizeText(`${c.name} ${c.title ?? ""}`).includes(q));
+      return { ...all, content, totalElements: content.length, totalPages: 1 };
+    },
     staleTime: 1000,
     refetchOnMount: true,
     refetchOnWindowFocus: true,

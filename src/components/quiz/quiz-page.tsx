@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import React, { useEffect, useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { History, ListChecks, Search } from "lucide-react";
@@ -84,13 +85,13 @@ export function QuizPageClient() {
   );
 
   const filteredQuizzes = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    const keyword = normalizeText(search);
 
     return allQuizzes.filter((q) => {
       const matchSearch =
         !keyword ||
-        q.title.toLowerCase().includes(keyword) ||
-        q.contextTitle?.toLowerCase().includes(keyword);
+        normalizeText(q.title).includes(keyword) ||
+        normalizeText(q.contextTitle ?? "").includes(keyword);
       const matchEra = selectedEra === "ALL" || q.era === selectedEra;
       const matchContext =
         selectedContext === ALL_CONTEXTS || q.contextId === selectedContext;

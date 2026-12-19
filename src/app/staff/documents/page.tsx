@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import * as React from "react";
 import { documentError } from "@/lib/utils/content-validation";
 import type { ColumnDef } from "@tanstack/react-table";
@@ -397,14 +398,13 @@ export default function StaffDocumentsPage() {
       new Map(
         rows.map((row) => [
           row.key,
-          [
+          normalizeText([
             row.document.title ?? "",
             row.ownerName,
             ...row.linkedCharacters.map((character) => character.name),
             row.document.content ?? "",
           ]
-            .join("\n")
-            .toLowerCase(),
+            .join("\n")),
         ]),
       ),
     [rows],
@@ -414,7 +414,7 @@ export default function StaffDocumentsPage() {
   const deferredSearch = React.useDeferredValue(search);
 
   const filteredRows = React.useMemo(() => {
-    const q = deferredSearch.trim().toLowerCase();
+    const q = normalizeText(deferredSearch);
 
     return rows.filter((row) => {
       if (filter !== "all" && row.ownerType !== filter) return false;

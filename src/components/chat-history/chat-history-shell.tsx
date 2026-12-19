@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useChatHistory, useDeleteSession } from "@/features/chat/hooks";
@@ -24,7 +25,7 @@ export function ChatHistoryShell() {
   const deleteSession = useDeleteSession();
 
   const filtered = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    const keyword = normalizeText(search);
     if (!keyword) return allGroups;
 
     return allGroups
@@ -32,9 +33,9 @@ export function ChatHistoryShell() {
         ...group,
         sessions: group.sessions.filter(
           (session) =>
-            session.characterName.toLowerCase().includes(keyword) ||
-            group.contextName.toLowerCase().includes(keyword) ||
-            session.lastMessage.toLowerCase().includes(keyword),
+            normalizeText(session.characterName).includes(keyword) ||
+            normalizeText(group.contextName).includes(keyword) ||
+            normalizeText(session.lastMessage).includes(keyword),
         ),
       }))
       .filter((group) => group.sessions.length > 0);

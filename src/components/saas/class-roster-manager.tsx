@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import * as React from "react";
 import { useQueries } from "@tanstack/react-query";
 import { AlertCircle, ArrowRightLeft, ChevronLeft, ChevronRight, Download, FileSpreadsheet, FileUp, Gift, KeyRound, RefreshCw, UserMinus, UserPlus, Users, X } from "lucide-react";
@@ -447,10 +448,10 @@ function AddStudentsDialog({ classId, open, onOpenChange }: { classId: string; o
     [candidates],
   );
   const filteredCandidates = React.useMemo(() => {
-    const q = oldClassSearch.trim().toLowerCase();
+    const q = normalizeText(oldClassSearch);
     if (!q) return candidates;
     return candidates.filter((c) =>
-      [c.fullName, c.studentCode, c.email, c.userName].some((v) => v?.toLowerCase().includes(q)),
+      [c.fullName, c.studentCode, c.email, c.userName].some((v) => normalizeText(v ?? "").includes(q)),
     );
   }, [candidates, oldClassSearch]);
 

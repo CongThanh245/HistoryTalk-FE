@@ -40,10 +40,13 @@ export default async function CharactersPage({
     ...(era !== "all" && { era: era.toUpperCase() as EventEraBackend }),
     ...(search && { search }),
   };
-  await queryClient.prefetchQuery({
-    queryKey: queryKeys.characters.list(params),
-    queryFn: () => characterServerService.getAll(params),
-  });
+  // A search runs on the client, where names without accents are matched too.
+  if (!search) {
+    await queryClient.prefetchQuery({
+      queryKey: queryKeys.characters.list(params),
+      queryFn: () => characterServerService.getAll(params),
+    });
+  }
 
   return (
     <div className="space-y-6 lg:space-y-8 py-6 lg:py-8">

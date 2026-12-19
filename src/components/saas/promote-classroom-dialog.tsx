@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import * as React from "react";
 import Link from "next/link";
 import { AlertCircle, ArrowRight, ArrowUpRight, Loader2, Plus, Users } from "lucide-react";
@@ -237,10 +238,10 @@ export function PromoteClassroomDialog({
     [candidates],
   );
   const filteredCandidates = React.useMemo(() => {
-    const q = studentSearch.trim().toLowerCase();
+    const q = normalizeText(studentSearch);
     if (!q) return candidates;
     return candidates.filter((c) =>
-      [c.fullName, c.studentCode, c.email, c.userName].some((v) => v?.toLowerCase().includes(q)),
+      [c.fullName, c.studentCode, c.email, c.userName].some((v) => normalizeText(v ?? "").includes(q)),
     );
   }, [candidates, studentSearch]);
 

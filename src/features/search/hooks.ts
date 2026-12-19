@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import { useQuery } from "@tanstack/react-query";
 import { useState, useCallback, useEffect } from "react";
 import { characterService } from "@/services/character.service";
@@ -32,11 +33,12 @@ export function useSearchSuggestions() {
     queryKey: ["search", "characters", debouncedQuery],
     queryFn: async () => {
       if (!debouncedQuery.trim()) return [];
-      const res = await characterService.getAll({
-        search: debouncedQuery,
-        limit: 5,
-      });
-      return res.content;
+      const res = await characterService.getAll({ search: debouncedQuery, limit: 5 });
+      if (res.content.length) return res.content;
+      // The API matches accents exactly; "ngo quyen" falls back to comparing names without them.
+      const q = normalizeText(debouncedQuery);
+      const all = await characterService.getAll({ limit: 100 });
+      return all.content.filter((c) => normalizeText(c.name).includes(q)).slice(0, 5);
     },
     enabled: debouncedQuery.length >= 2,
     staleTime: 1000 * 60,
@@ -46,11 +48,11 @@ export function useSearchSuggestions() {
     queryKey: ["search", "events", debouncedQuery],
     queryFn: async () => {
       if (!debouncedQuery.trim()) return [];
-      const res = await eventService.getAllClient({
-        search: debouncedQuery,
-        limit: 5,
-      });
-      return res.content;
+      const res = await eventService.getAllClient({ search: debouncedQuery, limit: 5 });
+      if (res.content.length) return res.content;
+      const q = normalizeText(debouncedQuery);
+      const all = await eventService.getAllClient({ limit: 100 });
+      return all.content.filter((e) => normalizeText(e.title).includes(q)).slice(0, 5);
     },
     enabled: debouncedQuery.length >= 2,
     staleTime: 1000 * 60,

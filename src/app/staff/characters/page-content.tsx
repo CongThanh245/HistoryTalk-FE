@@ -1,5 +1,6 @@
 ﻿"use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import * as React from "react";
 import { Users } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -76,13 +77,13 @@ export default function StaffCharactersPage() {
   );
 
   const items = React.useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeText(search);
     if (!q) return activeItems;
     return activeItems.filter(
       (x) =>
-        x.name.toLowerCase().includes(q) ||
-        x.title?.toLowerCase().includes(q) ||
-        x.contexts?.some((context) => context.name.toLowerCase().includes(q)),
+        normalizeText(x.name).includes(q) ||
+        normalizeText(x.title ?? "").includes(q) ||
+        x.contexts?.some((context) => normalizeText(context.name).includes(q)),
     );
   }, [activeItems, search]);
 
@@ -144,11 +145,11 @@ export default function StaffCharactersPage() {
               {showTrash ? "Thùng rác nhân vật" : "Danh sách nhân vật"}
             </h2>
             <p className="text-sm" style={{ color: "var(--content-muted)" }}>
-              {isLoading ? (
+              {(showTrash ? isTrashLoading : isLoading) ? (
                 "Đang tải..."
               ) : (
                 <>
-                  {filteredItems.length} nhân vật
+                  {showTrash ? trashItems.length : filteredItems.length} nhân vật
                   <FetchingBadge active={isFetching} />
                 </>
               )}

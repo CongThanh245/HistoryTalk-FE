@@ -1,5 +1,6 @@
 "use client";
 
+import { normalizeText } from "@/lib/utils/normalize-text";
 import React, { useMemo, useState } from "react";
 import { Search } from "lucide-react";
 import type { QuizSet } from "@/services/quiz.service";
@@ -19,13 +20,13 @@ export function QuizSidebar({
   const [search, setSearch] = useState("");
 
   const filtered = useMemo(() => {
-    const keyword = search.trim().toLowerCase();
+    const keyword = normalizeText(search);
     if (!keyword) return quizzes;
 
     return quizzes.filter(
       (q) =>
-        q.title.toLowerCase().includes(keyword) ||
-        q.contextTitle?.toLowerCase().includes(keyword),
+        normalizeText(q.title).includes(keyword) ||
+        normalizeText(q.contextTitle ?? "").includes(keyword),
     );
   }, [quizzes, search]);
 
