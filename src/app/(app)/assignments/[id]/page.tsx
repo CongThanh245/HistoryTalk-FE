@@ -1052,10 +1052,10 @@ function AssignmentActions({
         <span className="block rounded-sm border border-[var(--accent-gold)] bg-[var(--gold-leaf-bg)] px-2.5 py-2 text-[12.5px] font-medium text-content-heading">
           Chỉ còn ít thời gian tới hạn nộp ({formatDateTime(a.deadline)}). Bạn vẫn được làm đủ {Math.round(limitSecs / 60)} phút, nhưng nếu nộp sau hạn chót hệ thống sẽ ghi nhận là <strong>Nộp muộn</strong>.
         </span>
-        <span className="block">Mỗi học sinh chỉ có 1 lượt làm bài chính thức; thoát giữa chừng sẽ tự động nộp bài.</span>
+        <span className="block">Chỉ có 1 lượt làm bài. Thoát bài là nộp luôn; đóng trang thì đồng hồ vẫn chạy, quá giờ mà chưa nộp thì bài tính 0 điểm.</span>
       </span>
     ) : (
-      "Mỗi học sinh chỉ có 1 lượt làm bài chính thức. Hết giờ hoặc thoát giữa chừng hệ thống sẽ tự động nộp bài."
+      "Chỉ có 1 lượt làm bài. Thoát bài là nộp luôn; đóng trang thì đồng hồ vẫn chạy, quá giờ mà chưa nộp thì bài tính 0 điểm."
     );
   } else if (type === "AI_CHAT_ROLEPLAY") {
     const chat = evidence.data?.chat;

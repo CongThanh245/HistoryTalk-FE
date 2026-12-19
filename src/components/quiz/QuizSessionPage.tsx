@@ -89,6 +89,7 @@ export function QuizSessionPage({
   );
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [exitConfirmOpen, setExitConfirmOpen] = useState(false);
+  const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   // Cau nguoi dung tu danh dau de quay lai xem truoc khi nop bai (khong gui len server).
   const [flagged, setFlagged] = useState<Set<string>>(
     () => new Set(initialFlagged ?? []),
@@ -300,6 +301,11 @@ export function QuizSessionPage({
   );
 
   const handleSubmit = () => {
+    // The official test has one attempt: a stray click with questions left must not turn in a 0 for good.
+    if (assignmentMode && !allAnswered && !submittedRef.current) {
+      setSubmitConfirmOpen(true);
+      return;
+    }
     void submitOnce(answersRef.current, computeElapsed());
   };
 
@@ -354,6 +360,20 @@ export function QuizSessionPage({
   );
 
   const exitConfirmDialog = assignmentMode ? (
+    <>
+    <ConfirmDialog
+      open={submitConfirmOpen}
+      onOpenChange={setSubmitConfirmOpen}
+      variant="warning"
+      title={`Còn ${questions.length - answeredCount} câu chưa trả lời`}
+      description="Câu chưa trả lời tính 0 điểm. Bài kiểm tra chỉ có 1 lượt, nộp rồi không làm lại được."
+      cancelLabel="Làm tiếp"
+      confirmLabel="Vẫn nộp bài"
+      onConfirm={() => {
+        setSubmitConfirmOpen(false);
+        void submitOnce(answersRef.current, computeElapsed());
+      }}
+    />
     <ConfirmDialog
       open={exitConfirmOpen}
       onOpenChange={setExitConfirmOpen}
@@ -364,6 +384,7 @@ export function QuizSessionPage({
       confirmLabel="Thoát & Nộp bài ngay"
       onConfirm={handleConfirmExitAndSubmit}
     />
+    </>
   ) : null;
 
   const questionList = (

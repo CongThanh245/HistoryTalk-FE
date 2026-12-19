@@ -234,7 +234,11 @@ function AssignmentsBoard() {
           <EmptyState
             icon={active.icon}
             title={active.emptyTitle}
-            description={active.empty}
+            description={
+              tab === "TODO" && counts.OVERDUE > 0
+                ? `Bạn còn ${counts.OVERDUE} bài quá hạn chưa nộp. Xem ở mục “Quá hạn”.`
+                : active.empty
+            }
             size="sm"
           />
         ) : (
