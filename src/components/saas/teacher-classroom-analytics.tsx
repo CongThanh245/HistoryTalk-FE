@@ -34,15 +34,9 @@ function score10Class(score: number) {
   return "text-accent-danger";
 }
 
-/** Unified 10-point score for a student: prefers classroom graded assignments, falls back to quiz percentage / 10. */
+/** Average of graded classroom assignments, the same rule School Admin sees. Self-study quizzes are not class grades. */
 function studentScore10(s: TeacherClassroomStudent): number | null {
-  if ((s.scoredAssignmentsCount ?? 0) > 0 && s.avgAssignmentScore != null) {
-    return s.avgAssignmentScore;
-  }
-  if (s.quizzesAttempted > 0) {
-    return s.averageScorePercentage / 10;
-  }
-  return null;
+  return (s.scoredAssignmentsCount ?? 0) > 0 ? (s.avgAssignmentScore ?? null) : null;
 }
 
 function isStudentInactive(s: TeacherClassroomStudent): boolean {
@@ -200,20 +194,9 @@ function StudentTable({
           const s = row.original;
           const score = studentScore10(s);
           if (score == null) return <span className="text-content-muted">—</span>;
-          const isQuizFallback = (s.scoredAssignmentsCount ?? 0) === 0 && s.quizzesAttempted > 0;
           return (
-            <span className="inline-flex items-center">
-              <span className={`font-semibold tabular-nums ${score10Class(score)}`}>
-                {score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
-              </span>
-              {isQuizFallback && (
-                <span
-                  className="ml-1.5 rounded-sm bg-[var(--status-neutral-bg)] px-1.5 py-0.5 text-[11px] font-medium text-content-muted"
-                  title="Điểm quy đổi từ Quiz tự luyện (chưa có bài tập được chấm)"
-                >
-                  Quiz
-                </span>
-              )}
+            <span className={`font-semibold tabular-nums ${score10Class(score)}`}>
+              {score.toLocaleString("vi-VN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
             </span>
           );
         },

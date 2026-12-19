@@ -36,6 +36,11 @@ export function poolLevel(total: number, remaining: number): PoolLevel {
 export const isSchoolPoolShortError = (error: unknown) =>
   /quỹ token chung của trường không đủ/i.test(tokenApiErrorMessage(error, ""));
 
+/** A student may ask for more only once at least 80% of today's limit is used (or the school pool is empty). */
+export const BOOST_MIN_USED_RATIO = 0.8;
+export const canAskForBoost = (quota: TodayQuota) =>
+  isSchoolPoolEmptyForStudent(quota) || quota.quota <= 0 || quota.used >= quota.quota * BOOST_MIN_USED_RATIO;
+
 /**
  * A student's usable tokens are min(today's limit left, school pool). Limit left but nothing usable means the
  * school pool is empty, so asking the teacher for more cannot help.

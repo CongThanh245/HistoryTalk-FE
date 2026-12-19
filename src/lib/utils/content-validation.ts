@@ -284,11 +284,16 @@ export function documentError(title: string, content: string): string | null {
 const MOBILE_PATTERN = /^(?:\+84|0)(?:3[2-9]|5[6-9]|7[0-9]|8[1-9]|9[0-9])\d{7}$/;
 export const normalizeMobile = (v: string) => v.replace(/[\s.()-]/g, "");
 
+/** A person's name: letters of any language, spaces, dots, apostrophes and hyphens. Rejects "123" or "@@@". */
+export const isPersonName = (v: string) => /^\p{L}[\p{L}\p{M}\s.'’-]*$/u.test(v.trim());
+export const PERSON_NAME_ERROR = "Họ tên chỉ gồm chữ cái, không chứa số hoặc ký hiệu";
+
 /** Account fields shared by "Hồ sơ" and the System Admin form. Returns the first problem, or null. */
 export function accountProfileError(v: { userName?: string | null; fullName?: string | null; phoneNumber?: string | null; address?: string | null }, maxUserName = 100): string | null {
   const userName = (v.userName ?? "").trim().length;
   if (userName < 3 || userName > maxUserName) return `Tên người dùng từ 3 đến ${maxUserName} ký tự.`;
   if ((v.fullName ?? "").trim().length > 150) return "Họ và tên tối đa 150 ký tự.";
+  if ((v.fullName ?? "").trim() && !isPersonName(v.fullName!)) return `${PERSON_NAME_ERROR}.`;
   const phone = normalizeMobile(v.phoneNumber ?? "");
   if (phone && !MOBILE_PATTERN.test(phone)) return "Số điện thoại không hợp lệ, ví dụ 0901234567.";
   if ((v.address ?? "").trim().length > 500) return "Địa chỉ tối đa 500 ký tự.";

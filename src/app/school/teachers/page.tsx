@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { KeyRound, LockKeyhole, LockKeyholeOpen, Pencil, Plus, Trash2, Users } from "lucide-react";
+import { KeyRound, LockKeyhole, LockKeyholeOpen, Pencil, Plus, Users } from "lucide-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -83,13 +83,12 @@ function TeachersContent() {
   const teachers = useApiTeachers(params);
   const quota = useApiTokenQuota();
   const setActive = useSetApiTeacherActive();
-  const { remove, resetPassword } = useTeacherMutations();
+  const { resetPassword } = useTeacherMutations();
 
   const [createOpen, setCreateOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<ApiTeacher | null>(null);
   const [lockTarget, setLockTarget] = React.useState<ApiTeacher | null>(null);
   const [resetTarget, setResetTarget] = React.useState<ApiTeacher | null>(null);
-  const [deleteTarget, setDeleteTarget] = React.useState<ApiTeacher | null>(null);
   const [bulkLock, setBulkLock] = React.useState(false);
   const [bulkRunning, setBulkRunning] = React.useState(false);
   const [credentials, setCredentials] = React.useState<{ title: string; records: CredentialRecord[] } | null>(null);
@@ -143,18 +142,6 @@ function TeachersContent() {
       onError: (error) => {
         setResetTarget(null);
         toast.error(apiErrorMessage(error, "Không đặt lại được mật khẩu. Vui lòng thử lại."));
-      },
-    });
-
-  const doDelete = (t: ApiTeacher) =>
-    remove.mutate(t.uid, {
-      onSuccess: () => {
-        setDeleteTarget(null);
-        toast.success(`Đã xóa tài khoản giáo viên ${t.fullName}`);
-      },
-      onError: (error) => {
-        setDeleteTarget(null);
-        toast.error(apiErrorMessage(error, "Không xóa được tài khoản. Vui lòng thử lại."));
       },
     });
 
@@ -303,8 +290,6 @@ function TeachersContent() {
                                       onSelect: () => setActive.mutate({ id: t.uid, active: true }),
                                       separated: true,
                                     },
-                                // Delete = lock on the backend (both set deletedAt): no-op for an already-locked account.
-                                t.active && { label: "Xóa tài khoản", icon: Trash2, tone: "danger", onSelect: () => setDeleteTarget(t) },
                               ]}
                             />
                           </TableCell>
@@ -383,17 +368,6 @@ function TeachersContent() {
         variant="warning"
         isPending={resetPassword.isPending}
         onConfirm={() => resetTarget && doReset(resetTarget)}
-      />
-
-      <ConfirmDialog
-        open={!!deleteTarget}
-        onOpenChange={(o) => !o && !remove.isPending && setDeleteTarget(null)}
-        title="Xóa tài khoản giáo viên?"
-        description={`${deleteTarget?.fullName ?? ""} sẽ bị vô hiệu hóa và không đăng nhập được. Hiện máy chủ xử lý xóa giống khóa: tài khoản vẫn hiện trong danh sách ở trạng thái “Đã khóa” và có thể mở khóa lại.`}
-        confirmLabel="Xóa tài khoản"
-        variant="danger"
-        isPending={remove.isPending}
-        onConfirm={() => deleteTarget && doDelete(deleteTarget)}
       />
 
       <CredentialsDialog

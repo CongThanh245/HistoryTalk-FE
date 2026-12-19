@@ -4,6 +4,10 @@ import React, { useMemo, useState } from "react";
 import { CalendarDays, CheckCircle2, Clock3, Eye, Minus, RotateCcw, TrendingDown, TrendingUp, XCircle } from "lucide-react";
 import { useQuizSessionDetail } from "@/features/quiz/hooks";
 import type { QuizResult } from "@/services/quiz.service";
+import { useMyAssignments } from "@/features/saas/hooks-assignment-api";
+import { answersOpenAt } from "@/features/saas/answers-open-at";
+import { useAuthStore } from "@/store/auth.store";
+import { AnswersLockedNotice } from "./answers-locked-notice";
 import { QuestionAnswerReview } from "./QuestionAnswerReview";
 import { cn } from "@/lib/utils/cn";
 import { Mascot } from "@/components/mascot/Mascot";
@@ -105,6 +109,13 @@ export function QuizHistoryView({
   const selectedResult = useMemo(
     () => results.find((item) => item.sessionId === selectedSessionId),
     [results, selectedSessionId],
+  );
+  // Assigned tests land in this history too: keep their answers closed until the class deadline.
+  const isSchoolStudent = useAuthStore((s) => s.user?.role === "SCHOOL_STUDENT");
+  const assignments = useMyAssignments({ page: 0, size: 100 }, isSchoolStudent && !!selectedSessionId);
+  const checkingLock = isSchoolStudent && assignments.isPending;
+  const lockedUntil = answersOpenAt(
+    assignments.data?.items.find((a) => a.quizSessionId && a.quizSessionId === selectedSessionId)?.deadline,
   );
 
   return (
@@ -252,6 +263,12 @@ export function QuizHistoryView({
                   </div>
                 </div>
 
+                {checkingLock ? (
+                  <p className="text-sm text-content-muted">Đang tải đáp án...</p>
+                ) : lockedUntil ? (
+                  <AnswersLockedNotice openAt={lockedUntil} />
+                ) : (
+                <>
                 {(() => {
                   const wrongCount = detail.questions.filter((q) => !q.correct).length;
                   return wrongCount > 0 ? (
@@ -335,6 +352,8 @@ export function QuizHistoryView({
                     );
                   })}
                 </div>
+                </>
+                )}
               </>
             ) : selectedResult ? (
               <p className="py-8 text-center text-sm text-content-muted">

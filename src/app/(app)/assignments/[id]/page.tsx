@@ -25,6 +25,7 @@ import {
   Sparkles,
   UsersRound,
 } from "lucide-react";
+import { answersOpenAt } from "@/features/saas/answers-open-at";
 import { Mascot } from "@/components/mascot/Mascot";
 import { toast } from "sonner";
 import { useConfirm } from "@/components/commons/use-confirm";
@@ -610,7 +611,7 @@ function AssignmentDetail({
               {[
                 { icon: ListChecks, text: "Đọc câu hỏi và chọn đáp án; đổi đáp án thoải mái trước khi nộp." },
                 { icon: Send, text: "Bấm nộp khi xong. Bài được nộp cho thầy cô ngay." },
-                { icon: CheckCircle2, text: "Điểm = số câu đúng / tổng số câu × 10, kèm đáp án đúng của từng câu." },
+                { icon: CheckCircle2, text: "Điểm = số câu đúng / tổng số câu × 10. Đáp án đúng của từng câu mở sau hạn nộp." },
               ].map(({ icon: Icon, text }) => (
                 <li key={text} className="flex items-start gap-2.5 text-sm leading-6 text-[var(--text-secondary)]">
                   <Icon className="mt-1 h-4 w-4 shrink-0 text-[var(--gold-on-light)]" aria-hidden="true" />
@@ -695,6 +696,7 @@ function AssignmentDetail({
             mode="practice"
             initialValue={toPracticeMap(gradableBattleMap, { story: true })}
             title={modalEvent?.title ?? a.title}
+            year={modalEvent?.year}
             draftId={`assignment-map:${a.assignmentId}`}
             onClose={() => setMapChallengeOpen(false)}
             onSave={submitBattleMapAttempt}
@@ -1313,6 +1315,14 @@ function AssignmentQuizRunner({
           } catch {
             // ignore
           }
+          // F5 only: the page was gone for the reload itself, nobody left the test.
+          const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming | undefined;
+          if (
+            nav?.type === "reload" &&
+            savedLeftAtMs !== null &&
+            performance.timeOrigin - savedLeftAtMs <= 2_000 &&
+            now - performance.timeOrigin <= 20_000
+          ) return;
           const leftAtMs = savedLeftAtMs ?? now - 3000;
           const awayDurationMs = Math.max(2500, now - leftAtMs);
           void assignmentService
@@ -1427,6 +1437,7 @@ function AssignmentQuizRunner({
         assignmentMode={{
           score10: completed.score10,
           isLate: completed.isLate,
+          answersOpenAt: answersOpenAt(a.deadline),
           onBackToAssignment: onExit,
         }}
       />
@@ -1588,6 +1599,7 @@ function AssignmentQuizReview({
       assignmentMode={{
         score10: a.score,
         isLate: a.submissionStatus === "LATE_SUBMITTED",
+        answersOpenAt: answersOpenAt(a.deadline),
         onBackToAssignment: onExit,
       }}
     />

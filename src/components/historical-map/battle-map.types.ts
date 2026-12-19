@@ -21,6 +21,11 @@ export const SYMBOL_GROUPS: { title: string; types: BattleSymbolType[] }[] = [
   { title: "Diễn biến", types: ["clash", "victory", "destroyed", "step", "label"] },
 ];
 
+/** First year a force can appear on a map of Vietnamese history: cannon from the late Trần, armour and air force from the 20th century. */
+const SYMBOL_FROM_YEAR: Partial<Record<BattleSymbolType, number>> = { artillery: 1390, armor: 1914, airforce: 1914 };
+/** Whether the tool is offered for a battle of that year. Unknown year (undefined or 0) offers everything. */
+export const isSymbolInYear = (type: BattleSymbolType, year?: number) => !year || year >= (SYMBOL_FROM_YEAR[type] ?? -Infinity);
+
 /**
  * `label` meaning by type: "label" → text drawn on the map; "step" → number in the circle;
  * every other type → legend note (shown in the legend card and on hover, not drawn on the map).

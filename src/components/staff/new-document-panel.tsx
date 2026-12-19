@@ -252,7 +252,7 @@ export function NewDocumentPanel({
       setExtracted(result);
       setExtractedWithImages(shouldExtractImages);
       setContent(result.rawText);
-      setTitle((current) => current.trim() || picked.name.replace(/\.pdf$/i, ""));
+      setTitle((current) => current.trim() || picked.name.replace(/\.pdf$/i, "").replace(/_+/g, " ").trim());
       setPdfPhase("review");
       if (previous?.previewUrl) {
         const oldUrl = previous.previewUrl;

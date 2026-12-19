@@ -1,5 +1,6 @@
 "use client";
 
+import { isPersonName, PERSON_NAME_ERROR } from "@/lib/utils/content-validation";
 import * as React from "react";
 import { AlertTriangle, Info, RotateCcw } from "lucide-react";
 
@@ -100,7 +101,7 @@ export const compactPhone = (v: string) => v.replace(/[\s.()-]/g, "");
 export function adminAccountErrors(v: AdminAccountValues): Record<AdminFormField, string | null> {
   const name = v.fullName.trim();
   return {
-    fullName: !name ? "Nhập họ và tên" : name.length < 2 || name.length > 150 ? "Họ và tên từ 2 đến 150 ký tự" : null,
+    fullName: !name ? "Nhập họ và tên" : name.length < 2 || name.length > 150 ? "Họ và tên từ 2 đến 150 ký tự" : !isPersonName(name) ? PERSON_NAME_ERROR : null,
     email: isValidEmail(v.email) ? null : "Email không hợp lệ",
     phoneNumber: v.phoneNumber.trim() && !LOOSE_PHONE_PATTERN.test(v.phoneNumber.trim()) ? "Số điện thoại không hợp lệ" : null,
   };

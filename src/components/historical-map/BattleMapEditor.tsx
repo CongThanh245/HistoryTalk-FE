@@ -10,7 +10,7 @@ import { BattleMapCanvas, SymbolGlyph, type SymbolView } from "./BattleMapCanvas
 import { BattlePreview } from "./BattlePreview";
 import { BattlePlanAiDialog, type BattlePlanAiStatus } from "./BattlePlanAiDialog";
 import {
-  autoEffect, defaultLineWeight, defaultSymbolSize, isBattleMap, isLineSymbol, isNoteSymbol, moveSymbol, PHASE_NARRATION_MAX, SYMBOL_EFFECTS, SYMBOL_GROUPS, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, withPoints,
+  autoEffect, defaultLineWeight, defaultSymbolSize, isBattleMap, isLineSymbol, isNoteSymbol, isSymbolInYear, moveSymbol, PHASE_NARRATION_MAX, SYMBOL_EFFECTS, SYMBOL_GROUPS, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, withPoints,
   type BattleMap, type BattlePhase, type BattleSymbol, type BattleSymbolType, type MapPoint, type SymbolEffect,
 } from "./battle-map.types";
 import { LINE_WEIGHT_MAX, LINE_WEIGHT_MIN } from "./battle-path";
@@ -85,8 +85,10 @@ export interface BattleMapAssignmentCompareConfig {
   onCompare: (map: BattleMap) => Promise<void>;
 }
 
-export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, aiContextId, assignmentCompare }: {
+export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, aiContextId, assignmentCompare, year }: {
   initialValue: BattleMap; title: string; onClose: () => void;
+  /** Year of the battle: forces that did not exist yet are not offered. */
+  year?: number;
   /** Identifies the map for the unsaved draft kept in this browser (e.g. the event id); omit to keep no draft. */
   draftId?: string;
   /** Publishes the map to the server; rejects when the save failed. In practice mode: compares or submits the drawing. */
@@ -863,7 +865,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               {SYMBOL_GROUPS.map((group, i) => <div className={styles.group} key={group.title} data-tour={i === 0 ? "practice-tools" : undefined}>
                 <h2>{group.title}</h2>
                 <div className={styles.tools} style={{ color: activeFaction?.color }}>
-                  {group.types.map(type => <button key={type} type="button" disabled={!canDraw} draggable={canDraw} aria-pressed={placingType === type}
+                  {group.types.filter(type => isSymbolInYear(type, year) || initialValue.symbols.some(s => s.type === type)).map(type => <button key={type} type="button" disabled={!canDraw} draggable={canDraw} aria-pressed={placingType === type}
                     className={cn(placingType === type && styles.toolActive)} data-locked={placingType === type && toolLocked || undefined}
                     title={`${SYMBOL_LABELS[type]}${KEY_OF[type] ? ` (phím ${KEY_OF[type]})` : ""} · bấm đúp để đặt liên tục`}
                     onDragStart={e => { e.dataTransfer.setData("application/x-battle-symbol", type); e.dataTransfer.effectAllowed = "copy"; }}

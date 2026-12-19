@@ -234,7 +234,7 @@ export function BattleDetailView({
       key={practiceRun}
       mode="practice"
       initialValue={toPracticeMap(battleMap, { story: true })}
-      title={event.title}
+      title={event.title} year={event.year}
       draftId={practiceDraftId}
       onClose={closePractice}
       onSave={comparePractice}
@@ -257,7 +257,7 @@ export function BattleDetailView({
   if (sketchMap) return createPortal(<BattleMapEditor
     mode="sketch"
     initialValue={toPracticeMap(battleMap)}
-    title={event.title}
+    title={event.title} year={event.year}
     draftId={`sketch:${event.id}`}
     onClose={() => onClosePractice?.()}
     onSave={async () => { /* nothing to save: the sheet lives in the browser draft */ }}
@@ -266,7 +266,7 @@ export function BattleDetailView({
   if (editingMap) return createPortal(<BattleMapEditor
     key={pin?.pinId ?? "no-pin"}
     initialValue={savedMap ?? event.battleMap ?? legacyDraft ?? emptyBattleMap()}
-    title={event.title}
+    title={event.title} year={event.year}
     draftId={`event:${event.id}`}
     aiContextId={event.id}
     onClose={onCloseEditor}

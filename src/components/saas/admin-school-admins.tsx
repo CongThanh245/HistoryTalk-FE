@@ -1,5 +1,6 @@
 "use client";
 
+import { isPersonName, PERSON_NAME_ERROR } from "@/lib/utils/content-validation";
 import * as React from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
@@ -14,7 +15,6 @@ import {
   MoreHorizontal,
   Pencil,
   Plus,
-  Trash2,
   Unlock,
   UserCog,
   type LucideIcon,
@@ -73,13 +73,13 @@ import { cn } from "@/lib/utils/cn";
 /**
  * "Quản trị trường" tab of the System Admin school detail page: the school's School Admin accounts
  * (`GET /admin/schools/{id}/school-admins`, server-side search / filter / sort / paging) with create, edit,
- * lock / unlock, reset password and delete.
+ * lock / unlock and reset password. No "delete": the backend treats it exactly like a lock.
  */
 
 type SortBy = "fullName" | "email" | "userName" | "createdAt";
 type SortDirection = "asc" | "desc";
 type StatusFilter = "all" | "active" | "locked";
-type ConfirmKind = "lock" | "unlock" | "reset" | "delete";
+type ConfirmKind = "lock" | "unlock" | "reset";
 
 const PAGE_SIZES = [10, 20, 50];
 const COLS = 7;
@@ -164,7 +164,7 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
 
   /* ── Confirm actions ── */
   const pending =
-    mutations.setActive.isPending || mutations.remove.isPending || mutations.resetPassword.isPending;
+    mutations.setActive.isPending || mutations.resetPassword.isPending;
 
   function onActionError(err: unknown, fallback: string) {
     toast.error(schoolAdminActionError(err, fallback));
@@ -177,7 +177,7 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
   async function runConfirm() {
     if (!confirm || pending || checking) return;
     const { kind, admin } = confirm;
-    if ((kind === "lock" || kind === "delete") && admin.active) {
+    if (kind === "lock" && admin.active) {
       let reason = lastAdminReason(admin);
       if (!reason) {
         // Re-read the active count right before acting: the cached one may be stale (another tab, a lock just made).
@@ -215,14 +215,6 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
           onError: (err) => onActionError(err, "Không cập nhật được trạng thái. Vui lòng thử lại."),
         },
       );
-    } else if (kind === "delete") {
-      mutations.remove.mutate(admin.uid, {
-        onSuccess: () => {
-          toast.success(`Đã xóa tài khoản quản trị ${admin.fullName}`);
-          close();
-        },
-        onError: (err) => onActionError(err, "Không xóa được tài khoản. Vui lòng thử lại."),
-      });
     } else {
       mutations.resetPassword.mutate(admin.uid, {
         onSuccess: (result) => {
@@ -397,14 +389,6 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
                                 ? { label: "Khóa tài khoản", icon: Lock, onSelect: () => setConfirm({ kind: "lock", admin: a }), disabledReason: blocked }
                                 : { label: "Mở khóa tài khoản", icon: Unlock, tone: "success", onSelect: () => setConfirm({ kind: "unlock", admin: a }) },
                               { label: "Đặt lại mật khẩu", icon: KeyRound, onSelect: () => setConfirm({ kind: "reset", admin: a }) },
-                              {
-                                label: "Xóa tài khoản",
-                                icon: Trash2,
-                                tone: "danger",
-                                separated: true,
-                                onSelect: () => setConfirm({ kind: "delete", admin: a }),
-                                disabledReason: blocked,
-                              },
                             ]}
                           />
                         </TableCell>
@@ -493,13 +477,6 @@ function confirmCopy(kind: ConfirmKind, a: ApiSchoolAdmin) {
         }`,
         confirmLabel: "Đặt lại mật khẩu",
         variant: "warning" as const,
-      };
-    case "delete":
-      return {
-        title: "Xóa quản trị trường?",
-        description: `${a.fullName} sẽ không đăng nhập được nữa. Dữ liệu được giữ lại để tra cứu và tài khoản vẫn hiện trong danh sách với trạng thái Đã khóa.`,
-        confirmLabel: "Xóa tài khoản",
-        variant: "danger" as const,
       };
   }
 }
@@ -632,7 +609,7 @@ function editErrors(v: AdminAccountValues): Record<AdminFormField, string | null
   const name = v.fullName.trim();
   const phone = v.phoneNumber.trim();
   return {
-    fullName: !name ? "Nhập họ và tên" : name.length < 2 || name.length > 150 ? "Họ và tên từ 2 đến 150 ký tự" : null,
+    fullName: !name ? "Nhập họ và tên" : name.length < 2 || name.length > 150 ? "Họ và tên từ 2 đến 150 ký tự" : !isPersonName(name) ? PERSON_NAME_ERROR : null,
     email: !v.email.trim() ? "Nhập email" : isValidEmail(v.email) ? null : "Email không hợp lệ",
     phoneNumber: !phone
       ? null

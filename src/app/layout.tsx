@@ -4,7 +4,7 @@ import { pageMetadata, siteUrl } from "@/lib/seo";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next";
 import "../styles/globals.css";
-import { Toaster } from "@/components/ui/sonner";
+import { AppToaster } from "@/components/commons/app-toaster";
 import ReactQueryProviders from "@/components/context/query-client-provider";
 import { ThemeProvider } from "@/components/context/theme-provider";
 import { WelcomeScreen } from "@/components/welcome-screen";
@@ -163,29 +163,7 @@ export default function RootLayout({
           <UserLockedDialog />
           <SchoolLockDialog />
           <AiJobWatcher />
-          <Toaster
-            position="bottom-right"
-            // One fixed place for every notice: bottom right, left of the hourglass mascot that stands in that corner.
-            offset={{ bottom: 24, right: 104 }}
-            mobileOffset={{ bottom: 88 }}
-            duration={4000}
-            visibleToasts={3}
-            closeButton
-            richColors={false}
-            gap={10}
-            toastOptions={{
-              classNames: {
-                toast: "ht-toast",
-                title: "ht-toast-title",
-                description: "ht-toast-description",
-                closeButton: "ht-toast-close",
-                success: "ht-toast--success",
-                error: "ht-toast--error",
-                warning: "ht-toast--warning",
-                info: "ht-toast--info",
-              },
-            }}
-          />
+          <AppToaster />
         </ThemeProvider>
         <Analytics />
       </body>

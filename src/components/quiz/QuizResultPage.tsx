@@ -14,6 +14,7 @@ import { chatModeTargetOf, useChatModePicker } from "@/components/chat/chat-mode
 import { cn } from "@/lib/utils/cn";
 import { useQuizSessionDetail } from "@/features/quiz/hooks";
 import { QuestionAnswerReview } from "./QuestionAnswerReview";
+import { AnswersLockedNotice } from "./answers-locked-notice";
 import { Mascot, type MascotMood } from "@/components/mascot/Mascot";
 import { CountUp } from "@/components/ui/count-up";
 
@@ -38,6 +39,8 @@ interface QuizResultPageProps {
   assignmentMode?: {
     score10: number | null;
     isLate?: boolean;
+    /** Set while classmates may still be working: the per-question review stays closed until then. */
+    answersOpenAt?: Date | null;
     onBackToAssignment: () => void;
   };
 }
@@ -164,7 +167,7 @@ export function QuizResultPage({
                 {assignmentMode.score10 !== null && ` · Điểm bài tập: ${assignmentMode.score10.toFixed(2)} / 10`}
               </p>
               <p className="text-xs text-content-muted">
-                Điểm đã được ghi nhận vào sổ điểm của lớp. Bạn có thể xem lại đáp án chi tiết bên dưới.
+                Điểm đã được ghi nhận vào sổ điểm của lớp. {assignmentMode.answersOpenAt ? "" : "Bạn có thể xem lại đáp án chi tiết bên dưới."}
               </p>
             </div>
             <button
@@ -277,6 +280,9 @@ export function QuizResultPage({
           </section>
         )}
 
+        {assignmentMode?.answersOpenAt ? (
+          <AnswersLockedNotice openAt={assignmentMode.answersOpenAt} />
+        ) : (
         <section>
           <div className="archive-heading flex-wrap !mb-0">
             <div>
@@ -366,6 +372,7 @@ export function QuizResultPage({
             })}
           </div>
         </section>
+        )}
 
         <div className="flex flex-col gap-2 pb-6 pt-6 sm:flex-row">
           {assignmentMode ? (

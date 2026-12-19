@@ -112,7 +112,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
         <DialogHeader>
           <DialogTitle className="text-content-heading">Chỉnh sửa nhiệm vụ</DialogTitle>
           <DialogDescription className="text-content-muted">
-            {quest?.questId} — mã nhiệm vụ không thể thay đổi vì là khóa liên kết với lịch sử tiến độ của user.
+            Thay đổi áp dụng cho mọi người dùng.
           </DialogDescription>
         </DialogHeader>
 
@@ -128,7 +128,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
                 <SelectContent>
                   {(Object.keys(TYPE_META) as AdminQuestType[]).map((t) => (
                     <SelectItem key={t} value={t}>
-                      {TYPE_META[t].label} ({t})
+                      {TYPE_META[t].label}
                     </SelectItem>
                   ))}
                 </SelectContent>
@@ -222,8 +222,8 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
               </div>
               {form.isActive && (
                 <p className="text-[11px] text-content-subtle">
-                  Chỉ 1 nhiệm vụ đang hoạt động cho mỗi loại hành động — nhiệm vụ active thứ 2
-                  cùng loại sẽ không tự cộng tiến độ được.
+                  Chỉ 1 nhiệm vụ đang hoạt động cho mỗi loại hành động — nhiệm vụ thứ hai
+                  cùng loại sẽ không được cộng tiến độ.
                 </p>
               )}
             </div>
@@ -289,7 +289,6 @@ export default function StaffQuestsPageContent() {
         cell: ({ row: r }) => (
           <div className="min-w-[240px]">
             <p className="text-sm font-semibold text-content-heading">{r.original.title}</p>
-            <p className="text-xs mt-0.5 text-content-muted">{r.original.questId}</p>
           </div>
         ),
       },

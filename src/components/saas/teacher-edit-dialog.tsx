@@ -1,5 +1,6 @@
 "use client";
 
+import { isPersonName, PERSON_NAME_ERROR } from "@/lib/utils/content-validation";
 import * as React from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
@@ -21,6 +22,7 @@ function validate(v: { fullName: string; email: string; phoneNumber: string }): 
   const name = v.fullName.trim();
   if (!name) e.fullName = "Nhập họ và tên";
   else if (name.length < 2 || name.length > 150) e.fullName = "Họ tên từ 2 đến 150 ký tự";
+  else if (!isPersonName(name)) e.fullName = PERSON_NAME_ERROR;
   if (!v.email.trim()) e.email = "Nhập email";
   else if (!isValidEmail(v.email)) e.email = "Email không hợp lệ";
   if (v.phoneNumber.trim() && !isLoosePhone(v.phoneNumber)) e.phoneNumber = "Số điện thoại không hợp lệ (tối đa 20 ký tự)";

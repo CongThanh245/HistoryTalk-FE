@@ -1,3 +1,4 @@
+import { isPersonName, PERSON_NAME_ERROR } from "@/lib/utils/content-validation";
 /**
  * Student import file helpers (School Admin → POST /school-admin/students/import-excel).
  * No dependencies: a small RFC 4180-style CSV reader that also accepts ";" (Excel with a Vietnamese locale).
@@ -255,6 +256,7 @@ export function checkStudentRows(table: ImportTable, mapping: StudentColumnMappi
       errors.fullName = status === "none" ? "Thiếu họ và tên (mã HS / email chưa có trong trường)"
         : options.existingAllowed ? "Cần họ tên, hoặc mã HS / email của học sinh đã có" : "Thiếu họ và tên";
     } else if (values.fullName.length > 150) errors.fullName = "Họ tên tối đa 150 ký tự";
+    else if (values.fullName && !isPersonName(values.fullName)) errors.fullName = PERSON_NAME_ERROR;
 
     if (values.studentCode) {
       const key = values.studentCode.toLowerCase();
