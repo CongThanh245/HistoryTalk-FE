@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { isPersonName } from "@/lib/utils/content-validation";
 import { isSymbolInYear } from "@/components/historical-map/battle-map.types";
-import { canAskForBoost } from "./school-pool";
 
 describe("person names", () => {
   for (const ok of ["Nguyễn Thị Minh Khai", "H'Hen Niê", "Y Ban", "Đỗ Thị Hà", "Nguyễn Thị Hà".normalize("NFD")])
@@ -16,11 +15,4 @@ test("modern forces are not offered for ancient battles", () => {
   expect(isSymbolInYear("armor", 1954)).toBe(true);
   expect(isSymbolInYear("cavalry", 938)).toBe(true);
   expect(isSymbolInYear("airforce")).toBe(true);
-});
-
-test("more tokens can be asked for from 80% used, or when the school pool is empty", () => {
-  const q = { quota: 5000, baseQuota: 5000, bonus: 0 };
-  expect(canAskForBoost({ ...q, used: 0, remaining: 5000 })).toBe(false);
-  expect(canAskForBoost({ ...q, used: 4000, remaining: 1000 })).toBe(true);
-  expect(canAskForBoost({ ...q, used: 10, remaining: 0 })).toBe(true);
 });

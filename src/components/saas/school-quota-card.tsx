@@ -11,7 +11,7 @@ import { ROUTES } from "@/constants/routes";
 import { useEntitlements } from "@/features/saas/entitlements";
 import { useMyTokenBoosts } from "@/features/saas/hooks-school-token";
 import { useTodayQuota } from "@/features/saas/quota-bonus";
-import { canAskForBoost, isSchoolPoolEmptyForStudent } from "@/features/saas/school-pool";
+import { isSchoolPoolEmptyForStudent } from "@/features/saas/school-pool";
 
 /**
  * Profile "Hạn mức token" tab for Teacher / School Student. Sprint 7: every school spends from one shared pool;
@@ -80,12 +80,9 @@ export function SchoolQuotaCard({ role }: { role: string | undefined }) {
                 </p>
               )}
               <div className="flex flex-wrap items-center gap-3">
-                <button type="button" className="btn-crimson" onClick={() => setBoostOpen(true)} disabled={!!pending || !canAskForBoost(quota)}>
+                <button type="button" className="btn-crimson" onClick={() => setBoostOpen(true)} disabled={!!pending}>
                   Xin thêm token hôm nay
                 </button>
-                {!pending && !canAskForBoost(quota) && (
-                  <span className="text-xs text-content-muted">Gửi được yêu cầu khi đã dùng từ 80% hạn mức hôm nay.</span>
-                )}
                 {pending && (
                   <span className="text-xs text-content-muted">
                     {isBoostPending(pending) ? "Yêu cầu hôm nay đang chờ thầy cô duyệt." : "Hôm nay bạn đã được duyệt thêm token."}
