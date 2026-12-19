@@ -1,5 +1,6 @@
 "use client";
 
+import { UnsavedChangesGuard } from "@/components/commons/unsaved-changes-guard";
 import * as React from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -850,6 +851,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
     // slides over the right edge.
     <Tabs value={tab} onValueChange={(v) => goTo(v as Tab)} className="flex min-h-full flex-col gap-0">
       {showChat && <LocalTestChat item={item ?? null} onClose={() => setChatOpen(false)} />}
+      <UnsavedChangesGuard dirty={isMine && formDirty && !busy} />
       <div ref={topRef} aria-hidden="true" />
       <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
         <div className="flex items-center gap-3 px-1 pb-2 pt-1 md:px-2">{headerRow}</div>

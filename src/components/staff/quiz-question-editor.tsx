@@ -69,7 +69,8 @@ let lastDifficulty: QuestionDifficulty = "MEDIUM";
 const EMPTY_TYPE_FIELDS = {
   questionType: "MULTIPLE_CHOICE" as QuestionType,
   options: ["", "", "", ""],
-  correctAnswers: [0],
+  // None marked: a pre-marked A went out as the right answer whenever the author forgot to change it.
+  correctAnswers: [] as number[],
   acceptedAnswers: [""],
   caseSensitive: false,
   matchingPairs: [{ left: "", right: "" }, { left: "", right: "" }],
@@ -154,6 +155,12 @@ export function fromStaffQuestion(q: StaffQuizQuestion): QuizQuestion {
   return draft;
 }
 
+/** Two options with the same text: the student sees them alike, but only one would be graded as right. */
+const hasDuplicateOptions = (q: QuizQuestion) => {
+  const texts = q.options.map((o) => o.trim().toLocaleLowerCase("vi")).filter(Boolean);
+  return new Set(texts).size !== texts.length;
+};
+
 function isQuestionValid(q: QuizQuestion): boolean {
   if (!q.content.trim()) return false;
   if (q.questionType === "FILL_IN_BLANK") return q.acceptedAnswers.some((a) => a.trim());
@@ -161,7 +168,7 @@ function isQuestionValid(q: QuizQuestion): boolean {
     return q.matchingPairs.length >= 2 && q.matchingPairs.every((p) => p.left.trim() && p.right.trim());
   }
   return (
-    q.options.length >= MIN_OPTIONS && q.options.length <= MAX_OPTIONS && q.options.every((o) => o.trim()) &&
+    q.options.length >= MIN_OPTIONS && q.options.length <= MAX_OPTIONS && q.options.every((o) => o.trim()) && !hasDuplicateOptions(q) &&
     q.correctAnswers.length > 0 && q.correctAnswers.every((i) => i >= 0 && i < q.options.length)
   );
 }
@@ -311,6 +318,7 @@ export function QuestionForm({ initial, initialType, orderIndex, onSave, onCance
             </button>
           )}
           {draft.correctAnswers.length === 0 && <p className="text-xs text-[var(--accent-danger)]">Đánh dấu ít nhất một đáp án đúng.</p>}
+          {hasDuplicateOptions(draft) && <p className="text-xs text-[var(--accent-danger)]">Có hai đáp án giống nhau.</p>}
         </div>
       )}
 

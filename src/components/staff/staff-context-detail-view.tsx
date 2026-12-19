@@ -1,5 +1,6 @@
 "use client";
 
+import { UnsavedChangesGuard } from "@/components/commons/unsaved-changes-guard";
 import * as React from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -297,6 +298,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       className="flex min-h-full flex-col gap-0 bg-[var(--bg-main)]"
     >
       <div ref={topRef} aria-hidden="true" />
+      <UnsavedChangesGuard dirty={isDirty && isEditing} />
       {/* ═══════ Header + tabs — pinned while the page itself scrolls (one scrollbar, no nested panes) ═══════ */}
       <div ref={stickyRef} className="sticky top-0 z-20 border-b border-[var(--border-default)] bg-[var(--bg-main)]">
       <div className="flex items-center justify-between gap-4 px-6 pt-4 pb-2">
@@ -639,7 +641,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                 <div className="flex items-center gap-2">
                   <ScrollIcon className="h-4 w-4 text-[var(--accent-blue)]" />
                   <p className="text-sm font-semibold text-[var(--content-heading)]">
-                    Tài liệu RAG kèm theo
+                    Tài liệu cho AI
                   </p>
                 </div>
 

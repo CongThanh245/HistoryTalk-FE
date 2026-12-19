@@ -1,3 +1,4 @@
+import { ERA_SPAN, isYearInEra } from "@/constants/eras";
 import { isValidUrl } from "@/lib/utils/url";
 
 export type ValidationErrors<T extends string> = Partial<Record<T, string>>;
@@ -244,7 +245,10 @@ export function validateContextDraft(
   validateRequired(errors, "description", draft.description, "Mô tả");
   validateRequired(errors, "era", draft.era, "Thời đại");
   validateRequired(errors, "location", draft.location, "Địa điểm");
-  validateYear(errors, "year", draft.year, "Năm", { isBc: !!draft.isBC });
+  const year = validateYear(errors, "year", draft.year, "Năm", { isBc: !!draft.isBC });
+  if (year != null && !isBlank(draft.era) && !isYearInEra(draft.isBC ? -year : year, draft.era)) {
+    errors.year = `Năm không thuộc thời đại đã chọn (${ERA_SPAN[draft.era.toUpperCase() as keyof typeof ERA_SPAN]}).`;
+  }
   // CreateHistoricalContextRequest: name 3–100, description 10–5000, location ≤ 255, URLs ≤ 500.
   validateLength(errors, "name", draft.name, "Tên sự kiện lịch sử", { min: 3, max: 100 });
   validateLength(errors, "description", draft.description, "Mô tả", { min: 10, max: 5000 });

@@ -54,6 +54,19 @@ export const ERA_SPAN: Record<EventEraBackend, string> = {
   CONTEMPORARY: "1945 – nay",
 };
 
+const ERA_YEARS: Record<EventEraBackend, [number, number]> = {
+  ANCIENT: [-Infinity, 938],
+  MEDIEVAL: [938, 1858],
+  MODERN: [1858, 1945],
+  CONTEMPORARY: [1945, Infinity],
+};
+
+/** Whether a signed year (BC negative) belongs to the era. The years that divide two eras fit both. Unknown eras pass. */
+export function isYearInEra(year: number, era: string): boolean {
+  const span = ERA_YEARS[era.toUpperCase() as EventEraBackend];
+  return !span || (year >= span[0] && year <= span[1]);
+}
+
 /** "Trung đại (938 – 1858)" for an era picker; the label alone when the era is unknown. */
 export function eraOptionLabel(era: string, label: string): string {
   const span = ERA_SPAN[era.toUpperCase() as EventEraBackend];

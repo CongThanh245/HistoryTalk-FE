@@ -12,6 +12,12 @@ describe("validateContextDraft", () => {
     expect(validateContextDraft({ ...context, year: "2879", isBC: true })).toEqual({});
     expect(validateContextDraft({ ...context, year: "2879" }).year).toBeDefined();
   });
+  test.each([["ANCIENT", "1500"], ["MEDIEVAL", "40"], ["MODERN", "1954"], ["CONTEMPORARY", "1288"]])("%s with year %s is rejected", (era, year) => {
+    expect(validateContextDraft({ ...context, era, year }).year).toContain("thời đại");
+  });
+  test.each([["ANCIENT", "938"], ["MEDIEVAL", "938"], ["MEDIEVAL", "1858"], ["MODERN", "1858"], ["MODERN", "1945"], ["CONTEMPORARY", "1945"]])("%s accepts its boundary year %s", (era, year) => {
+    expect(validateContextDraft({ ...context, era, year }).year).toBeUndefined();
+  });
   test.each(["", "0", "-938", "938.5", "5001"])("year %p is rejected", (year) => {
     expect(validateContextDraft({ ...context, year, isBC: true }).year).toBeDefined();
   });

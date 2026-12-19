@@ -1,5 +1,6 @@
 "use client";
 
+import { UnsavedChangesGuard } from "@/components/commons/unsaved-changes-guard";
 import * as React from "react";
 import {
   ArrowLeft as ArrowLeftIcon,
@@ -352,6 +353,8 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
 
   return (
     <div className="flex flex-col h-full overflow-hidden bg-[var(--bg-main)]">
+      {/* Create mode keeps an autosaved draft, so leaving loses nothing. */}
+      <UnsavedChangesGuard dirty={isDirty && isEditing && !draftStorageKey} />
       {/* ═══════ Header ═══════ */}
       <div
         className="flex items-center justify-between px-6 py-4 border-b shrink-0 border-[var(--border-default)]"
@@ -799,7 +802,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   <div className="flex items-center gap-2">
                     <ScrollIcon className="w-4 h-4 text-[var(--accent-blue)]" />
                     <p className="text-sm font-semibold text-[var(--content-heading)]">
-                      Tài liệu RAG kèm theo
+                      Tài liệu cho AI
                     </p>
                   </div>
                   <div>
