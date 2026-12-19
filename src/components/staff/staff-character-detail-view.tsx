@@ -464,7 +464,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
         {/* ── Left Panel: Form ── */}
         {/* Drag its right edge to share the width with the test chat, like the sidebar (remembered per browser). */}
         <div
-          className="relative w-[600px] shrink-0 border-r flex flex-col border-[var(--card-light-border)]"
+          className="relative w-[600px] shrink-0 border-r flex flex-col border-[var(--card-light-border)] max-md:!w-full max-md:border-r-0"
           style={{ width: formResize.width }}
         >
           {formResize.handle}
@@ -534,7 +534,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   </Button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-1.5">
                     <StaffFormLabel>Tên nhân vật *</StaffFormLabel>
                     <StaffFormInput
@@ -557,7 +557,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   </div>
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="grid gap-3">
                     <StaffFormLabel>Ngày sinh</StaffFormLabel>
                     <div className="grid grid-cols-[44px_54px_1fr_auto] gap-2 items-end">
@@ -1381,8 +1381,9 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
           </Tabs>
         </div>
 
-        {/* ── Right Panel: test chat (shared with the teacher's character editor) ── */}
+        {/* ── Right Panel: test chat (shared with the teacher's character editor); no room for it on phones ── */}
         <TestChatPanel
+          className="max-md:hidden"
           chat={
             canStartChat
               ? {

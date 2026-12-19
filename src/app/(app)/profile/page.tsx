@@ -220,6 +220,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
   const entitlements = useEntitlements();
   const isSchoolAccount = entitlements.mode === "B2B";
   const todayQuota = useTodayQuota();
+  const role = useAuthStore((s) => s.user?.role);
   const proUser = !isSchoolAccount && isPro(profile ?? null);
 
   const [form, setForm] = useState({
@@ -270,7 +271,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
     .slice(0, 2);
 
   return (
-    <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
+    <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
       <aside className="rounded-sm bg-[var(--bg-elevated)] lg:sticky lg:top-6 lg:self-start">
         <div className="border-b border-[var(--text-primary)] px-4 py-2">
         </div>
@@ -346,7 +347,10 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
         </div>
 
         <dl className="grid grid-cols-2 border-t border-[var(--text-primary)] text-center">
-          {isSchoolAccount ? (
+          {isSchoolAccount && role === "TEACHER" && profile?.token != null ? (
+            // Teachers: the API only returns what is left of today's quota (same number as the sidebar).
+            <ProfileMiniStat label="Token còn lại hôm nay" value={profile.token.toLocaleString("vi-VN")} />
+          ) : isSchoolAccount ? (
             <ProfileMiniStat
               label="Hạn mức hôm nay"
               value={
