@@ -19,15 +19,15 @@ const SCORE_TICKS = 8;
 const CAPTIONS: Record<Scene, string> = {
   watch: "Xem kỹ vị trí các cánh quân",
   hide: "Lược đồ gốc tạm ẩn đi",
-  draw: "Bạn vẽ lại theo trí nhớ",
-  score: "Chấm ngay: đúng, gần đúng, còn thiếu",
+  draw: "Bạn đặt từng ký hiệu vào chỗ của nó",
+  score: "Chấm ngay: đúng, gần đúng, sai chỗ",
 };
 const STEP_OF_SCENE: Record<Scene, number> = { watch: 0, hide: 1, draw: 1, score: 2 };
 
 const STEPS = [
   { icon: Eye, title: "Xem kỹ", text: "Nhớ vị trí các cánh quân và hướng tiến công." },
-  { icon: PenLine, title: "Vẽ lại theo trí nhớ", text: "Đặt ký hiệu, kéo mũi tên lên bản đồ trống." },
-  { icon: Target, title: "So sánh và nhận hạng", text: "Thấy ngay chỗ đúng, chỗ thiếu và điểm của bạn." },
+  { icon: PenLine, title: "Đặt vào đúng chỗ", text: "Ký hiệu có sẵn, bạn chỉ cần đặt lên bản đồ trống." },
+  { icon: Target, title: "So sánh và nhận hạng", text: "Thấy ngay chỗ đúng, chỗ sai và điểm của bạn." },
 ];
 
 const colorOf = (id: string) => COMPARE_FACTIONS.find(f => f.id === id)?.color;
@@ -123,7 +123,7 @@ function PracticeDemo({ map, onScene }: { map: BattleMap; onScene: (scene: Scene
   // The stage takes the shape of the image, within limits so a very tall or wide map cannot push the buttons away.
   return <div className={styles.stage} data-scene={scene}
     style={{ backgroundImage: `url(${JSON.stringify(map.imageUrl)})`, aspectRatio: aspect !== null ? Math.min(2, Math.max(1.1, aspect)) : undefined }}
-    role="img" aria-label="Minh họa: xem lược đồ, lược đồ ẩn đi, vẽ lại theo trí nhớ, rồi chấm điểm.">
+    role="img" aria-label="Minh họa: xem lược đồ, lược đồ ẩn đi, đặt ký hiệu theo trí nhớ, rồi chấm điểm.">
     {aspect !== null && <svg className={styles.plane} viewBox={`0 0 100 ${100 / aspect}`} aria-hidden="true" fill="none" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round">
       {symbols.map((symbol, i) => {
         const visible = i < drawn;
@@ -167,7 +167,7 @@ export function BattleMapPracticeIntro({ title, map, symbolCount, record, hasDra
   const [scene, setScene] = useState<Scene>("watch");
   const activeStep = STEP_OF_SCENE[scene];
   const currentRank = record ? practiceRank(record.best).title : null;
-  const startLabel = hasDraft ? "Vẽ tiếp bài đang dở" : record ? "Phá kỷ lục" : "Bắt đầu thử thách";
+  const startLabel = hasDraft ? "Làm tiếp bài đang dở" : record ? "Phá kỷ lục" : "Bắt đầu thử thách";
 
   return <div className={styles.backdrop}>
     <section className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="practice-intro-title">
@@ -176,7 +176,7 @@ export function BattleMapPracticeIntro({ title, map, symbolCount, record, hasDra
       <header className={styles.head}>
         <p className={styles.eyebrow}><Brain size={15} aria-hidden="true" />Thử thách trí nhớ</p>
         <h1 id="practice-intro-title">Bạn nhớ được bao nhiêu về {title}?</h1>
-        <p className={styles.lead}>Lược đồ gốc sẽ tạm ẩn đi. Hãy vẽ lại các cánh quân và mũi tiến công lên bản đồ trống, rồi xem mình nhớ đúng bao nhiêu phần trăm.</p>
+        <p className={styles.lead}>Lược đồ gốc sẽ tạm ẩn đi. Các cánh quân và mũi tiến công có sẵn, bạn đặt từng cái vào đúng chỗ trên bản đồ trống rồi xem mình nhớ đúng bao nhiêu phần trăm.</p>
       </header>
 
       <div className={styles.visual}>
@@ -209,7 +209,7 @@ export function BattleMapPracticeIntro({ title, map, symbolCount, record, hasDra
         </p>}
 
         <p className={styles.rules}>
-          Có <b>{symbolCount} ký hiệu</b> cần nhớ. Vẽ thiếu hay vẽ thừa đều giảm điểm, mũi tên phải đúng chiều.
+          Có <b>{symbolCount} ký hiệu</b> cần đặt, mỗi ký hiệu điểm bằng nhau. Lệch một chút vẫn được trọn điểm.
           Lược đồ gốc không bị xóa, bạn làm lại bao nhiêu lần cũng được.
         </p>
 

@@ -39,6 +39,14 @@
 
 .layout { display: grid; grid-template-columns: 290px minmax(0, 1fr) 280px; flex: 1; min-height: 0; }
 
+/* Memory challenge with given symbols: the list on the left, no inspector. */
+.layoutPieces { grid-template-columns: 290px minmax(0, 1fr); }
+.editor .layerList li > .piece:not(.iconButton) { min-height: 52px; cursor: pointer; }
+.editor .layerList li > .pieceArmed:not(.iconButton) { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
+.pieceThumb { flex: none; display: grid; place-items: center; width: 64px; height: 40px; pointer-events: none; }
+.pieceThumb > svg { width: 100%; height: 100%; }
+.pieceThumb > span svg { display: block; width: 44px; height: 22px; }
+
 /* ── Left: tabs ── */
 .settings { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--text-primary); background: var(--bg-surface); }
 .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; padding: 8px; border-bottom: 1px solid var(--border-default); }
@@ -232,6 +240,12 @@
   .inspector { max-height: none; overflow: visible; }
   .settings { order: 3; border-right: 0; border-top: 1px solid var(--text-primary); }
   .tabPanel { overflow: visible; }
+  /* The map stays in view while the list scrolls under it: pick a symbol, then tap its place. */
+  .layoutPieces { overflow: hidden; }
+  .layoutPieces .workspace { flex: 1 1 60%; height: auto; min-height: 0; }
+  .layoutPieces .settings { flex: 0 1 38%; min-height: 0; overflow-y: auto; }
+  .layoutPieces .storyStep { flex: none; max-height: 40%; overflow-y: auto; }
+  .layoutPieces .group .hint { display: none; }
 }
 .fieldHint { margin-top: -8px; font-size: 12px; font-weight: 500; color: var(--text-tertiary); }
 .editor .applyAll { justify-content: flex-start; text-align: left; margin-top: -6px; border-style: dashed; font-weight: 600; color: var(--gold-on-light); }

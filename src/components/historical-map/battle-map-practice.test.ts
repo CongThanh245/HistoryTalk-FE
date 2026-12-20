@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BattleMap, BattleSymbol, BattleSymbolType } from "./battle-map.types";
 import { scoreBattleMap } from "./battle-map-scoring";
-import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practiceStepTargets, toPracticeMap } from "./battle-map-practice";
+import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practicePieces, practiceStepTargets, restorePieces, scorePlacement, toPracticeMap } from "./battle-map-practice";
 
 const map = (symbols: BattleSymbol[], extra: Partial<BattleMap> = {}): BattleMap => ({
   version: 1, mode: "custom", imageUrl: "x.png", imageSource: "Nguồn",
@@ -117,4 +117,33 @@ test("buildCompareMap_clearsLegendNotesButKeepsMapText", () => {
 
 test("compareFactions_validColours", () => {
   for (const f of COMPARE_FACTIONS) expect(f.color).toMatch(/^#[0-9a-f]{6}$/i);
+});
+
+describe("given pieces", () => {
+  const answer = map([
+    { ...pt("b1", "infantry", 80, 20, "b"), label: "Ở bờ bắc" }, pt("t", "label", 5, 5),
+    { ...pt("a1", "arrow", 20, 20), points: [{ x: 10, y: 10 }, { x: 30, y: 30 }] }, pt("a2", "fort", 50, 70),
+  ]);
+
+  test("practicePieces_gradedOnly_sortedBySide_withoutNotes", () => {
+    const pieces = practicePieces(answer);
+    expect(pieces.map(p => p.id)).toEqual(["a1", "a2", "b1"]);
+    expect(pieces.every(p => p.label === "")).toBe(true);
+  });
+
+  test("restorePieces_keepsPlaceOnly_dropsUnknown", () => {
+    const pieces = practicePieces(answer);
+    const restored = restorePieces(pieces, [{ ...pt("a1", "retreat", 40, 40, "b") }, pt("old", "fort", 1, 1)]);
+    expect(restored).toHaveLength(1);
+    expect(restored[0]).toMatchObject({ id: "a1", type: "arrow", factionId: "a", x: 40, y: 40, points: [{ x: 30, y: 30 }, { x: 50, y: 50 }] });
+  });
+
+  test("scorePlacement_eachSymbolIsAnEqualShare", () => {
+    const pieces = practicePieces(answer);
+    const percent = (symbols: BattleSymbol[]) => scorePlacement(scoreBattleMap(answer, map(symbols))).percent;
+    expect(percent(pieces)).toBe(100);
+    expect(percent(pieces.slice(0, 1))).toBe(33.3);
+    expect(percent([])).toBe(0);
+    expect(percent(pieces.map(p => p.id === "a2" ? { ...p, x: 5, y: 5 } : p))).toBe(66.7);
+  });
 });

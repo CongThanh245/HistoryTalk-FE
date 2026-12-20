@@ -72,7 +72,7 @@ function symbolsRect(symbols: BattleSymbol[], aspect: number): CameraRect | null
 }
 
 /** A line symbol drawn as an SVG path (in the plane's width-% units). */
-function LinePath({ symbol, aspect, color, selected, enterKey }: { symbol: BattleSymbol; aspect: number; color: string; selected?: boolean; enterKey?: string }) {
+export function LinePath({ symbol, aspect, color, selected, enterKey }: { symbol: BattleSymbol; aspect: number; color: string; selected?: boolean; enterKey?: string }) {
   const g = lineGeometry(symbol, aspect);
   const dashed = !!g.dash;
   const maskId = enterKey && `trace-${symbol.id}-${enterKey}`;
@@ -111,7 +111,7 @@ const rectBetween = (a: { x: number; y: number }, b: { x: number; y: number }): 
   ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
 const rectStyle = (r: CameraRect) => ({ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` });
 
-export function BattleMapCanvas({ value, title, selectedId, selectedIds, placingType, placingColor, onSelect, onMove, onTransform, onAdd, onPointsChange, onDelete, legendTitle, legendDefaultOpen, symbolView, focus, spotlight, cameraFrame, onDrawFrame, onMarquee, phaseBadge, quickLabel, selectionToolbar }: {
+export function BattleMapCanvas({ value, title, selectedId, selectedIds, placingType, stamp, placingColor, onSelect, onMove, onTransform, onAdd, onPointsChange, onDelete, legendTitle, legendDefaultOpen, symbolView, focus, spotlight, cameraFrame, onDrawFrame, onMarquee, phaseBadge, quickLabel, selectionToolbar }: {
   value: BattleMap; title: string;
   /** Symbol with rotate/resize handles (single selection). */
   selectedId?: string | null;
@@ -119,6 +119,8 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
   selectedIds?: string[];
   /** When set, the next click on the map places this symbol. */
   placingType?: BattleSymbolType | null;
+  /** The symbol being placed already has its shape: a line is put down with one click instead of being drawn. */
+  stamp?: boolean;
   /** Colour of the side being drawn, used for the live drawing preview. */
   placingColor?: string;
   /** `additive` (Shift/Ctrl click) toggles the symbol in a multi-selection. */
@@ -415,7 +417,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
               e.currentTarget.setPointerCapture(e.pointerId);
               return;
             }
-            if (!placingType || !onAdd || !showSymbols || !isLineSymbol(placingType) || e.button !== 0) return;
+            if (stamp || !placingType || !onAdd || !showSymbols || !isLineSymbol(placingType) || e.button !== 0) return;
             e.preventDefault();
             drawStart.current = { points: [point(e.clientX, e.clientY)], last: { x: e.clientX, y: e.clientY }, length: 0 };
             e.currentTarget.setPointerCapture(e.pointerId);

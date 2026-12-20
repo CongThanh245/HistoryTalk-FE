@@ -40,7 +40,7 @@ import { BattleMapCanvas } from "./BattleMapCanvas";
 import { BattleMapEditor, battleMapDraftKey } from "./BattleMapEditor";
 import { BattleMapCompareView } from "./BattleMapCompareView";
 import { BattleMapPracticeIntro } from "./BattleMapPracticeIntro";
-import { practiceStepTargets, toPracticeMap } from "./battle-map-practice";
+import { practicePieces, practiceStepTargets, scorePlacement, toPracticeMap } from "./battle-map-practice";
 import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./battle-map-practice-progress";
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
@@ -123,7 +123,7 @@ export function BattleDetailView({
   const canSketch = battleMap.mode === "custom" && !!battleMap.imageUrl.trim() && !!onOpenPractice;
   const practiceMap = practicing === "challenge" && canPractice && !editingMap;
   const sketchMap = practicing === "sketch" && canSketch && !editingMap;
-  const practiceDraftId = `practice:${event.id}`;
+  const practiceDraftId = `practice-pieces:${event.id}`;
   const practiceTarget = battleMap.symbols.filter(isScoredSymbol).length;
   /** The explanation shown before drawing; `hasDraft` is read when it opens. */
   const [practiceIntro, setPracticeIntro] = useState<{ hasDraft: boolean } | null>(null);
@@ -151,7 +151,7 @@ export function BattleDetailView({
   });
   const comparePractice = async (attempt: BattleMap) => {
     const aspect = await loadAspect(battleMap.imageUrl);
-    const score = scoreBattleMap(battleMap, attempt, aspect);
+    const score = scorePlacement(scoreBattleMap(battleMap, attempt, aspect));
     const progress = savePracticeScore(user?.uid, event.id, score.percent);
     setPracticeRecord(progress.record);
     setPracticeResult({ attempt, score, progress });
@@ -240,6 +240,7 @@ export function BattleDetailView({
       onSave={comparePractice}
       practiceTarget={practiceTarget}
       practiceSteps={practiceStepTargets(battleMap)}
+      practicePieces={practicePieces(battleMap)}
     />
     {practiceResult && <BattleMapCompareView
       title={event.title}
@@ -307,7 +308,7 @@ export function BattleDetailView({
           <PenTool size={16} aria-hidden="true" /><span className={styles.sketchLabel}>Tự vẽ</span>
         </button>}
         {canPractice && <button type="button" className={cn(styles.mapEditButton, styles.challengeButton)} data-fresh={!practiceRecord || undefined}
-          title="Vẽ lại lược đồ theo trí nhớ rồi xem bạn nhớ đúng bao nhiêu"
+          title="Đặt ký hiệu vào đúng chỗ theo trí nhớ rồi xem bạn nhớ đúng bao nhiêu"
           onClick={openChallenge}>
           <Brain size={16} aria-hidden="true" />
           <span>Thử thách<span className={styles.challengeMore}> trí nhớ</span></span>
@@ -347,7 +348,7 @@ export function BattleDetailView({
           <h2>{practiceRecord
             ? `Kỷ lục của bạn là ${practiceRecord.best.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%. Phá được không?`
             : "Bạn có tự tin vào trí nhớ của mình?"}</h2>
-          <p>Lược đồ sẽ tạm ẩn đi. Thử vẽ lại {practiceTarget} ký hiệu theo trí nhớ và xem bạn đúng bao nhiêu phần trăm.</p>
+          <p>Lược đồ sẽ tạm ẩn đi. Thử đặt {practiceTarget} ký hiệu vào đúng chỗ theo trí nhớ và xem bạn đúng bao nhiêu phần trăm.</p>
           <div className={styles.challengeInviteActions}>
             <button type="button" className={styles.challengeInvitePrimary} onClick={openChallenge}>Thử ngay</button>
             <button type="button" onClick={() => setInviteDismissed(true)}>Để sau</button>

@@ -55,10 +55,14 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
    */
   const hideAnswer = !!assignmentMeta && !assignmentMeta.reviewMode;
   const showAnswer = !hideAnswer && (pinned || holding);
+  /** The challenge gives every symbol, so nothing is missing or extra: a symbol is in place, misplaced or not placed. */
+  const placing = !assignmentMeta;
   const compareMap = useMemo(() => {
-    const full = buildCompareMap(answer, attempt, score);
+    const built = buildCompareMap(answer, attempt, score);
+    const full = placing ? { ...built, factions: built.factions.map(f =>
+      f.id === "cmp-missed" ? { ...f, name: "Vị trí đúng" } : f.id === "cmp-extra" ? { ...f, name: "Sai chỗ" } : f) } : built;
     return hideAnswer ? { ...full, symbols: full.symbols.filter(s => !s.id.startsWith(ANSWER_PREFIX)) } : full;
-  }, [answer, attempt, score, hideAnswer]);
+  }, [answer, attempt, score, hideAnswer, placing]);
   const hints = useMemo(() => missingHints(answer, score), [answer, score]);
   const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
   const partial = score.matches.length - correct;
@@ -80,7 +84,12 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onContinue]);
 
-  const stats = [
+  const stats = placing ? [
+    { id: "cmp-correct", label: "Đúng chỗ", value: correct, hint: "Đặt đúng vị trí." },
+    { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, hoặc nằm ở chỗ của một ký hiệu cùng nhóm." },
+    { id: "cmp-extra", label: "Sai chỗ", value: score.extraIds.length, hint: "Đặt quá xa vị trí đúng." },
+    { id: "cmp-missed", label: "Chưa đặt", value: score.answerCount - score.attemptCount, hint: "Ký hiệu còn trong danh sách." },
+  ] : [
     { id: "cmp-correct", label: "Đúng", value: correct, hint: "Đúng loại, đúng phe, đúng chỗ." },
     { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, khác loại cùng nhóm hoặc khác phe." },
     { id: "cmp-missed", label: "Thiếu", value: score.missedIds.length, hint: "Có trong lược đồ gốc, bạn chưa vẽ." },
@@ -102,7 +111,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
       </div>
       <div className={styles.actions}>
         {!assignmentMeta?.reviewMode && (
-          <button type="button" className={styles.primary} autoFocus onClick={onContinue}><PenLine size={15} />Vẽ tiếp</button>
+          <button type="button" className={styles.primary} autoFocus onClick={onContinue}><PenLine size={15} />{placing ? "Chỉnh tiếp" : "Vẽ tiếp"}</button>
         )}
         {!assignmentMeta?.reviewMode && onSubmitFinal && (
           <button type="button" className={styles.primary} onClick={onSubmitFinal}>Nộp bài chính thức</button>
@@ -148,7 +157,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         )}
 
         <div className={styles.block}>
-          <h2>Bài vẽ của bạn</h2>
+          <h2>{placing ? "Bài làm của bạn" : "Bài vẽ của bạn"}</h2>
           <ul className={styles.rows}>
             {stats.map(s => <li key={s.id} title={s.hint}>
               <i style={{ background: colorOf(s.id) }} aria-hidden="true" />
@@ -156,11 +165,11 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <b>{s.value}</b>
             </li>)}
           </ul>
-          <p className={styles.note}>Màu trên lược đồ theo bảng này, không phải màu của hai phe.</p>
+          <p className={styles.note}>Màu trên lược đồ theo bảng này, không phải màu của hai phe.{placing && score.missedIds.length > 0 && " Màu tím là vị trí đúng của ký hiệu đặt sai hoặc chưa đặt."}</p>
         </div>
 
         {hints.length > 0 && <div className={styles.block}>
-          <h2>Còn thiếu</h2>
+          <h2>{placing ? "Cần nhớ lại" : "Còn thiếu"}</h2>
           <ul className={styles.rows}>
             {hints.slice(0, 5).map(h => <li key={h.key}>
               <span>{h.label}{h.faction && <small>{h.faction}</small>}</span>
@@ -171,7 +180,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         </div>}
 
         <p className={styles.note}>
-          Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm.
+          {placing
+            ? "Mỗi ký hiệu điểm bằng nhau. Lệch một chút vẫn trọn điểm, càng xa càng ít điểm."
+            : "Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm."}
         </p>
       </aside>
 

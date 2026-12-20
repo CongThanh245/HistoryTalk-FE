@@ -7,6 +7,8 @@ import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { battleMapImageService } from "@/services/media.service";
 import { useAuthStore } from "@/store/auth.store";
 import { BattleMapCanvas, SymbolGlyph, type SymbolView } from "./BattleMapCanvas";
+import { PracticePieceTray } from "./PracticePieceTray";
+import { restorePieces } from "./battle-map-practice";
 import { BattlePreview } from "./BattlePreview";
 import { BattlePlanAiDialog, type BattlePlanAiStatus } from "./BattlePlanAiDialog";
 import {
@@ -85,7 +87,7 @@ export interface BattleMapAssignmentCompareConfig {
   onCompare: (map: BattleMap) => Promise<void>;
 }
 
-export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, aiContextId, assignmentCompare, year }: {
+export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, practicePieces, aiContextId, assignmentCompare, year }: {
   initialValue: BattleMap; title: string; onClose: () => void;
   /** Year of the battle: forces that did not exist yet are not offered. */
   year?: number;
@@ -110,6 +112,11 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
    * then redraws the battle step by step, reading each phase's narration, instead of the whole map at once.
    */
   practiceSteps?: Record<string, number>;
+  /**
+   * Practice: the symbols are given and the learner only puts each one in its place (see practicePieces). Replaces the
+   * drawing tools and the right column; a placed symbol keeps the id of its piece. Omit to draw from scratch.
+   */
+  practicePieces?: BattleSymbol[];
   /** Historical context the map belongs to: authors can then draft the map with AI from its documents. */
   aiContextId?: string;
   /** Assignment mode: separates preview compare (with penalty) from final submit. */
@@ -137,7 +144,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     const stored = readDraft(draftKey);
     // A learner's drawing is compared with the blank sheet, so it stays "unsaved" and keeps being written to the draft.
     // A sketch may also have added sides of its own.
-    return { start: stored ? { ...blank, symbols: stored.map.symbols, ...(sketch && { factions: stored.map.factions, phases: stored.map.phases }) } : blank, blankSheet: JSON.stringify(blank) };
+    return { start: stored ? { ...blank, symbols: practicePieces ? restorePieces(practicePieces, stored.map.symbols) : stored.map.symbols, ...(sketch && { factions: stored.map.factions, phases: stored.map.phases }) } : blank, blankSheet: JSON.stringify(blank) };
   });
   /** The map plus its undo history. */
   const [doc, setDoc] = useState(() => ({ value: start, past: [] as BattleMap[], future: [] as BattleMap[], at: 0 }));
@@ -168,6 +175,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const selectedId = selection.length === 1 ? selection[0] : null;
   const setSelectedId = (id: string | null) => setSelection(id ? [id] : []);
   const [placingType, setPlacingType] = useState<BattleSymbolType | null>(null);
+  const pieces = practice ? practicePieces : undefined;
+  /** Piece the next click (or drop) on the map puts down. */
+  const [armedId, setArmedId] = useState<string | null>(null);
+  const armed = pieces?.find(p => p.id === armedId && !value.symbols.some(s => s.id === p.id));
   /** The tool stays on after placing (double-click a tool or Shift + its key). */
   const [toolLocked, setToolLocked] = useState(false);
   /** Symbol just placed: its note is typed right on the map. */
@@ -269,6 +280,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
 
   const addSymbol = (type: BattleSymbolType, x = 50, y = 50, shape?: { points: MapPoint[] }) => {
     if (!canDraw) return;
+    if (pieces) {
+      if (!armed) return;
+      update({ symbols: [...value.symbols, moveSymbol(armed, x, y)] });
+      setSelectedId(armed.id); setArmedId(null);
+      return;
+    }
     const id = crypto.randomUUID();
     // A new symbol reuses the note of the latest same-type symbol of this side, so a legend row covers them all.
     const sameKind = value.symbols.filter(s => s.type === type && s.factionId === factionId);
@@ -395,7 +412,29 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       <button type="button" onClick={() => assignPhase(selection, "new")}><Plus size={13} />{phases.length ? "Mới" : "Tạo giai đoạn"}</button>
     </div>
   ) : undefined;
-  const practiceTourSteps: TourStep[] = [
+  const pieceTourSteps: TourStep[] = [
+    {
+      target: '[data-tour="practice-tools"]',
+      title: "Ký hiệu có sẵn ở đây",
+      body: <>Bạn chỉ cần nhớ <b>mỗi ký hiệu nằm ở đâu</b>. Bấm một ký hiệu để chọn, mũi tên đã đúng hình và đúng chiều.</>,
+    },
+    {
+      target: '[data-tour="canvas"]',
+      title: "Đặt vào bản đồ",
+      body: <>Bấm vào chỗ của ký hiệu, hoặc <b>kéo thả</b> nó từ danh sách. Đặt rồi vẫn kéo đi chỗ khác được.</>,
+    },
+    ...(storySteps.length > 1 ? [{
+      target: '[data-tour="practice-story"]',
+      title: "Làm theo từng bước",
+      body: <>Đọc lời kể để nhớ lại trận đánh. Đặt xong thì bấm <b>Bước tiếp</b>, danh sách sẽ đổi sang ký hiệu của bước sau.</>,
+    }] : []),
+    {
+      target: '[data-tour="practice-compare"]',
+      title: "Xong thì bấm So sánh",
+      body: <>Bạn có thể so sánh rồi chỉnh tiếp nhiều lần. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
+    },
+  ];
+  const practiceTourSteps: TourStep[] = pieces ? pieceTourSteps : [
     ...(storySteps.length ? [{
       target: '[data-tour="practice-story"]',
       title: "Vẽ theo diễn biến",
@@ -482,7 +521,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     },
   ];
   const tourSteps: TourStep[] = authorSteps.map((step, i) => ({ ...step, title: `${i + 1}. ${step.title}` }));
-  const pickPhase = (id: string | null) => { setPhaseId(id); setSelectedId(null); setDrawingFrame(false); };
+  const pickPhase = (id: string | null) => { setArmedId(null); setPhaseId(id); setSelectedId(null); setDrawingFrame(false); };
   const setCamera = (phase: BattlePhase, camera: BattlePhase["camera"]) => {
     changePhase(phase.id, { camera });
     // Picking "Khung" without a frame yet goes straight to drawing one.
@@ -497,6 +536,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       if (e.key === "Escape") {
         e.preventDefault();
         if (drawingFrame) setDrawingFrame(false);
+        else if (armed) setArmedId(null);
         else if (placingType) pickTool(null);
         else if (selection.length) setSelection([]);
         else close();
@@ -508,6 +548,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       const mod = e.ctrlKey || e.metaKey;
       const key = e.key.toLowerCase();
       if (mod && (key === "z" || key === "y")) { e.preventDefault(); if (key === "y" || e.shiftKey) redo(); else undo(); }
+      // Given pieces are only placed, moved or taken back: no drawing, copying or moving between steps.
+      else if (pieces) { if ((e.key === "Delete" || e.key === "Backspace") && selection.length) { e.preventDefault(); removeSymbols(selection); } }
       else if (!mod && !e.altKey && TOOL_KEYS[key] && canDraw) { e.preventDefault(); setDrawingFrame(false); pickTool(TOOL_KEYS[key], e.shiftKey); }
       // Q switches the side being drawn.
       else if (!mod && !e.altKey && key === "q" && value.factions.length > 1) {
@@ -585,7 +627,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   };
 
   const drawnCount = value.symbols.filter(s => s.type !== "label" && s.type !== "step").length;
-  return <section className={styles.editor} aria-label={practice ? "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Tự vẽ lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
+  return <section className={styles.editor} aria-label={practice ? pieces ? "Thử thách trí nhớ: đặt ký hiệu vào lược đồ trận đánh" : "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Tự vẽ lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
     {confirmDialog}
     <header className={styles.header}>
       <button type="button" autoFocus onClick={close} aria-label="Quay lại" title="Quay lại"><ArrowLeft size={18} /></button>
@@ -615,9 +657,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       <button type="button" onClick={redo} disabled={!doc.future.length} aria-label="Làm lại" title="Làm lại (Ctrl+Shift+Z)"><Redo2 size={16} /></button>
       {learner && <button type="button" onClick={async () => {
         if (value.symbols.length > 0 && !(await confirm({
-          title: "Xóa hết ký hiệu đã vẽ?",
-          description: "Toàn bộ các ký hiệu trên bản đồ sẽ bị xóa (bạn vẫn có thể bấm Hoàn tác Ctrl+Z để khôi phục).",
-          confirmLabel: "Xóa hết",
+          title: pieces ? "Lấy hết ký hiệu ra?" : "Xóa hết ký hiệu đã vẽ?",
+          description: pieces ? "Các ký hiệu trở về danh sách chưa đặt. Bấm Hoàn tác (Ctrl+Z) nếu muốn lấy lại." : "Toàn bộ các ký hiệu trên bản đồ sẽ bị xóa (bạn vẫn có thể bấm Hoàn tác Ctrl+Z để khôi phục).",
+          confirmLabel: pieces ? "Lấy ra hết" : "Xóa hết",
           variant: "warning",
         }))) return;
         setValue(v => ({ ...v, symbols: [], ...(sketch && { phases: [] }) }));
@@ -625,7 +667,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         if (sketch) setPhaseId(null);
       }}
         disabled={!value.symbols.length && !(sketch && phases.length)}
-        aria-label="Xóa hết ký hiệu" title={sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>Xóa hết</span></button>}
+        aria-label={pieces ? "Lấy hết ký hiệu ra" : "Xóa hết ký hiệu"} title={pieces ? "Đưa mọi ký hiệu về danh sách (Ctrl+Z để lấy lại)" : sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>{pieces ? "Đặt lại" : "Xóa hết"}</span></button>}
       {!learner && <>
         <button type="button" onClick={() => setTour("full")} aria-label="Xem hướng dẫn" title="Xem hướng dẫn"><CircleHelp size={16} /></button>
         {canUseAi && (aiStatus && !aiOpen
@@ -706,8 +748,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     {previewing && <BattlePreview value={value} title={title} legacyNarration={legacyNarration}
       startScene={Math.max(0, activeIndex)} onClose={() => setPreviewing(false)} />}
 
-    <div className={styles.layout}>
+    <div className={cn(styles.layout, pieces && styles.layoutPieces)}>
       <aside className={styles.settings} data-tour="settings">
+        {pieces ? <PracticePieceTray map={value} armedId={armed?.id ?? null}
+          pieces={storySteps.length ? pieces.filter(p => phaseIndexOf(p) === activeIndex) : pieces}
+          onArm={id => { setArmedId(id); setSelection([]); }} onSelect={id => { setArmedId(null); setSelectedId(id); }}
+          onTakeBack={id => removeSymbols([id])} /> : <>
         <div className={styles.tabs} role="tablist" aria-label="Nhóm thiết lập">
           {TABS.filter(t => !learner || t.id === "symbols" || (sketch && (t.id === "factions" || t.id === "phases"))).map(t => <button key={t.id} type="button" role="tab" id={`map-tab-${t.id}`} data-tour={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="map-tab-panel"
             className={cn(styles.tab, tab === t.id && styles.tabActive)} onClick={() => setTab(t.id)}>
@@ -878,6 +924,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
             </>}
           </>}
         </div>
+        </>}
       </aside>
 
       <SpotlightTour steps={learner ? practiceTourSteps : tourSteps} open={tour !== null} onClose={closeTour} />
@@ -906,18 +953,18 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
                 })}
               </div>
               <span className={styles.storyCount}>
-                {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : "Bước này không có ký hiệu cần vẽ"}
+                {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : `Bước này không có ký hiệu cần ${pieces ? "đặt" : "vẽ"}`}
               </span>
             </div>
             <h2>{activePhase ? `Giai đoạn ${activeIndex + 1}: ${activePhase.title || "Chưa đặt tên"}` : "Bố trí ban đầu"}</h2>
             <p className={styles.storyText}>{activePhase
               ? activePhase.narration.trim() || "Giai đoạn này không có lời kể."
-              : "Trước khi giao chiến: vẽ các vị trí có sẵn như thành lũy, doanh trại, bãi cọc, nơi mai phục và lực lượng đóng quân của mỗi phe."}</p>
+              : `Trước khi giao chiến: ${pieces ? "đặt" : "vẽ"} các vị trí có sẵn như thành lũy, doanh trại, bãi cọc, nơi mai phục và lực lượng đóng quân của mỗi phe.`}</p>
             <div className={styles.storyActions}>
               <button type="button" disabled={prev === undefined} onClick={() => pickPhase(prev!)}><ArrowLeft size={14} />Bước trước</button>
               {next !== undefined
                 ? <button type="button" className={styles.primary} onClick={() => pickPhase(next)}>Bước tiếp<ArrowRight size={14} /></button>
-                : <span className={styles.storyLast}>Bước cuối · vẽ xong bấm <b>So sánh</b></span>}
+                : <span className={styles.storyLast}>Bước cuối · xong thì bấm <b>So sánh</b></span>}
             </div>
           </div>;
         })()}
@@ -936,24 +983,24 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
           {!drawingFrame && !sorting && value.mode === "custom" && activePhase && activeIndex > 0 && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />Hiện mờ giai đoạn trước</label>}
         </div>}
         {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về «Luôn hiện».</p>}
-        <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={placingType} placingColor={activeFaction?.color}
-          symbolView={symbolView} phaseBadge={phaseBadge} selectionToolbar={selectionToolbar}
-          onMarquee={value.mode === "custom" ? (ids, additive) => setSelection(sel => additive ? [...new Set([...sel, ...ids])] : ids) : undefined}
+        <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={pieces ? armed?.type ?? null : placingType} stamp={!!pieces} placingColor={activeFaction?.color}
+          symbolView={symbolView} phaseBadge={pieces ? undefined : phaseBadge} selectionToolbar={selectionToolbar}
+          onMarquee={value.mode === "custom" && !pieces ? (ids, additive) => setSelection(sel => additive ? [...new Set([...sel, ...ids])] : ids) : undefined}
           cameraFrame={activePhase?.camera === "frame" ? activePhase.focus ?? null : null}
           onDrawFrame={drawingFrame && activePhase ? rect => {
             changePhase(activePhase.id, { camera: "frame", focus: rect });
             setDrawingFrame(false);
           } : undefined}
           onSelect={value.mode === "custom" ? selectSymbol : undefined} onMove={(id, x, y) => setValue(v => ({ ...v, symbols: v.symbols.map(s => s.id === id ? moveSymbol(s, x, y) : s) }))}
-          onPointsChange={(id, points) => setValue(v => ({ ...v, symbols: v.symbols.map(s => s.id === id ? withPoints(s, points) : s) }))}
-          onTransform={(id, patch) => changeSymbol(id, patch)}
+          onPointsChange={pieces ? undefined : (id, points) => setValue(v => ({ ...v, symbols: v.symbols.map(s => s.id === id ? withPoints(s, points) : s) }))}
+          onTransform={pieces ? undefined : (id, patch) => changeSymbol(id, patch)}
           onAdd={addSymbol} onDelete={removeSymbol} legendTitle={title}
           quickLabel={quickLabel && value.symbols.some(s => s.id === quickLabel) ? {
             id: quickLabel, onChange: label => changeSymbol(quickLabel, { label }), onDone: () => setQuickLabel(null),
           } : undefined} />
       </main>
 
-      <aside className={styles.inspector} data-tour="inspector" aria-label={selection.length > 1 ? "Ký hiệu đã chọn" : selected ? "Chỉnh ký hiệu" : activePhase ? "Chỉnh giai đoạn" : "Danh sách ký hiệu"}>
+      {!pieces && <aside className={styles.inspector} data-tour="inspector" aria-label={selection.length > 1 ? "Ký hiệu đã chọn" : selected ? "Chỉnh ký hiệu" : activePhase ? "Chỉnh giai đoạn" : "Danh sách ký hiệu"}>
         {selection.length > 1 ? <>
           <div className={styles.inspectorHead}>
             <Layers size={17} />
@@ -1157,7 +1204,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               })}
             </ul>}
         </>}
-      </aside>
+      </aside>}
     </div>
   </section>;
 }
