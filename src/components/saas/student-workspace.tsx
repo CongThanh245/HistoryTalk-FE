@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { Archive, ChevronDown, ChevronRight, ChevronUp, LibraryBig } from "lucide-react";
+import { ChevronRight, LibraryBig } from "lucide-react";
 import { DailyQuestsCard } from "@/components/home/daily-quests-card";
 import { ApiClassroomSideCard } from "@/components/saas/api-classroom-ui";
 import { StudentClassAssignments } from "@/components/saas/student-class-assignments";
@@ -27,12 +27,11 @@ function greeting(now: Date) {
 
 export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
   const user = useAuthStore((s) => s.user);
-  const [showArchived, setShowArchived] = React.useState(false);
   const now = new Date();
   const name = user?.fullName || user?.userName || "em";
   const firstName = name.trim().split(/\s+/).pop();
   const activeClasses = classes.filter((c) => c.status === "ACTIVE");
-  const archivedClasses = classes.filter((c) => c.status !== "ACTIVE");
+  // Past classes stay out of sight once there is a current one; their scores remain in the grade book.
   const primaryClasses = activeClasses.length > 0 ? activeClasses : classes;
   const schoolName = primaryClasses.find((c) => c.schoolName)?.schoolName ?? classes.find((c) => c.schoolName)?.schoolName;
   const dateLabel = now.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
@@ -76,28 +75,6 @@ export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
           {primaryClasses.map((c) => (
             <ApiClassroomSideCard key={c.id} classroom={c} />
           ))}
-          {activeClasses.length > 0 && archivedClasses.length > 0 && (
-            <div className="space-y-3 sm:col-span-2 lg:col-span-1">
-              <button
-                type="button"
-                onClick={() => setShowArchived((v) => !v)}
-                className="flex w-full items-center justify-between rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 py-2 text-xs font-semibold text-content-muted hover:text-content-heading"
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <Archive className="h-3.5 w-3.5" aria-hidden="true" />
-                  Lớp các năm trước ({archivedClasses.length})
-                </span>
-                {showArchived ? <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" /> : <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />}
-              </button>
-              {showArchived && (
-                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-                  {archivedClasses.map((c) => (
-                    <ApiClassroomSideCard key={c.id} classroom={c} />
-                  ))}
-                </div>
-              )}
-            </div>
-          )}
           <Link
             href={ROUTES.EVENTS}
             className="group flex items-center gap-3 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 motion-safe:transition-colors hover:bg-[var(--bg-elevated)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--accent-gold)]"
