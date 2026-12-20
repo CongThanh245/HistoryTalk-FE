@@ -63,7 +63,6 @@ export const MarkdownMessage = React.memo(function MarkdownMessage({ text }: Pro
     blockquote: ({ children }) => (
       <blockquote
         className="pl-2 mb-2 last:mb-0"
-        style={{ borderColor: "var(--text-primary)" }}
       >
         {children}
       </blockquote>

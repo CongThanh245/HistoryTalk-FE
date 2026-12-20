@@ -58,7 +58,7 @@ function DocumentContent({ content, quote }: { content: string; quote?: string |
           <mark
             key={i}
             ref={markRef}
-            className="rounded-sm px-1.5 py-1 bg-(--accent-gold-glow) text-inherit block my-2 border-l-2 border-[var(--accent-gold)]"
+            className="rounded-sm px-1.5 py-1 bg-(--accent-gold-glow) text-inherit block my-2"
           >
             <MarkdownMessage text={part.text} />
           </mark>
@@ -238,7 +238,7 @@ export function DocumentCitationDialog({
         </div>
         {quote && (
           <blockquote
-            className="pl-3 text-sm leading-relaxed border-l-2 border-[var(--text-primary)] text-content-text"
+            className="text-sm leading-relaxed text-content-text"
           >
             <MarkdownMessage text={quote} />
           </blockquote>

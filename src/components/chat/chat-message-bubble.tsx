@@ -198,7 +198,7 @@ export function MessageQuotes({
           {quotes.map((quote, i) => (
             <div key={i} className="flex flex-col gap-1 py-2">
               <blockquote
-                className="text-xs leading-relaxed pl-2 border-l-2 border-[var(--text-primary)] text-content-text"
+                className="text-xs leading-relaxed text-content-text"
               >
                 <MarkdownMessage text={quote} />
               </blockquote>
@@ -206,7 +206,7 @@ export function MessageQuotes({
                 <button
                   type="button"
                   onClick={() => onViewQuote(quote)}
-                  className="self-start ml-2 text-[12px] font-bold uppercase tracking-[0.1em] border-b border-current cursor-pointer text-[var(--text-primary)] transition-colors hover:text-accent-gold"
+                  className="self-start text-[12px] font-bold uppercase tracking-[0.1em] border-b border-current cursor-pointer text-[var(--text-primary)] transition-colors hover:text-accent-gold"
                 >
                   Xem trong tài liệu
                 </button>
