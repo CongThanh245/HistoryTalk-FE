@@ -30,8 +30,8 @@ export function ArchiveClassConfirm({
       <ul className="list-disc space-y-1.5 pl-5">
         <li>Danh sách học sinh, bài đã nộp và điểm được giữ lại.</li>
         <li>Không thêm hoặc bớt học sinh trong lớp được nữa.</li>
-        <li>Học sinh không mở được tư liệu chia sẻ riêng cho lớp này.</li>
-        <li>Bài tập đang giao không tự đóng. Giáo viên nên đóng bài trước khi lưu trữ.</li>
+        <li>Học sinh vẫn xem lại được bài tập cũ và tư liệu trong bài.</li>
+        <li>Bài tập đang giao sẽ đóng. Bài chưa nộp tính là “Bỏ lỡ”, 0 điểm, và không khôi phục khi mở lại lớp.</li>
         <li>Muốn mở lại, sửa trạng thái lớp về “Đang hoạt động” khi học sinh chưa vào lớp mới.</li>
       </ul>
     </ConfirmDialog>
