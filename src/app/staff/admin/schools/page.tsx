@@ -122,14 +122,8 @@ function SchoolsContent() {
       <Panel>
         <ListHeader
           title="Danh sách trường"
-          count={
-            isLoading || isError ? null : (
-              <span className="inline-flex items-center gap-2">
-                {searching ? `${formatNumber(total)} trường khớp “${debouncedSearch}”` : `${formatNumber(total)} trường`}
-                {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
-              </span>
-            )
-          }
+          total={isLoading || isError ? null : formatNumber(total)}
+          status={isFetching && !isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
           actions={
             <Link href={ROUTES.STAFF.ADMIN.SCHOOL_NEW} className="btn-crimson w-full sm:w-auto">
               <Plus className="h-4 w-4" aria-hidden="true" /> Thêm trường

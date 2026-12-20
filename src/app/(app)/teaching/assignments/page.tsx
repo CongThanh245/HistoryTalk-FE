@@ -138,7 +138,7 @@ function AssignmentList() {
     <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
       <ListHeader
         title="Danh sách bài tập"
-        count={loading ? "Đang tải..." : `${rows.length} bài tập`}
+        total={loading ? null : rows.length}
         actions={
           <Link href={newHref} className="btn-crimson w-full sm:w-auto">
             <Plus className="h-4 w-4" aria-hidden="true" /> Giao bài tập

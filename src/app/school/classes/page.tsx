@@ -102,12 +102,8 @@ function ClassesContent() {
     <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
       <ListHeader
         title="Danh sách lớp"
-        count={
-          <>
-            <b className="tabular-nums text-content-heading">{classes.isPending ? "…" : total}</b> lớp
-            <FetchingBadge active={classes.isFetching} />
-          </>
-        }
+        total={classes.isPending ? null : total}
+        status={<FetchingBadge active={classes.isFetching} />}
         actions={
           <>
             <AcademicRolloverButton />

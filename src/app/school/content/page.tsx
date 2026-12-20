@@ -191,12 +191,8 @@ function ContentReview() {
       <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
         <ListHeader
           title="Danh sách nội dung giáo viên"
-          count={
-            <>
-              <b className="tabular-nums text-content-heading">{isLoading ? "…" : filtered.length}</b> nội dung
-              {truncated && " · đang hiển thị 100 mục mới nhất mỗi loại"}
-            </>
-          }
+          total={isLoading ? null : filtered.length}
+          note={truncated && "Đang hiển thị 100 mục mới nhất mỗi loại"}
           actions={
             selectable &&
             visibleChecked.length > 0 && (

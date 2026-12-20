@@ -150,14 +150,8 @@ function TeachersContent() {
       <Panel>
         <ListHeader
           title="Danh sách giáo viên"
-          count={
-            <>
-              <b className="tabular-nums text-content-heading">{teachers.isPending ? "…" : total}</b> giáo viên
-              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
-              {debounced ? ` khớp “${debounced}”` : ""}
-              <FetchingBadge active={teachers.isFetching} />
-            </>
-          }
+          total={teachers.isPending ? null : total}
+          status={<FetchingBadge active={teachers.isFetching} />}
           actions={
             <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setCreateOpen(true)}>
               <Plus className="h-4 w-4" aria-hidden="true" /> Thêm giáo viên

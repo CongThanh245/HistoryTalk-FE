@@ -73,7 +73,7 @@ function LocalHistory({ kind }: { kind: LocalKind }) {
     <section className="space-y-4 rounded-sm border border-border-card bg-[var(--bg-surface)] p-4 sm:p-6">
       <ListHeader
         title={`Danh sách ${LOCAL_KIND_LABELS[kind].toLowerCase()}`}
-        count={`${counts[kind]} ${LOCAL_KIND_LABELS[kind].toLowerCase()} của trường`}
+        total={counts[kind]}
         actions={
           <>
             <Link href={ROUTES.TEACHING.LOCAL_TRASH_OF(kind)} className="btn-line w-full sm:w-auto">

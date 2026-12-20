@@ -94,14 +94,8 @@ function QuotesContent() {
       <Panel>
         <ListHeader
           title="Danh sách yêu cầu báo giá"
-          count={
-            isLoading || isError ? null : (
-              <span className="inline-flex items-center gap-2">
-                {formatNumber(total)} yêu cầu
-                {isFetching && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
-              </span>
-            )
-          }
+          total={isLoading || isError ? null : formatNumber(total)}
+          status={isFetching && !isLoading && <Loader2 className="h-3.5 w-3.5 animate-spin text-[var(--accent-gold)]" aria-label="Đang cập nhật" />}
         >
           <SearchInput
             value={search}

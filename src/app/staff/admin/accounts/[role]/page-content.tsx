@@ -493,16 +493,8 @@ export default function AdminAccountsPage() {
         {/* Same list header as every other list: title and count, actions right, search on its own row. */}
         <ListHeader
           title={`Danh sách ${meta.label}`}
-          count={
-            isLoading ? (
-              "Đang tải..."
-            ) : (
-              <>
-                {filtered.length} tài khoản
-                {isFetching && <FetchingBadge active />}
-              </>
-            )
-          }
+          total={isLoading ? null : filtered.length}
+          status={<FetchingBadge active={!isLoading && isFetching} />}
           actions={
             (lockedInView.length > 0 || canCreate) && (
               <>

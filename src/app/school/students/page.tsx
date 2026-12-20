@@ -268,15 +268,8 @@ function StudentsContent() {
       <Panel>
         <ListHeader
           title="Danh sách học sinh"
-          count={
-            <>
-              <b className="tabular-nums text-content-heading">{students.isPending ? "…" : formatNumber(total)}</b> học sinh
-              {filter === "ACTIVE" ? " đang hoạt động" : filter === "LOCKED" ? " đã khóa" : ""}
-              {byClass && (classFilter === NO_CLASS ? " chưa vào lớp nào" : ` lớp ${studentClasses.classes.find((c) => c.id === classFilter)?.className ?? ""}`)}
-              {debounced ? ` khớp “${debounced}”` : ""}
-              <FetchingBadge active={students.isFetching} />
-            </>
-          }
+          total={students.isPending ? null : formatNumber(total)}
+          status={<FetchingBadge active={students.isFetching} />}
           actions={importButton}
         >
           <SearchInput value={search} onChange={setSearch} placeholder="Tìm mã HS, họ tên, email, tên tài khoản..." className={LIST_SEARCH_CLASS} />

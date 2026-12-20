@@ -210,26 +210,20 @@ function AdminToolbar({
   onSearchChange,
   onRefresh,
   isFetching,
-  count,
   total,
 }: {
   search: string;
   onSearchChange: (value: string) => void;
   onRefresh: () => void;
   isFetching: boolean;
-  count: number;
   total: number;
 }) {
   return (
     // Same list header as every other list: title and count, the action right, search on its own row.
     <ListHeader
       title="Danh sách giao dịch"
-      count={
-        <>
-          Hiển thị {count} giao dịch trên trang này · Tổng {total} giao dịch
-          <FetchingBadge active={isFetching} />
-        </>
-      }
+      total={total}
+      status={<FetchingBadge active={isFetching} />}
       actions={
         <Button type="button" variant="outline" onClick={onRefresh} disabled={isFetching} className={`h-10 ${OUTLINE_BUTTON}`}>
           <RefreshCw size={16} className={isFetching ? "animate-spin" : ""} />
@@ -511,7 +505,6 @@ export default function PaymentHistory({ variant = "customer" }: PaymentHistoryP
                 }
               }}
               isFetching={isFetching}
-              count={filteredItems.length}
               total={summary.total}
             />
             <StaffDataTable
