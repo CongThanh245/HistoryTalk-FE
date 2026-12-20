@@ -22,9 +22,10 @@ import {
   type AssignmentBucket,
 } from "@/components/saas/student-assignment-card";
 import { ROUTES } from "@/constants/routes";
+import { StaffFormSelect } from "@/components/staff/staff-form";
 import { useRole } from "@/features/auth/usePermission";
 import { useMyAssignments } from "@/features/saas/hooks-assignment-api";
-import { apiErrorMessage } from "@/features/saas/hooks-api";
+import { apiErrorMessage, useApiStudentClassrooms } from "@/features/saas/hooks-api";
 import type { StudentAssignment } from "@/services/assignment.service";
 import { cn } from "@/lib/utils/cn";
 
@@ -108,8 +109,16 @@ export default function MyAssignmentsPage() {
   );
 }
 
+const CLASS_ALL = "__ALL__";
+
 function AssignmentsBoard() {
+  const { data: studentClasses = [] } = useApiStudentClassrooms();
+  const activeClass = studentClasses.find((c) => c.status === "ACTIVE");
+  const [selectedClassId, setSelectedClassId] = React.useState<string>("");
+  const resolvedClassId = selectedClassId || (activeClass ? activeClass.id : CLASS_ALL);
+
   const { data, isLoading, isError, error, refetch } = useMyAssignments({
+    ...(resolvedClassId !== CLASS_ALL && { classroomId: resolvedClassId }),
     page: 0,
     size: PAGE_SIZE,
   });
@@ -174,6 +183,34 @@ function AssignmentsBoard() {
 
   return (
     <div className="space-y-4">
+      {studentClasses.length > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <p className="text-sm text-content-muted">
+            {resolvedClassId === CLASS_ALL
+              ? "Đang xem bài tập của tất cả lớp."
+              : (() => {
+                  const chosen = studentClasses.find((c) => c.id === resolvedClassId);
+                  return chosen
+                    ? `Lớp ${chosen.className}${chosen.status === "ARCHIVED" ? " (Đã lưu trữ — chỉ xem)" : " (Đang học)"}`
+                    : "";
+                })()}
+          </p>
+          {studentClasses.length > 1 && (
+            <StaffFormSelect
+              value={resolvedClassId}
+              onValueChange={setSelectedClassId}
+              options={[
+                ...studentClasses.map((c) => ({
+                  value: c.id,
+                  label: c.status === "ARCHIVED" ? `Lớp ${c.className} (Đã lưu trữ)` : `Lớp ${c.className} (Hiện tại)`,
+                })),
+                { value: CLASS_ALL, label: "Tất cả lớp (gồm lớp cũ)" },
+              ]}
+              className="w-full sm:w-[240px]"
+            />
+          )}
+        </div>
+      )}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div
           role="tablist"

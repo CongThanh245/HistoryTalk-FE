@@ -309,7 +309,7 @@ export function AssignmentWizard({
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Hạn nộp" required error={show(errors.deadline)} hint="Phải ở tương lai. Học sinh nộp sau hạn sẽ bị tính nộp muộn." htmlFor="as-due">
+            <Field label="Hạn nộp" required error={show(errors.deadline)} hint="Phải ở tương lai và không vượt quá ngày kết thúc năm học của trường. Học sinh nộp sau hạn sẽ bị tính nộp muộn." htmlFor="as-due">
               <DateTimeInput component={StaffFormInput} id="as-due" value={deadline} onValueChange={setDeadline} min={todayIso()} />
             </Field>
             {type === "AI_CHAT_ROLEPLAY" && (

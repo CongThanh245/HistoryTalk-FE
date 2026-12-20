@@ -216,6 +216,7 @@ export interface SystemHealthData {
   jvmMemoryMax: number;
   httpRequestCount: number;
   httpErrorCount: number;
+  aiServiceUp?: boolean | null;
   lastCheckedAt: string;
 }
 
@@ -253,6 +254,10 @@ export interface RevenueAnalyticsData {
     revenueThisYear?: number;
     paidOrders: number;
     averageOrderValue: number;
+    b2cRevenue?: number;
+    b2bTopupRevenue?: number;
+    b2bApprovedContractValue?: number;
+    estimatedAiCostVnd?: number;
   };
   ordersByStatus: {
     status: string;

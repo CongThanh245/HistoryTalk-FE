@@ -12,10 +12,12 @@ import {
   type CreateClassroomPayload,
   type CreateSchoolAdminPayload,
   type CreateSchoolPayload,
+  type CreateStudentPayload,
   type CreateTeacherPayload,
   type AccountListParams,
   type ListParams,
   type PromoteClassroomPayload,
+  type StudentListParams,
   type UpdateClassroomPayload,
   type UpdateStaffAccountPayload,
   type UpdateStudentPayload,
@@ -51,7 +53,7 @@ export const saasKeys = {
   school: (id: string) => ["saas", "school", id] as const,
   schoolAdmins: (schoolId: string, params: AccountListParams) => ["saas", "school-admins", schoolId, params] as const,
   teachers: (params: AccountListParams) => ["saas", "teachers", params] as const,
-  students: (params: AccountListParams) => ["saas", "students", params] as const,
+  students: (params: StudentListParams) => ["saas", "students", params] as const,
   student: (id: string) => ["saas", "student", id] as const,
   quota: ["saas", "token-quota"] as const,
   schoolClassrooms: (params: ClassroomListParams) => ["saas", "classrooms", "school", params] as const,
@@ -295,7 +297,7 @@ export function useTeacherMutations() {
   };
 }
 
-export function useApiStudents(params: AccountListParams, enabled = true) {
+export function useApiStudents(params: StudentListParams, enabled = true) {
   return useQuery({
     queryKey: saasKeys.students(params),
     queryFn: () => schoolService.listStudents(params),
@@ -318,8 +320,13 @@ export function useStudentMutations() {
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["saas", "students"] });
     qc.invalidateQueries({ queryKey: ["saas", "student"] });
+    qc.invalidateQueries({ queryKey: ["saas", "classrooms"] });
   };
   return {
+    create: useMutation({
+      mutationFn: (payload: CreateStudentPayload) => schoolService.createStudent(payload),
+      onSuccess: refresh,
+    }),
     update: useMutation({
       mutationFn: ({ id, payload }: { id: string; payload: UpdateStudentPayload }) => schoolService.updateStudent(id, payload),
       onSuccess: refresh,

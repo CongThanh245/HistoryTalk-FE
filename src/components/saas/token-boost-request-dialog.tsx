@@ -82,7 +82,7 @@ export function TokenBoostRequestDialog({ open, onOpenChange }: { open: boolean;
           <DialogHeader>
             <DialogTitle className={DIALOG_TITLE_CLASS}>Xin thêm token hôm nay</DialogTitle>
             <DialogDescription className="text-content-muted">
-              Yêu cầu được gửi tới thầy cô phụ trách lớp, thầy cô cấp từ hạn mức của mình (hoặc chuyển lên quản trị trường). Token được cấp chỉ dùng trong hôm nay; hạn mức làm mới lúc 00:00.
+              Yêu cầu được gửi tới thầy cô phụ trách lớp, thầy cô cấp từ hạn mức của mình (hoặc chuyển lên quản trị trường). Token được cấp chỉ dùng trong hôm nay; hạn mức làm mới lúc 00:00 UTC (07:00 giờ VN).
             </DialogDescription>
           </DialogHeader>
 

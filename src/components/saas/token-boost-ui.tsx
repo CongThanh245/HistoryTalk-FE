@@ -444,7 +444,7 @@ export function TeacherQuotaPanel() {
             )}
           </p>
           <p className="text-xs text-content-muted">
-            Dùng chung cho chat AI của bạn và phần cấp cho học sinh · làm mới lúc 00:00
+            Dùng chung cho chat AI của bạn và phần cấp cho học sinh · làm mới lúc 00:00 UTC (07:00 giờ VN)
           </p>
         </div>
       </div>

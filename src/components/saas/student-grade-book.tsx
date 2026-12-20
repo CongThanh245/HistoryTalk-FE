@@ -21,7 +21,7 @@ import { StaffDataTable } from "@/components/staff/staff-data-table";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ROUTES } from "@/constants/routes";
 import { useMyAssignments } from "@/features/saas/hooks-assignment-api";
-import { apiErrorMessage } from "@/features/saas/hooks-api";
+import { apiErrorMessage, useApiStudentClassrooms } from "@/features/saas/hooks-api";
 import type { StudentAssignment } from "@/services/assignment.service";
 
 const columns: ColumnDef<StudentAssignment, unknown>[] = [
@@ -65,15 +65,23 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
 
 /** Bảng điểm học sinh theo bài tập được giao (Role Matrix row 25). */
 export function StudentGradeBook() {
+  const { data: studentClasses = [] } = useApiStudentClassrooms();
+  const activeClass = studentClasses.find((c) => c.status === "ACTIVE");
   const { data, isLoading, isError, error, refetch } = useMyAssignments({ page: 0, size: 100 });
-  const [classId, setClassId] = React.useState<string>(ALL);
+  const [selectedClassId, setSelectedClassId] = React.useState<string>("");
+  const classId = selectedClassId || (activeClass ? activeClass.id : ALL);
 
   const all = React.useMemo(() => data?.items ?? [], [data]);
   const classes = React.useMemo(() => {
     const map = new Map<string, string>();
-    for (const a of all) map.set(a.classroomId, a.className);
+    for (const c of studentClasses) {
+      map.set(c.id, c.status === "ARCHIVED" ? `${c.className} (Đã lưu trữ)` : c.className);
+    }
+    for (const a of all) {
+      if (!map.has(a.classroomId)) map.set(a.classroomId, a.className);
+    }
     return [...map].map(([id, name]) => ({ id, name }));
-  }, [all]);
+  }, [all, studentClasses]);
 
   const rows = React.useMemo(() => {
     const list = classId === ALL ? all : all.filter((a) => a.classroomId === classId);
@@ -132,9 +140,9 @@ export function StudentGradeBook() {
       {classes.length > 1 && (
         <StaffFormSelect
           value={classId}
-          onValueChange={setClassId}
-          options={[{ value: ALL, label: "Tất cả lớp" }, ...classes.map((c) => ({ value: c.id, label: `Lớp ${c.name}` }))]}
-          className="w-full sm:w-[220px]"
+          onValueChange={setSelectedClassId}
+          options={[{ value: ALL, label: "Tất cả lớp (gồm lớp cũ)" }, ...classes.map((c) => ({ value: c.id, label: `Lớp ${c.name}` }))]}
+          className="w-full sm:w-[240px]"
         />
       )}
 

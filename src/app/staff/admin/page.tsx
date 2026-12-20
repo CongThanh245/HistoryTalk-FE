@@ -443,6 +443,12 @@ export default function AdminDashboardPage() {
             <ServerIcon className="h-3.5 w-3.5 text-[var(--content-muted)]" />
             <span className="font-semibold text-[var(--content-heading)]">Máy chủ:</span>
             {healthLoading ? <Skeleton className="h-5 w-16" /> : <HealthBadge status={health?.status} />}
+            {health?.aiServiceUp != null && (
+              <>
+                <span className="font-semibold text-[var(--content-heading)] ml-2">AI:</span>
+                <HealthBadge status={health.aiServiceUp ? "UP" : "DOWN"} />
+              </>
+            )}
           </div>
           <span>
             Uptime: <strong className="text-[var(--content-heading)]">{formatUptime(health?.uptime ?? jvm?.uptimeSeconds)}</strong>
@@ -577,15 +583,28 @@ export default function AdminDashboardPage() {
         {/* ── Row 1: KPI cards (4-column balanced grid) ── */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <KpiCard
-            title={isSchoolFiltered ? "Doanh thu trường" : "Doanh thu hệ thống"}
+            title={
+              isSchoolFiltered
+                ? "Doanh thu nạp token trường"
+                : isB2B
+                  ? "Doanh thu B2B (Nạp quỹ PayOS)"
+                  : isB2C
+                    ? "Doanh thu B2C (Gói cá nhân)"
+                    : "Tổng doanh thu PayOS (B2C + Top-up)"
+            }
             value={formatVND(revenue?.summary.totalRevenue ?? 0)}
             icon={TrendingUpIcon}
             color="var(--accent-gold)"
             loading={revenueLoading}
             sub={
               <span className="flex flex-col gap-0.5">
-                <span>Hôm nay: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueToday ?? 0)}</strong></span>
-                <span>Tháng này: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueThisMonth ?? 0)}</strong></span>
+                <span>Hôm nay: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueToday ?? 0)}</strong> · Tháng này: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueThisMonth ?? 0)}</strong></span>
+                {!isSchoolFiltered && revenue?.summary.b2cRevenue != null && (
+                  <span>
+                    B2C: <strong>{formatVND(revenue.summary.b2cRevenue)}</strong> · Nạp B2B: <strong>{formatVND(revenue.summary.b2bTopupRevenue ?? 0)}</strong>
+                    {!!revenue.summary.b2bApprovedContractValue && <> · Hợp đồng B2B: <strong>{formatVND(revenue.summary.b2bApprovedContractValue)}</strong></>}
+                  </span>
+                )}
               </span>
             }
           />

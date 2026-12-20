@@ -31,8 +31,10 @@ export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
   const name = user?.fullName || user?.userName || "em";
   const firstName = name.trim().split(/\s+/).pop();
   const activeClasses = classes.filter((c) => c.status === "ACTIVE");
+  const archivedClasses = classes.filter((c) => c.status === "ARCHIVED");
   // Past classes stay out of sight once there is a current one; their scores remain in the grade book.
   const primaryClasses = activeClasses.length > 0 ? activeClasses : classes;
+  const primaryActiveClassId = activeClasses.length === 1 ? activeClasses[0].id : undefined;
   const schoolName = primaryClasses.find((c) => c.schoolName)?.schoolName ?? classes.find((c) => c.schoolName)?.schoolName;
   const dateLabel = now.toLocaleDateString("vi-VN", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" });
 
@@ -55,8 +57,16 @@ export function StudentWorkspace({ classes }: { classes: ApiClassroom[] }) {
             <h2 id="ws-todo" className="archive-title is-plain text-xl">
               Bài cần làm
             </h2>
-            <StudentClassAssignments openOnly limit={5} />
+            <StudentClassAssignments classId={primaryActiveClassId} openOnly limit={5} />
           </section>
+          {archivedClasses.length > 0 && activeClasses.length > 0 && (
+            <p className="text-xs text-content-muted">
+              Bạn từng theo học lớp đã lưu trữ: {archivedClasses.map((c) => c.className).join(", ")}.{" "}
+              <Link href={ROUTES.GRADES} className="archive-link">
+                Xem lại điểm & bài cũ tại Bảng điểm
+              </Link>
+            </p>
+          )}
 
           <section aria-labelledby="ws-materials" className="space-y-3">
             <div className="flex items-baseline justify-between gap-3">

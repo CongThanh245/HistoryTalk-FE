@@ -17,7 +17,7 @@ import {
   focusById,
   type AdminAccountValues,
 } from "@/components/saas/admin-school-shared";
-import { Field, Panel, SectionHeading, formatNumber, isValidEmail } from "@/components/saas/saas-ui";
+import { Field, Panel, SectionHeading, formatDate, formatNumber, isValidEmail } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { useCreateApiSchool, useCreateApiSchoolAdmin } from "@/features/saas/hooks-api";
 import {
@@ -25,6 +25,7 @@ import {
   PACKAGE_SHORT_LABELS,
   adminCredentialRecord,
   codeSlug,
+  defaultAcademicCycle,
   millionTokens,
   schoolAdminCreateError,
   schoolCreateError,
@@ -41,13 +42,18 @@ const PACKAGE_HINTS: Record<EnterprisePackage, string> = {
   ENTERPRISE_CUSTOM: "Theo báo giá tuỳ chỉnh.",
 };
 
-const emptySchool = () => ({
-  name: "",
-  address: "",
-  contactEmail: "",
-  contactPhone: "",
-  packageType: "ENTERPRISE_SMALL" as EnterprisePackage,
-});
+const emptySchool = () => {
+  const cycle = defaultAcademicCycle();
+  return {
+    name: "",
+    address: "",
+    contactEmail: "",
+    contactPhone: "",
+    packageType: "ENTERPRISE_SMALL" as EnterprisePackage,
+    subscriptionStartDate: cycle.startDate,
+    subscriptionEndDate: cycle.endDate,
+  };
+};
 type SchoolForm = ReturnType<typeof emptySchool>;
 
 const ID = (f: SchoolFormField) => `lcs-${f}`;
@@ -55,12 +61,23 @@ const ADMIN_PREFIX = "lcs-admin";
 
 function schoolErrors(f: SchoolForm): Record<SchoolFormField, string | null> {
   const name = f.name.trim();
+  const hasStart = Boolean(f.subscriptionStartDate);
+  const hasEnd = Boolean(f.subscriptionEndDate);
+  const halfDates = hasStart !== hasEnd;
+  const invertedDates = hasStart && hasEnd && f.subscriptionEndDate <= f.subscriptionStartDate;
   return {
     name: !name ? "Nhập tên trường" : name.length < 3 ? "Tên trường tối thiểu 3 ký tự" : null,
     address: null,
     contactEmail: !f.contactEmail.trim() ? "Nhập email liên hệ" : isValidEmail(f.contactEmail) ? null : "Email không hợp lệ",
     contactPhone: f.contactPhone.trim() && !LOOSE_PHONE_PATTERN.test(f.contactPhone.trim()) ? "Số điện thoại không hợp lệ" : null,
     packageType: null,
+    subscriptionStartDate: halfDates && !hasStart ? "Chọn đầy đủ cả ngày bắt đầu và ngày kết thúc" : null,
+    subscriptionEndDate:
+      halfDates && !hasEnd
+        ? "Chọn đầy đủ cả ngày bắt đầu và ngày kết thúc"
+        : invertedDates
+          ? "Ngày kết thúc phải sau ngày bắt đầu"
+          : null,
   };
 }
 
@@ -163,6 +180,9 @@ export function CreateSchoolForm() {
         contactEmail: form.contactEmail.trim().toLowerCase(),
         contactPhone: form.contactPhone.trim() ? compactPhone(form.contactPhone.trim()) : undefined,
         packageType: form.packageType,
+        ...(form.subscriptionStartDate && form.subscriptionEndDate
+          ? { subscriptionStartDate: form.subscriptionStartDate, subscriptionEndDate: form.subscriptionEndDate }
+          : {}),
       },
       {
         onSuccess: (created) => {
@@ -336,9 +356,43 @@ export function CreateSchoolForm() {
                     })}
                   </div>
                   <p className="text-[12px] text-content-muted">
-                    Quỹ token chung của trường cho năm học 01/09 – 31/05 ({formatNumber(ENTERPRISE_PACKAGE_TOKENS[form.packageType])} token); học sinh dùng chung quỹ theo hạn mức mỗi ngày.
+                    Quỹ token chung của trường cho chu kỳ{" "}
+                    {form.subscriptionStartDate && form.subscriptionEndDate
+                      ? `${formatDate(form.subscriptionStartDate)} – ${formatDate(form.subscriptionEndDate)}`
+                      : "01/09 – 31/05"}{" "}
+                    ({formatNumber(ENTERPRISE_PACKAGE_TOKENS[form.packageType])} token); học sinh dùng chung quỹ theo hạn mức mỗi ngày.
                   </p>
                 </fieldset>
+
+                <div className="grid gap-4 pt-2 sm:grid-cols-2">
+                  <Field
+                    label="Ngày bắt đầu chu kỳ năm học"
+                    htmlFor={ID("subscriptionStartDate")}
+                    error={e1("subscriptionStartDate")}
+                    hint="Mặc định 01/09 – 31/05; có thể tùy chỉnh theo lịch năm học thực tế của trường."
+                  >
+                    <StaffFormInput
+                      id={ID("subscriptionStartDate")}
+                      type="date"
+                      value={form.subscriptionStartDate}
+                      onChange={(e) => set("subscriptionStartDate", e.target.value)}
+                      aria-invalid={!!e1("subscriptionStartDate")}
+                    />
+                  </Field>
+                  <Field
+                    label="Ngày kết thúc chu kỳ năm học"
+                    htmlFor={ID("subscriptionEndDate")}
+                    error={e1("subscriptionEndDate")}
+                  >
+                    <StaffFormInput
+                      id={ID("subscriptionEndDate")}
+                      type="date"
+                      value={form.subscriptionEndDate}
+                      onChange={(e) => set("subscriptionEndDate", e.target.value)}
+                      aria-invalid={!!e1("subscriptionEndDate")}
+                    />
+                  </Field>
+                </div>
 
               </Panel>
             </>

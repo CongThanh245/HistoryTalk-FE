@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Field, Panel, SectionHeading, formatNumber } from "@/components/saas/saas-ui";
 import { academicYearLabel, currentAcademicYear } from "@/components/saas/class-form-dialog";
 import { apiErrorMessage, useApiSchoolClassrooms, useUpdateApiClassroom } from "@/features/saas/hooks-api";
-import { tokenApiErrorMessage, useRolloverAcademicYear, useUpdateTokenPolicy } from "@/features/saas/hooks-school-token";
+import { tokenApiErrorMessage, useAcademicRolloverPreview, useRolloverAcademicYear, useUpdateTokenPolicy } from "@/features/saas/hooks-school-token";
 import type { ApiClassroom } from "@/services/school.service";
 import { DAILY_QUOTA_MIN, DEFAULT_DAILY_QUOTA, DEFAULT_TEACHER_QUOTA, TEACHER_QUOTA_MIN } from "@/services/school-token.service";
 import { cn } from "@/lib/utils/cn";
@@ -90,7 +90,7 @@ export function DailyQuotaPolicyPanel({
     <Panel>
       <SectionHeading
         title="Hạn mức token mỗi ngày"
-        description="Làm mới lúc 00:00. Hết hạn mức chỉ khóa chat AI."
+        description="Làm mới lúc 00:00 UTC (07:00 giờ VN). Hết hạn mức chỉ khóa chat AI."
       />
 
       <div className="grid gap-3 md:grid-cols-2">
@@ -344,8 +344,10 @@ export function AcademicRolloverButton() {
   const [year, setYear] = React.useState(String(thisYear - 1));
   const [graduate, setGraduate] = React.useState(true);
   const [open, setOpen] = React.useState(false);
+  const preview = useAcademicRolloverPreview(Number(year), open);
   const yearOptions = [thisYear - 2, thisYear - 1, thisYear].map((y) => ({ value: String(y), label: `Năm học ${academicYearLabel(y)}` }));
 
+  const noActiveClasses = preview.data ? preview.data.activeClassroomsCount === 0 : false;
   const run = () =>
     rollover.mutate(
       { completedAcademicYear: Number(year), deactivateGraduatedGrade12: graduate },
@@ -353,7 +355,7 @@ export function AcademicRolloverButton() {
         onSuccess: (r) => {
           setOpen(false);
           toast.success(`Đã kết thúc năm học ${academicYearLabel(r.completedAcademicYear)}`, {
-            description: `${formatNumber(r.archivedClassroomsCount)} lớp được lưu trữ · ${formatNumber(r.deactivatedGraduatedStudentsCount)} học sinh khối 12 ngừng hoạt động`,
+            description: `${formatNumber(r.archivedClassroomsCount)} lớp được lưu trữ · ${formatNumber(r.closedAssignmentsCount ?? 0)} bài tập đã đóng · ${formatNumber(r.deactivatedGraduatedStudentsCount)} học sinh khối 12 ngừng hoạt động`,
             duration: 10_000,
           });
         },
@@ -371,13 +373,38 @@ export function AcademicRolloverButton() {
           <DialogHeader>
             <DialogTitle>Kết thúc năm học</DialogTitle>
             <DialogDescription>
-              Các lớp của năm học được chọn chuyển sang lưu trữ. Học sinh giữ tài khoản và lịch sử học tập để xếp vào lớp mới. Không hoàn tác được.
+              Các lớp đang hoạt động của năm học được chọn sẽ chuyển sang lưu trữ và các bài tập còn mở sẽ tự động đóng. Không hoàn tác được.
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <Field label="Năm học đã kết thúc">
               <StaffFormSelect value={year} onValueChange={setYear} options={yearOptions} className="w-full" />
             </Field>
+            {preview.isLoading ? (
+              <p className="text-xs text-content-muted">Đang kiểm tra dữ liệu lớp học của năm {academicYearLabel(Number(year))}…</p>
+            ) : preview.data ? (
+              <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-inset)] p-3 text-xs space-y-1.5">
+                <p className="font-medium text-content-heading">
+                  Xem trước tác động ({academicYearLabel(preview.data.academicYear)}):
+                </p>
+                <ul className="space-y-1 text-content-muted">
+                  <li>Lớp đang hoạt động sẽ lưu trữ: <strong className="text-content-heading">{formatNumber(preview.data.activeClassroomsCount)}</strong></li>
+                  <li>Bài tập còn mở sẽ đóng: <strong className="text-content-heading">{formatNumber(preview.data.openAssignmentsCount)}</strong></li>
+                  <li>Lượt bài chưa nộp sẽ chốt 0 điểm: <strong className="text-content-heading">{formatNumber(preview.data.unsubmittedSubmissionsCount)}</strong></li>
+                  <li>Học sinh khối 12 dự kiến tốt nghiệp: <strong className="text-content-heading">{formatNumber(preview.data.estimatedGraduatingStudentsCount)}</strong></li>
+                </ul>
+                {noActiveClasses && (
+                  <p className="font-medium text-[var(--accent-danger)]">
+                    Không có lớp đang hoạt động nào trong năm học {academicYearLabel(Number(year))} để kết thúc.
+                  </p>
+                )}
+                {!noActiveClasses && preview.data.openAssignmentsCount > 0 && (
+                  <p className="font-medium text-[var(--accent-gold)]">
+                    Cảnh báo: Còn {formatNumber(preview.data.openAssignmentsCount)} bài tập đang mở; các bài chưa nộp sẽ bị chốt 0 điểm khi kết thúc năm học.
+                  </p>
+                )}
+              </div>
+            ) : null}
             <label htmlFor="rollover-graduate" className="flex cursor-pointer items-start gap-2 text-sm text-content-text">
               <Checkbox id="rollover-graduate" checked={graduate} onCheckedChange={(v) => setGraduate(!!v)} className="mt-0.5" />
               Khóa tài khoản học sinh khối 12 (đã tốt nghiệp)
@@ -387,7 +414,12 @@ export function AcademicRolloverButton() {
             <button type="button" className="btn-line" onClick={() => setOpen(false)}>
               Hủy
             </button>
-            <button type="button" className="btn-crimson disabled:opacity-60" disabled={rollover.isPending} onClick={run}>
+            <button
+              type="button"
+              className="btn-crimson disabled:opacity-60"
+              disabled={rollover.isPending || noActiveClasses}
+              onClick={run}
+            >
               {rollover.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Kết thúc năm học {academicYearLabel(Number(year))}
             </button>
           </DialogFooter>

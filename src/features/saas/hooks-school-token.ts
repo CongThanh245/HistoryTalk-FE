@@ -139,6 +139,14 @@ export function useUpdateTokenPolicy() {
   });
 }
 
+export function useAcademicRolloverPreview(academicYear?: number, enabled = true) {
+  return useQuery({
+    queryKey: ["saas", "rollover-preview", academicYear ?? "auto"] as const,
+    queryFn: () => schoolTokenService.rolloverPreview(academicYear),
+    enabled,
+  });
+}
+
 export function useRolloverAcademicYear() {
   const qc = useQueryClient();
   const refreshDashboards = useRefreshDashboards();
