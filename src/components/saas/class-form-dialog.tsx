@@ -10,6 +10,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { ArchiveClassConfirm } from "@/components/saas/archive-class-confirm";
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 import { DIALOG_CLASS, DIALOG_TITLE_CLASS, Field } from "@/components/saas/saas-ui";
 import {
@@ -110,6 +111,7 @@ export function ClassFormDialog({
   const [showMore, setShowMore] = React.useState(() => !!(editing?.dailyTokenQuota || editing?.description));
   const [serverErrors, setServerErrors] = React.useState<Errors>({});
   const [formError, setFormError] = React.useState<string | null>(null);
+  const [confirmArchive, setConfirmArchive] = React.useState(false);
 
   // Reset each time the dialog opens.
   const [lastOpen, setLastOpen] = React.useState(open);
@@ -121,6 +123,7 @@ export function ClassFormDialog({
       setTouched(false);
       setServerErrors({});
       setFormError(null);
+      setConfirmArchive(false);
     }
   }
 
@@ -181,11 +184,16 @@ export function ClassFormDialog({
     setFormError(apiErrorMessage(error, "Không lưu được lớp học. Vui lòng thử lại."));
   }
 
-  function save(e: React.FormEvent) {
+  function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
     setFormError(null);
     if (Object.keys(errors).length) return;
+    if (editing && editing.status !== "ARCHIVED" && form.status === "ARCHIVED") setConfirmArchive(true);
+    else save();
+  }
+
+  function save() {
     const teacherId = form.teacherId === NO_TEACHER ? undefined : form.teacherId;
     const base = {
       className: name,
@@ -203,7 +211,7 @@ export function ClassFormDialog({
       // Only send the limit when it changed: the API echoes the school default for classes without their own,
       // so re-sending it would pin that default on the class. Emptying the field sends 0 = school default.
       if ((quota ?? 0) !== (editing.dailyTokenQuota ?? 0)) payload.dailyTokenQuota = quota ?? 0;
-      update.mutate({ id: editing.id, payload }, { onSuccess: done, onError });
+      update.mutate({ id: editing.id, payload }, { onSuccess: done, onError, onSettled: () => setConfirmArchive(false) });
     } else {
       create.mutate(
         { ...base, description: base.description || undefined, teacherId, dailyTokenQuota: quota ?? undefined },
@@ -213,10 +221,18 @@ export function ClassFormDialog({
   }
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
+    <>
+    <Dialog open={open} onOpenChange={(o) => !pending && !confirmArchive && onOpenChange(o)}>
       {/* Header and footer stay put and only the fields scroll, so "Tạo lớp" is always on screen. */}
-      <DialogContent className={cn(DIALOG_CLASS, "flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg")}>
-        <form onSubmit={save} noValidate className="flex min-h-0 flex-1 flex-col">
+      <DialogContent
+        className={cn(DIALOG_CLASS, "flex flex-col gap-0 overflow-hidden p-0 sm:max-w-lg")}
+        // The archive confirmation sits on top: a click in it is not a click outside this form.
+        onInteractOutside={(e) => {
+          const target = e.detail.originalEvent.target;
+          if (target instanceof Element && target.closest('[data-slot^="alert-dialog"]')) e.preventDefault();
+        }}
+      >
+        <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
           <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
             <DialogTitle className={DIALOG_TITLE_CLASS}>{editing ? `Sửa lớp ${editing.className}` : "Tạo lớp mới"}</DialogTitle>
             {/* Screen readers only: the class code is generated, nothing on screen needs explaining. */}
@@ -352,5 +368,15 @@ export function ClassFormDialog({
         </form>
       </DialogContent>
     </Dialog>
+    {editing && (
+      <ArchiveClassConfirm
+        className={editing.className}
+        open={confirmArchive}
+        onOpenChange={setConfirmArchive}
+        onConfirm={save}
+        isPending={update.isPending}
+      />
+    )}
+    </>
   );
 }

@@ -398,7 +398,11 @@ export function PromoteClassroomDialog({
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-5">
               {!sourceClassroom && (
-                <Field label="Chọn lớp cũ đã lưu trữ" required>
+                <Field
+                  label="Chọn lớp cũ đã lưu trữ"
+                  required
+                  hint={archivedOptions.length > 0 ? "Không thấy lớp cần chọn? Mở lớp đó, bấm “Lưu trữ lớp” rồi quay lại đây." : undefined}
+                >
                   {archivedClasses.isPending ? (
                     <p className="text-sm text-content-muted">Đang tải danh sách lớp đã lưu trữ…</p>
                   ) : archivedClasses.isError ? (
@@ -407,7 +411,7 @@ export function PromoteClassroomDialog({
                     </p>
                   ) : archivedOptions.length === 0 ? (
                     <p className="rounded-sm border border-dashed border-[var(--border-strong)] p-3 text-sm text-content-muted">
-                      Chưa có lớp nào ở trạng thái Đã lưu trữ để lên lớp.
+                      Chưa có lớp nào được lưu trữ. Đóng cửa sổ này, bấm “Xem lớp” ở lớp đã học xong, bấm “Lưu trữ lớp” rồi bấm “Lên lớp mới”.
                     </p>
                   ) : (
                     <StaffFormSelect

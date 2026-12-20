@@ -3,17 +3,18 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowLeft, ArrowUpRight, Pencil } from "lucide-react";
+import { Archive, ArrowLeft, ArrowUpRight, Pencil } from "lucide-react";
 import { toast } from "sonner";
 
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ArchiveClassConfirm } from "@/components/saas/archive-class-confirm";
 import { ClassFormDialog, academicYearLabel } from "@/components/saas/class-form-dialog";
 import { PromoteClassroomDialog } from "@/components/saas/promote-classroom-dialog";
 import { ClassRosterManager } from "@/components/saas/class-roster-manager";
 import { formatDate, formatNumber } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
-import { apiErrorStatus, useApiClassroom } from "@/features/saas/hooks-api";
+import { apiErrorMessage, apiErrorStatus, useApiClassroom, useUpdateApiClassroom } from "@/features/saas/hooks-api";
 import { ClassStatusBadge } from "../../_components/classroom";
 import { CopyTag, ErrorBlock, SchoolShell } from "../../_components/shared";
 
@@ -23,6 +24,8 @@ export default function SchoolClassDetailPage() {
   const room = useApiClassroom(classId);
   const [editOpen, setEditOpen] = React.useState(false);
   const [promoteOpen, setPromoteOpen] = React.useState(false);
+  const [archiveOpen, setArchiveOpen] = React.useState(false);
+  const update = useUpdateApiClassroom();
   const c = room.data;
 
   return (
@@ -35,6 +38,11 @@ export default function SchoolClassDetailPage() {
             {c.status === "ARCHIVED" && (
               <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setPromoteOpen(true)}>
                 <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp mới
+              </button>
+            )}
+            {c.status === "ACTIVE" && (
+              <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setArchiveOpen(true)}>
+                <Archive className="h-4 w-4" aria-hidden="true" /> Lưu trữ lớp
               </button>
             )}
             <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setEditOpen(true)}>
@@ -55,6 +63,24 @@ export default function SchoolClassDetailPage() {
               toast.success(`Đã cập nhật lớp ${saved.className}`);
               void room.refetch();
             }}
+          />
+          <ArchiveClassConfirm
+            className={c.className}
+            open={archiveOpen}
+            onOpenChange={setArchiveOpen}
+            isPending={update.isPending}
+            onConfirm={() =>
+              update.mutate(
+                { id: c.id, payload: { status: "ARCHIVED" } },
+                {
+                  onSuccess: () => {
+                    setArchiveOpen(false);
+                    toast.success(`Đã lưu trữ lớp ${c.className}. Bấm “Lên lớp mới” để tạo lớp cho năm học tiếp theo.`);
+                  },
+                  onError: (error) => toast.error(apiErrorMessage(error, "Không lưu trữ được lớp. Vui lòng thử lại.")),
+                },
+              )
+            }
           />
           <PromoteClassroomDialog
             sourceClassroom={c}
