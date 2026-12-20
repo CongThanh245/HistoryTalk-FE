@@ -162,7 +162,7 @@ export function ClassFormDialog({
     if (currentTeacher && !list.some((o) => o.value === currentTeacher.uid)) {
       list.unshift({ value: currentTeacher.uid, label: currentTeacher.fullName });
     }
-    return currentTeacher ? list : [{ value: NO_TEACHER, label: "Chưa phân công" }, ...list];
+    return [{ value: NO_TEACHER, label: currentTeacher ? "Bỏ gán giáo viên (chưa phân công)" : "Chưa phân công" }, ...list];
   }, [teachers.data, currentTeacher]);
 
   function onError(error: unknown) {
@@ -207,7 +207,11 @@ export function ClassFormDialog({
     };
     if (editing) {
       const payload: UpdateClassroomPayload = { ...base, status: form.status };
-      if (teacherId && teacherId !== editing.teacher?.uid) payload.teacherId = teacherId;
+      if (!teacherId && editing.teacher?.uid) {
+        payload.clearTeacher = true;
+      } else if (teacherId && teacherId !== editing.teacher?.uid) {
+        payload.teacherId = teacherId;
+      }
       // Only send the limit when it changed: the API echoes the school default for classes without their own,
       // so re-sending it would pin that default on the class. Emptying the field sends 0 = school default.
       if ((quota ?? 0) !== (editing.dailyTokenQuota ?? 0)) payload.dailyTokenQuota = quota ?? 0;
@@ -283,7 +287,7 @@ export function ClassFormDialog({
               teachers.isError
                 ? "Không tải được danh sách giáo viên."
                 : currentTeacher
-                  ? "Có thể chuyển sang giáo viên khác; máy chủ chưa hỗ trợ bỏ phân công."
+                  ? "Chọn giáo viên khác để chuyển giao hoặc chọn Bỏ gán giáo viên."
                   : undefined
             }
           >

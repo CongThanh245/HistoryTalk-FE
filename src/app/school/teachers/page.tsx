@@ -169,7 +169,7 @@ function TeachersContent() {
         </ListHeader>
 
         {teachers.isPending ? (
-          <TableSkeleton rows={6} cols={5} />
+          <TableSkeleton rows={6} cols={6} />
         ) : teachers.isError ? (
           <ErrorBlock error={teachers.error} fallback="Không tải được danh sách giáo viên." onRetry={() => void teachers.refetch()} />
         ) : (
@@ -235,6 +235,7 @@ function TeachersContent() {
                       <TableHead className={HEAD} aria-sort={ariaSort("userName", sort.sortBy, sort.direction)}>
                         <SortHeader label="Tên tài khoản" column="userName" {...sort} />
                       </TableHead>
+                      <TableHead className={HEAD}>Lớp phụ trách</TableHead>
                       <TableHead className={HEAD}>Trạng thái</TableHead>
                       <TableHead className={HEAD} aria-sort={ariaSort("createdAt", sort.sortBy, sort.direction)}>
                         <SortHeader label="Ngày tạo" column="createdAt" {...sort} />
@@ -269,6 +270,13 @@ function TeachersContent() {
                           <TableCell className="max-w-[260px] truncate px-3 py-2.5 font-mono text-xs">{t.email}</TableCell>
                           <TableCell className="px-3 py-2.5">
                             <CopyTag value={t.userName} label="tên tài khoản" />
+                          </TableCell>
+                          <TableCell className="px-3 py-2.5 text-sm">
+                            {t.assignedClassNames && t.assignedClassNames.length > 0 ? (
+                              <span className="font-semibold text-content-heading">{t.assignedClassNames.join(", ")}</span>
+                            ) : (
+                              <span className="text-content-muted">Chưa phân công</span>
+                            )}
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
                             <AccountStatusBadge status={t.active ? "ACTIVE" : "LOCKED"} />

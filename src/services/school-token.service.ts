@@ -119,9 +119,21 @@ export interface AcademicYearRolloverResult {
   schoolId: string;
   completedAcademicYear: number;
   archivedClassroomsCount: number;
+  closedAssignmentsCount?: number;
+  missedSubmissionsCount?: number;
   reclaimedTokensToPool: number;
   deactivatedGraduatedStudentsCount: number;
   remainingSchoolTokenPool: number;
+}
+
+export interface AcademicYearRolloverPreview {
+  schoolId: string;
+  academicYear: number;
+  activeClassroomsCount: number;
+  openAssignmentsCount: number;
+  unsubmittedSubmissionsCount: number;
+  activeStudentsCount: number;
+  estimatedGraduatingStudentsCount: number;
 }
 
 export type DeactivationReason = "GRADUATED" | "TRANSFERRED_OUT";
@@ -130,6 +142,8 @@ export interface RenewSubscriptionPayload {
   packageType: EnterprisePackage;
   /** ENTERPRISE_CUSTOM only: the next year's pool; omitted keeps the school's contracted pool. */
   customTokenQuota?: number;
+  subscriptionStartDate?: string;
+  subscriptionEndDate?: string;
 }
 
 export interface TopUpPayload {
@@ -265,6 +279,12 @@ export const schoolTokenService = {
   // School Admin
   updatePolicy: async (payload: UpdateTokenPolicyPayload): Promise<ApiSchool> => {
     const res = await axiosClient.put("/school-admin/token-policy", payload);
+    return res.data.data;
+  },
+  rolloverPreview: async (academicYear?: number): Promise<AcademicYearRolloverPreview> => {
+    const res = await axiosClient.get("/school-admin/academic-year/rollover-preview", {
+      params: academicYear != null ? { academicYear } : undefined,
+    });
     return res.data.data;
   },
   rolloverYear: async (payload: AcademicYearRolloverPayload): Promise<AcademicYearRolloverResult> => {

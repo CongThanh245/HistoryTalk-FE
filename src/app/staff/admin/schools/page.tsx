@@ -22,7 +22,7 @@ export default function AdminSchoolsPage() {
   return (
     <SaasShell
       title="Gói trường học"
-      description="Trường dùng gói Enterprise theo năm học (01/09 – 31/05)."
+      description="Quản lý trường học dùng gói Enterprise theo chu kỳ năm học (mặc định 01/09 – 31/05 hoặc tùy chỉnh)."
       fallback={<TableSkeleton rows={8} cols={7} />}
     >
       <SchoolsContent />

@@ -296,7 +296,7 @@ export function StudentRecognitionPanel({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeading
               title="Học sinh cần nhắc nhở (Hỗ trợ / Phê bình)"
-              description="Các trường hợp có bài quá hạn, chưa nộp bài được giao hoặc điểm trung bình dưới 5,0."
+              description="Bao gồm học sinh có bài quá hạn, chưa làm bài tập được giao nào hoặc điểm TB dưới 5,0."
             />
             <div className="flex shrink-0 flex-wrap gap-1.5" role="tablist" aria-label="Lọc học sinh cần nhắc nhở">
               {(

@@ -126,15 +126,17 @@ export interface ApiSchool {
   defaultDailyStudentQuota?: number | null;
   /** Teacher's own daily limit (chats + grants to students). */
   defaultDailyTeacherQuota?: number | null;
-  /** yyyy-MM-dd, 01/09 of the school year. */
+  /** yyyy-MM-dd, 01/09 of the school year (or custom cycle). */
   subscriptionStartDate?: string | null;
-  /** yyyy-MM-dd, 31/05 of the school year. */
+  /** yyyy-MM-dd, 31/05 of the school year (or custom cycle). */
   subscriptionEndDate?: string | null;
-  /** Renewed in May; `nextPackageType` starts on 01/09. */
+  /** Renewed for next year; `nextPackageType` starts after current cycle ends. */
   renewedForNextYear?: boolean | null;
   nextPackageType?: EnterprisePackage | null;
   /** Pool the renewed custom package starts with (before the 20 % carry-over). */
   nextCustomTokenQuota?: number | null;
+  nextSubscriptionStartDate?: string | null;
+  nextSubscriptionEndDate?: string | null;
   /** Contracted pool of a custom package, without carry-over or top-ups; kept on renewal. */
   baseCustomTokenQuota?: number | null;
   maxStudents?: number | null;
@@ -152,6 +154,8 @@ export interface CreateSchoolPayload {
   contactEmail: string;
   contactPhone?: string;
   packageType: EnterprisePackage;
+  subscriptionStartDate?: string;
+  subscriptionEndDate?: string;
 }
 
 export interface CreateSchoolAdminPayload {
@@ -207,6 +211,7 @@ export interface ApiTeacher {
   email: string;
   phoneNumber: string | null;
   active: boolean;
+  assignedClassNames?: string[];
   /** Returned once, on creation only. */
   initialPassword: string | null;
   createdAt: string;
@@ -264,10 +269,31 @@ export interface ApiStudent {
   /** Legacy wallet field; students now spend from the school pool within a daily limit. */
   token: number;
   active: boolean;
+  deactivatedReason?: string | null;
+  currentClassroomId?: string | null;
+  currentClassName?: string | null;
+  initialPassword?: string | null;
   schoolId: string;
   schoolName: string;
   createdAt: string;
   updatedAt: string | null;
+}
+
+export interface CreateStudentPayload {
+  fullName: string;
+  studentCode?: string;
+  email?: string;
+  dob?: string;
+  gender?: Gender;
+  phoneNumber?: string;
+  password?: string;
+  classroomId?: string;
+}
+
+export interface StudentListParams extends AccountListParams {
+  classroomId?: string;
+  unassigned?: boolean;
+  deactivatedReason?: string;
 }
 
 /** PUT /school-admin/students/{id} (full replace; fullName required). */
@@ -357,8 +383,11 @@ export interface CreateClassroomPayload {
   dailyTokenQuota?: number;
 }
 
-/** Only the School Admin may change `teacherId`. */
-export type UpdateClassroomPayload = Partial<CreateClassroomPayload> & { status?: ClassroomStatus };
+/** Only the School Admin may change `teacherId` or `clearTeacher`. */
+export type UpdateClassroomPayload = Partial<CreateClassroomPayload> & {
+  status?: ClassroomStatus;
+  clearTeacher?: boolean;
+};
 
 export interface ClassroomListParams {
   search?: string;
@@ -471,9 +500,13 @@ export const schoolService = {
 
   // Students
   /** sortBy: studentCode | fullName | userName | email | token | createdAt */
-  listStudents: async (params: AccountListParams = {}): Promise<ApiPage<ApiStudent>> => {
+  listStudents: async (params: StudentListParams = {}): Promise<ApiPage<ApiStudent>> => {
     const res = await axiosClient.get("/school-admin/students", { params: withServerPage(params) });
     return fromPagination<ApiStudent>(res.data);
+  },
+  createStudent: async (payload: CreateStudentPayload): Promise<ApiStudent> => {
+    const res = await axiosClient.post("/school-admin/students", payload);
+    return res.data.data;
   },
   getStudent: async (id: string): Promise<ApiStudent> => {
     const res = await axiosClient.get(`/school-admin/students/${id}`);

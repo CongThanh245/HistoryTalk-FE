@@ -1,7 +1,7 @@
 "use client";
 
 import * as React from "react";
-import { Download, Eye, GraduationCap, KeyRound, LockKeyhole, LockKeyholeOpen, Upload, Users } from "lucide-react";
+import { Download, Eye, GraduationCap, KeyRound, LockKeyhole, LockKeyholeOpen, Plus, Upload, Users } from "lucide-react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
@@ -22,13 +22,14 @@ import { CredentialsDialog } from "@/components/saas/accounts-credentials";
 import { downloadCsv, todayStamp, type CredentialRecord } from "@/components/saas/accounts-utils";
 import { AccountStatusBadge, NeutralBadge, Panel, SearchInput, formatDate, formatNumber } from "@/components/saas/saas-ui";
 import { GENDER_LABELS, StudentEditDialog, isShadowEmail } from "@/components/saas/student-edit-dialog";
+import { StudentCreateDialog } from "@/components/saas/student-create-dialog";
 import { apiErrorMessage, useApiSchoolClassrooms, useApiStudents, useApiTokenQuota, useStudentMutations } from "@/features/saas/hooks-api";
 import { classroomStudentService } from "@/services/assignment.service";
 import { useDeactivateStudent } from "@/features/saas/hooks-school-token";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
 import type { DeactivationReason } from "@/services/school-token.service";
-import { schoolService, type AccountListParams, type ApiStudent } from "@/services/school.service";
+import { schoolService, type ApiStudent, type StudentListParams } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
 import {
   ActiveFilterTabs,
@@ -53,11 +54,17 @@ const DEACTIVATION_OPTIONS: { value: DeactivationReason; label: string }[] = [
   { value: "TRANSFERRED_OUT", label: "Chuyển trường" },
 ];
 
-// BE /school-admin/students chua tra lop va chua loc theo lop: ghep tu si so tung lop.
+const DEACTIVATION_REASON_LABELS: Record<string, string> = {
+  GRADUATED_GRADE_12: "Tốt nghiệp lớp 12",
+  GRADUATED: "Đã tốt nghiệp",
+  TRANSFERRED_SCHOOL: "Chuyển trường",
+  TRANSFERRED_OUT: "Chuyển trường",
+  ADMIN_LOCKED: "Admin khóa",
+  ADMIN_DELETED: "Admin xóa",
+};
+
 const ALL_CLASSES = "ALL";
 const NO_CLASS = "NONE";
-// Tai het danh sach khi loc theo lop (loc + phan trang o FE).
-const CLASS_FILTER_FETCH = 1000;
 
 function useStudentClasses() {
   const classes = useApiSchoolClassrooms({ page: 0, size: 200, sort: "className,asc" });
@@ -148,11 +155,13 @@ function StudentsContent() {
     setPage(0);
   }
 
-  const params: AccountListParams = {
+  const params: StudentListParams = {
     search: debounced || undefined,
     active: activeParam(filter),
-    page: byClass ? 0 : page,
-    size: byClass ? CLASS_FILTER_FETCH : size,
+    classroomId: byClass && classFilter !== NO_CLASS ? classFilter : undefined,
+    unassigned: classFilter === NO_CLASS ? true : undefined,
+    page,
+    size,
     sortBy: sort.sortBy,
     sortDirection: sort.direction,
   };
@@ -161,6 +170,7 @@ function StudentsContent() {
   const { setActive, resetPassword } = useStudentMutations();
   const deactivate = useDeactivateStudent();
 
+  const [createOpen, setCreateOpen] = React.useState(false);
   const [importOpen, setImportOpen] = React.useState(false);
   const [editTarget, setEditTarget] = React.useState<ApiStudent | null>(null);
   const [deactivateTarget, setDeactivateTarget] = React.useState<ApiStudent | null>(null);
@@ -172,19 +182,9 @@ function StudentsContent() {
   const [credentials, setCredentials] = React.useState<CredentialRecord[] | null>(null);
 
   const data = students.data;
-  const classRows = React.useMemo(() => {
-    if (!byClass) return null;
-    return (data?.items ?? []).filter((s) => {
-      const cls = studentClasses.byStudent.get(s.uid) ?? [];
-      return classFilter === NO_CLASS ? cls.length === 0 : cls.some((c) => c.id === classFilter);
-    });
-  }, [byClass, data, studentClasses.byStudent, classFilter]);
-  const rows = React.useMemo(
-    () => (classRows ? classRows.slice(page * size, (page + 1) * size) : data?.items ?? []),
-    [classRows, data, page, size],
-  );
-  const total = classRows ? classRows.length : data?.totalElements ?? 0;
-  const totalPages = classRows ? Math.max(1, Math.ceil(classRows.length / size)) : data?.totalPages ?? 1;
+  const rows = React.useMemo(() => data?.items ?? [], [data]);
+  const total = data?.totalElements ?? 0;
+  const totalPages = data?.totalPages ?? 1;
   const rowIds = React.useMemo(() => rows.map((s) => s.uid), [rows]);
   const selection = useRowSelection(rowIds);
   const selected = rows.filter((s) => selection.isSelected(s.uid));
@@ -251,9 +251,14 @@ function StudentsContent() {
     });
 
   const importButton = (
-    <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setImportOpen(true)}>
-      <Upload className="h-4 w-4" aria-hidden="true" /> Nhập danh sách học sinh
-    </button>
+    <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row">
+      <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setCreateOpen(true)}>
+        <Plus className="h-4 w-4" aria-hidden="true" /> Thêm học sinh
+      </button>
+      <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setImportOpen(true)}>
+        <Upload className="h-4 w-4" aria-hidden="true" /> Nhập danh sách học sinh
+      </button>
+    </div>
   );
 
   return (
@@ -396,8 +401,13 @@ function StudentsContent() {
                           </TableCell>
                           <TableCell className="whitespace-nowrap px-3 py-2.5 text-sm">
                             {(() => {
+                              if (s.currentClassName) {
+                                return <span className="font-semibold text-content-heading">{s.currentClassName}</span>;
+                              }
                               const cls = studentClasses.byStudent.get(s.uid);
-                              if (!cls) return <span className="text-content-muted">{studentClasses.loading ? "…" : "Chưa vào lớp"}</span>;
+                              if (!cls || cls.length === 0) {
+                                return <span className="text-content-muted">{studentClasses.loading ? "…" : "Chưa vào lớp"}</span>;
+                              }
                               return <span className="font-semibold text-content-heading">{cls.map((c) => c.name).join(", ")}</span>;
                             })()}
                           </TableCell>
@@ -411,7 +421,14 @@ function StudentsContent() {
                             </p>
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
-                            <AccountStatusBadge status={s.active ? "ACTIVE" : "LOCKED"} />
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <AccountStatusBadge status={s.active ? "ACTIVE" : "LOCKED"} />
+                              {!s.active && s.deactivatedReason && (
+                                <NeutralBadge className="text-[11px]">
+                                  {DEACTIVATION_REASON_LABELS[s.deactivatedReason] ?? s.deactivatedReason}
+                                </NeutralBadge>
+                              )}
+                            </div>
                           </TableCell>
                           <TableCell className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-content-muted">{formatDate(s.createdAt)}</TableCell>
                           <TableCell className="px-3 py-2.5 text-right">
@@ -468,6 +485,28 @@ function StudentsContent() {
       </Panel>
 
       <StudentImportWizard open={importOpen} onOpenChange={setImportOpen} />
+
+      <StudentCreateDialog
+        open={createOpen}
+        onOpenChange={setCreateOpen}
+        classes={studentClasses.classes}
+        onCreated={(s) => {
+          toast.success(`Đã tạo tài khoản học sinh ${s.fullName}`);
+          if (s.initialPassword) {
+            setCredentials([
+              {
+                id: s.uid,
+                fullName: s.fullName,
+                login: s.email,
+                userName: s.userName,
+                password: s.initialPassword,
+                roleLabel: "Học sinh",
+                studentCode: s.studentCode || undefined,
+              },
+            ]);
+          }
+        }}
+      />
 
       <StudentEditDialog student={editTarget} onOpenChange={(o) => !o && setEditTarget(null)} />
 

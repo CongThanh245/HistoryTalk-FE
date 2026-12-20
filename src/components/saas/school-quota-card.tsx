@@ -70,7 +70,7 @@ export function SchoolQuotaCard({ role }: { role: string | undefined }) {
                 </p>
               </div>
               <p className="text-xs text-content-muted">
-                Hạn mức hằng ngày do nhà trường đặt và làm mới lúc 00:00. Khi hết hạn mức chỉ khóa trò chuyện AI; quiz, tài liệu và bài tập vẫn dùng
+                Hạn mức hằng ngày do nhà trường đặt và làm mới lúc 00:00 UTC (07:00 giờ VN). Khi hết hạn mức chỉ khóa trò chuyện AI; quiz, tài liệu và bài tập vẫn dùng
                 bình thường.
               </p>
               {poolEmpty && (

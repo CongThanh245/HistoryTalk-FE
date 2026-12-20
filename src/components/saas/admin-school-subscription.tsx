@@ -9,7 +9,14 @@ import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 import { Field, Panel, SectionHeading, formatDate, formatNumber } from "@/components/saas/saas-ui";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
-import { PACKAGE_ORDER, PACKAGE_SHORT_LABELS, millionTokens } from "@/features/saas/admin-schools";
+import {
+  PACKAGE_ORDER,
+  PACKAGE_SHORT_LABELS,
+  canActivateAcademicCycle,
+  canRenewAcademicCycle,
+  millionTokens,
+  suggestedNextCycle,
+} from "@/features/saas/admin-schools";
 import { useSchoolSubscriptionActions } from "@/features/saas/hooks-school-token";
 import { ENTERPRISE_PACKAGE_TOKENS, type ApiSchool, type EnterprisePackage } from "@/services/school.service";
 import { TOP_UP_MIN } from "@/services/school-token.service";
@@ -47,10 +54,23 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
         : null;
   const [amount, setAmount] = React.useState("1000000");
   const [note, setNote] = React.useState("");
+  const defaultNextCycle = React.useMemo(
+    () => suggestedNextCycle(school.subscriptionStartDate, school.subscriptionEndDate),
+    [school.subscriptionStartDate, school.subscriptionEndDate],
+  );
+  const [nextStartDate, setNextStartDate] = React.useState(defaultNextCycle.startDate);
+  const [nextEndDate, setNextEndDate] = React.useState(defaultNextCycle.endDate);
 
-  const now = new Date();
-  const inMay = now.getMonth() === 4;
-  const fromSeptember = now.getMonth() >= 8;
+  const canRenew = canRenewAcademicCycle(school.subscriptionEndDate);
+  const canActivate = canActivateAcademicCycle(school.subscriptionEndDate);
+  const hasNextStart = Boolean(nextStartDate);
+  const hasNextEnd = Boolean(nextEndDate);
+  const dateError =
+    hasNextStart !== hasNextEnd
+      ? "Vui lòng chọn đầy đủ cả ngày bắt đầu và ngày kết thúc (hoặc để trống cả hai)."
+      : hasNextStart && hasNextEnd && nextEndDate <= nextStartDate
+        ? "Ngày kết thúc chu kỳ mới phải sau ngày bắt đầu."
+        : null;
   const busy = renew.isPending || activate.isPending || topUp.isPending;
   // The school pool is an Integer on the backend, so the top-up must still fit in it.
   const maxTopUp = Math.max(0, MAX_INT - Math.max(0, school.totalSchoolTokenQuota ?? 0));
@@ -60,20 +80,32 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
 
   const fail = (fallback: string) => (e: unknown) => toast.error(apiErrorMessage(e, fallback));
 
+  const openRenewDialog = () => {
+    setNextStartDate(defaultNextCycle.startDate);
+    setNextEndDate(defaultNextCycle.endDate);
+    setAction("renew");
+  };
+
   const confirm = () => {
     if (action === "renew") {
       if (customQuotaError) {
         toast.error(customQuotaError);
         return;
       }
+      if (dateError) {
+        toast.error(dateError);
+        return;
+      }
+      const datePatch = nextStartDate && nextEndDate ? { subscriptionStartDate: nextStartDate, subscriptionEndDate: nextEndDate } : {};
       renew.mutate(
         pkg === "ENTERPRISE_CUSTOM"
           ? {
               packageType: pkg,
               // Unchanged: let the backend keep the contracted pool.
               ...(customQuotaNumber !== contractedPool ? { customTokenQuota: customQuotaNumber } : {}),
+              ...datePatch,
             }
-          : { packageType: pkg },
+          : { packageType: pkg, ...datePatch },
         { onSuccess: () => toast.success(`Đã gia hạn ${PACKAGE_SHORT_LABELS[pkg]} cho năm học tới`), onError: fail("Không gia hạn được gói.") },
       );
     } else if (action === "activate") {
@@ -98,7 +130,7 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
     <Panel>
       <SectionHeading
         title="Gói năm học"
-        description="Gói chạy từ 01/09 đến 31/05. Quá 31/05 mà chưa gia hạn, toàn bộ tài khoản của trường bị khóa."
+        description="Gói chạy theo chu kỳ năm học của trường (mặc định 01/09 – 31/05 hoặc tùy chỉnh). Quá ngày kết thúc mà chưa gia hạn, toàn bộ tài khoản của trường bị khóa."
       />
       <dl className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1">
@@ -113,7 +145,11 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
           <dt className="text-[13px] font-semibold text-[var(--text-tertiary)]">Năm học tới</dt>
           <dd className="font-semibold text-content-heading">
             {school.renewedForNextYear
-              ? `Đã gia hạn${school.nextPackageType ? ` · ${PACKAGE_SHORT_LABELS[school.nextPackageType]}` : ""}`
+              ? `Đã gia hạn${school.nextPackageType ? ` · ${PACKAGE_SHORT_LABELS[school.nextPackageType]}` : ""}${
+                  school.nextSubscriptionStartDate && school.nextSubscriptionEndDate
+                    ? ` · ${formatDate(school.nextSubscriptionStartDate)} – ${formatDate(school.nextSubscriptionEndDate)}`
+                    : ""
+                }`
               : "Chưa gia hạn"}
           </dd>
         </div>
@@ -126,7 +162,13 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
       </dl>
 
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-        <button type="button" className="btn-crimson disabled:opacity-60" disabled={busy || !inMay} title={inMay ? undefined : "Chỉ gia hạn được trong tháng 5"} onClick={() => setAction("renew")}>
+        <button
+          type="button"
+          className="btn-crimson disabled:opacity-60"
+          disabled={busy || !canRenew}
+          title={canRenew ? undefined : "Mở gia hạn trong tháng 5 hoặc trong vòng 31 ngày trước đến 30 ngày sau khi gói hết hạn"}
+          onClick={openRenewDialog}
+        >
           <RefreshCw className="h-4 w-4" aria-hidden="true" /> Gia hạn năm học tới
         </button>
         <button
@@ -143,8 +185,10 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
         </button>
       </div>
       <p className="text-xs text-content-muted">
-        Gia hạn chỉ thực hiện được trong tháng 5{inMay ? " (đang trong tháng 5)" : ""}. Kích hoạt năm học mới từ ngày 01/09
-        {fromSeptember ? "" : " (chưa tới)"}.
+        Mở gia hạn trong tháng 5 hoặc từ 31 ngày trước đến 30 ngày sau ngày hết hạn
+        {canRenew ? " (đang trong thời gian gia hạn)" : ""}. Kích hoạt năm học mới từ ngày{" "}
+        {school.subscriptionEndDate ? formatDate(school.subscriptionEndDate) : "01/09"}
+        {canActivate ? " (đã đủ điều kiện kích hoạt)" : " (chưa tới)"}.
       </p>
 
       <ConfirmDialog
@@ -152,7 +196,7 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
         onOpenChange={(o) => !o && setAction(null)}
         variant="primary"
         title={`Gia hạn ${school.name} cho năm học tới?`}
-        description="Gói mới bắt đầu từ 01/09."
+        description="Gói mới sẽ được kích hoạt sau khi gói hiện tại kết thúc."
         confirmLabel="Gia hạn"
         onConfirm={confirm}
       >
@@ -190,6 +234,31 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
               </p>
             </Field>
           )}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Field label="Ngày bắt đầu chu kỳ mới" htmlFor="renew-start-date">
+              <StaffFormInput
+                id="renew-start-date"
+                type="date"
+                value={nextStartDate}
+                onChange={(e) => setNextStartDate(e.target.value)}
+              />
+            </Field>
+            <Field label="Ngày kết thúc chu kỳ mới" htmlFor="renew-end-date">
+              <StaffFormInput
+                id="renew-end-date"
+                type="date"
+                value={nextEndDate}
+                onChange={(e) => setNextEndDate(e.target.value)}
+              />
+            </Field>
+          </div>
+          {dateError ? (
+            <p className="text-xs font-medium text-[var(--accent-danger)]">{dateError}</p>
+          ) : (
+            <p className="text-xs text-content-muted">
+              Có thể tùy chỉnh ngày bắt đầu – kết thúc chu kỳ mới, hoặc để trống cả hai để hệ thống giữ đúng chu kỳ năm trước.
+            </p>
+          )}
         </div>
       </ConfirmDialog>
 
@@ -208,7 +277,7 @@ export function SchoolSubscriptionPanel({ school }: { school: ApiSchool }) {
         onOpenChange={(o) => !o && setAction(null)}
         variant="primary"
         title={`Nạp thêm token cho ${school.name}?`}
-        description="Token được cộng thẳng vào quỹ chung của trường; ngày hết hạn 31/05 không đổi."
+        description={`Token được cộng thẳng vào quỹ chung của trường; ngày hết hạn${school.subscriptionEndDate ? ` ${formatDate(school.subscriptionEndDate)}` : ""} không đổi.`}
         confirmLabel="Nạp thêm"
         onConfirm={confirm}
       >

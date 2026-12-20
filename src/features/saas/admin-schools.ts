@@ -56,7 +56,7 @@ export function formatDateTime(value: string | null | undefined) {
 }
 
 /* ───────────────────────── Errors ───────────────────────── */
-export type SchoolFormField = "name" | "address" | "contactEmail" | "contactPhone" | "packageType";
+export type SchoolFormField = "name" | "address" | "contactEmail" | "contactPhone" | "packageType" | "subscriptionStartDate" | "subscriptionEndDate";
 export type AdminFormField = "fullName" | "email" | "phoneNumber";
 
 const FIELD_ERRORS = (error: unknown): Record<string, string> | undefined => {
@@ -108,6 +108,7 @@ export function schoolCreateError(error: unknown): MappedError<SchoolFormField> 
   let field: SchoolFormField | null = null;
   if (lower.includes("tên trường") || lower.includes("school name")) field = "name";
   else if (lower.includes("email")) field = "contactEmail";
+  else if (lower.includes("ngày kết thúc") || lower.includes("ngày bắt đầu")) field = "subscriptionEndDate";
   return {
     status,
     field,
@@ -223,3 +224,62 @@ export function resetCredentialRecord(r: ResetPasswordResult): CredentialRecord 
 
 /** File-name friendly school code, e.g. "LHP-HCM" → "lhp-hcm". */
 export const codeSlug = (code: string | null | undefined) => (code || "truong").toLowerCase().replace(/[^a-z0-9_-]+/g, "-");
+
+/* ───────────────────────── Academic cycle helpers ───────────────────────── */
+const CYCLE_DAY_MS = 86_400_000;
+
+export function toIsoDate(d: Date): string {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
+export function defaultAcademicCycle(today = new Date()): { startDate: string; endDate: string } {
+  const startYear = today.getMonth() + 1 >= 6 ? today.getFullYear() : today.getFullYear() - 1;
+  return { startDate: `${startYear}-09-01`, endDate: `${startYear + 1}-05-31` };
+}
+
+/** Mirrors BE `AcademicLifecycleServiceImpl.renewSchoolSubscription`: May OR [endDate - 31d, endDate + 30d]. */
+export function canRenewAcademicCycle(endDate?: string | null, today = new Date()): boolean {
+  if (today.getMonth() === 4) return true;
+  if (!endDate) return false;
+  const end = new Date(`${endDate}T00:00:00`).getTime();
+  if (Number.isNaN(end)) return false;
+  const todayMs = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+  return todayMs >= end - 31 * CYCLE_DAY_MS && todayMs <= end + 30 * CYCLE_DAY_MS;
+}
+
+/** Mirrors BE `AcademicLifecycleServiceImpl.activateRenewedSubscription`: >= endDate (or month >= Sep if no endDate). */
+export function canActivateAcademicCycle(endDate?: string | null, today = new Date()): boolean {
+  if (endDate) {
+    const end = new Date(`${endDate}T00:00:00`).getTime();
+    if (Number.isNaN(end)) return false;
+    const todayMs = new Date(today.getFullYear(), today.getMonth(), today.getDate()).getTime();
+    return todayMs >= end;
+  }
+  return today.getMonth() + 1 >= 9;
+}
+
+function shiftIsoYear(iso: string, years: number): string {
+  const parts = iso.split("-").map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return iso;
+  const [y, m, d] = parts;
+  const nextYear = y + years;
+  const lastDay = new Date(nextYear, m, 0).getDate();
+  return `${nextYear}-${String(m).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
+}
+
+export function suggestedNextCycle(
+  startDate?: string | null,
+  endDate?: string | null,
+  today = new Date(),
+): { startDate: string; endDate: string } {
+  if (startDate && endDate && endDate > startDate) {
+    return {
+      startDate: shiftIsoYear(startDate, 1),
+      endDate: shiftIsoYear(endDate, 1),
+    };
+  }
+  return defaultAcademicCycle(today);
+}

@@ -16,11 +16,11 @@ import {
 const COPY = {
   SCHOOL_SUBSCRIPTION_EXPIRED: {
     title: "Gói năm học của trường đã hết hạn",
-    body: "Gói đăng ký năm học của nhà trường đã hết hạn. Vui lòng liên hệ Quản trị viên nhà trường để gia hạn gói năm học mới (01/09 – 31/05).",
+    body: "Gói đăng ký năm học của nhà trường đã hết hạn. Vui lòng liên hệ Quản trị viên nhà trường để gia hạn gói năm học mới.",
   },
   SCHOOL_SUBSCRIPTION_NOT_STARTED: {
     title: "Năm học mới chưa bắt đầu",
-    body: "Gói năm học của nhà trường sẽ được kích hoạt từ ngày 01/09. Nền tảng tạm khóa trong thời gian nghỉ hè.",
+    body: "Gói năm học mới của nhà trường chưa đến ngày bắt đầu. Nền tảng tạm khóa cho đến ngày kích hoạt chu kỳ.",
   },
 } as const;
 
