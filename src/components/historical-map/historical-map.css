@@ -103,7 +103,7 @@
 .historical-province-label {
   color: rgba(17, 17, 17, 0.5);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -119,7 +119,7 @@
 }
 .historical-island-label {
   color: rgba(17, 17, 17, 0.7);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   text-shadow: 0 1px 0 rgba(245, 242, 234, 0.9), 0 0 4px rgba(245, 242, 234, 0.8);
@@ -155,7 +155,7 @@
 .historical-river-label {
   position: absolute;
   color: #3E6A84;
-  font-size: 10.5px;
+  font-size: 11px;
   font-style: italic;
   font-weight: 600;
   letter-spacing: 0.02em;
@@ -163,7 +163,7 @@
   text-shadow: 0 0 3px rgba(245, 242, 234, 0.95), 0 0 1px rgba(245, 242, 234, 1);
 }
 .historical-river-label-wrapper--1 .historical-river-label {
-  font-size: 11.5px;
+  font-size: 12px;
   letter-spacing: 0.06em;
 }
 .historical-relief-label {
@@ -173,14 +173,14 @@
   gap: 3px;
   transform: translate(-5px, -7px);
   color: #6B4A2B;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   line-height: 1.15;
   white-space: nowrap;
   text-shadow: 0 0 3px rgba(245, 242, 234, 0.95), 0 0 1px rgba(245, 242, 234, 1);
 }
 .historical-relief-glyph {
-  font-size: 9px;
+  font-size: 11px;
   line-height: 14px;
 }
 .historical-relief-label--pass .historical-relief-glyph {
@@ -189,7 +189,7 @@
 }
 .historical-relief-ele {
   display: block;
-  font-size: 9px;
+  font-size: 11px;
   font-weight: 500;
   opacity: 0.8;
 }
@@ -197,7 +197,7 @@
   position: absolute;
   color: rgba(107, 74, 43, 0.62);
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
-  font-size: 11px;
+  font-size: 12px;
   font-style: italic;
   font-weight: 700;
   letter-spacing: 0.24em;
@@ -353,13 +353,14 @@
 }
 /* Fade-in animation for new markers */
 .leaflet-marker-icon.landmark-marker { transition: opacity 180ms ease-out; }
-.battle-pin { position: relative; width: 60px; height: 60px; transform: scale(var(--marker-scale, 0.65)); transform-origin: center center; /* = iconAnchor, so the photo stays on the pinned spot at every zoom */ transition: transform 250ms ease; }
+.battle-pin { --label-scale: max(1, calc(0.95 / var(--marker-scale, 0.65))); position: relative; width: 60px; height: 60px; transform: scale(var(--marker-scale, 0.65)); transform-origin: center center; /* = iconAnchor, so the photo stays on the pinned spot at every zoom */ transition: transform 250ms ease; }
 .battle-pin-photo { width: 60px; height: 60px; border: 3px solid var(--accent-gold); border-radius: 50%; overflow: hidden; background: var(--bg-surface); transition: transform 220ms ease; }
 .battle-pin-photo img { width: 100%; height: 100%; object-fit: cover; }
 .battle-pin--selected .battle-pin-photo { border-color: var(--bg-surface); outline: 3px solid var(--accent-gold); }
 .battle-pin--selected .battle-pin-name { background: var(--text-primary); border-color: var(--text-primary); color: var(--text-inverse); }
-.battle-pin-year { position: absolute; bottom: -7px; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 2px; background: var(--accent-gold); color: #FFFFFF; font-family: inherit; font-size: 11px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
-.battle-pin-name { position: absolute; top: 76px; left: 50%; transform: translateX(-50%); max-width: 210px; width: max-content; white-space: normal; padding: 5px 9px; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; }
+.battle-pin-year { position: absolute; top: 47px; left: 50%; transform: translateX(-50%) scale(var(--label-scale)); transform-origin: top center; padding: 1px 7px; border-radius: 2px; background: var(--accent-gold); color: #FFFFFF; font-family: inherit; font-size: 12px; line-height: 18px; font-weight: 700; letter-spacing: 0.06em; white-space: nowrap; }
+/* Name and year undo the pin's shrinking, so they stay readable (about 11px) when zoomed out. */
+.battle-pin-name { position: absolute; top: calc(56px + 20px * var(--label-scale)); left: 50%; transform: translateX(-50%) scale(var(--label-scale)); transform-origin: top center; max-width: 210px; width: max-content; white-space: normal; padding: 5px 9px; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--bg-surface); color: var(--text-primary); font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; }
 .battle-pin--selected::before { content: ''; position: absolute; inset: -7px; border: 1px solid var(--accent-gold); border-radius: 50%; animation: battle-pin-arrive 1.4s ease-out 3; pointer-events: none; }
 .battle-preview.leaflet-tooltip { padding: 0; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--bg-surface); color: var(--text-primary); box-shadow: var(--shadow-soft); white-space: normal; }
 .battle-preview .battle-preview-content { width: 248px; overflow: hidden; border-radius: 2px; animation: battle-preview-in 180ms ease-out; }
@@ -440,7 +441,7 @@
 .map-overlay-tooltip.leaflet-tooltip { padding: 6px 9px; white-space: normal; }
 .map-overlay-tooltip-content { display: grid; gap: 2px; max-width: 220px; }
 .map-overlay-tooltip-content strong { font-size: 12px; font-weight: 700; line-height: 1.3; }
-.map-overlay-tooltip-content span { color: var(--text-tertiary); font-size: 11px; line-height: 1.3; }
+.map-overlay-tooltip-content span { color: var(--text-tertiary); font-size: 12px; line-height: 1.3; }
 
 /*
  * Pin placement modes: a map-pin cursor whose hotspot is the pin's tip, so the click lands where the tip points.
@@ -496,7 +497,7 @@
   border-radius: 9px;
   background: #F5F2EA;
   color: #111111;
-  font-size: 9.5px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 14px;
   text-align: center;
@@ -538,7 +539,7 @@
 .historical-leaflet-map .leaflet-control-attribution {
   margin: 0 !important;
   padding: 1px 6px;
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.5;
   color: var(--text-tertiary);
   background: color-mix(in srgb, var(--bg-surface) 82%, transparent);

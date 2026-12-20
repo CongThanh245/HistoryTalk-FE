@@ -106,8 +106,24 @@ const LABEL_LAYOUT_DELAY = 280;
 
 const VIETNAM_INITIAL_VIEW = {
   center: [15.65, 108.45] as [number, number],
-  zoom: 6.25,
+  zoom: 6,
 };
+
+/** Northern tip of Việt Nam, and the room kept above it for the search box and the battle pins. */
+const VIETNAM_NORTH_LATITUDE = 23.4;
+const INITIAL_TOP_ROOM = 72;
+
+/** Opening centre: most battles are in the north, so a short map moves up rather than cutting the north off. */
+function initialCenter(map: LeafletMapInstance): [number, number] {
+  const [latitude, longitude] = VIETNAM_INITIAL_VIEW.center;
+  const { zoom } = VIETNAM_INITIAL_VIEW;
+  const center = map.project([latitude, longitude], zoom);
+  const north = map.project([VIETNAM_NORTH_LATITUDE, longitude], zoom);
+  const highest = north.y - INITIAL_TOP_ROOM + map.getSize().y / 2;
+  if (center.y <= highest) return [latitude, longitude];
+  center.y = highest;
+  return [map.unproject(center, zoom).lat, longitude];
+}
 
 // Main islands of the two archipelagos at their real positions. The dots mark them at country zoom,
 // where the islands themselves are far too small to see; names appear once zoomed in.
@@ -264,8 +280,8 @@ export function LeafletMap({
         // Scale markers based on zoom level using CSS variable (safe — doesn't touch Leaflet's transform)
         const updateMarkerScale = () => {
           const z = map.getZoom();
-          // zoom 6.25 = scale ~0.65, zoom 9 = scale 1.0
-          const scale = Math.max(0.4, Math.min(1.4, (z - 4) / (9 - 4)));
+          // zoom 6 = scale 0.5 (the floor), zoom 9 = scale 1.0
+          const scale = Math.max(0.5, Math.min(1.4, (z - 4) / (9 - 4)));
           const container = containerRef.current;
           if (container) {
             container.style.setProperty("--marker-scale", String(scale));
@@ -278,6 +294,7 @@ export function LeafletMap({
         map.on("zoomend", () => containerRef.current?.classList.remove("is-zooming"));
         // Apply initial scale immediately
         updateMarkerScale();
+        map.setView(initialCenter(map), VIETNAM_INITIAL_VIEW.zoom, { animate: false });
 
         // Battle names collide when zoomed out: keep the selected one, then first-come; hidden names still show on hover.
         let labelTimer: ReturnType<typeof setTimeout> | undefined;
@@ -542,7 +559,7 @@ export function LeafletMap({
         cameraOwnerRef.current = null;
       } else {
         cameraOwnerRef.current = null;
-        map.flyTo(VIETNAM_INITIAL_VIEW.center, VIETNAM_INITIAL_VIEW.zoom, { duration: 1.2, animate: !reducedMotion });
+        map.flyTo(initialCenter(map), VIETNAM_INITIAL_VIEW.zoom, { duration: 1.2, animate: !reducedMotion });
       }
     });
     return () => cancelAnimationFrame(frame);
@@ -1115,7 +1132,7 @@ function createOverlayIcon(L: typeof import("leaflet"), pin: OverlayPin, isSelec
 
 /**
  * Simple label collision pass for battle names: the selected pin always keeps its label, the others
- * keep theirs only when it does not overlap a label already placed. Names hide entirely when zoomed out.
+ * keep theirs only when it does not overlap another pin or a label already placed. Names hide entirely when zoomed out.
  */
 function layoutBattleLabels(map: LeafletMapInstance) {
   const container = map.getContainer();
@@ -1134,7 +1151,8 @@ function layoutBattleLabels(map: LeafletMapInstance) {
       continue;
     }
     const box = name.getBoundingClientRect();
-    const hit = placed.some((r) => box.left < r.right + 4 && box.right + 4 > r.left && box.top < r.bottom + 2 && box.bottom + 2 > r.top);
+    const others = pins.filter((p) => p !== pin).flatMap((p) => Array.from(p.querySelectorAll(".battle-pin-photo, .battle-pin-year"), (el) => el.getBoundingClientRect()));
+    const hit = [...placed, ...others].some((r) => box.left < r.right + 4 && box.right + 4 > r.left && box.top < r.bottom + 2 && box.bottom + 2 > r.top);
     pin.classList.toggle("is-label-hidden", hit && !selected);
     if (!hit || selected) placed.push(box);
   }
