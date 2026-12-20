@@ -43,6 +43,8 @@
   --accent-brass: #7C5C1A;
   /* Learning energy (gamification): thếp vàng, men lam, ngọc bích */
   --gold-leaf: #C9961F;
+  /* Same gold, dark enough to read as text on the cream surfaces. */
+  --gold-leaf-text: #85600F;
   --gold-leaf-bg: rgba(201, 150, 31, 0.14);
   --men-lam: #1F4E9C;
   --jade: #136B54;
@@ -215,6 +217,7 @@
   --accent-on-ink: #9A2A18;
   --accent-brass: #D4A853;
   --gold-leaf: #E8B84A;
+  --gold-leaf-text: #E8B84A;
   --gold-leaf-bg: rgba(232, 184, 74, 0.16);
   --men-lam: #7FA6E8;
   --jade: #4CC3A0;

@@ -70,7 +70,7 @@ export function ScoreChip({ score, max, size = "md" }: { score: number; max?: nu
   return (
     <span className="inline-flex items-baseline gap-1 tabular-nums" aria-label={`Điểm ${formatScore(score)} trên ${max ?? 10}`}>
       <strong
-        className={cn("font-bold tabular-nums text-[var(--gold-leaf)]", size === "lg" ? "text-5xl" : "text-2xl")}
+        className={cn("font-bold tabular-nums text-[var(--gold-leaf-text)]", size === "lg" ? "text-5xl" : "text-2xl")}
       >
         {formatScore(score)}
       </strong>

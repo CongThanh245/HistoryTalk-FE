@@ -257,7 +257,7 @@ export default function ForSchoolsPage() {
               <h1 className="archive-title max-w-4xl text-[clamp(30px,4.2vw,52px)]">
                 HistoryTalk cho nhà trường <em>trả theo số học sinh</em>
               </h1>
-              <p className="mt-4 max-w-2xl text-[15px] leading-7 text-[var(--text-secondary)]">
+              <p className="mt-4 max-w-xl text-[15px] leading-7 text-[var(--text-secondary)]">
                 Quỹ token chung cho cả năm học, kho nội dung lịch sử địa phương riêng, vấn đáp và quiz không giới hạn. Chọn
                 gói hoặc nhập quy mô trường để xem giá, rồi gửi yêu cầu báo giá ngay.
               </p>
@@ -369,7 +369,7 @@ export default function ForSchoolsPage() {
       <section ref={calculatorRef} className="relative scroll-mt-24 border-t border-[var(--text-primary)] py-16 md:py-20">
         <Container className="max-w-6xl">
           <h2 className="archive-title text-[clamp(26px,3.5vw,40px)]">Tính giá theo quy mô trường</h2>
-          <p className="mt-3 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
+          <p className="mt-3 max-w-[34rem] text-sm leading-7 text-[var(--text-secondary)]">
             Giá chuẩn tính cho {catalog?.academicWeeksPerYear ?? 35} tuần học, mỗi học sinh{" "}
             {formatTokens(catalog?.studentDailyTokenLimit ?? 5000)} token/ngày, mỗi giáo viên{" "}
             {formatTokens(catalog?.teacherDailyTokenLimit ?? 5000)} token/ngày. Trường có thể đổi thời gian sử dụng và hạn mức

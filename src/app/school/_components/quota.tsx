@@ -40,7 +40,7 @@ function QuotaFigure({ label, value, tone, hint }: { label: string; value: numbe
       <p
         className={cn(
           "text-2xl font-bold tabular-nums",
-          tone === "gold" ? "text-[var(--gold-leaf)]" : tone === "jade" ? "text-[var(--jade)]" : "text-content-heading",
+          tone === "gold" ? "text-[var(--gold-leaf-text)]" : tone === "jade" ? "text-[var(--jade)]" : "text-content-heading",
         )}
       >
         {formatNumber(value)}

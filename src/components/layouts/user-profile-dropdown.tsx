@@ -153,7 +153,7 @@ export function UserProfileDropdown({
                 {todayQuota && (
                   <p className="text-[12px] leading-[1.35] tabular-nums text-text-muted">
                     Hạn mức hôm nay{" "}
-                    <span className="font-semibold text-[var(--gold-leaf)]">
+                    <span className="font-semibold text-[var(--gold-leaf-text)]">
                       {todayQuota.used.toLocaleString("vi-VN")} / {todayQuota.quota.toLocaleString("vi-VN")}
                     </span>{" "}
                     · làm mới lúc 00:00

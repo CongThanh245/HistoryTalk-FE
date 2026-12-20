@@ -130,9 +130,6 @@ export function TestChatPanel({
             </div>
             <div className="absolute inset-0 flex items-center justify-center">
               <div className="space-y-4 px-6 text-center">
-                <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)]">
-                  <ChatCircleDotsIcon className="h-10 w-10 text-[var(--accent-gold)]" />
-                </div>
                 <div>
                   <h3 className="text-xl font-bold text-[var(--content-heading)]">{emptyTitle}</h3>
                   <p className="mx-auto mt-1 max-w-sm text-sm text-[var(--content-muted)]">{emptyText}</p>

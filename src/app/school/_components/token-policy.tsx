@@ -304,7 +304,7 @@ function ClassQuotaRow({ room, schoolDefault }: { room: ApiClassroom; schoolDefa
         </div>
       ) : (
         <div className="flex items-center gap-3">
-          <span className={cn("tabular-nums text-sm font-semibold", own ? "text-[var(--gold-leaf)]" : "text-content-heading")}>
+          <span className={cn("tabular-nums text-sm font-semibold", own ? "text-[var(--gold-leaf-text)]" : "text-content-heading")}>
             {effective ? `${formatNumber(effective)} / ngày` : "—"}
           </span>
           <button

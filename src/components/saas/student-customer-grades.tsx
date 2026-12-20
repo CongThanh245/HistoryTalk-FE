@@ -19,7 +19,7 @@ import type { LucideIcon } from "lucide-react";
 
 const ERA_ORDER = ["ANCIENT", "MEDIEVAL", "MODERN", "CONTEMPORARY"];
 
-const scoreColor = (pct: number) => (pct >= 85 ? "var(--jade)" : pct >= 70 ? "var(--gold-leaf)" : pct >= 40 ? "var(--men-lam)" : "var(--accent-danger)");
+const scoreColor = (pct: number) => (pct >= 85 ? "var(--jade)" : pct >= 70 ? "var(--gold-leaf-text)" : pct >= 40 ? "var(--men-lam)" : "var(--accent-danger)");
 
 const formatDate = (iso: string) => {
   const d = new Date(iso);

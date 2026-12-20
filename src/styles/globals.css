@@ -721,7 +721,7 @@ main:has(.map-page) > div {
 }
 
 .home-quest-reward.is-ready {
-  color: #FFFFFF;
+  color: #111111;
   background: var(--gold-leaf);
   border-color: var(--gold-leaf);
   animation: home-reward 1.4s ease-in-out infinite;

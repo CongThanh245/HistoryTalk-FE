@@ -91,7 +91,7 @@ export function StudentPersonalDashboard() {
                 : `Hạn mức ${formatNumber(data.dailyTokenLimit)}/ngày · đã dùng ${formatNumber(data.tokensUsedToday)}`
               : undefined
           }
-          accent="text-[var(--gold-leaf)]"
+          accent="text-[var(--gold-leaf-text)]"
         />
       </div>
 

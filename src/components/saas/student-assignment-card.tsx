@@ -30,7 +30,7 @@ export const ASSIGNMENT_TYPE_META: Record<
   AI_CHAT_ROLEPLAY: { label: "Trò chuyện & Vấn đáp AI", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "lượt chat", defaultRequirement: 5 },
   QUIZ_TEST: { label: "Bài kiểm tra", color: "var(--men-lam)", icon: ClipboardCheck, requirementUnit: null, defaultRequirement: null },
   BATTLE_MAP_MEMORY: { label: "Thử thách trí nhớ bản đồ", color: "var(--accent-danger)", icon: MapIcon, requirementUnit: "% độ chính xác", defaultRequirement: 100 },
-  VISUAL_NOVEL_READING: { label: "Đọc Visual Novel", color: "var(--gold-leaf)", icon: Sparkles, requirementUnit: "giây đọc", defaultRequirement: 30 },
+  VISUAL_NOVEL_READING: { label: "Đọc Visual Novel", color: "var(--gold-leaf-text)", icon: Sparkles, requirementUnit: "giây đọc", defaultRequirement: 30 },
 };
 
 const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
@@ -174,7 +174,7 @@ export function SubmissionStatusBadge({ assignment }: { assignment: StudentAssig
 export function ScoreChip({ score, size = "md" }: { score: number; size?: "md" | "lg" }) {
   return (
     <span className="inline-flex items-baseline gap-1 tabular-nums" aria-label={`Điểm ${formatScore(score)} trên 10`}>
-      <strong className={cn("font-bold tabular-nums text-[var(--gold-leaf)]", size === "lg" ? "text-5xl" : "text-2xl")}>{formatScore(score)}</strong>
+      <strong className={cn("font-bold tabular-nums text-[var(--gold-leaf-text)]", size === "lg" ? "text-5xl" : "text-2xl")}>{formatScore(score)}</strong>
       <span className="text-xs font-bold text-content-muted">/ 10</span>
     </span>
   );
