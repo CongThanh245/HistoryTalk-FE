@@ -1,8 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, Flag, PenLine, RotateCcw, Star, Trophy, TrendingDown, TrendingUp, X } from "lucide-react";
-import { cn } from "@/lib/utils/cn";
+import { Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
@@ -15,28 +14,6 @@ const formatPercent = (n: number) => n.toLocaleString("vi-VN", { maximumFraction
 
 /** A press shorter than this toggles the original map; a longer one only shows it while held. */
 const HOLD_MS = 300;
-
-/** Counts up to `target` once; jumps straight there when the person prefers less motion. */
-function useCountUp(target: number, durationMs = 900) {
-  const [reduced] = useState(() => typeof window === "undefined" || window.matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const [value, setValue] = useState(reduced ? target : 0);
-  useEffect(() => {
-    if (reduced) return;
-    let frame = 0;
-    const start = performance.now();
-    const tick = (now: number) => {
-      const t = Math.min(1, (now - start) / durationMs);
-      setValue(target * (1 - Math.pow(1 - t, 3)));
-      if (t < 1) frame = requestAnimationFrame(tick);
-    };
-    frame = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(frame);
-  }, [target, durationMs, reduced]);
-  return value;
-}
-
-const RING_RADIUS = 52;
-const RING_LENGTH = 2 * Math.PI * RING_RADIUS;
 
 export interface BattleMapAssignmentMeta {
   compareCount: number;
@@ -87,11 +64,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   const partial = score.matches.length - correct;
   const rank = practiceRank(score.percent);
   const nextAt = nextRankAt(score.percent);
-  const shown = useCountUp(score.percent);
 
   const previous = progress?.previous ?? null;
-  const isNewBest = !!progress && score.percent > 0 && (!previous || score.percent > previous.best);
-  const delta = previous ? Math.round((score.percent - previous.last) * 10) / 10 : null;
+  const isNewBest = score.percent > 0 && !!previous && score.percent > previous.best;
 
   // Esc goes back to the drawing; captured so the editor underneath does not close as well.
   useEffect(() => {
@@ -141,34 +116,23 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
 
     <div className={styles.layout}>
       <aside className={styles.summary}>
-        <div className={cn(styles.hero, styles[`tier${rank.stars}`])}>
-          <div className={styles.ring} role="img" aria-label={`${formatPercent(score.percent)}% chính xác`}>
-            <svg viewBox="0 0 120 120" aria-hidden="true">
-              <circle className={styles.ringTrack} cx="60" cy="60" r={RING_RADIUS} />
-              <circle className={styles.ringValue} cx="60" cy="60" r={RING_RADIUS}
-                strokeDasharray={RING_LENGTH} strokeDashoffset={RING_LENGTH * (1 - shown / 100)} />
-            </svg>
-            <span className={styles.ringLabel} aria-hidden="true">
-              <span><strong>{Math.round(shown)}</strong><small>%</small></span>
-            </span>
-          </div>
-
-          <div className={styles.rank}>
-            <span className={styles.stars} aria-label={`${rank.stars} trên 3 sao`}>
-              {[0, 1, 2].map(i => <Star key={i} size={20} aria-hidden="true"
-                className={cn(styles.star, i < rank.stars && styles.starOn)} style={{ animationDelay: `${700 + i * 160}ms` }} />)}
-            </span>
-            <p className={styles.rankTitle}>{rank.title}</p>
-            <p className={styles.rankMessage}>{rank.message}</p>
-          </div>
-
-          {isNewBest && <span className={styles.newBest}><Trophy size={14} aria-hidden="true" />Kỷ lục mới!</span>}
-        </div>
+        <p className={styles.percent}>{formatPercent(score.percent)}%</p>
+        <p className={styles.rankTitle}>{rank.title}</p>
+        <p className={styles.rankMessage}>
+          {nextAt !== null
+            ? <>Thêm {formatPercent(Math.max(0.1, nextAt - score.percent))}% nữa là lên hạng {practiceRank(nextAt).title}.</>
+            : rank.message}
+        </p>
+        {progress && previous && <p className={styles.record}>
+          {isNewBest
+            ? <>Kỷ lục mới, lần trước {formatPercent(previous.last)}%.</>
+            : <>Lần trước {formatPercent(previous.last)}%, cao nhất {formatPercent(progress.record.best)}%.</>}
+        </p>}
 
         {assignmentMeta && (
-          <div className={styles.hints}>
+          <div className={styles.block}>
             <h2>Chấm điểm bài tập</h2>
-            <p className={styles.note} style={{ marginTop: 4 }}>
+            <p className={styles.text}>
               Đã dùng <b>{assignmentMeta.compareCount}/{assignmentMeta.maxCompareCount}</b> lần so sánh thử
               {assignmentMeta.compareCount > 0
                 ? ` (trừ ${assignmentMeta.compareCount * assignmentMeta.penaltyPerCompare} điểm).`
@@ -183,43 +147,31 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
           </div>
         )}
 
-        <div className={styles.progressRow}>
-          {delta !== null && delta !== 0 && <span className={cn(styles.chip, delta > 0 ? styles.chipUp : styles.chipDown)}>
-            {delta > 0 ? <TrendingUp size={13} aria-hidden="true" /> : <TrendingDown size={13} aria-hidden="true" />}
-            {delta > 0 ? "+" : ""}{formatPercent(delta)}% so với lần trước
-          </span>}
-          {progress && <span className={styles.chip}><Trophy size={13} aria-hidden="true" />Kỷ lục {formatPercent(progress.record.best)}%</span>}
-          {progress && <span className={styles.chip}>Lần thử {progress.record.attempts}</span>}
+        <div className={styles.block}>
+          <h2>Bài vẽ của bạn</h2>
+          <ul className={styles.rows}>
+            {stats.map(s => <li key={s.id} title={s.hint}>
+              <i style={{ background: colorOf(s.id) }} aria-hidden="true" />
+              <span>{s.label}</span>
+              <b>{s.value}</b>
+            </li>)}
+          </ul>
+          <p className={styles.note}>Màu trên lược đồ theo bảng này, không phải màu của hai phe.</p>
         </div>
 
-        {nextAt !== null && <div className={styles.next}>
-          <div className={styles.nextBar}><span style={{ width: `${Math.min(100, (score.percent / nextAt) * 100)}%` }} /></div>
-          <p>Còn <b>{formatPercent(Math.max(0.1, nextAt - score.percent))}%</b> nữa để lên hạng <b>{practiceRank(nextAt).title}</b>.</p>
-        </div>}
-
-        <ul className={styles.stats}>
-          {stats.map(s => <li key={s.id} className={styles.stat} style={{ "--dot": colorOf(s.id) } as React.CSSProperties} title={s.hint}>
-            <b>{s.value}</b><span><i aria-hidden="true" />{s.label}</span>
-          </li>)}
-        </ul>
-
-        {hints.length > 0 && <div className={styles.hints}>
-          <h2><Flag size={14} aria-hidden="true" />Lược đồ gốc còn có</h2>
-          <ul>
+        {hints.length > 0 && <div className={styles.block}>
+          <h2>Còn thiếu</h2>
+          <ul className={styles.rows}>
             {hints.slice(0, 5).map(h => <li key={h.key}>
-              <span className={styles.hintCount}>{h.count}×</span>
-              <span>{h.label}{h.faction && <> <em style={{ color: h.color ?? undefined }}>· {h.faction}</em></>}</span>
+              <span>{h.label}{h.faction && <small>{h.faction}</small>}</span>
+              <b>{h.count}</b>
             </li>)}
-            {hints.length > 5 && <li className={styles.hintMore}>và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu màu tím trên lược đồ."}</li>}
           </ul>
+          {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu màu tím trên lược đồ."}</p>}
         </div>}
 
         <p className={styles.note}>
-          Màu trên lược đồ so sánh cho biết vẽ đúng hay sai, không phải màu của hai phe.
-        </p>
-        <p className={styles.note}>
-          Điểm tính trên {score.answerCount} ký hiệu của lược đồ gốc và {score.attemptCount} ký hiệu bạn vẽ: vẽ thiếu hay vẽ thừa
-          đều làm giảm điểm. Chữ và số thứ tự bước không được chấm. Mũi tên phải vẽ đúng chiều.
+          Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm.
         </p>
       </aside>
 
