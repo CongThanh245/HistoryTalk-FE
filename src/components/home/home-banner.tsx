@@ -52,11 +52,10 @@ export function HomeBanner() {
               <p>Bắt đầu bằng một cuộc trò chuyện, rồi lần theo sự kiện lịch sử và thử thách để hiểu vì sao lịch sử đã rẽ sang hướng đó.</p>
             </header>
 
-            <ol className="home-banner-features">
-              {features.map(({ href, icon: Icon, title, description }, index) => (
+            <ul className="home-banner-features">
+              {features.map(({ href, icon: Icon, title, description }) => (
                 <li key={href}>
                   <Link href={href} className="home-banner-feature">
-                    <span className="home-banner-feature-index">{pad(index + 1)}</span>
                     <div className="home-banner-feature-title">
                       <Icon size={17} strokeWidth={1.8} aria-hidden="true" />
                       <h2>{title}</h2>
@@ -66,7 +65,7 @@ export function HomeBanner() {
                   </Link>
                 </li>
               ))}
-            </ol>
+            </ul>
 
             {heroes.length > 0 ? (
               <div className="home-banner-picker" aria-label="Chọn nhân vật nổi bật">
@@ -116,7 +115,7 @@ export function HomeBanner() {
                 className="group flex items-center gap-2 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-3 py-2 text-left text-[13px] text-content-text transition-colors hover:border-[var(--accent-gold)]"
               >
                 <span className="min-w-0 flex-1">
-                  <span className="block text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--gold-on-light)]">Hỏi thử {activeHero.character.name}</span>
+                  <span className="block text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--gold-on-light)]">Hỏi thử {activeHero.character.name}</span>
                   <span className="block truncate">{SAMPLE_QUESTION}</span>
                 </span>
                 <ArrowUpRight className="h-4 w-4 shrink-0 text-content-muted transition-colors group-hover:text-[var(--accent-gold)]" aria-hidden="true" />

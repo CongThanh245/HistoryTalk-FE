@@ -278,7 +278,7 @@ export function DailyQuestsCard({ compact = false }: { compact?: boolean }) {
                 <div className="home-quest-reward flex items-center gap-1.5 shrink-0">
                   <span className="flex items-center gap-0.5">
                     <Coins className="w-3 h-3 text-content-muted" />
-                    <span className="text-[11px] font-bold text-content-muted whitespace-nowrap">
+                    <span className="text-[12px] font-bold text-content-muted whitespace-nowrap">
                       {q.rewardTokens}
                     </span>
                   </span>

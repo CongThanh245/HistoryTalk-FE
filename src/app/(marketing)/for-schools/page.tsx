@@ -254,8 +254,7 @@ export default function ForSchoolsPage() {
         <Container>
           <div className="grid items-end gap-6 md:grid-cols-[minmax(0,1fr)_auto]">
             <div>
-              <span className="archive-label">Dành cho trường học</span>
-              <h1 className="archive-title mt-3 max-w-4xl text-[clamp(30px,4.2vw,52px)]">
+              <h1 className="archive-title max-w-4xl text-[clamp(30px,4.2vw,52px)]">
                 HistoryTalk cho nhà trường <em>trả theo số học sinh</em>
               </h1>
               <p className="mt-4 max-w-2xl text-[15px] leading-7 text-[var(--text-secondary)]">
@@ -308,7 +307,7 @@ export default function ForSchoolsPage() {
                       <Icon className={cn("h-5 w-5", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--accent-gold)]")} />
                       {/* "popular" is a fixed pick on the backend, not sales data: say "recommended", not "popular". */}
                       {plan.popular && (
-                        <span className="rounded-sm bg-[var(--accent-gold)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#FFFFFF]">
+                        <span className="rounded-sm bg-[var(--accent-gold)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#FFFFFF]">
                           Đề xuất
                         </span>
                       )}
@@ -319,7 +318,7 @@ export default function ForSchoolsPage() {
                         <span className="font-display text-[34px] font-extrabold leading-none">{formatVnd(plan.finalPriceVnd)}</span>
                         <span className="text-sm opacity-70">/năm học</span>
                       </div>
-                      <p className={cn("mt-2 text-[11px] font-bold uppercase tracking-[0.1em]", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--text-muted)]")}>
+                      <p className={cn("mt-2 text-[12px] font-bold uppercase tracking-[0.1em]", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--text-muted)]")}>
                         ≈ {formatVnd(plan.averageMonthlyCostPerStudentVnd)} / học sinh / tháng
                         {plan.discountPercent > 0 && ` · đã giảm ${plan.discountPercent}%`}
                       </p>

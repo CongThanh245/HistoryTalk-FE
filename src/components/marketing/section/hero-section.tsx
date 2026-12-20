@@ -67,13 +67,13 @@ function StaticCharacterPreview({
               />
             </div>
             <div className="flex h-[35%] flex-col px-3 py-3 text-left sm:px-4">
-              <span className="mb-1 w-fit rounded-sm border border-[var(--accent-gold)] px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)]">
+              <span className="mb-1 w-fit rounded-sm border border-[var(--accent-gold)] px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)]">
                 {character.era ?? ""}
               </span>
-              <h3 className="archive-title is-plain line-clamp-1 text-[15px] sm:text-[17px] lg:text-[20px]">
+              <h2 className="archive-title is-plain line-clamp-1 text-[15px] sm:text-[17px] lg:text-[20px]">
                 {character.name}
-              </h3>
-              <p className="mt-1 line-clamp-2 text-[11px] font-medium leading-snug text-[var(--text-secondary)] sm:text-xs">
+              </h2>
+              <p className="mt-1 line-clamp-2 text-[12px] font-medium leading-snug text-[var(--text-secondary)] sm:text-xs">
                 {character.role ?? character.title}
               </p>
             </div>

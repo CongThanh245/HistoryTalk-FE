@@ -1,6 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
-import { BookOpenCheck, Clapperboard, Code2, Mail, MessagesSquare, Palette, School, ShieldCheck } from "lucide-react";
+import { BookOpenCheck, Clapperboard, Code2, Mail, MessagesSquare, Palette, School } from "lucide-react";
 import { Container } from "@/components/marketing/container";
 import { pageMetadata } from "@/lib/seo";
 
@@ -25,22 +25,18 @@ const TEAM: Member[] = [
 
 const VALUES = [
   {
-    icon: ShieldCheck,
     title: "Tôn trọng sử liệu",
     body: "Nhân vật trả lời dựa trên tư liệu đã được kiểm duyệt cho từng sự kiện, kèm trích dẫn nguồn để người học tự đối chiếu.",
   },
   {
-    icon: MessagesSquare,
     title: "Học bằng trải nghiệm",
     body: "Trò chuyện với nhân vật, nghe kể chuyện có lựa chọn, xem diễn biến trận đánh trên bản đồ rồi ôn lại bằng câu đố.",
   },
   {
-    icon: School,
     title: "Đồng hành cùng nhà trường",
     body: "Giáo viên soạn nội dung lịch sử địa phương cho lớp mình, nhà trường quản lý tài khoản và hạn mức dùng AI.",
   },
   {
-    icon: BookOpenCheck,
     title: "Minh bạch về AI",
     body: "AI có thể sai. Chúng tôi luôn nói rõ điều đó và khuyến khích đối chiếu với sách giáo khoa, tư liệu chính thống.",
   },
@@ -67,8 +63,6 @@ const gridBg =
 /** Copper drum (trống đồng) pattern, faint, as on the home page. */
 const drumBg = "pointer-events-none absolute bg-[url('/copper_drum_pattern.webp')] bg-contain bg-no-repeat";
 
-const eyebrow = "mb-4 block text-[11px] font-bold uppercase tracking-[0.1em] text-(--gold-on-light)";
-
 export default function AboutPage() {
   const developers = TEAM.filter((m) => m.group === "dev");
   const designers = TEAM.filter((m) => m.group === "design");
@@ -80,7 +74,6 @@ export default function AboutPage() {
         <div className={gridBg} aria-hidden="true" />
         <Container className="relative z-10 grid items-center gap-12 lg:grid-cols-[1.05fr_0.95fr]">
           <div className="max-w-3xl">
-            <span className={eyebrow}>Về chúng tôi</span>
             <h1 className="archive-title mb-6 text-[clamp(2.25rem,4vw,3.5rem)] leading-[1.1]">
               Để lịch sử được <span className="text-(--accent-gold)">kể lại bằng chính người trong cuộc</span>
             </h1>
@@ -112,7 +105,6 @@ export default function AboutPage() {
         <div className={`${drumBg} -left-40 -top-24 h-[520px] w-[520px] opacity-[0.07]`} aria-hidden="true" />
         <Container className="relative grid gap-10 md:grid-cols-[1fr_1.2fr] md:gap-16">
           <div>
-            <span className={eyebrow}>Câu chuyện</span>
             <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Vì sao có HistoryTalk</h2>
           </div>
           <div className="space-y-5 text-[17px] leading-relaxed text-(--text-secondary)">
@@ -134,31 +126,16 @@ export default function AboutPage() {
       {/* ── Values ── */}
       <section className="relative overflow-hidden py-16 md:py-24">
         <div className={gridBg} aria-hidden="true" />
-        <Container className="relative">
-          <div className="mb-10 max-w-2xl md:mb-14">
-            <span className={eyebrow}>Điều chúng tôi theo đuổi</span>
-            <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Sứ mệnh và giá trị</h2>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {VALUES.map(({ icon: Icon, title, body }, i) => (
-              <div
-                key={title}
-                className="relative overflow-hidden rounded-sm border border-(--text-primary) bg-(--bg-surface) p-6 transition-transform duration-200 hover:-translate-y-1 hover:shadow-[var(--shadow-soft)]"
-              >
-                <span
-                  className="pointer-events-none absolute -right-2 -top-4 font-display text-[88px] font-extrabold leading-none text-(--accent-gold) opacity-10"
-                  aria-hidden="true"
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <span className="relative mb-5 grid h-11 w-11 place-items-center rounded-sm bg-(--accent-gold) text-white">
-                  <Icon className="h-5 w-5" aria-hidden="true" />
-                </span>
-                <h3 className="mb-2 font-display text-lg font-extrabold">{title}</h3>
-                <p className="text-[15px] leading-relaxed text-(--text-secondary)">{body}</p>
+        <Container className="relative grid gap-8 md:grid-cols-[1fr_1.2fr] md:gap-16">
+          <h2 className="archive-title text-[clamp(28px,3.5vw,44px)]">Sứ mệnh và giá trị</h2>
+          <dl className="divide-y divide-(--border-strong) border-y border-(--text-primary)">
+            {VALUES.map(({ title, body }) => (
+              <div key={title} className="py-5 md:py-6">
+                <dt className="font-display text-xl font-extrabold">{title}</dt>
+                <dd className="mt-1.5 text-[16px] leading-relaxed text-(--text-secondary)">{body}</dd>
               </div>
             ))}
-          </div>
+          </dl>
         </Container>
       </section>
 
@@ -167,7 +144,6 @@ export default function AboutPage() {
         <div className={`${drumBg} -bottom-48 -right-40 h-[560px] w-[560px] opacity-[0.07]`} aria-hidden="true" />
         <Container className="relative">
           <div className="mb-10 max-w-2xl md:mb-14">
-            <span className={eyebrow}>Đội ngũ</span>
             <h2 className="archive-title mb-4 text-[clamp(28px,3.5vw,44px)]">Những người đứng sau HistoryTalk</h2>
             <p className="text-[17px] leading-relaxed text-(--text-secondary)">
               Một nhóm nhỏ cùng xây HistoryTalk từ đầu: từ ứng dụng web, ứng dụng di động, máy chủ cho đến dịch vụ AI, cùng các
@@ -202,7 +178,6 @@ export default function AboutPage() {
       <section className="py-16 md:py-24">
         <Container className="grid gap-10 md:grid-cols-[1fr_1.2fr] md:gap-16">
           <div>
-            <span className={eyebrow}>Sản phẩm</span>
             <h2 className="archive-title mb-8 text-[clamp(28px,3.5vw,44px)]">Những gì chúng tôi đã xây</h2>
             <div className="relative max-w-md">
               <div className="absolute -bottom-3 -right-3 h-full w-full rounded-sm border border-(--accent-gold)" aria-hidden="true" />
@@ -317,7 +292,7 @@ function MemberCards({ members }: { members: Member[] }) {
               <Image src={m.photo} alt={m.name} fill sizes="(min-width: 1024px) 240px, (min-width: 640px) 30vw, 45vw" className="object-cover object-top" />
             )}
             {m.leader && (
-              <span className="absolute left-2 top-2 rounded-sm bg-(--accent-gold) px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-white">
+              <span className="absolute left-2 top-2 rounded-sm bg-(--accent-gold) px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.08em] text-white">
                 Leader
               </span>
             )}

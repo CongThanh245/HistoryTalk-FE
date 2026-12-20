@@ -20,7 +20,7 @@ export function FeatureCard({
         transition-colors duration-200
         group
         ${variant === 'highlighted'
-          ? 'border-[var(--accent-gold)] border-t-[3px]'
+          ? 'border-[var(--accent-gold)]'
           : 'border-[var(--text-primary)] hover:bg-[var(--text-primary)]'
         }
       `}

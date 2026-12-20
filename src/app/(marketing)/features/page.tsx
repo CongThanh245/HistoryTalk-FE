@@ -4,11 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
-  Brain,
-  MessageCircle,
-  Map,
   CircleUser,
-  Video,
 } from "lucide-react";
 import { Container } from "@/components/marketing/container";
 
@@ -39,34 +35,26 @@ const chatMessages = [
 const journeySteps = [
   {
     step: "01",
-    eyebrow: "Chọn sự kiện lịch sử",
     title: "Bắt đầu từ một thời kỳ lịch sử",
     body: "Người học chọn sự kiện lịch sử để bước vào thế giới của nhân vật, sự kiện và không khí thời đại đó.",
-    icon: Map,
     image: "/feature-pic1.png",
   },
   {
     step: "02",
-    eyebrow: "Xem video",
     title: "Đắm mình trong không khí lịch sử",
     body: "Video mô tả sự kiện lịch sử, địa điểm và diễn biến giúp người học hình dung rõ nét thời khắc lịch sử trước khi bắt đầu cuộc trò chuyện.",
-    icon: Video,
     image: "/feature-pic2.png",
   },
   {
     step: "03",
-    eyebrow: "Trò chuyện",
     title: "Đối thoại cùng nhân vật lịch sử",
     body: "Người học trò chuyện với nhân vật trong sự kiện lịch sử đó để đào sâu nguyên nhân, niềm tin và những quyết định lịch sử.",
-    icon: MessageCircle,
     image: "/feature-pic3.png",
   },
   {
     step: "04",
-    eyebrow: "Ôn tập",
     title: "Chốt kiến thức bằng quiz sau hành trình",
     body: "Sau khi trò chuyện, người học kiểm tra lại những gì đã hiểu bằng câu hỏi ngắn gắn liền với sự kiện lịch sử vừa trải nghiệm.",
-    icon: Brain,
     image: "/feature-pic4.png",
   },
 ];
@@ -174,7 +162,7 @@ function ChatBubble({
 
       {/* Bubble */}
       <div className={`max-w-[75%] ${isCharacter ? "text-left" : "text-right"}`}>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-(--text-tertiary)">{message.name}</div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-(--text-tertiary)">{message.name}</div>
         <div
           className={`rounded-sm border px-3 py-2 text-xs leading-relaxed ${isCharacter
             ? "border-(--border-strong) bg-(--bg-elevated) text-(--text-secondary)"
@@ -495,7 +483,7 @@ export default function FeaturePage() {
                     </div>
                     <div>
                       <div className="archive-title is-plain text-[15px]">Ngô Quyền</div>
-                      <div className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-[0.1em] text-(--status-success)">
+                      <div className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] text-(--status-success)">
                         <span className="h-1.5 w-1.5 rounded-full bg-(--status-success)" />
                         Đang trò chuyện
                       </div>
@@ -503,7 +491,7 @@ export default function FeaturePage() {
                   </div>
                   <button
                     onClick={handleRestart}
-                    className="rounded-sm border border-(--text-primary) px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-(--text-primary) transition-colors hover:bg-(--text-primary) hover:text-(--text-inverse)"
+                    className="rounded-sm border border-(--text-primary) px-3 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-(--text-primary) transition-colors hover:bg-(--text-primary) hover:text-(--text-inverse)"
                   >
                     Xem lại
                   </button>
@@ -548,7 +536,7 @@ export default function FeaturePage() {
                 ].map((item) => (
                   <div
                     key={item}
-                    className="border-b border-r border-(--text-primary) bg-(--bg-surface) px-4 py-3 text-[11px] font-bold uppercase tracking-[0.1em] text-(--text-primary)"
+                    className="border-b border-r border-(--text-primary) bg-(--bg-surface) px-4 py-3 text-[12px] font-bold uppercase tracking-[0.1em] text-(--text-primary)"
                   >
                     {item}
                   </div>
@@ -570,7 +558,6 @@ export default function FeaturePage() {
         </div>
 
         {journeySteps.map((item, index) => {
-          const Icon = item.icon;
           const isEven = index % 2 === 0;
 
           return (
@@ -591,24 +578,12 @@ export default function FeaturePage() {
                   {/* Content */}
                   <div className={`${isEven ? '' : 'lg:col-start-2'}`}>
                     <div className="max-w-lg">
-                      <span className="mb-4 block text-[11px] font-bold uppercase tracking-[0.1em] text-(--gold-on-light)">
-                        {item.eyebrow}
-                      </span>
                       <h2 className="archive-title mb-4 text-[1.75rem] sm:mb-6 sm:text-[2.25rem] lg:text-[2.75rem]">
                         {item.title}
                       </h2>
                       <p className="mb-6 border-t border-(--text-primary) pt-4 text-base leading-relaxed text-(--text-secondary) sm:mb-8 sm:text-lg">
                         {item.body}
                       </p>
-                      <div className="flex items-center gap-4">
-                        <div className="flex h-14 w-14 items-center justify-center rounded-sm bg-(--text-primary) text-(--text-inverse)">
-                          <Icon className="h-7 w-7" />
-                        </div>
-                        <div>
-                          <p className="font-display text-lg font-extrabold uppercase leading-[1.25] text-(--text-primary)">Bước {item.step}</p>
-                          <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-(--text-muted)">Hành trình học lịch sử</p>
-                        </div>
-                      </div>
                     </div>
                   </div>
 

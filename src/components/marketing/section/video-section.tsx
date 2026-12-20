@@ -34,9 +34,6 @@ export function VideoSection() {
       <Container>
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
           <div>
-            <span className="mb-3 block text-[11px] font-bold uppercase tracking-[0.1em] text-(--gold-on-light)">
-              Video giới thiệu
-            </span>
             <h2 id="tvc-title" className="archive-title text-[clamp(28px,3.4vw,44px)]">
               Lịch sử khi được trò chuyện
             </h2>

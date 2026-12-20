@@ -161,7 +161,7 @@ const ChatBubble = React.memo(function ChatBubble({
 
       {/* Bubble */}
       <div className={`max-w-[75%] ${isCharacter ? "text-left" : "text-right"}`}>
-        <div className="mb-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">{message.name}</div>
+        <div className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">{message.name}</div>
         <div
           className={`rounded-sm border px-3 py-2 text-xs leading-relaxed ${
             isCharacter
@@ -265,13 +265,8 @@ export function SolutionSection() {
 
             {/* Vertical timeline steps */}
             <div data-reveal="fast" className="relative border-t border-[var(--text-primary)]">
-              {solutions.map((item, index) => (
-                <div key={item.title} className="relative flex gap-5 border-b border-[var(--border-default)] py-4 last:border-[var(--text-primary)]">
-                  {/* Step number */}
-                  <div className="mt-0.5 w-10 shrink-0 font-display text-[18px] font-extrabold leading-none text-[var(--accent-gold)]">
-                    [{String(index + 1).padStart(2, "0")}]
-                  </div>
-
+              {solutions.map((item) => (
+                <div key={item.title} className="relative border-b border-[var(--border-default)] py-4 last:border-[var(--text-primary)]">
                   <div>
                     <h3 className="archive-title is-plain text-[19px]">{item.title}</h3>
                     <p className="mt-1 text-xs leading-relaxed text-[var(--text-secondary)]">{item.description}</p>
@@ -311,7 +306,7 @@ export function SolutionSection() {
                 </div>
                 <button
                   onClick={handleRestart}
-                  className="rounded-sm border border-[var(--text-primary)] px-3 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
+                  className="rounded-sm border border-[var(--text-primary)] px-3 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--text-primary)] transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
                 >
                   Xem lại
                 </button>

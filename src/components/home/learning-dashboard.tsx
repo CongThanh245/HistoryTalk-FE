@@ -48,7 +48,7 @@ function Tile({
       <div className="flex items-center gap-3 min-w-0">
         {icon}
         <div className="min-w-0">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-content-muted">{eyebrow}</p>
+          <p className="text-[12px] font-semibold uppercase tracking-[0.1em] text-content-muted">{eyebrow}</p>
           <p className="mt-0.5 truncate text-[15px] font-semibold text-content-heading">{title}</p>
           <p className="truncate text-xs text-content-muted">{meta}</p>
         </div>

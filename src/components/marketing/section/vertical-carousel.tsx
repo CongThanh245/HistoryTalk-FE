@@ -334,7 +334,7 @@ export function Carousel3DVertical({
                   <span className="archive-title is-plain block text-[24px]">
                     {expandedCharacter.character.name}
                   </span>
-                  <span className="mt-1 block text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)]">
+                  <span className="mt-1 block text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)]">
                     {expandedCharacter.character.era ||
                       expandedCharacter.character.role ||
                       expandedCharacter.character.title}

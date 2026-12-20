@@ -252,13 +252,7 @@ export default function PricingPage() {
     <div ref={pageRef} className="w-full overflow-hidden">
       <section className="relative overflow-hidden pb-10 pt-8 md:pb-14 md:pt-10">
         <Container className="relative">
-          <div data-pricing-hero className="flex items-center justify-between gap-4 border-b border-[var(--text-primary)] pb-3">
-            {plans.length > 0 && (
-              <span className="archive-label hidden sm:inline-block">{String(plans.length).padStart(2, "0")} gói</span>
-            )}
-          </div>
-
-          <div className="mt-8 grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
+          <div className="grid items-end gap-8 md:grid-cols-[minmax(0,1fr)_auto]">
             <div>
               <h1 data-pricing-hero className="archive-title max-w-4xl text-[clamp(34px,4.4vw,60px)]">
                 Chọn gói học phù hợp
@@ -371,12 +365,9 @@ export default function PricingPage() {
                     >
                       {isInk && <div className="absolute left-0 right-0 top-0 h-[3px] bg-[var(--accent-gold)]" />}
 
-                      <div className="mb-4 flex min-h-6 items-center justify-between gap-3">
-                        <span className={cn("text-[11px] font-bold tracking-[0.12em]", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--text-tertiary)]")}>
-                          {String(idx + 1).padStart(2, "0")}
-                        </span>
+                      <div className="mb-4 flex min-h-6 items-center justify-end">
                         {plan.badge && (
-                          <span className="rounded-sm bg-[var(--accent-gold)] px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.1em] text-[#FFFFFF]">
+                          <span className="rounded-sm bg-[var(--accent-gold)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-[#FFFFFF]">
                             {plan.badge}
                           </span>
                         )}
@@ -384,7 +375,7 @@ export default function PricingPage() {
 
                       <div className="mb-3 flex items-center gap-3">
                         <span className={isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--accent-gold)]"}>{plan.icon}</span>
-                        <h3 className={cn("archive-title is-plain text-[22px]", isInk && "text-[var(--text-inverse)]")}>{plan.name}</h3>
+                        <h2 className={cn("archive-title is-plain text-[22px]", isInk && "text-[var(--text-inverse)]")}>{plan.name}</h2>
                       </div>
 
                       <p className={cn("min-h-[76px] text-sm leading-relaxed", isInk ? "text-[var(--text-inverse)] opacity-75" : "text-[var(--text-tertiary)]")}>{plan.description}</p>
@@ -394,7 +385,7 @@ export default function PricingPage() {
                           <span className={cn("font-display text-[40px] font-extrabold leading-none", isInk ? "text-[var(--text-inverse)]" : "text-[var(--text-primary)]")}>{plan.price}</span>
                           {plan.priceSuffix && <span className={cn("text-sm", isInk ? "text-[var(--text-inverse)] opacity-70" : "text-[var(--text-muted)]")}>{plan.priceSuffix}</span>}
                         </div>
-                        <p className={cn("mt-2 text-[10px] font-bold uppercase tracking-[0.1em]", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--text-muted)]")}>
+                        <p className={cn("mt-2 text-[11px] font-bold uppercase tracking-[0.1em]", isInk ? "text-[var(--accent-on-ink)]" : "text-[var(--text-muted)]")}>
                           {plan.periodNote}
                         </p>
                       </div>
@@ -453,8 +444,7 @@ export default function PricingPage() {
         <Container className="relative max-w-5xl">
           <div className="grid items-center gap-6 border border-[var(--text-primary)] bg-[var(--bg-surface)] p-6 md:grid-cols-[minmax(0,1fr)_auto] md:p-8">
             <div>
-              <span className="archive-label">Dành cho trường học</span>
-              <h2 className="archive-title is-plain mt-3 text-[clamp(22px,3vw,30px)]">Mua cho cả trường theo số học sinh</h2>
+              <h2 className="archive-title is-plain text-[clamp(22px,3vw,30px)]">Mua cho cả trường theo số học sinh</h2>
               <p className="mt-2 max-w-2xl text-sm leading-7 text-[var(--text-secondary)]">
                 Quỹ token chung cho năm học, kho nội dung lịch sử địa phương, quản lý lớp và giáo viên. Xem giá ngay theo quy
                 mô trường và gửi yêu cầu báo giá.
@@ -495,20 +485,19 @@ export default function PricingPage() {
                 q: "Tôi có thể nâng cấp hoặc hạ cấp gói không?",
                 a: "Có, bạn có thể thay đổi gói bất cứ lúc nào. Phần chênh lệch sẽ được xử lý theo chính sách thanh toán hiện tại.",
               },
-            ].map((faq, index) => (
+            ].map((faq) => (
               <details
                 key={faq.q}
                 data-faq-item
                 className="group border-b border-[var(--border-strong)]"
               >
                 <summary className="flex cursor-pointer select-none items-center gap-4 px-1 py-4 text-sm font-semibold text-[var(--text-primary)] transition-colors hover:text-[var(--accent-gold)]">
-                  <span className="text-[11px] font-bold tracking-[0.12em] text-[var(--text-tertiary)]">{String(index + 1).padStart(2, "0")}</span>
                   <span className="flex-1">{faq.q}</span>
                   <span className="ml-3 text-lg text-[var(--text-muted)] transition-transform duration-200 group-open:rotate-45">
                     +
                   </span>
                 </summary>
-                <div className="pb-4 pl-12 pr-1 text-sm leading-relaxed text-[var(--text-secondary)]">{faq.a}</div>
+                <div className="pb-4 pl-1 pr-1 text-sm leading-relaxed text-[var(--text-secondary)]">{faq.a}</div>
               </details>
             ))}
           </div>

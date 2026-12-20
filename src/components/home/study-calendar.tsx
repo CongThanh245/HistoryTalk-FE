@@ -46,7 +46,7 @@ export function StudyCalendar({ today, open, onOpenChange }: { today: string; op
             <strong className="font-display text-[18px] font-extrabold uppercase text-[var(--text-primary)]">Tháng {month}/{year}</strong>
             <button type="button" onClick={() => moveMonth(1)} disabled={!canGoForward} aria-label="Tháng sau" className="grid h-10 w-10 place-items-center rounded-sm border border-[var(--text-primary)] text-[var(--text-primary)] transition-colors hover:enabled:bg-[var(--text-primary)] hover:enabled:text-[var(--text-inverse)] disabled:opacity-40"><ChevronRight size={18} /></button>
           </div>
-          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
+          <div className="mt-3 grid grid-cols-7 gap-1 text-center text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
             {WEEKDAYS.map((day) => <span key={day}>{day}</span>)}
           </div>
           {studyDays.isPending ? (

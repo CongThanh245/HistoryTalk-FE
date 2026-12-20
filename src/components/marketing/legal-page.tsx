@@ -11,7 +11,6 @@ export function LegalPage({ title, updated, intro, sections }: { title: string; 
   return (
     <Container className="pb-12 pt-28 md:pb-16 md:pt-32">
       <article className="mx-auto max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--accent-gold)]">HistoryTalk</p>
         <h1 className="archive-title mt-2 text-3xl md:text-4xl">{title}</h1>
         <p className="mt-2 text-sm text-[var(--text-tertiary)]">Cập nhật lần cuối: {updated}</p>
         <p className="mt-6 leading-7 text-[var(--text-secondary)]">{intro}</p>

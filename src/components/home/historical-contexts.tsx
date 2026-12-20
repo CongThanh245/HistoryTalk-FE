@@ -60,19 +60,16 @@ export function HistoricalContexts() {
                     <Landmark className="w-10 h-10" />
                   </div>
                 )}
-                <span className="absolute left-0 top-0 px-2 py-1 text-[10px] font-bold tracking-[0.12em] bg-[var(--text-primary)] text-accent-brass-on-ink">
-                  {String(index + 1).padStart(2, "0")}
-                </span>
               </div>
 
               <div className="flex-1 flex flex-col px-3.5 pt-3 pb-3.5 sm:px-4 sm:pt-4 sm:pb-4">
-                <p className="text-[10px] sm:text-[11px] font-bold uppercase tracking-[0.14em] text-accent-gold group-hover:text-accent-on-ink">
+                <p className="text-[11px] sm:text-[12px] font-bold uppercase tracking-[0.14em] text-accent-gold group-hover:text-accent-on-ink">
                   Năm {formatYear(event.year)}
                 </p>
                 <h3 className="archive-title is-plain mt-1.5 text-[17px] sm:text-[21px] line-clamp-2 group-hover:text-[var(--text-inverse)]">
                   {event.title}
                 </h3>
-                <p className="mt-auto pt-2 text-[11px] sm:text-xs line-clamp-2 leading-relaxed text-content-muted group-hover:text-[var(--text-inverse)] group-hover:opacity-75">
+                <p className="mt-auto pt-2 text-[12px] sm:text-xs line-clamp-2 leading-relaxed text-content-muted group-hover:text-[var(--text-inverse)] group-hover:opacity-75">
                   {event.summary || "Khám phá câu chuyện chi tiết về sự kiện lịch sử này ngay."}
                 </p>
               </div>
