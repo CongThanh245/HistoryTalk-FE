@@ -53,12 +53,12 @@
 .stat span { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; font-weight: 600; color: var(--text-secondary); white-space: nowrap; }
 .stat i { width: 8px; height: 8px; border-radius: 50%; background: var(--dot); }
 
-.hints { margin-top: 16px; padding: 12px; border: 1px dashed color-mix(in srgb, #B8321F 55%, var(--border-default)); border-radius: 2px; }
-.hints h2 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #B8321F; }
+.hints { margin-top: 16px; padding: 12px; border: 1px dashed color-mix(in srgb, #8E24AA 55%, var(--border-default)); border-radius: 2px; }
+.hints h2 { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #8E24AA; }
 .hints ul { margin-top: 8px; display: grid; gap: 5px; }
 .hints li { display: flex; gap: 8px; font-size: 13px; line-height: 1.4; }
 .hints em { font-style: normal; font-weight: 600; }
-.hintCount { min-width: 26px; font-weight: 800; font-variant-numeric: tabular-nums; color: #B8321F; }
+.hintCount { min-width: 26px; font-weight: 800; font-variant-numeric: tabular-nums; color: #8E24AA; }
 .hints .hintMore { font-size: 12px; color: var(--text-secondary); }
 .note { margin-top: 14px; font-size: 11.5px; line-height: 1.55; color: var(--text-secondary); }
 

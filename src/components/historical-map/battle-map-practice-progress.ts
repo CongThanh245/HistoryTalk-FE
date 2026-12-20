@@ -55,7 +55,7 @@ export function practiceRank(percent: number): PracticeRank {
   if (percent >= 90) return { stars: 3, title: "Nguyên soái", message: "Lược đồ của bạn gần như trùng khớp với bản gốc." };
   if (percent >= 70) return { stars: 2, title: "Tướng quân", message: "Bạn nắm chắc diễn biến, chỉ còn lệch vài chỗ." };
   if (percent >= 40) return { stars: 1, title: "Hiệu úy", message: "Đã có khung trận đánh. Bổ sung các ký hiệu còn thiếu để lên hạng." };
-  return { stars: 0, title: "Tân binh", message: "Xem các ký hiệu màu đỏ trên lược đồ rồi vẽ tiếp nhé." };
+  return { stars: 0, title: "Tân binh", message: "Xem phần còn thiếu rồi vẽ tiếp nhé." };
 }
 
 /** Lowest percent of each rank, from Tân binh up. */

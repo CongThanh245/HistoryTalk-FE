@@ -69,7 +69,7 @@ describe("buildCompareMap", () => {
   const answer = map([pt("A1", "infantry", 50, 50), pt("A2", "fort", 20, 20)]);
 
   test("buildCompareMap_coloursByStatus", () => {
-    const attempt = map([pt("U1", "infantry", 52, 50), pt("U2", "cavalry", 80, 80)]);
+    const attempt = map([pt("U1", "infantry", 56, 50), pt("U2", "cavalry", 80, 80)]);
     const result = buildCompareMap(answer, attempt, scoreBattleMap(answer, attempt));
     expect(factionOf(result, "you:U1")).toBe("cmp-partial");
     expect(factionOf(result, "you:U2")).toBe("cmp-extra");

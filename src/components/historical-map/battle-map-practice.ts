@@ -1,11 +1,11 @@
 import { CORRECT_SCORE, isScoredSymbol, type BattleMapScore } from "./battle-map-scoring";
 import { isLineSymbol, isNoteSymbol, type BattleFaction, type BattleMap, type BattleSymbol } from "./battle-map.types";
 
-/** The result map draws each match status as its own "side", so the canvas colours it. */
+/** The result map draws each match status as its own "side", so the canvas colours it. None of them is red or blue, the usual colours of the two sides. */
 export const COMPARE_FACTIONS: BattleFaction[] = [
   { id: "cmp-correct", name: "Đúng", color: "#2E7D32" },
   { id: "cmp-partial", name: "Gần đúng", color: "#C98A00" },
-  { id: "cmp-missed", name: "Thiếu", color: "#B8321F" },
+  { id: "cmp-missed", name: "Thiếu", color: "#8E24AA" },
   { id: "cmp-extra", name: "Thừa / sai", color: "#6B7280" },
   { id: "cmp-answer", name: "Đáp án", color: "#9CA3AF" },
 ];
@@ -57,7 +57,7 @@ export function pickPreviewSymbols(map: BattleMap, limit = 6): BattleSymbol[] {
 
 /**
  * One map showing the result: the learner's symbols coloured by status (correct, partial, extra), the answer
- * symbols they missed in red, and the rest of the answer (matched symbols, text, steps) faded as context.
+ * symbols they missed in purple, and the rest of the answer (matched symbols, text, steps) faded as context.
  * The learner's own text and step numbers are not graded, so they are left out. Legend notes are cleared, so
  * the legend reads "type (status)" instead of repeating the admin's notes.
  */

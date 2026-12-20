@@ -210,10 +210,13 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <span className={styles.hintCount}>{h.count}×</span>
               <span>{h.label}{h.faction && <> <em style={{ color: h.color ?? undefined }}>· {h.faction}</em></>}</span>
             </li>)}
-            {hints.length > 5 && <li className={styles.hintMore}>và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu đỏ trên lược đồ."}</li>}
+            {hints.length > 5 && <li className={styles.hintMore}>và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu màu tím trên lược đồ."}</li>}
           </ul>
         </div>}
 
+        <p className={styles.note}>
+          Màu trên lược đồ so sánh cho biết vẽ đúng hay sai, không phải màu của hai phe.
+        </p>
         <p className={styles.note}>
           Điểm tính trên {score.answerCount} ký hiệu của lược đồ gốc và {score.attemptCount} ký hiệu bạn vẽ: vẽ thiếu hay vẽ thừa
           đều làm giảm điểm. Chữ và số thứ tự bước không được chấm. Mũi tên phải vẽ đúng chiều.

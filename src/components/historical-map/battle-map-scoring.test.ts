@@ -28,14 +28,18 @@ describe("scoreBattleMap", () => {
     expect(s.attemptCount).toBe(0);
   });
 
-  test("pointHalfTolerance_scores50", () => {
-    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 54, 50)]));
+  test("pointSlightlyOff_fullScore", () => {
+    expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 53, 50)])).percent).toBe(100);
+  });
+
+  test("pointHalfwayToTolerance_scores50", () => {
+    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 57.5, 50)]));
     expect(s.matches[0].score).toBe(0.5);
     expect(s.percent).toBe(50);
   });
 
   test("pointBeyondTolerance_noMatch", () => {
-    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 59, 50)]));
+    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 63, 50)]));
     expect(s.matches).toEqual([]);
     expect(s.missedIds.length).toBe(1);
     expect(s.extraIds.length).toBe(1);
@@ -95,6 +99,17 @@ describe("scoreBattleMap", () => {
     expect(scoreBattleMap(answer, attempt).percent).toBe(0);
   });
 
+  test("shortReversedArrow_noMatch", () => {
+    const answer = map([line("a", "arrow", [[50, 50], [55, 50]])]);
+    expect(scoreBattleMap(answer, map([line("u", "arrow", [[55, 50], [50, 50]])])).percent).toBe(0);
+  });
+
+  test("closeNeighbours_pairWithTheNearest", () => {
+    const answer = map([pt("a1", "infantry", 50, 50), pt("a2", "infantry", 52, 50)]);
+    const s = scoreBattleMap(answer, map([pt("u2", "infantry", 52, 50), pt("u1", "infantry", 50, 50)]));
+    expect(s.matches).toEqual([{ answerId: "a1", attemptId: "u1", score: 1 }, { answerId: "a2", attemptId: "u2", score: 1 }]);
+  });
+
   test("reversedDefenseLine_fullScore", () => {
     const answer = map([line("a", "defenseLine", [[0, 50], [40, 50]])]);
     const attempt = map([line("u", "defenseLine", [[40, 50], [0, 50]])]);
@@ -108,7 +123,7 @@ describe("scoreBattleMap", () => {
   });
 
   test("aspectScalesVerticalDistance", () => {
-    expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 50, 58)]), 2).percent).toBe(50);
+    expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 50, 65)]), 2).percent).toBe(50);
   });
 
   test("labelAndStepIgnored", () => {
