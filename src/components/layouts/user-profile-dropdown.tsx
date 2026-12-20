@@ -135,23 +135,23 @@ export function UserProfileDropdown({
               </p>
             </div>
             <p
-              className="text-[11px] leading-none text-text-muted"
+              className="text-[12px] leading-none text-text-muted"
             >
               {user?.email ?? "—"}
             </p>
             {roleLabel && (
-              <span className="mt-1 inline-flex w-fit items-center rounded-sm border border-[var(--border-strong)] px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+              <span className="mt-1 inline-flex w-fit items-center rounded-sm border border-[var(--border-strong)] px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                 {roleLabel}
               </span>
             )}
             {/* School package + today's quota (Teacher / School Student) */}
             {isSchoolAccount && (
               <div className="mt-1.5 space-y-1">
-                <p className="text-[11px] leading-[1.35] text-text-secondary">
+                <p className="text-[12px] leading-[1.35] text-text-secondary">
                   {entitlements.planLabel}
                 </p>
                 {todayQuota && (
-                  <p className="text-[11px] leading-[1.35] tabular-nums text-text-muted">
+                  <p className="text-[12px] leading-[1.35] tabular-nums text-text-muted">
                     Hạn mức hôm nay{" "}
                     <span className="font-semibold text-[var(--gold-leaf)]">
                       {todayQuota.used.toLocaleString("vi-VN")} / {todayQuota.quota.toLocaleString("vi-VN")}
@@ -164,7 +164,7 @@ export function UserProfileDropdown({
             {/* PRO tier label */}
             {proUser && profile?.tierTitle && (
               <span
-                className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] mt-1 px-1.5 py-0.5 rounded-sm w-fit text-white bg-accent-gold"
+                className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.1em] mt-1 px-1.5 py-0.5 rounded-sm w-fit text-white bg-accent-gold"
               >
                 ✦ {profile.tierTitle}
               </span>

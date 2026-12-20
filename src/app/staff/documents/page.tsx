@@ -576,7 +576,7 @@ export default function StaffDocumentsPage() {
               )}
               <span
                 className={cn(
-                  "mt-1 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold",
+                  "mt-1 inline-flex items-center gap-1 rounded-sm border px-1.5 py-0.5 text-[12px] font-semibold",
                   isCharacter
                     ? "border-accent-blue/25 bg-accent-blue/10 text-accent-blue"
                     : "border-accent-gold/30 bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]"

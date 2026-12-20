@@ -95,10 +95,10 @@ export function CharacterCarouselCard({
           priority={priority}
           hoverEffects={false}
         >
-          <h3 className="archive-title is-plain line-clamp-1 text-[17px] sm:text-xl">
+          <h2 className="archive-title is-plain line-clamp-1 text-[17px] sm:text-xl">
             {character.name}
-          </h3>
-          <p className="mt-0.5 line-clamp-1 text-[11px] font-medium text-text-secondary sm:text-xs">
+          </h2>
+          <p className="mt-0.5 line-clamp-1 text-[12px] font-medium text-text-secondary sm:text-xs">
             {character.role ?? character.title}
           </p>
         </DarkCard>
@@ -136,7 +136,7 @@ export function CharacterCarouselCard({
         </p>
         {character.side && (
           <span
-            className="inline-block w-fit text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm mt-1.5 bg-accent-gold-active text-[var(--gold-on-light)]"
+            className="inline-block w-fit text-[11px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm mt-1.5 bg-accent-gold-active text-[var(--gold-on-light)]"
           >
             {character.side}
           </span>
@@ -146,7 +146,7 @@ export function CharacterCarouselCard({
             className="h-px flex-1 bg-[var(--border-strong)]"
           />
           <span
-            className="text-[10px] uppercase tracking-[0.1em] font-bold text-accent-gold opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0"
+            className="text-[11px] uppercase tracking-[0.1em] font-bold text-accent-gold opacity-0 group-hover:opacity-100 transition-all translate-x-2 group-hover:translate-x-0"
           >
             Chat ngay
           </span>
@@ -182,7 +182,7 @@ export function CharacterCarouselCard({
               {character.name}
             </h4>
             {character.era && (
-              <p className="text-[10px] uppercase tracking-[0.1em] text-accent-on-ink font-bold mt-0.5 truncate">
+              <p className="text-[11px] uppercase tracking-[0.1em] text-accent-on-ink font-bold mt-0.5 truncate">
                 {character.era}
               </p>
             )}
@@ -297,7 +297,7 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
       {character.side && (
       <div className="absolute top-2.5 sm:top-3 right-2.5 sm:right-3 z-10">
           <span
-            className="text-[9px] sm:text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm bg-accent-gold text-white border border-accent-gold"
+            className="text-[11px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm bg-accent-gold text-white border border-accent-gold"
           >
             {character.side}
           </span>
@@ -308,21 +308,21 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
         <h3 className="archive-title is-plain text-[17px] mb-1 line-clamp-1 text-text-inverse">
           {character.name}
         </h3>
-        <p className="mb-1 text-[9px] font-bold uppercase tracking-[0.1em] leading-none text-accent-on-ink sm:text-[10px]">
+        <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] leading-none text-accent-on-ink">
           {lifespan}
         </p>
-        <div className="flex items-center gap-1.5 text-[11px] font-semibold min-w-0 text-text-inverse/70">
+        <div className="flex items-center gap-1.5 text-[12px] font-semibold min-w-0 text-text-inverse/70">
           <MessageSquareText className="w-3.5 h-3.5 text-accent-on-ink" />
           <span className="text-text-inverse/85 font-normal truncate">{character.title}</span>
         </div>
         {contextLabel && (
-          <div className="mt-1 flex items-center gap-1.5 text-[10px] font-medium min-w-0 text-text-inverse/60">
+          <div className="mt-1 flex items-center gap-1.5 text-[11px] font-medium min-w-0 text-text-inverse/60">
             <Landmark className="w-3 h-3 text-accent-on-ink shrink-0" />
             <span className="truncate">{contextLabel}</span>
           </div>
         )}
         {character.description && (
-          <p className="mt-1 text-[10px] leading-snug text-text-inverse/80 line-clamp-3 sm:line-clamp-3">
+          <p className="mt-1 text-[11px] leading-snug text-text-inverse/80 line-clamp-3 sm:line-clamp-3">
             {character.description}
           </p>
         )}
@@ -354,7 +354,7 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
             <h4 className="archive-title is-plain text-lg text-text-inverse leading-tight truncate sm:text-xl">
               {character.name}
             </h4>
-            <p className="text-[11px] text-text-inverse/60 truncate sm:text-xs">
+            <p className="text-[12px] text-text-inverse/60 truncate sm:text-xs">
               {character.role ?? character.title}
             </p>
           </div>
@@ -364,13 +364,13 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
         {(lifespan || character.side || contextLabel) && (
           <div className="flex flex-wrap items-center gap-1 mb-2.5 sm:mb-3">
             {lifespan && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-sm bg-text-inverse/10 text-accent-on-ink sm:text-[10px]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-sm bg-text-inverse/10 text-accent-on-ink">
                 <History className="w-2.5 h-2.5 shrink-0" />
                 {lifespan}
               </span>
             )}
             {character.side && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-semibold px-1.5 py-0.5 rounded-sm bg-text-inverse/10 text-text-inverse/80 sm:text-[10px]">
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold px-1.5 py-0.5 rounded-sm bg-text-inverse/10 text-text-inverse/80">
                 {character.side}
               </span>
             )}
@@ -380,7 +380,7 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
                 contextId={ctx.contextId}
                 fallbackLabel={ctx.name}
               >
-                <span className="inline-flex max-w-full items-center gap-1 rounded-sm bg-text-inverse/10 px-1.5 py-0.5 text-[9px] font-semibold text-text-inverse/80 transition-colors hover:bg-text-inverse/20 hover:text-accent-on-ink sm:text-[10px]">
+                <span className="inline-flex max-w-full items-center gap-1 rounded-sm bg-text-inverse/10 px-1.5 py-0.5 text-[11px] font-semibold text-text-inverse/80 transition-colors hover:bg-text-inverse/20 hover:text-accent-on-ink">
                   <Landmark className="w-2.5 h-2.5 shrink-0" />
                   <span className="truncate">{ctx.name}</span>
                 </span>

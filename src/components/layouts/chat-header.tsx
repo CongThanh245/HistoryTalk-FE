@@ -37,7 +37,7 @@ export default function ChatHeader() {
         ) : (
           <button
             onClick={() => router.push("/login")}
-            className="px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] rounded-sm border transition-colors active:scale-95 text-header-text border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
+            className="px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.1em] rounded-sm border transition-colors active:scale-95 text-header-text border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
           >
             Đăng nhập
           </button>

@@ -342,14 +342,14 @@ export function ChatRightPanel({
               </h3>
               {activeCharacter.side && (
                 <span
-                  className="text-[11px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-sm shrink-0 text-[var(--text-primary)] border border-border-card"
+                  className="text-[12px] font-bold uppercase tracking-[0.1em] px-1.5 py-0.5 rounded-sm shrink-0 text-[var(--text-primary)] border border-border-card"
                 >
                   {activeCharacter.side}
                 </span>
               )}
             </div>
             <p
-              className="text-[11px] font-bold uppercase tracking-[0.1em] mt-0.5 leading-snug text-content-muted"
+              className="text-[12px] font-bold uppercase tracking-[0.1em] mt-0.5 leading-snug text-content-muted"
             >
               {activeCharacter.title}
             </p>
@@ -373,7 +373,7 @@ export function ChatRightPanel({
             <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-primary)] group-hover:text-[var(--text-inverse)]">
               {CHAT_MODE_LABELS.CHAT} mới
             </span>
-            <span className="block text-[11px] text-content-muted group-hover:text-[var(--text-inverse)]">
+            <span className="block text-[12px] text-content-muted group-hover:text-[var(--text-inverse)]">
               Bạn hỏi, {activeCharacter.name} trả lời
             </span>
           </span>
@@ -391,7 +391,7 @@ export function ChatRightPanel({
               <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-primary)] group-hover:text-[var(--text-inverse)]">
                 {CHAT_MODE_LABELS.EXAM}
               </span>
-              <span className="block text-[11px] text-content-muted group-hover:text-[var(--text-inverse)]">
+              <span className="block text-[12px] text-content-muted group-hover:text-[var(--text-inverse)]">
                 {activeCharacter.name} hỏi, bạn trả lời và được chấm điểm
               </span>
             </span>
@@ -449,7 +449,7 @@ export function ChatRightPanel({
           </div>
         ) : sessions.length === 0 ? (
           <p
-            className="text-[11px] text-center py-4 text-content-text"
+            className="text-[12px] text-center py-4 text-content-text"
           >
             Chưa có cuộc trò chuyện nào
           </p>
@@ -488,7 +488,7 @@ export function ChatRightPanel({
                       )}
                     >
                       <span className={cn(
-                        "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[11px] font-bold uppercase tracking-[0.08em]",
+                        "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[12px] font-bold uppercase tracking-[0.08em]",
                         session.mode === "EXAM" ? "border-[var(--text-primary)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-content-muted",
                       )}>
                         {CHAT_MODE_LABELS[session.mode === "EXAM" ? "EXAM" : "CHAT"]}
@@ -496,7 +496,7 @@ export function ChatRightPanel({
                       {session.title || "Cuộc trò chuyện"}
                     </p>
                     <p
-                      className="text-[11px] truncate mt-0.5 text-content-text"
+                      className="text-[12px] truncate mt-0.5 text-content-text"
                     >
                       {session.lastMessage}
                     </p>
@@ -505,7 +505,7 @@ export function ChatRightPanel({
                         className="w-2.5 h-2.5 text-content-muted"
                       />
                       <span
-                        className="text-[11px] font-semibold uppercase tracking-[0.08em] text-content-muted"
+                        className="text-[12px] font-semibold uppercase tracking-[0.08em] text-content-muted"
                       >
                         {formatDate(session.lastMessageAt)} · {session.messageCount} tin
                       </span>
@@ -537,7 +537,7 @@ export function ChatRightPanel({
       >
         <button
           onClick={handleNewSession}
-          className="btn-ink w-full min-h-9 px-3 text-[11px] cursor-pointer"
+          className="btn-ink w-full min-h-9 px-3 text-[12px] cursor-pointer"
         >
           <Plus className="w-3.5 h-3.5" />
           {CHAT_MODE_LABELS.CHAT} mới
@@ -561,7 +561,7 @@ export function ChatRightPanel({
           </div>
         ) : otherCharacters.length === 0 ? (
           <p
-            className="text-[11px] text-center py-4 text-content-text"
+            className="text-[12px] text-center py-4 text-content-text"
           >
             Không có nhân vật nào khác
           </p>
@@ -595,13 +595,13 @@ export function ChatRightPanel({
                       {char.name}
                     </p>
                     <p
-                      className="text-[11px] truncate mt-0.5 text-content-text"
+                      className="text-[12px] truncate mt-0.5 text-content-text"
                     >
                       {char.title}
                     </p>
                     {char.side && (
                       <span
-                        className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted"
+                        className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-muted"
                       >
                         {char.side}
                       </span>
@@ -634,7 +634,7 @@ export function ChatRightPanel({
           </div>
         ) : quizzes.length === 0 ? (
           <p
-            className="text-[11px] text-center py-4 text-content-text"
+            className="text-[12px] text-center py-4 text-content-text"
           >
             Chưa có bài kiểm tra nào cho sự kiện lịch sử này
           </p>
@@ -685,7 +685,7 @@ export function ChatRightPanel({
           </div>
         ) : documents.length === 0 ? (
           <p
-            className="text-[11px] text-center py-4 text-content-text"
+            className="text-[12px] text-center py-4 text-content-text"
           >
             Chưa có tài liệu tham khảo nào
           </p>
@@ -706,7 +706,7 @@ export function ChatRightPanel({
                   {doc.title}
                 </p>
                 <p
-                  className="text-[11px] mt-0.5 line-clamp-2 text-content-text"
+                  className="text-[12px] mt-0.5 line-clamp-2 text-content-text"
                 >
                   {doc.content}
                 </p>
@@ -819,13 +819,13 @@ function CollapsibleBio({ text }: { text: string }) {
   const long = text.length > 220;
   return (
     <div className="px-4 pb-3">
-      <p className={cn("text-[11px] leading-relaxed text-content-text", long && !open && "line-clamp-4")}>{text}</p>
+      <p className={cn("text-[12px] leading-relaxed text-content-text", long && !open && "line-clamp-4")}>{text}</p>
       {long && (
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
-          className="mt-1 text-[11px] font-semibold text-[var(--accent-gold)] hover:underline"
+          className="mt-1 text-[12px] font-semibold text-[var(--accent-gold)] hover:underline"
         >
           {open ? "Thu gọn" : "Xem thêm"}
         </button>

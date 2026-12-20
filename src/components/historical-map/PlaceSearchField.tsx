@@ -144,7 +144,7 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
                 <MapPin size={14} className="mt-0.5 shrink-0 text-[var(--accent-danger)]" aria-hidden="true" />
                 <span className="min-w-0">
                   <span className="block truncate text-[13px] font-semibold">{place.name}</span>
-                  <span className="block truncate text-[11px] text-[var(--text-tertiary)]">
+                  <span className="block truncate text-[12px] text-[var(--text-tertiary)]">
                     {placeKindLabel(place.kind)} · {place.area}
                   </span>
                 </span>

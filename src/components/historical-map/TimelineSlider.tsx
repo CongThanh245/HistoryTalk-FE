@@ -85,7 +85,7 @@ export function TimelineSlider({
       <div className="flex flex-col gap-3 md:flex-row md:items-center">
         <div className="flex min-w-[180px] items-center justify-between gap-3 rounded-lg border border-[#e2cfab] bg-white/70 px-3 py-2 md:justify-start">
           <div>
-            <div className="text-[11px] font-bold uppercase text-[#8a6a3e]">
+            <div className="text-[12px] font-bold uppercase text-[#8a6a3e]">
               Mốc đang xem
             </div>
             <div className="mt-0.5 text-2xl font-black leading-none tabular-nums text-[#7a3d25]">
@@ -138,7 +138,7 @@ export function TimelineSlider({
         </div>
 
         <div className="min-w-0 flex-1">
-          <div className="mb-1 flex items-center justify-between text-[11px] font-bold text-[#8a6a3e]">
+          <div className="mb-1 flex items-center justify-between text-[12px] font-bold text-[#8a6a3e]">
             <span>{formatYear(minYear)}</span>
             <span>{formatYear(maxYear)}</span>
           </div>
@@ -180,7 +180,7 @@ export function TimelineSlider({
                         : "none",
                     }}
                   />
-                  <span className="pointer-events-none absolute bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#2c2118] px-1.5 py-0.5 text-[9px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
+                  <span className="pointer-events-none absolute bottom-7 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-[#2c2118] px-1.5 py-0.5 text-[11px] font-semibold text-white opacity-0 transition-opacity group-hover:opacity-100">
                     {formatYear(year)}
                   </span>
                 </button>

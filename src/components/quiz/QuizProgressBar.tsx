@@ -82,7 +82,7 @@ export function QuizProgressBar({
         <button
           onClick={onBack}
           className={cn(
-            "inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-sm px-2 text-[11px] font-bold uppercase tracking-[0.08em] text-content-heading transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] sm:px-3",
+            "inline-flex h-9 flex-shrink-0 items-center gap-1.5 rounded-sm px-2 text-[12px] font-bold uppercase tracking-[0.08em] text-content-heading transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] sm:px-3",
             inset && "ml-10",
           )}
           title="Quay lại"
@@ -98,7 +98,7 @@ export function QuizProgressBar({
               {quizTitle}
             </p>
           </div>
-          <p className="whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.1em] text-content-muted">
+          <p className="whitespace-nowrap text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">
             {answeredCount}/{totalQuestions} câu<span className="hidden sm:inline"> đã trả lời</span>
           </p>
         </div>
@@ -115,7 +115,7 @@ export function QuizProgressBar({
         >
           <LayoutGrid size={16} />
           {answeredCount < totalQuestions && (
-            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-sm text-[10px] font-bold flex items-center justify-center bg-accent-gold text-[#FFFFFF]">
+            <span className="absolute -top-1.5 -right-1.5 w-4 h-4 rounded-sm text-[11px] font-bold flex items-center justify-center bg-accent-gold text-[#FFFFFF]">
               {totalQuestions - answeredCount}
             </span>
           )}
@@ -131,7 +131,7 @@ export function QuizProgressBar({
         >
           <Mascot mood={timerDanger ? "timeout" : "idle"} size={22} arms={false} className="hidden sm:block" />
           <span className="flex flex-col items-center">
-            <span className="hidden text-[9px] font-bold uppercase tracking-[0.12em] leading-none opacity-75 sm:block">
+            <span className="hidden text-[11px] font-bold uppercase tracking-[0.12em] leading-none opacity-75 sm:block">
               {hasTimeLimit ? "Còn lại" : "Thời gian"}
             </span>
             <span className="font-display text-lg font-extrabold leading-5 tabular-nums">
@@ -145,7 +145,7 @@ export function QuizProgressBar({
         {onGoHome && (
           <button
             onClick={onGoHome}
-            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-transparent text-content-heading border border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] sm:px-3"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 rounded-sm text-[12px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-transparent text-content-heading border border-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)] sm:px-3"
             title="Về trang quiz"
             aria-label="Về trang quiz"
           >
@@ -161,7 +161,7 @@ export function QuizProgressBar({
               onRetry();
             }}
             aria-label="Làm lại"
-            className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[11px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
+            className="inline-flex items-center gap-1.5 px-2 py-1.5 sm:px-3 rounded-sm text-[12px] font-bold uppercase tracking-[0.08em] transition-colors flex-shrink-0 bg-[var(--text-primary)] text-[var(--text-inverse)] border border-[var(--text-primary)] hover:bg-[var(--accent-gold)] hover:border-[var(--accent-gold)] hover:text-[#FFFFFF]"
             title="Làm lại"
           >
             <RotateCcw size={14} className="sm:hidden" aria-hidden="true" />
@@ -183,7 +183,7 @@ export function QuizProgressBar({
       {panelOpen && (
         <div className="absolute left-0 right-0 top-full z-30 px-4 py-3 bg-[var(--bg-surface)] border-b border-[var(--text-primary)] shadow-[var(--shadow-soft)]">
           <div className="flex items-center justify-between mb-2">
-            <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.08em] text-content-muted">
+            <div className="flex items-center gap-3 text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">
               <span className="flex items-center gap-1">
                 <span className="w-2.5 h-2.5 rounded-[1px] inline-block bg-[var(--text-primary)]" />
                 Đã làm ({answeredCount})

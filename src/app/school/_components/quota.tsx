@@ -196,7 +196,7 @@ export function TokenHero({ quota, dash }: { quota: SchoolTokenQuota; dash?: Sch
         <div className="flex flex-wrap items-center gap-2">
           <PackageBadge packageType={quota.packageType} />
           {dash?.status && (
-            <span className="rounded-sm bg-[var(--status-success-bg)] px-2 py-0.5 text-[11px] font-bold text-[var(--status-success)]">
+            <span className="rounded-sm bg-[var(--status-success-bg)] px-2 py-0.5 text-[12px] font-bold text-[var(--status-success)]">
               {SCHOOL_STATUS_LABELS[dash.status] ?? dash.status}
               {left != null && left >= 0 && ` · còn ${formatNumber(left)} ngày`}
             </span>

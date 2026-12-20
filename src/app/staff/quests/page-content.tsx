@@ -221,7 +221,7 @@ function QuestFormDialog({ quest, onOpenChange, onSave, isPending }: QuestFormDi
                 </button>
               </div>
               {form.isActive && (
-                <p className="text-[11px] text-content-subtle">
+                <p className="text-[12px] text-content-subtle">
                   Chỉ 1 nhiệm vụ đang hoạt động cho mỗi loại hành động — nhiệm vụ thứ hai
                   cùng loại sẽ không được cộng tiến độ.
                 </p>
@@ -300,7 +300,7 @@ export default function StaffQuestsPageContent() {
           const Icon = meta.icon;
           return (
             <span
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[11px] font-bold border"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-sm text-[12px] font-bold border"
               style={{ background: `color-mix(in srgb, ${meta.color} 10%, transparent)`, borderColor: `color-mix(in srgb, ${meta.color} 25%, transparent)`, color: meta.color }}
             >
               <Icon className="w-3 h-3" />
@@ -337,12 +337,12 @@ export default function StaffQuestsPageContent() {
         header: "Trạng thái",
         cell: ({ row: r }) =>
           r.original.isActive ? (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
-              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)] animate-pulse" />
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[12px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+              <span className="w-1.5 h-1.5 rounded-full bg-[var(--status-success)]" />
               Hoạt động
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[11px] font-bold bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)] border border-[var(--status-neutral-border)]">
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-sm text-[12px] font-bold bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)] border border-[var(--status-neutral-border)]">
               <XCircle className="w-3 h-3" />
               Tạm dừng
             </span>

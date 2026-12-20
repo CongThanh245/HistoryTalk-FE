@@ -111,7 +111,7 @@ export function Card({
         {badge && (
           <div className="absolute top-2.5 right-2.5 z-20">
             <span
-              className="text-[10px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm"
+              className="text-[11px] font-bold uppercase tracking-[0.1em] px-2 py-0.5 rounded-sm"
               style={{ background: badge.bg, color: badge.color }}
             >
               {badge.label}
@@ -216,7 +216,7 @@ export function DarkCard({
             className="absolute right-2 top-2 z-10 rounded-sm border px-1.5 py-0.5 sm:right-3 sm:top-3 sm:px-2 sm:py-1 bg-text-primary border-text-primary"
           >
             <span
-              className="text-[8px] font-bold uppercase tracking-[0.1em] sm:text-[10px] text-accent-gold-soft"
+              className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-gold-soft"
             >
               {badge.label}
             </span>

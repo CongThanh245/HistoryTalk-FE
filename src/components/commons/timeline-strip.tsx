@@ -113,7 +113,7 @@ export function TimelineStrip({ items, activeId, onSelect }: TimelineStripProps)
                 {/* Year label — alternating top/bottom */}
                 <span
                   className={cn(
-                    "absolute font-display text-[11px] md:text-[13px] font-bold tracking-[0.02em] transition-colors duration-150 whitespace-nowrap",
+                    "absolute font-display text-[12px] md:text-[13px] font-bold tracking-[0.02em] transition-colors duration-150 whitespace-nowrap",
                     i % 2 === 0 ? "bottom-1.5 md:bottom-2.5" : "top-1.5 md:top-2.5",
                     isActive ? "text-[var(--gold-on-light)]" : "text-content-muted",
                   )}

@@ -27,7 +27,7 @@ import {
 
 /* ───────────────────────── Labels & badges ───────────────────────── */
 
-const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 const SUCCESS = "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]";
 const WARNING = "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]";
 const DANGER = "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--accent-danger)]";
@@ -219,12 +219,12 @@ export function AssignmentCounts({ assignment, className, compact }: { assignmen
         </span>
       </div>
       {compact ? (
-        <p className="text-[11px] tabular-nums text-content-muted">
+        <p className="text-[12px] tabular-nums text-content-muted">
           {a.lateSubmittedCount > 0 && <span className="text-[var(--status-warning)]">{a.lateSubmittedCount} muộn · </span>}
           {a.inProgressCount + a.notStartedCount} chưa nộp
         </p>
       ) : (
-        <p className="text-[11px] tabular-nums text-content-muted">
+        <p className="text-[12px] tabular-nums text-content-muted">
           <span className="text-[var(--status-success)]">{a.submittedCount} đúng hạn</span> ·{" "}
           <span className="text-[var(--status-warning)]">{a.lateSubmittedCount} muộn</span> · {a.inProgressCount} đang làm ·{" "}
           {a.notStartedCount} chưa bắt đầu

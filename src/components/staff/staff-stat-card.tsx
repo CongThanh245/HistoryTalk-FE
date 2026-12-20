@@ -7,12 +7,12 @@ import { cn } from "@/lib/utils/cn";
 type StaffStatTone = "gold" | "green" | "amber" | "blue" | "red" | "muted";
 
 const toneClasses: Record<StaffStatTone, string> = {
-  gold: "bg-[var(--accent-gold-active-bg)] text-[var(--accent-gold)]",
-  green: "bg-[var(--status-success-bg)] text-[var(--status-success)]",
-  amber: "bg-[var(--status-warning-bg)] text-[var(--status-warning)]",
-  blue: "bg-accent-blue/10 text-accent-blue",
-  red: "bg-[var(--status-danger-bg)] text-[var(--accent-danger)]",
-  muted: "bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)]",
+  gold: "text-[var(--accent-gold)]",
+  green: "text-[var(--status-success)]",
+  amber: "text-[var(--status-warning)]",
+  blue: "text-accent-blue",
+  red: "text-[var(--accent-danger)]",
+  muted: "text-[var(--text-tertiary)]",
 };
 
 interface StaffStatCardProps {
@@ -50,7 +50,7 @@ export function StaffStatCard({
           </p>
         </div>
         {icon && (
-          <div className={cn("grid size-10 shrink-0 place-items-center rounded-lg", toneClasses[tone])}>
+          <div className={cn("shrink-0 self-start", toneClasses[tone])}>
             {icon}
           </div>
         )}

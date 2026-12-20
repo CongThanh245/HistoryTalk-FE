@@ -309,7 +309,7 @@ function RangeField({
         onChange={(event) => onChange(Number(event.target.value))}
         className="w-full accent-[var(--accent-gold)]"
       />
-      <span className="flex justify-between text-[11px] text-[var(--content-muted)]">
+      <span className="flex justify-between text-[12px] text-[var(--content-muted)]">
         <span>{left}</span>
         <span>{right}</span>
       </span>
@@ -401,7 +401,7 @@ function PointPlacer({
           style={{ ...toBox(points[marker.key]), background: marker.color }}
         />
       ))}
-      <div className="pointer-events-none absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-x-2 text-[11px] text-white/80">
+      <div className="pointer-events-none absolute bottom-1 left-1 right-1 flex flex-wrap justify-center gap-x-2 text-[12px] text-white/80">
         {MARKERS.filter((m, i) => i !== 1).map((marker) => (
           <span key={marker.key} className="flex items-center gap-1">
             <span className="h-2 w-2 rounded-full" style={{ background: marker.color }} />

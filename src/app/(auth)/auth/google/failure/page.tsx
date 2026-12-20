@@ -12,7 +12,7 @@ const GOOGLE_OAUTH_START_URL =
 export default function GoogleOAuthFailurePage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-6 bg-[var(--bg-main)] text-content-text">
-      <div className="w-full max-w-md rounded-sm border border-border-card border-t-[3px] border-t-[var(--accent-gold)] p-6 sm:p-8 text-center bg-[var(--bg-surface)]">
+      <div className="w-full max-w-md rounded-sm border border-border-card p-6 sm:p-8 text-center bg-[var(--bg-surface)]">
         <h1 className="archive-title mt-2 text-[28px]">
           Google sign in failed
         </h1>

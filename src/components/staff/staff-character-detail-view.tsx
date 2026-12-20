@@ -97,7 +97,7 @@ const PENDING_DOCUMENT_ID = "pending";
 
 function ValidationErrorText({ message }: { message?: string }) {
   return message ? (
-    <p className="text-[11px] font-medium text-[var(--accent-danger)]">
+    <p className="text-[12px] font-medium text-[var(--accent-danger)]">
       {message}
     </p>
   ) : null;
@@ -1066,7 +1066,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                       <PlusIcon className="h-3.5 w-3.5 shrink-0" />
                       Tạo nhanh sự kiện lịch sử mới
                       <span
-                        className="ml-auto text-[11px] font-normal px-1.5 py-0.5 rounded-sm text-[var(--accent-blue)] bg-accent-blue/10"
+                        className="ml-auto text-[12px] font-normal px-1.5 py-0.5 rounded-sm text-[var(--accent-blue)] bg-accent-blue/10"
                       >
                         Mới
                       </span>
@@ -1481,7 +1481,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   {(() => {
                     const imgCount = (editDraftContent.match(/!\[.*?\]\(.*?\)/g) || []).length;
                     return imgCount > 0 ? (
-                      <span className="text-[11px] font-medium text-accent-gold bg-accent-gold/10 px-2 py-0.5 rounded-sm">
+                      <span className="text-[12px] font-medium text-accent-gold bg-accent-gold/10 px-2 py-0.5 rounded-sm">
                         {imgCount} hình ảnh
                       </span>
                     ) : null;
@@ -1489,7 +1489,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   <span className="text-micro text-[var(--content-muted)]">
                     {editDraftContent.length.toLocaleString("vi-VN")} ký tự
                   </span>
-                  <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-medium text-content-muted">
+                  <span className="inline-flex items-center gap-1 rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] px-2 py-0.5 text-[12px] font-medium text-content-muted">
                     <ColumnsIcon className="h-3 w-3" />
                     Soạn &amp; Xem
                   </span>
@@ -1497,7 +1497,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                  <span className="text-[12px] font-semibold text-content-muted mb-1 flex items-center gap-1">
                     <PencilIcon className="h-3 w-3" /> Văn bản thô (Raw)
                   </span>
                   <StaffFormTextarea
@@ -1509,7 +1509,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                   />
                 </div>
                 <div className="flex flex-col">
-                  <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                  <span className="text-[12px] font-semibold text-content-muted mb-1 flex items-center gap-1">
                     <EyeIcon className="h-3 w-3" /> Xem trước trực tiếp (Real-time)
                   </span>
                   <div className="rounded-sm border border-[var(--card-light-border)] bg-[var(--bg-elevated)] p-4 text-xs overflow-y-auto min-h-65 max-h-96 leading-relaxed">

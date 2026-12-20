@@ -75,15 +75,15 @@ export function MaterialCard({ item, task, teacher }: { item: LocalItem; task?: 
         )}
         <span className="absolute left-3 top-3 flex flex-wrap gap-1.5">
           {todo && (
-            <span className="rounded-sm bg-[var(--accent-gold)] px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">
+            <span className="rounded-sm bg-[var(--accent-gold)] px-2 py-0.5 text-[12px] font-bold text-[#FFFFFF]">
               Bài tập · hạn {shortDate(task.assignment.deadline)}
             </span>
           )}
           {task?.done && (
-            <span className="rounded-sm bg-[var(--jade)] px-2 py-0.5 text-[11px] font-bold text-[#FFFFFF]">Đã làm bài</span>
+            <span className="rounded-sm bg-[var(--jade)] px-2 py-0.5 text-[12px] font-bold text-[#FFFFFF]">Đã làm bài</span>
           )}
           {isNew && !task && (
-            <span className="rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[11px] font-bold text-[var(--text-inverse)]">Mới</span>
+            <span className="rounded-sm bg-[var(--text-primary)] px-2 py-0.5 text-[12px] font-bold text-[var(--text-inverse)]">Mới</span>
           )}
         </span>
       </div>

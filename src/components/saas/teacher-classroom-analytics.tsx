@@ -438,7 +438,7 @@ function KpiGrid({
                   <HelpCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--accent-danger)]" aria-hidden="true" />
                   <span>{q.questionContent || q.questionId}</span>
                 </p>
-                <p className="flex items-center justify-between gap-2 text-[11px] text-content-muted">
+                <p className="flex items-center justify-between gap-2 text-[12px] text-content-muted">
                   <span className="truncate">Quiz: {q.quizTitle}</span>
                   <b className="shrink-0 tabular-nums text-[var(--accent-danger)]">
                     Sai {q.wrongRate.toFixed(1)}% ({q.wrongAnswers}/{q.totalAnswers})

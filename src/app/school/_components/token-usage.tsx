@@ -127,7 +127,7 @@ export function ClassTokenUsagePanel() {
                     className="group grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1.5 px-2 py-3 text-left hover:bg-[var(--status-neutral-bg)] sm:grid-cols-[28px_190px_minmax(0,1fr)_90px_115px_16px]"
                   >
                     <span
-                      className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                      className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[12px] font-extrabold text-white"
                       style={{
                         background:
                           idx === 0
@@ -145,7 +145,7 @@ export function ClassTokenUsagePanel() {
                       <span className="flex items-center gap-1.5 font-semibold text-content-heading group-hover:text-[var(--accent-gold)]">
                         <span className="truncate">Lớp {r.className}</span>
                         {r.status !== "ACTIVE" && (
-                          <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1.5 py-0 text-[11px] font-normal text-content-muted">
+                          <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1.5 py-0 text-[12px] font-normal text-content-muted">
                             {r.status === "ARCHIVED" ? "Lưu trữ" : r.status}
                           </span>
                         )}
@@ -164,7 +164,7 @@ export function ClassTokenUsagePanel() {
                         </span>
                         <span className="w-12 text-right text-xs font-bold tabular-nums text-content-heading">{rate.toFixed(1)}%</span>
                       </span>
-                      <span className="text-[11px] text-content-muted tabular-nums">
+                      <span className="text-[12px] text-content-muted tabular-nums">
                         {assignments > 0
                           ? `${formatNumber(r.completedSubmissions ?? 0)}/${formatNumber(r.totalSubmissions ?? 0)} lượt · ${formatNumber(assignments)} bài giao`
                           : "Chưa có bài giao"}
@@ -174,11 +174,11 @@ export function ClassTokenUsagePanel() {
                       <span className="block text-sm font-bold tabular-nums text-content-heading">
                         {r.avgAssignmentScore != null ? `${formatScore(r.avgAssignmentScore)}/10` : "—"}
                       </span>
-                      <span className="block text-[11px] text-content-muted">điểm TB</span>
+                      <span className="block text-[12px] text-content-muted">điểm TB</span>
                     </span>
                     <span className="hidden text-right sm:block">
                       <span className="block text-sm font-bold tabular-nums text-[var(--accent-gold)]">{formatNumber(r.tokensUsedTotal)}</span>
-                      <span className="block text-[11px] text-content-muted tabular-nums">
+                      <span className="block text-[12px] text-content-muted tabular-nums">
                         hôm nay {formatNumber(r.tokensUsedToday)}
                       </span>
                     </span>
@@ -248,12 +248,12 @@ export function ClassStudentsTokenDialog({
                     <tr key={s.studentId} className="border-b border-[var(--border-default)] last:border-b-0">
                       <td className="py-2">
                         <span className="block font-semibold text-content-heading">{s.fullName}</span>
-                        <span className="block font-mono text-[11px] text-content-muted">{s.studentCode ?? s.userName}</span>
+                        <span className="block font-mono text-[12px] text-content-muted">{s.studentCode ?? s.userName}</span>
                       </td>
                       <td className="py-2 text-right font-semibold tabular-nums">{formatNumber(s.tokensUsedTotal)}</td>
                       <td className={cn("py-2 text-right tabular-nums", out ? "font-semibold text-[var(--accent-danger)]" : "text-content-text")}>
                         {formatNumber(s.tokensUsedToday)}
-                        <span className="text-[11px] text-content-muted"> / {formatNumber(limit)}</span>
+                        <span className="text-[12px] text-content-muted"> / {formatNumber(limit)}</span>
                       </td>
                       <td className="hidden py-2 text-right tabular-nums text-content-muted sm:table-cell">{formatNumber(s.messageCount)}</td>
                     </tr>

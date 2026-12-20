@@ -285,7 +285,7 @@ export function VoiceChatModal({
 
           {/* Status badge */}
           <div
-            className="flex items-center gap-2 px-3 py-1 rounded-sm text-[11px] font-bold uppercase tracking-[0.1em] bg-[color-mix(in_srgb,_var(--accent-gold)_10%,_transparent)] border border-[color-mix(in_srgb,_var(--accent-gold)_20%,_transparent)] text-accent-gold"
+            className="flex items-center gap-2 px-3 py-1 rounded-sm text-[12px] font-bold uppercase tracking-[0.1em] bg-[color-mix(in_srgb,_var(--accent-gold)_10%,_transparent)] border border-[color-mix(in_srgb,_var(--accent-gold)_20%,_transparent)] text-accent-gold"
           >
             {isActive && (
               <span

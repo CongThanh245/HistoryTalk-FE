@@ -139,7 +139,7 @@ function shareCharacter(target: ChatModeTarget) {
   });
 }
 
-const sectionLabel = "mb-2 text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted";
+const sectionLabel = "mb-2 text-[12px] font-bold uppercase tracking-[0.1em] text-content-muted";
 
 /**
  * A character's card before the chat: portrait, life span and biography with Trò chuyện / Gọi on the left, the
@@ -245,7 +245,7 @@ export function ChatModeDialog({
                     )}
                   </div>
                   <div className="min-w-0">
-                    {title && <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">{title}</p>}
+                    {title && <p className="truncate text-[12px] font-bold uppercase tracking-[0.1em] text-content-muted">{title}</p>}
                     <DialogTitle className="archive-title is-plain text-[26px] leading-tight">{target.name}</DialogTitle>
                     {years && <p className="mt-1 text-[13px] tabular-nums text-content-muted">{years}</p>}
                   </div>

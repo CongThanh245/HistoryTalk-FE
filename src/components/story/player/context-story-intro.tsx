@@ -77,7 +77,7 @@ export function ContextStoryIntro({
 
       <div className="absolute inset-x-0 bottom-0 flex flex-col items-start gap-4 p-6 md:items-end md:p-10 md:text-right">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">
+          <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-white/60">
             {narrator ? `${narrator.name} kể chuyện` : "Kể chuyện"}
           </p>
           <p className="mt-1 font-display text-[28px] font-bold leading-[1.1] drop-shadow-lg md:text-[34px]">{script.title || contextTitle}</p>

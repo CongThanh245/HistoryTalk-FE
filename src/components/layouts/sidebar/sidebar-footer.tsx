@@ -68,9 +68,9 @@ function SchoolQuotaCard({ isExpanded }: { isExpanded: boolean }) {
           </div>
           <div className="flex items-center gap-1 min-w-0">
             <School className="w-3 h-3 shrink-0 text-text-tertiary" />
-            <span className="truncate text-[11px] text-text-secondary">{entitlements.planLabel}</span>
+            <span className="truncate text-[12px] text-text-secondary">{entitlements.planLabel}</span>
           </div>
-          <span className="text-[11px] whitespace-nowrap text-text-muted">
+          <span className="text-[12px] whitespace-nowrap text-text-muted">
             {quota.bonus > 0 ? `+${fmt(quota.bonus)} được duyệt thêm · ` : ""}Làm mới lúc 00:00
           </span>
         </div>
@@ -105,9 +105,9 @@ function TeacherQuotaCard({ isExpanded, remaining, planLabel }: { isExpanded: bo
           <span className="text-[13px] font-semibold tabular-nums text-text-primary">{fmt(remaining)}</span>
           <div className="flex items-center gap-1 min-w-0">
             <School className="w-3 h-3 shrink-0 text-text-tertiary" />
-            <span className="truncate text-[11px] text-text-secondary">{planLabel}</span>
+            <span className="truncate text-[12px] text-text-secondary">{planLabel}</span>
           </div>
-          <span className="text-[11px] whitespace-nowrap text-text-muted">Làm mới lúc 00:00</span>
+          <span className="text-[12px] whitespace-nowrap text-text-muted">Làm mới lúc 00:00</span>
         </div>
       </Link>
     </div>
@@ -162,7 +162,7 @@ export default function SidebarFooter({ isExpanded, showUpgrade = true }: Sideba
             >
               {/* Title */}
               <p
-                className="text-[11px] font-bold uppercase whitespace-nowrap tracking-[0.1em] text-accent-gold"
+                className="text-[12px] font-bold uppercase whitespace-nowrap tracking-[0.1em] text-accent-gold"
               >
                 ✦ {profile.tierTitle || 'Pro Member'}
               </p>
@@ -171,7 +171,7 @@ export default function SidebarFooter({ isExpanded, showUpgrade = true }: Sideba
               <div className="flex items-center gap-1">
                 <Coins className="w-3 h-3 shrink-0 text-text-tertiary" />
                 <span
-                  className="text-[11px] font-semibold whitespace-nowrap tabular-nums text-text-secondary"
+                  className="text-[12px] font-semibold whitespace-nowrap tabular-nums text-text-secondary"
                 >
                   {profile.token.toLocaleString("vi-VN")} Token còn lại
                 </span>

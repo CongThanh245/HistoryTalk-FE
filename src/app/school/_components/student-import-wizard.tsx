@@ -476,7 +476,7 @@ function UploadStep({
         </div>
         <div className="border-y border-[var(--border-strong)]">
           {/* Break after each comma so the header line wraps inside the column instead of scrolling. */}
-          <p className="px-2 py-1.5 font-mono text-[11px] leading-5 text-content-muted">
+          <p className="px-2 py-1.5 font-mono text-[12px] leading-5 text-content-muted">
             {BACKEND_IMPORT_COLUMNS.map((col, i) => (
               <React.Fragment key={col}>
                 {col}

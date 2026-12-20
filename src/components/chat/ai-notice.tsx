@@ -44,7 +44,7 @@ export function AiDisclaimerFooter({ className }: { className?: string }) {
   return (
     <p
       className={cn(
-        "flex items-center justify-center gap-1 px-4 pb-2 text-center text-[11px] leading-snug text-content-muted",
+        "flex items-center justify-center gap-1 px-4 pb-2 text-center text-[12px] leading-snug text-content-muted",
         className,
       )}
     >
@@ -162,7 +162,7 @@ export function ReportAnswerButton({
       onClick={handleClick}
       aria-label="Báo lỗi câu trả lời này"
       title="Báo lỗi câu trả lời này"
-      className="inline-flex items-center gap-1 text-[11px] tracking-[0.06em] text-content-muted transition-colors hover:text-(--status-warning)"
+      className="inline-flex items-center gap-1 text-[12px] tracking-[0.06em] text-content-muted transition-colors hover:text-(--status-warning)"
     >
       <Flag className="h-3 w-3" aria-hidden="true" />
       Báo lỗi

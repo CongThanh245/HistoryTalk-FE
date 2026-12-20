@@ -249,7 +249,7 @@ export function IconAction({
 }
 
 /* ───────────────────────── Badges ───────────────────────── */
-const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 
 const ACCOUNT_STATUS: Record<AccountStatus, { label: string; className: string }> = {
   ACTIVE: {

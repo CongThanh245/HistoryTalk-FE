@@ -243,7 +243,7 @@ export function QuestionForm({ initial, initialType, orderIndex, onSave, onCance
                   : "bg-transparent border-card-light-border text-content-muted",
               )}>
               <span className="block text-xs font-semibold">{QUESTION_TYPE_LABELS[type]}</span>
-              <span className="block text-[11px] opacity-80">{QUESTION_TYPE_HINTS[type]}</span>
+              <span className="block text-[12px] opacity-80">{QUESTION_TYPE_HINTS[type]}</span>
             </button>
           ))}
         </div>

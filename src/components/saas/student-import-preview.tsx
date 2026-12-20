@@ -269,7 +269,7 @@ export function ImportPreviewTable({
                           aria-invalid={!!r.errors[f.key]}
                           className="h-8 px-2 text-sm"
                         />
-                        {r.errors[f.key] && <span className="block text-[11px] text-[var(--accent-danger)]">{r.errors[f.key]}</span>}
+                        {r.errors[f.key] && <span className="block text-[12px] text-[var(--accent-danger)]">{r.errors[f.key]}</span>}
                       </td>
                     ))}
                     <td className="px-1 py-1.5">
@@ -313,8 +313,8 @@ export function ImportPreviewTable({
                         <span className={cn("break-words", f.key === "fullName" && "font-medium text-content-heading")}>
                           {v || <span className="text-content-subtle">—</span>}
                         </span>
-                        {err && <span className="block text-[11px] text-[var(--accent-danger)]">{err}</span>}
-                        {f.key === "fullName" && r.warnings.map((w) => <span key={w} className="block text-[11px] text-[var(--status-warning)]">{w}</span>)}
+                        {err && <span className="block text-[12px] text-[var(--accent-danger)]">{err}</span>}
+                        {f.key === "fullName" && r.warnings.map((w) => <span key={w} className="block text-[12px] text-[var(--status-warning)]">{w}</span>)}
                       </td>
                     );
                   })}

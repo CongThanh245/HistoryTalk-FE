@@ -195,7 +195,7 @@ function Materials() {
                       priority={i < 4}
                     />
                     {todo && (
-                      <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+                      <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[12px] font-bold text-white shadow">
                         Cần làm
                       </span>
                     )}

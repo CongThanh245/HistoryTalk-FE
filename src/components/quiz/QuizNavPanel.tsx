@@ -71,7 +71,7 @@ export function QuizNavPanel({
             : "border-[var(--text-primary)] text-content-heading",
         )}
       >
-        <span className="text-[10px] font-bold uppercase tracking-[0.12em] opacity-75">
+        <span className="text-[11px] font-bold uppercase tracking-[0.12em] opacity-75">
           {hasTimeLimit ? "Thời gian còn lại" : "Thời gian làm bài"}
         </span>
         <span className="font-display text-[26px] font-extrabold leading-none tabular-nums">
@@ -116,7 +116,7 @@ export function QuizNavPanel({
               <span className="font-display text-[20px] font-extrabold tabular-nums text-content-heading">
                 {answeredCount}
               </span>
-              <span className="text-[10px] font-semibold text-content-muted">
+              <span className="text-[11px] font-semibold text-content-muted">
                 /{totalQuestions}
               </span>
             </span>
@@ -154,7 +154,7 @@ export function QuizNavPanel({
           })}
         </div>
 
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-content-muted">
+        <div className="flex flex-wrap gap-x-3 gap-y-1 text-[12px] text-content-muted">
           <span className="flex items-center gap-1">
             <span className="inline-block h-2.5 w-2.5 rounded-[1px] bg-[var(--jade)]" />
             Đã làm

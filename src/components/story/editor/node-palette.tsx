@@ -16,7 +16,7 @@ export function NodePalette({ onAdd }: { onAdd: (kind: StoryNodeKind) => void })
   return (
     <aside className="hidden w-[232px] shrink-0 flex-col border-r border-[var(--border-strong)] bg-[var(--bg-surface)] lg:flex">
       <div className="border-b border-[var(--border-default)] px-4 py-3">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Thêm bước</p>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">Thêm bước</p>
         <p className="mt-0.5 text-[12px] text-[var(--text-muted)]">Kéo vào khung vẽ hoặc bấm để thêm</p>
       </div>
       <div className="flex-1 space-y-2 overflow-y-auto p-3">
@@ -39,7 +39,7 @@ export function NodePalette({ onAdd }: { onAdd: (kind: StoryNodeKind) => void })
                 <span className="flex items-center gap-2 text-[13px] font-semibold text-[var(--text-primary)]">
                   {meta.label}
                   {meta.shortcut && (
-                    <kbd className="ml-auto rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[11px] font-normal text-[var(--text-muted)]">
+                    <kbd className="ml-auto rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[12px] font-normal text-[var(--text-muted)]">
                       {meta.shortcut}
                     </kbd>
                   )}

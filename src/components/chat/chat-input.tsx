@@ -190,7 +190,7 @@ export function ChatInput({
           <span
             className="w-2 h-2 rounded-full animate-pulse bg-accent-danger"
           />
-          <span className="text-[11px] font-bold uppercase tracking-[0.1em] text-accent-danger">
+          <span className="text-[12px] font-bold uppercase tracking-[0.1em] text-accent-danger">
             Đang nghe... bấm mic lần nữa để dừng và gửi
           </span>
         </div>
@@ -283,14 +283,14 @@ export function ChatInput({
       <div className="flex items-center justify-between gap-3 mt-1.5 px-1">
         {/* One line at any width: in a narrow docked chat the mic tip goes (the mic button has its own title). */}
         <p
-          className="min-w-0 truncate text-[11px] tracking-[0.04em] text-content-muted"
+          className="min-w-0 truncate text-[12px] tracking-[0.04em] text-content-muted"
         >
           Enter để gửi · Shift+Enter xuống dòng
           {isSupported && <span className="@max-[36rem]:hidden"> · Bấm mic để nói, bấm lần nữa để dừng</span>}
         </p>
         <div
           className={cn(
-            "flex shrink-0 items-center gap-1 whitespace-nowrap text-[11px]",
+            "flex shrink-0 items-center gap-1 whitespace-nowrap text-[12px]",
             isOverLimit
               ? "text-accent-danger"
               : remainingChars <= 20

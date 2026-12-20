@@ -240,7 +240,7 @@ function QuickStat({
       onClick={onClick}
       className="rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-4 py-3 text-left motion-safe:transition-colors hover:border-[var(--text-primary)]"
     >
-      <span className="block text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">{label}</span>
+      <span className="block text-[12px] font-bold uppercase tracking-[0.08em] text-content-muted">{label}</span>
       <span
         className={cn(
           "font-display text-[26px] font-extrabold leading-tight tabular-nums",

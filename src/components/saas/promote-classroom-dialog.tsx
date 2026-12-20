@@ -88,7 +88,7 @@ function CandidateStatusBadge({ status, note }: { status: PromotionCandidateStat
     return <NeutralBadge>{note || "Đã khóa"}</NeutralBadge>;
   }
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--status-warning)]">
+    <span className="inline-flex shrink-0 items-center rounded-full border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--status-warning)]">
       {note || "Đã có lớp"}
     </span>
   );

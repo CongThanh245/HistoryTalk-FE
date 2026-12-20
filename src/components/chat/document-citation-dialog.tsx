@@ -164,7 +164,7 @@ export function DocumentCitationDialog({
         className="flex items-center w-full gap-2 px-5 py-2 text-left cursor-pointer transition-colors hover:bg-(--status-neutral-bg)"
       >
         <PlayCircle size={15} className="shrink-0 text-[var(--text-primary)]" />
-        <span className="flex-1 min-w-0 text-[11px] font-bold uppercase tracking-[0.08em] truncate text-content-heading">
+        <span className="flex-1 min-w-0 text-[12px] font-bold uppercase tracking-[0.08em] truncate text-content-heading">
           Video minh họa{event?.title ? ` · ${event.title}` : ""}
         </span>
         <ChevronDown

@@ -1080,7 +1080,7 @@ export function ChatMain({
                     aria-label="Lưu ý: nhân vật do AI nhập vai"
                     className="w-4 h-4 rounded-full flex items-center justify-center shrink-0 border border-[var(--border-strong)] text-content-muted hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                   >
-                    <span className="text-[11px] font-bold leading-none">!</span>
+                    <span className="text-[12px] font-bold leading-none">!</span>
                   </button>
                 </TooltipTrigger>
                 <TooltipContent
@@ -1110,7 +1110,7 @@ export function ChatMain({
           {aiWarningVisible && sessionId ? (
             <div
               className={cn(
-                "flex items-center gap-1 h-3.5 text-[11px] transition-opacity duration-300 text-content-text",
+                "flex items-center gap-1 h-3.5 text-[12px] transition-opacity duration-300 text-content-text",
                 aiWarningLeaving ? "opacity-0" : "opacity-100",
               )}
             >
@@ -1132,7 +1132,7 @@ export function ChatMain({
               </button>
             </div>
           ) : (
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] truncate text-content-muted">
+            <p className="text-[12px] font-semibold uppercase tracking-[0.08em] truncate text-content-muted">
               {character.title}
             </p>
           )}
@@ -1237,7 +1237,7 @@ export function ChatMain({
       </div>
 
       {exam && sessionId && (
-        <div className="px-4 md:px-6 py-2 border-b border-(--border-default) flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0 text-[11px] bg-bg-main">
+        <div className="px-4 md:px-6 py-2 border-b border-(--border-default) flex flex-wrap items-center gap-x-4 gap-y-1 shrink-0 text-[12px] bg-bg-main">
           <span className="font-bold uppercase tracking-[0.08em] text-[var(--text-primary)]">Vấn đáp</span>
           <span className="tabular-nums text-content-text">
             {exam.finished
@@ -1273,7 +1273,7 @@ export function ChatMain({
           <>
             {initializingLabel && (
               <p
-                className="px-4 pb-2 text-[11px] font-semibold uppercase tracking-[0.1em] text-center text-content-muted"
+                className="px-4 pb-2 text-[12px] font-semibold uppercase tracking-[0.1em] text-center text-content-muted"
               >
                 {initializingLabel}
               </p>
@@ -1293,7 +1293,7 @@ export function ChatMain({
                   {newDay && (
                     <div className="flex items-center gap-3 px-4 py-1" role="separator" aria-label={formatDayLabel(at)}>
                       <span className="h-px flex-1 bg-[var(--border-default)]" />
-                      <span className="text-[11px] font-semibold text-content-muted first-letter:uppercase">{formatDayLabel(at)}</span>
+                      <span className="text-[12px] font-semibold text-content-muted first-letter:uppercase">{formatDayLabel(at)}</span>
                       <span className="h-px flex-1 bg-[var(--border-default)]" />
                     </div>
                   )}
@@ -1323,7 +1323,7 @@ export function ChatMain({
                     <p className="-mt-2 pl-16 pr-4">
                       <span
                         className={cn(
-                          "inline-block rounded-sm border px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em]",
+                          "inline-block rounded-sm border px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-[0.08em]",
                           EXAM_VERDICT_LABELS[item.message.examVerdict].className,
                         )}
                       >
@@ -1332,7 +1332,7 @@ export function ChatMain({
                     </p>
                   )}
                   {unanswered && (
-                    <p className="-mt-2 flex items-center justify-end gap-2 pr-16 text-[11px] text-[var(--status-warning)]">
+                    <p className="-mt-2 flex items-center justify-end gap-2 pr-16 text-[12px] text-[var(--status-warning)]">
                       <AlertTriangle className="h-3 w-3 shrink-0" aria-hidden="true" />
                       {character.name} chưa trả lời được câu này.
                       {isLast && !isStreaming && item.type === "message" && (
@@ -1385,7 +1385,7 @@ export function ChatMain({
             {(isStreaming && !streamingMessage && streamingMessageType !== "VOICE") && (
               <>
                 {isExam && (
-                  <p className="px-4 pl-16 text-[11px] text-content-muted">{character.name} đang chấm bài...</p>
+                  <p className="px-4 pl-16 text-[12px] text-content-muted">{character.name} đang chấm bài...</p>
                 )}
                 <TypingIndicator character={character} />
               </>
@@ -1397,7 +1397,7 @@ export function ChatMain({
         {/* Token usage display */}
         {/* Token cua cau tra loi vua nhan: prompt (cau hoi + ngu canh + tai lieu gui cho AI) va phan hoi, theo so API tra ve. */}
         {lastTokenUsage && !isStreaming && (
-          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 text-[11px] text-content-muted">
+          <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 px-4 text-[12px] text-content-muted">
             {!isStaffOrAdmin && (
               <>
                 <div className="flex items-center gap-1.5">
@@ -1441,7 +1441,7 @@ export function ChatMain({
           {(canRequestBoost || canRequestTeacherQuota) && (
             <button
               onClick={() => setIsBoostOpen(true)}
-              className="btn-crimson min-h-0 px-3 py-1.5 text-[11px] active:scale-95 shrink-0 cursor-pointer"
+              className="btn-crimson min-h-0 px-3 py-1.5 text-[12px] active:scale-95 shrink-0 cursor-pointer"
             >
               {canRequestTeacherQuota ? "Xin thêm hạn mức" : "Xin thêm token hôm nay"}
             </button>
@@ -1449,7 +1449,7 @@ export function ChatMain({
           {canUpgrade && (
             <button
               onClick={() => setIsUpgradeOpen(true)}
-              className="btn-crimson min-h-0 px-3 py-1.5 text-[11px] active:scale-95 shrink-0 cursor-pointer"
+              className="btn-crimson min-h-0 px-3 py-1.5 text-[12px] active:scale-95 shrink-0 cursor-pointer"
             >
               Nâng cấp ngay
             </button>
@@ -1648,7 +1648,7 @@ function VoiceCallBubble({
             <PhoneCall className="w-5 h-5 fill-current" />
           </div>
           <div className="min-w-0">
-            <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-heading">
+            <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-heading">
               Cuộc gọi thoại
             </p>
             <p className="text-xs text-content-muted">
@@ -1660,7 +1660,7 @@ function VoiceCallBubble({
           type="button"
           onClick={onCallAgain}
           aria-label="Gọi lại"
-          className="w-full py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] cursor-pointer transition-colors border-t border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
+          className="w-full py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] cursor-pointer transition-colors border-t border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
         >
           Gọi lại
         </button>
@@ -1752,7 +1752,7 @@ function VoiceCallTranscriptDialog({
                       : "bg-bg-elevated text-content-heading border border-(--border-strong)",
                   )}
                 >
-                  <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.08em] opacity-70">
+                  <p className="mb-1 text-[12px] font-bold uppercase tracking-[0.08em] opacity-70">
                     {isUser ? "Bạn" : character.name} - {formatVietnamTime(message.createdAt)}
                   </p>
                   {isUser ? <p>{message.content}</p> : <MarkdownMessage text={message.content} />}

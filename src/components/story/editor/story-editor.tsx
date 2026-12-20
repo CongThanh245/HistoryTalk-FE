@@ -175,7 +175,7 @@ function QuickAddMenu({ menu, onPick, onClose }: { menu: QuickAdd; onPick: (kind
       className="story-fade-in absolute z-50 w-56 overflow-hidden rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] shadow-[0_16px_40px_-16px_rgba(0,0,0,0.5)]"
       style={{ left: menu.x, top: menu.y }}
     >
-      <p className="border-b border-[var(--border-default)] px-3 py-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
+      <p className="border-b border-[var(--border-default)] px-3 py-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">
         {menu.from ? "Tạo bước tiếp theo" : "Thêm bước"}
       </p>
       {ADDABLE_KINDS.map((kind) => {
@@ -192,7 +192,7 @@ function QuickAddMenu({ menu, onPick, onClose }: { menu: QuickAdd; onPick: (kind
               <Icon className="size-3.5" />
             </span>
             <span className="flex-1 font-medium">{meta.label}</span>
-            <kbd className="rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[11px] text-[var(--text-muted)]">{meta.shortcut}</kbd>
+            <kbd className="rounded-[3px] border border-[var(--border-strong)] px-1 font-mono text-[12px] text-[var(--text-muted)]">{meta.shortcut}</kbd>
           </button>
         );
       })}
@@ -852,7 +852,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             )}
           >
             {preview.docked && (
-              <p className="min-w-0 truncate px-1 text-[11px] text-white/60" title="Kéo thanh này để di chuyển khung">
+              <p className="min-w-0 truncate px-1 text-[12px] text-white/60" title="Kéo thanh này để di chuyển khung">
                 <span className="font-bold uppercase tracking-wider">Xem thử</span> · bấm thẻ để phát từ thẻ đó
               </p>
             )}

@@ -280,7 +280,7 @@ export function AssignmentWizard({
             returnTo={returnTo}
             preselectId={initialTargetId}
           />
-          {show(errors.target) && <p className="text-[11px] text-[var(--accent-danger)]">{errors.target}</p>}
+          {show(errors.target) && <p className="text-[12px] text-[var(--accent-danger)]">{errors.target}</p>}
         </Panel>
       )}
 

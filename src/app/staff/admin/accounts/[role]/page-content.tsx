@@ -311,7 +311,7 @@ export default function AdminAccountsPage() {
                   {u.email}
                 </p>
                 {meta.showTier && u.tierTitle && (
-                  <span className="text-[11px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
+                  <span className="text-[12px] px-1.5 py-0.5 rounded-sm bg-primary/10 text-primary">
                     {u.tierTitle}
                   </span>
                 )}
@@ -332,7 +332,7 @@ export default function AdminAccountsPage() {
           const c = TIER_COLORS[tier] ?? TIER_COLORS["free"];
           return (
             <span
-              className="inline-flex items-center px-2 py-0.5 rounded-sm text-[11px] font-bold"
+              className="inline-flex items-center px-2 py-0.5 rounded-sm text-[12px] font-bold"
               style={{ background: c.bg, color: c.text, border: `1px solid ${c.border}` }}
             >
               {TIER_LABELS[tier] ?? tier}
@@ -374,12 +374,12 @@ export default function AdminAccountsPage() {
           const u = row.original;
           const isDeleted = isUserDeleted(u);
           return isDeleted ? (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[11px] font-bold bg-[var(--status-danger-bg)] text-[var(--accent-danger)] border border-[var(--status-danger-border)]">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[12px] font-bold bg-[var(--status-danger-bg)] text-[var(--accent-danger)] border border-[var(--status-danger-border)]">
               <LockKeyhole className="w-3 h-3" />
               Đã khóa
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[11px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
+            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-sm px-2.5 py-1 text-[12px] font-bold bg-[var(--status-success-bg)] text-[var(--status-success)] border border-[var(--status-success-border)]">
               <span className="h-1.5 w-1.5 rounded-full bg-[var(--status-success)]" />
               Hoạt động
             </span>
@@ -635,7 +635,7 @@ export default function AdminAccountsPage() {
                     className="h-10 rounded-sm border bg-[var(--bg-elevated)] border-[var(--border-strong)] text-content-heading"
                   />
                   {confirmPassword && password !== confirmPassword && (
-                    <p className="text-[11px] text-destructive">Mật khẩu xác nhận không khớp.</p>
+                    <p className="text-[12px] text-destructive">Mật khẩu xác nhận không khớp.</p>
                   )}
                 </div>
               </div>

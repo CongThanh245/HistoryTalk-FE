@@ -57,11 +57,9 @@ export function EmptyState({
       {mascot ? (
         <Mascot mood={mascot} size={MASCOT_SIZE[size ?? "md"]} className="mb-1" />
       ) : Icon && (
-        <div className="mb-1 flex size-12 items-center justify-center rounded-sm border border-border-card bg-bg-elevated">
-          <Icon className="size-6 text-content-muted" strokeWidth={1.5} />
-        </div>
+        <Icon className="mb-1 size-8 text-content-muted" strokeWidth={1.5} aria-hidden="true" />
       )}
-      <h3 className="archive-title is-plain text-lg">{title}</h3>
+      <h2 className="archive-title is-plain text-lg">{title}</h2>
       {description && (
         <p className="max-w-sm text-small text-content-muted">{description}</p>
       )}

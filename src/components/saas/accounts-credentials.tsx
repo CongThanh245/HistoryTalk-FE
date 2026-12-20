@@ -246,7 +246,7 @@ export function CredentialsDialog({
                       </td>
                       <td className="break-all px-3 py-2 font-mono text-xs">
                         {r.login}
-                        {r.userName && <span className="block text-[11px] text-content-muted">{r.userName}</span>}
+                        {r.userName && <span className="block text-[12px] text-content-muted">{r.userName}</span>}
                       </td>
                       <td className="px-3 py-2 font-mono text-xs font-bold">{reveal ? r.password : "••••••••••"}</td>
                     </tr>

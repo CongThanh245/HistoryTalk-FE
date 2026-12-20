@@ -295,7 +295,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
                 <img referrerPolicy="no-referrer" src={map.imageUrl} alt="Ảnh nền lược đồ" className="block max-h-[70dvh] w-auto max-w-full" draggable={false} />
                 {plan.anchors.filter(a => positions[a.id]).map(a => (
                   <span key={a.id} style={{ left: `${positions[a.id].x}%`, top: `${positions[a.id].y}%` }}
-                    className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-1.5 py-0.5 text-[11px] font-semibold",
+                    className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-1.5 py-0.5 text-[12px] font-semibold",
                       a.id === activeAnchor ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-white/90 text-black")}>
                     <MapPin className="inline h-3 w-3" aria-hidden="true" /> {a.name}
                   </span>

@@ -175,7 +175,7 @@ export function MapLayerControl({
                 <span className={cn("map-layer-swatch mt-0.5", SWATCH[row.key])} aria-hidden="true" />
                 <span className="min-w-0 flex-1">
                   <span className="block text-sm font-semibold leading-snug">{row.label}</span>
-                  {row.hint && <span className="block text-[11px] leading-snug text-[var(--text-tertiary)]">{row.hint}</span>}
+                  {row.hint && <span className="block text-[12px] leading-snug text-[var(--text-tertiary)]">{row.hint}</span>}
                 </span>
                 <span className="shrink-0 text-xs font-bold tabular-nums text-[var(--text-secondary)]" aria-label={`${row.count} mục`}>
                   {row.count}
@@ -230,7 +230,7 @@ export function MapLayerControl({
                   >
                     <Plus size={15} /> Thêm ghi chú
                   </button>
-                  {personalAddHint && <p className="text-[11px] leading-snug text-[var(--text-tertiary)]">{personalAddHint}</p>}
+                  {personalAddHint && <p className="text-[12px] leading-snug text-[var(--text-tertiary)]">{personalAddHint}</p>}
                 </div>
               )}
             </li>
@@ -249,7 +249,7 @@ export function MapLayerControl({
               <ChevronDown size={13} className={cn("transition-transform motion-reduce:transition-none", !legendOpen && "-rotate-90")} aria-hidden="true" />
             </button>
             {legendOpen && (
-              <div className="mt-1.5 grid gap-1 text-[11px] leading-snug text-[var(--text-secondary)]">
+              <div className="mt-1.5 grid gap-1 text-[12px] leading-snug text-[var(--text-secondary)]">
                 <LegendItem swatch="map-layer-swatch--global">Trận đánh (bản đồ chung)</LegendItem>
                 {classRow?.checked && (
                   <>
@@ -270,7 +270,7 @@ export function MapLayerControl({
         {children && <div className="border-t border-border-card">{children}</div>}
 
         {footnote && (
-          <div className="border-t border-[var(--border-default)] px-3 py-2 text-[11px] leading-snug text-[var(--text-tertiary)]">{footnote}</div>
+          <div className="border-t border-[var(--border-default)] px-3 py-2 text-[12px] leading-snug text-[var(--text-tertiary)]">{footnote}</div>
         )}
       </div>
     </section>

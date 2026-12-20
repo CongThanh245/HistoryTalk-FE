@@ -184,7 +184,7 @@ export default function StaffContextsPage() {
               {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
             </div>
             {/* Last edit under the status: a separate "Cập nhật" column pushed the table past the panel. */}
-            <p className="whitespace-nowrap text-[11px] text-content-muted">
+            <p className="whitespace-nowrap text-[12px] text-content-muted">
               Sửa {formatDate(row.original.updatedDate)} · {getCreatorName(row.original.createdBy)}
             </p>
             </div>

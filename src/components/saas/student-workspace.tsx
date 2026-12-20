@@ -138,7 +138,7 @@ function MaterialsPreview() {
                   alt=""
                   className="h-full w-full object-cover object-top transition-transform duration-300 group-hover:scale-105"
                 />
-                <span className="absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                <span className="absolute left-2 top-2 rounded-sm bg-black/60 px-1.5 py-0.5 text-[12px] font-semibold text-white">
                   {item.type === "CONTEXT" ? "Sự kiện" : "Nhân vật"}
                 </span>
               </span>

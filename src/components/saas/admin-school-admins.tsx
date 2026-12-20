@@ -84,7 +84,7 @@ type ConfirmKind = "lock" | "unlock" | "reset";
 const PAGE_SIZES = [10, 20, 50];
 const COLS = 7;
 const STICKY = "sticky left-0 z-10 bg-[var(--bg-surface)]";
-const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 const LAST_ADMIN_REASON = "Trường cần ít nhất một quản trị đang hoạt động";
 
 const FILTERS: { value: StatusFilter; label: string }[] = [
@@ -577,7 +577,7 @@ function AdminRowMenu({ label, actions }: { label: string; actions: MenuAction[]
                   <Icon className="mt-0.5 h-4 w-4 text-current" aria-hidden="true" />
                   <span className="flex-1">
                     <span className="block">{a.label}</span>
-                    {disabled && <span className="block text-[11px] leading-snug text-content-muted">{a.disabledReason}</span>}
+                    {disabled && <span className="block text-[12px] leading-snug text-content-muted">{a.disabledReason}</span>}
                   </span>
                 </DropdownMenuItem>
               </React.Fragment>
@@ -763,7 +763,7 @@ function EditAdminDrawer({ admin, onClose }: { admin: ApiSchoolAdmin | null; onC
           <div className="space-y-1.5">
             <p className="text-[13px] font-semibold text-[var(--text-tertiary)]">Tên tài khoản</p>
             <p className="break-all font-mono text-sm text-content-text">{admin.userName}</p>
-            <p className="text-[11px] text-content-muted">Do hệ thống cấp, không thay đổi được.</p>
+            <p className="text-[12px] text-content-muted">Do hệ thống cấp, không thay đổi được.</p>
           </div>
           {emailChanged && (
             <MutedNotice>

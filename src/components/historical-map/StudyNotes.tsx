@@ -17,7 +17,7 @@ export const STUDY_NOTE_PREFIX = "study:";
 /** Matches `--jade` (light theme); Leaflet canvas markers need a literal colour. */
 export const STUDY_NOTE_COLOR = "#1E8A6E";
 
-const LABEL = "mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]";
+const LABEL = "mb-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]";
 const FIELD =
   "w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-base outline-none focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)] disabled:bg-[var(--bg-deep)] md:text-sm";
 
@@ -72,7 +72,7 @@ export function StudyNotesSection(props: StudyNotesSectionProps) {
             type="button"
             onClick={onAdd}
             disabled={busy}
-            className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--jade)] hover:underline disabled:opacity-45"
+            className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--jade)] hover:underline disabled:opacity-45"
           >
             <Plus size={13} /> Thêm ghi chú
           </button>
@@ -158,7 +158,7 @@ function NoteAction({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "inline-flex h-8 items-center gap-1 rounded-sm border px-2.5 text-[11px] font-bold transition-colors disabled:opacity-45",
+        "inline-flex h-8 items-center gap-1 rounded-sm border px-2.5 text-[12px] font-bold transition-colors disabled:opacity-45",
         danger
           ? "border-[var(--accent-danger)] text-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)]"
           : "border-[var(--text-primary)] text-[var(--text-primary)] hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]",
@@ -214,7 +214,7 @@ export function StudyNoteForm({
       <div className="border-b border-[var(--text-primary)] p-5">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--jade)]">
+            <p className="inline-flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--jade)]">
               <Bookmark size={13} aria-hidden="true" /> Ghi chú của tôi
             </p>
             <h2 className="archive-title mt-1 text-[22px]">{initial ? "Sửa ghi chú" : "Thêm ghi chú"}</h2>
@@ -246,7 +246,7 @@ export function StudyNoteForm({
         )}
 
         <label className="block">
-          <span className="mb-2 flex items-baseline justify-between text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
+          <span className="mb-2 flex items-baseline justify-between text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">
             Tiêu đề *
             <span className="font-semibold normal-case tracking-normal tabular-nums">
               {label.length}/{STUDY_NOTE_LABEL_MAX}
@@ -264,7 +264,7 @@ export function StudyNoteForm({
         </label>
 
         <label className="block">
-          <span className="mb-2 block text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">Ghi chú</span>
+          <span className="mb-2 block text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--text-tertiary)]">Ghi chú</span>
           <textarea
             value={note}
             onChange={(event) => setNote(event.target.value)}

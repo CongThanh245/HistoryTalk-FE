@@ -46,7 +46,7 @@ const STATUS_STYLES: Record<B2bQuoteStatus, string> = {
 
 function StatusPill({ status }: { status: B2bQuoteStatus }) {
   return (
-    <span className={cn("inline-flex rounded-sm border px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.06em]", STATUS_STYLES[status])}>
+    <span className={cn("inline-flex rounded-sm border px-2 py-0.5 text-[12px] font-bold uppercase tracking-[0.06em]", STATUS_STYLES[status])}>
       {B2B_QUOTE_STATUS_LABELS[status]}
     </span>
   );

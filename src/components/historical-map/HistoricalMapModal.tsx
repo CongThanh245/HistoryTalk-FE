@@ -812,14 +812,14 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
 
 function StatusPill({ children, className }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={cn("absolute z-[500] flex items-center gap-2 rounded-sm border border-border-card bg-bg-surface px-3 py-2 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--text-primary)] shadow-[var(--shadow-soft)] backdrop-blur", className)}>
+    <div className={cn("absolute z-[500] flex items-center gap-2 rounded-sm border border-border-card bg-bg-surface px-3 py-2 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-primary)] shadow-[var(--shadow-soft)] backdrop-blur", className)}>
       {children}
     </div>
   );
 }
 
 /** Small grey section label: sections are separated by space, not by heavy rules. */
-const PANEL_LABEL = "mb-2 text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]";
+const PANEL_LABEL = "mb-2 text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]";
 
 function BattleContextPanel({
   event,
@@ -920,7 +920,7 @@ function BattleContextPanel({
         </div>
       </div>
       {isAdmin && pin && (
-        <p className="shrink-0 border-b border-[var(--border-default)] px-4 py-1.5 text-[11px] tabular-nums text-[var(--text-muted)]">
+        <p className="shrink-0 border-b border-[var(--border-default)] px-4 py-1.5 text-[12px] tabular-nums text-[var(--text-muted)]">
           {places.length > 1 ? `Địa điểm ${placeNumber}` : "Ghim"}: {pin.latitude.toFixed(4)}, {pin.longitude.toFixed(4)} · năm {formatYear(pin.pinYear)}
           <PinProvince latitude={pin.latitude} longitude={pin.longitude} />
         </p>
@@ -954,7 +954,7 @@ function BattleContextPanel({
                 <button
                   type="button"
                   onClick={onStartAdding}
-                  className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--gold-on-light)] hover:underline"
+                  className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--gold-on-light)] hover:underline"
                 >
                   <Plus size={13} /> Thêm địa điểm
                 </button>
@@ -976,7 +976,7 @@ function BattleContextPanel({
                           : "border-transparent hover:border-[var(--border-strong)]",
                       )}
                     >
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-gold)] text-[11px] font-extrabold text-white">
+                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-gold)] text-[12px] font-extrabold text-white">
                         {i + 1}
                       </span>
                       <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">{place.label}</span>
@@ -995,7 +995,7 @@ function BattleContextPanel({
             {isAdmin && event && characters.length > 0 && (
               <Link
                 href={linkHref}
-                className="inline-flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.08em] text-[var(--gold-on-light)] hover:underline"
+                className="inline-flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--gold-on-light)] hover:underline"
               >
                 <Link2 size={13} /> Liên kết thêm
               </Link>

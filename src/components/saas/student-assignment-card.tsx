@@ -33,7 +33,7 @@ export const ASSIGNMENT_TYPE_META: Record<
   VISUAL_NOVEL_READING: { label: "Đọc Visual Novel", color: "var(--gold-leaf)", icon: Sparkles, requirementUnit: "giây đọc", defaultRequirement: 30 },
 };
 
-const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 const SUCCESS = "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]";
 const WARNING = "border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] text-[var(--status-warning)]";
 const DANGER = "border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] text-[var(--accent-danger)]";
@@ -254,7 +254,7 @@ export function StudentAssignmentCard({ assignment: a }: { assignment: StudentAs
           <AssignmentTypeBadge type={a.assignmentType} />
           <SubmissionStatusBadge assignment={a} />
         </div>
-        <h3 className="archive-title is-plain text-xl group-hover:text-[var(--accent-gold)]">{a.title}</h3>
+        <h2 className="archive-title is-plain text-xl group-hover:text-[var(--accent-gold)]">{a.title}</h2>
         <p className="inline-flex flex-wrap items-center gap-x-1.5 text-[13px] text-content-muted">
           <UsersRound className="h-3.5 w-3.5" aria-hidden="true" />
           Lớp {a.className}

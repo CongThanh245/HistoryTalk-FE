@@ -103,7 +103,7 @@ export default function VerifyEmailView({
           Quay lại đăng nhập
         </Link>
 
-        <div className="rounded-sm border border-border-card border-t-[3px] border-t-[var(--accent-gold)] p-6 sm:p-8 bg-[var(--bg-surface)]">
+        <div className="rounded-sm border border-border-card p-6 sm:p-8 bg-[var(--bg-surface)]">
           {status === "verifying" && (
             <div className="flex flex-col items-center text-center py-4 space-y-4">
               <div className="flex h-12 w-12 items-center justify-center rounded-sm bg-[var(--text-primary)] text-[var(--text-inverse)]">
@@ -169,7 +169,7 @@ export default function VerifyEmailView({
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="verify-email-input"
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+                    className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
                   >
                     Email nhận liên kết xác thực
                   </Label>

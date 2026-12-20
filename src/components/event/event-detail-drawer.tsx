@@ -104,7 +104,7 @@ function ContextVideoPlayer({
             >
               <Play className="w-8 h-8 text-white ml-1.5 fill-white" />
             </button>
-            <p className="text-white/75 text-[11px] font-bold uppercase tracking-[0.16em]">
+            <p className="text-white/75 text-[12px] font-bold uppercase tracking-[0.16em]">
               {hasVideo ? "Xem video giới thiệu" : "Chưa có video giới thiệu"}
             </p>
           </div>
@@ -114,7 +114,7 @@ function ContextVideoPlayer({
         {playing && (
           <button
             onClick={skip}
-            className="absolute top-10 right-4 flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-[11px] font-bold uppercase tracking-[0.1em] cursor-pointer hover:bg-white hover:text-black transition-colors bg-black/60 text-white/90 border border-white/40"
+            className="absolute top-10 right-4 flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-[12px] font-bold uppercase tracking-[0.1em] cursor-pointer hover:bg-white hover:text-black transition-colors bg-black/60 text-white/90 border border-white/40"
           >
             <SkipForward className="w-3.5 h-3.5" /> Bỏ qua
           </button>
@@ -176,7 +176,7 @@ function CharactersReveal({
       <div className="relative z-10 flex flex-col h-full px-6 pt-12 pb-10 gap-5">
         {/* Header */}
         <div className="shrink-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.2em] mb-1.5 text-accent-gold-soft">
+          <p className="text-[11px] font-bold uppercase tracking-[0.2em] mb-1.5 text-accent-gold-soft">
             Nhân vật trong sự kiện
           </p>
           <h3 className="font-display text-[26px] font-bold leading-[1.1] text-[var(--text-on-dark)]">
@@ -212,7 +212,7 @@ function CharactersReveal({
           ))}
         </div>
 
-        <p className="shrink-0 text-center text-[11px] font-medium text-[var(--text-on-dark)]">
+        <p className="shrink-0 text-center text-[12px] font-medium text-[var(--text-on-dark)]">
           Chọn nhân vật để bắt đầu trò chuyện
         </p>
       </div>
@@ -272,7 +272,7 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
 // ── Main Modal ────────────────────────────────────────────
 
 const SECTION_HEADING =
-  "mb-3 text-[11px] font-bold uppercase tracking-[0.12em] text-content-muted";
+  "mb-3 text-[12px] font-bold uppercase tracking-[0.12em] text-content-muted";
 
 type IntroStage = "cover" | "story" | "video" | "characters";
 

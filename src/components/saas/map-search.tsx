@@ -139,7 +139,7 @@ export function MapSearchBox({
         )}
         <span className="min-w-0">
           <span className="block truncate text-sm font-semibold leading-snug">{r.label}</span>
-          {r.meta && <span className="block truncate text-[11px] leading-snug text-[var(--text-tertiary)]">{r.meta}</span>}
+          {r.meta && <span className="block truncate text-[12px] leading-snug text-[var(--text-tertiary)]">{r.meta}</span>}
         </span>
       </li>
     );

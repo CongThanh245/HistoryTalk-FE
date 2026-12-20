@@ -445,7 +445,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                 <div className="w-full border-t border-[var(--border-strong)]" />
               </div>
               <div className="relative flex justify-center text-xs">
-                <span className="px-3 text-[10px] font-bold uppercase tracking-[0.12em] bg-[var(--bg-surface)] text-content-subtle">
+                <span className="px-3 text-[11px] font-bold uppercase tracking-[0.12em] bg-[var(--bg-surface)] text-content-subtle">
                   hoặc email
                 </span>
               </div>
@@ -477,7 +477,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="userName"
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+                    className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
                   >
                     Tên người dùng
                   </Label>
@@ -497,7 +497,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
               <div className="space-y-1.5">
                 <Label
                   htmlFor="email"
-                  className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+                  className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
                 >
                   Email
                 </Label>
@@ -517,7 +517,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                 <div className="flex justify-between items-center">
                   <Label
                     htmlFor="password"
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+                    className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
                   >
                     Mật khẩu
                   </Label>
@@ -566,7 +566,7 @@ export default function AuthForm({ mode, nextPath }: AuthFormProps) {
                 <div className="space-y-1.5">
                   <Label
                     htmlFor="confirmPassword"
-                    className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+                    className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
                   >
                     Xác nhận mật khẩu
                   </Label>

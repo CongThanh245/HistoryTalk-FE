@@ -419,7 +419,7 @@ export default function StaffQuizzesPage() {
               {r.original.contextTitle}
             </p>
           )}
-          <p className="mt-0.5 text-[11px] text-content-subtle">
+          <p className="mt-0.5 text-[12px] text-content-subtle">
             {r.original.questions.length} câu hỏi · {r.original.playCount.toLocaleString("vi-VN")} lần làm
             {(() => {
               const types = new Set(r.original.questions.map((q) => q.questionType));

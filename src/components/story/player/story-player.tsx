@@ -276,7 +276,7 @@ export function StoryPlayer({
       {/* Top bar */}
       <div className={cn("absolute inset-x-0 top-0 z-30 flex items-center gap-2 p-3 md:p-4", reserveTopRight && "max-md:pr-16")}>
         <div className="min-w-0 rounded-sm bg-black/35 px-3 py-1.5 backdrop-blur-md">
-          <p className="truncate text-[11px] font-bold uppercase tracking-[0.14em] text-white/60">Kể chuyện</p>
+          <p className="truncate text-[12px] font-bold uppercase tracking-[0.14em] text-white/60">Kể chuyện</p>
           <p className="truncate text-[13px] font-semibold">{title}</p>
         </div>
         <div className="ml-auto flex flex-wrap justify-end gap-1.5">
@@ -418,7 +418,7 @@ export function StoryPlayer({
             <span className="mx-auto mb-3 grid size-14 place-items-center rounded-full bg-[#D9B25C] text-[#111]">
               <Trophy className="size-7" />
             </span>
-            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-white/55">Hoàn thành câu chuyện</p>
+            <p className="text-[12px] font-bold uppercase tracking-[0.16em] text-white/55">Hoàn thành câu chuyện</p>
             <h2 className="mt-1 font-display text-[28px] font-extrabold leading-tight">{d.title}</h2>
             {d.summary && <p className="mt-3 text-[14.5px] leading-relaxed text-white/80">{d.summary}</p>}
             {engine.score.total > 0 && (
@@ -426,7 +426,7 @@ export function StoryPlayer({
                 <p className="font-display text-[22px] font-bold text-[#D9B25C]">
                   {engine.score.correct}/{engine.score.total}
                 </p>
-                <p className="text-[11px] uppercase tracking-wider text-white/50">Câu đúng</p>
+                <p className="text-[12px] uppercase tracking-wider text-white/50">Câu đúng</p>
               </div>
             )}
             <div className="mt-5 flex flex-wrap gap-2">

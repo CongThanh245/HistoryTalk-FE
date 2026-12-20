@@ -35,12 +35,12 @@ export function QuestionAnswerReview({ question, answer, correct }: QuestionAnsw
     return (
       <div className="grid gap-2 text-sm">
         <div className={cn("rounded-sm border px-3 py-2", correct ? CORRECT_CLASSES : WRONG_CLASSES)}>
-          <span className="mr-2 text-[10px] uppercase tracking-[0.1em] opacity-80">Bạn trả lời</span>
+          <span className="mr-2 text-[11px] uppercase tracking-[0.1em] opacity-80">Bạn trả lời</span>
           {submitted || <em className="font-normal">Chưa trả lời</em>}
         </div>
         {!correct && accepted.length > 0 && (
           <div className={cn("rounded-sm border px-3 py-2", CORRECT_CLASSES)}>
-            <span className="mr-2 text-[10px] uppercase tracking-[0.1em] opacity-80">Đáp án đúng</span>
+            <span className="mr-2 text-[11px] uppercase tracking-[0.1em] opacity-80">Đáp án đúng</span>
             {accepted.join(" / ")}
           </div>
         )}
@@ -105,7 +105,7 @@ export function QuestionAnswerReview({ question, answer, correct }: QuestionAnsw
           >
             <span
               className={cn(
-                "flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[11px] font-bold",
+                "flex h-5 w-5 shrink-0 items-center justify-center rounded-sm text-[12px] font-bold",
                 showCorrect
                   ? "bg-[var(--status-success)] text-[var(--text-inverse)]"
                   : isWrongPick

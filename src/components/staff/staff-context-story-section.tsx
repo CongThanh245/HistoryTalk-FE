@@ -34,8 +34,8 @@ export function StaffContextStorySection({ contextId, contextPublished, dirty }:
             <span
               className={
                 script.status === "published"
-                  ? "rounded-sm bg-[#3D6B63] px-2 py-0.5 text-[11px] font-semibold text-white"
-                  : "rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-semibold text-[var(--content-muted)]"
+                  ? "rounded-sm bg-[#3D6B63] px-2 py-0.5 text-[12px] font-semibold text-white"
+                  : "rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-[12px] font-semibold text-[var(--content-muted)]"
               }
             >
               {script.status === "published" ? "Đã xuất bản" : "Bản nháp"}

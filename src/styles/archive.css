@@ -4,6 +4,11 @@
       Shared by every page; page-specific layouts live next to their component styles.
    ================================ */
 
+@layer base {
+  /* No single word left alone on the last line. */
+  p { text-wrap: pretty; }
+}
+
 @layer components {
   /* Condensed display heading (Big Shoulders). Tall stacked Vietnamese diacritics need line-height ≥ 1. */
   .archive-title {
@@ -12,6 +17,7 @@
     line-height: 1.15;
     letter-spacing: 0.01em;
     text-transform: uppercase;
+    text-wrap: balance;
     color: var(--text-primary);
   }
 
@@ -38,7 +44,7 @@
   .archive-label {
     display: inline-block;
     font-family: var(--font-body);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.2;
     letter-spacing: 0.14em;
@@ -65,6 +71,7 @@
     line-height: 1.25;
     letter-spacing: -0.01em;
     text-transform: none;
+    text-wrap: balance;
   }
 
   .archive-heading p {

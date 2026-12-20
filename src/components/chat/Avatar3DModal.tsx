@@ -155,7 +155,7 @@ function TranscriptFeed({
               <button
                 type="button"
                 onClick={() => setExpandedQuotesFor(expandedQuotesFor === i ? null : i)}
-                className="flex items-center gap-1 self-start rounded-sm border border-[color-mix(in_srgb,_var(--accent-gold)_35%,_transparent)] bg-[color-mix(in_srgb,_var(--accent-gold)_10%,_transparent)] px-2 py-0.5 text-[11px] text-[color-mix(in_srgb,_var(--accent-gold-soft)_90%,_transparent)]"
+                className="flex items-center gap-1 self-start rounded-sm border border-[color-mix(in_srgb,_var(--accent-gold)_35%,_transparent)] bg-[color-mix(in_srgb,_var(--accent-gold)_10%,_transparent)] px-2 py-0.5 text-[12px] text-[color-mix(in_srgb,_var(--accent-gold-soft)_90%,_transparent)]"
               >
                 {m.quotes.length} nguồn trích dẫn
                 {expandedQuotesFor === i ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
@@ -171,7 +171,7 @@ function TranscriptFeed({
                       <button
                         type="button"
                         onClick={() => onOpenCitation?.(quote)}
-                        className="self-start border-none bg-none pl-2 text-[11px] font-semibold text-[var(--accent-gold-soft)]"
+                        className="self-start border-none bg-none pl-2 text-[12px] font-semibold text-[var(--accent-gold-soft)]"
                       >
                         Xem trong tài liệu
                       </button>

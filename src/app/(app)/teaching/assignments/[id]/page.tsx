@@ -856,7 +856,7 @@ function SubmissionTable({
             <div className="tabular-nums">
               <span className={cn("font-bold", scoreClass(item.score))}>{item.score.toFixed(2)}</span>
               {item.status === "INVALIDATED" && item.originalScore != null && (
-                <span className="block text-[11px] text-content-muted line-through">
+                <span className="block text-[12px] text-content-muted line-through">
                   Gốc: {item.originalScore.toFixed(2)}
                 </span>
               )}
@@ -881,7 +881,7 @@ function SubmissionTable({
                   <div className="tabular-nums text-xs">
                     <span className="font-semibold text-content-heading">{it.examScore.toFixed(2)}/10</span>
                     {it.examTotalQuestions != null && (
-                      <span className="block text-[11px] text-content-muted">
+                      <span className="block text-[12px] text-content-muted">
                         {it.examCorrectCount ?? 0} đúng · {it.examPartialCount ?? 0} một phần / {it.examTotalQuestions}
                       </span>
                     )}
@@ -913,14 +913,14 @@ function SubmissionTable({
                     <span className="font-semibold">
                       {it.mapAccuracyPercent != null ? `${it.mapAccuracyPercent.toFixed(1)}%` : "—"}
                     </span>
-                    <span className="block text-[11px] text-content-muted">
+                    <span className="block text-[12px] text-content-muted">
                       So sánh thử: {it.mapCompareCount ?? 0}/3
                     </span>
                     {canOpen && (
                       <button
                         type="button"
                         onClick={() => onReviewMap?.(it)}
-                        className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-[11px] font-semibold text-content-heading transition-colors hover:bg-[var(--bg-elevated)]"
+                        className="inline-flex items-center gap-1 rounded-sm border border-[var(--border-strong)] px-2 py-0.5 text-[12px] font-semibold text-content-heading transition-colors hover:bg-[var(--bg-elevated)]"
                       >
                         <Eye className="h-3 w-3" aria-hidden="true" /> Xem bài vẽ
                       </button>
@@ -943,7 +943,7 @@ function SubmissionTable({
                   <div className="tabular-nums text-xs">
                     <span>{it.vnCompletedNodesCount} bước</span>
                     {it.vnQuizTotalCount ? (
-                      <span className="block text-[11px] text-content-muted">
+                      <span className="block text-[12px] text-content-muted">
                         Quiz: {it.vnQuizCorrectCount ?? 0}/{it.vnQuizTotalCount}
                       </span>
                     ) : null}
@@ -972,7 +972,7 @@ function SubmissionTable({
             <button
               type="button"
               onClick={() => onViewLogs(item)}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-danger)] transition-opacity hover:opacity-85"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-2.5 py-0.5 text-[12px] font-semibold text-[var(--accent-danger)] transition-opacity hover:opacity-85"
               title="Bấm để xem chi tiết từng lần rời tab"
             >
               <ShieldAlert className="h-3 w-3 shrink-0" aria-hidden="true" />

@@ -736,7 +736,7 @@ function BattleChat({
       {/* ── Dropdown lịch sử (toggle) ── */}
       {historyOpen && sessionList.length > 0 && (
         <div className="shrink-0 border-b border-[var(--border-default)] bg-[var(--bg-main)] animate-[slideDown_180ms_ease-out]">
-          <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-[var(--text-tertiary)]">
+          <p className="px-4 pt-2 pb-1 text-[11px] font-bold uppercase tracking-widest text-[var(--text-tertiary)]">
             Lịch sử trò chuyện
           </p>
           <div className="flex flex-col overflow-y-auto px-2 pb-2" style={{ maxHeight: 200 }}>
@@ -766,11 +766,11 @@ function BattleChat({
                         {s.title || "Cuộc trò chuyện"}
                       </p>
                       {s.lastMessage && (
-                        <p className="mt-0.5 truncate text-[10px] opacity-60">{s.lastMessage}</p>
+                        <p className="mt-0.5 truncate text-[11px] opacity-60">{s.lastMessage}</p>
                       )}
                     </div>
                     {s.messageCount > 0 && (
-                      <span className="shrink-0 text-[10px] opacity-50 group-hover:opacity-0">{s.messageCount} tin</span>
+                      <span className="shrink-0 text-[11px] opacity-50 group-hover:opacity-0">{s.messageCount} tin</span>
                     )}
                   </button>
                   {/* Trash — sibling, absolutely positioned, không lồng trong button */}

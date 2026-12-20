@@ -50,7 +50,7 @@ export function MessageBubble({
             )}
           </div>
           <span
-            className="text-[11px] tracking-[0.06em] text-content-muted"
+            className="text-[12px] tracking-[0.06em] text-content-muted"
           >
             {new Date(message.createdAt).toLocaleTimeString("vi-VN", {
               hour: "2-digit",
@@ -104,7 +104,7 @@ export function MessageBubble({
       <div className="max-w-[75%] flex flex-col gap-1.5">
         <div className="flex items-center gap-1.5">
           <span
-            className="text-[11px] font-bold px-1 uppercase tracking-[0.1em] text-[var(--text-primary)]"
+            className="text-[12px] font-bold px-1 uppercase tracking-[0.1em] text-[var(--text-primary)]"
           >
             {character.name.toUpperCase()}
           </span>
@@ -154,7 +154,7 @@ export function MessageBubble({
         )}
 
         <div className="flex items-center gap-3 px-1">
-          <span className="text-[11px] tracking-[0.06em] text-content-muted">
+          <span className="text-[12px] tracking-[0.06em] text-content-muted">
             {new Date(message.createdAt).toLocaleTimeString("vi-VN", {
               hour: "2-digit",
               minute: "2-digit",
@@ -184,7 +184,7 @@ export function MessageQuotes({
       <button
         type="button"
         onClick={() => setIsOpen((prev) => !prev)}
-        className="flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] px-2 py-1 rounded-sm border transition-colors cursor-pointer bg-transparent border-[var(--border-strong)] text-content-text hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+        className="flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.1em] px-2 py-1 rounded-sm border transition-colors cursor-pointer bg-transparent border-[var(--border-strong)] text-content-text hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
       >
         <Quote size={12} className="fill-current" />
         {quotes.length} nguồn trích dẫn
@@ -206,7 +206,7 @@ export function MessageQuotes({
                 <button
                   type="button"
                   onClick={() => onViewQuote(quote)}
-                  className="self-start ml-2 text-[11px] font-bold uppercase tracking-[0.1em] border-b border-current cursor-pointer text-[var(--text-primary)] transition-colors hover:text-accent-gold"
+                  className="self-start ml-2 text-[12px] font-bold uppercase tracking-[0.1em] border-b border-current cursor-pointer text-[var(--text-primary)] transition-colors hover:text-accent-gold"
                 >
                   Xem trong tài liệu
                 </button>
@@ -241,7 +241,7 @@ export function TypingIndicator({ character }: { character: ChatCharacter }) {
       </div>
       <div className="flex flex-col gap-1">
         <span
-          className="text-[11px] font-bold uppercase tracking-[0.1em] px-1 text-content-muted"
+          className="text-[12px] font-bold uppercase tracking-[0.1em] px-1 text-content-muted"
         >
           {character.name}
         </span>

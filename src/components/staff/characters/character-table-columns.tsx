@@ -94,7 +94,7 @@ export function createCharacterColumns({
           <div className="space-y-1">
             <span
               className={cn(
-                "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[11px] font-semibold border",
+                "inline-flex items-center gap-1 px-2 py-0.5 rounded-sm text-[12px] font-semibold border",
                 isDraft
                   ? "bg-[var(--status-neutral-bg)] text-[var(--text-tertiary)] border-[var(--border-strong)]"
                   : "bg-[var(--status-success-bg)] text-[var(--status-success)] border-[var(--status-success-border)]",
@@ -103,7 +103,7 @@ export function createCharacterColumns({
               {isDraft ? "Chưa xuất bản" : "Đã xuất bản"}
             </span>
             {/* Last edit under the status (as in the context table), instead of two more columns. */}
-            <p className="whitespace-nowrap text-[11px] text-content-muted">
+            <p className="whitespace-nowrap text-[12px] text-content-muted">
               Sửa {formatDate(row.original.updatedDate)} · {getCreatorName(row.original.createdBy)}
             </p>
           </div>
@@ -159,7 +159,7 @@ export function createCharacterColumns({
               <button
                 key={context.contextId}
                 type="button"
-                className="max-w-[140px] truncate rounded-sm border border-card-light-border px-2 py-0.5 text-[11px] font-medium text-content-text hover:bg-[var(--status-neutral-bg)]"
+                className="max-w-[140px] truncate rounded-sm border border-card-light-border px-2 py-0.5 text-[12px] font-medium text-content-text hover:bg-[var(--status-neutral-bg)]"
                 onClick={() => onOpenContext(context.contextId)}
                 title={context.name || "Sự kiện lịch sử"}
               >
@@ -167,7 +167,7 @@ export function createCharacterColumns({
               </button>
             ))}
             {contexts.length > 1 && (
-              <span className="shrink-0 text-[11px] text-content-muted" title={contexts.slice(1).map((c) => c.name).join(", ")}>
+              <span className="shrink-0 text-[12px] text-content-muted" title={contexts.slice(1).map((c) => c.name).join(", ")}>
                 +{contexts.length - 1}
               </span>
             )}

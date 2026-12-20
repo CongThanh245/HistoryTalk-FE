@@ -22,7 +22,7 @@ function IssueBadge({ id }: { id: string }) {
     <span
       title={issues.map((i) => `• ${i.message}`).join("\n")}
       className={cn(
-        "ml-auto inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[11px] font-bold",
+        "ml-auto inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 text-[12px] font-bold",
         hasError
           ? "bg-[var(--accent-gold)] text-[var(--text-inverse)]"
           : "bg-[var(--accent-brass-soft)] text-[var(--accent-brass)]",
@@ -56,7 +56,7 @@ function Shell({ id, data, selected, children, wide }: { id: string; data: Story
         >
           <Icon className="size-3" strokeWidth={2.5} />
         </span>
-        <span className="text-[11px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">{meta.label}</span>
+        <span className="text-[12px] font-bold uppercase tracking-[0.12em] text-[var(--text-tertiary)]">{meta.label}</span>
         <IssueBadge id={id} />
       </div>
       <div className="px-3 pb-3 text-[12.5px] leading-snug">{children}</div>
@@ -77,7 +77,7 @@ function OutputRow({ nodeId, handle, children }: { nodeId: string; handle: Outpu
     >
       {children ?? <span className="truncate font-medium">{handle.label}</span>}
       {!connected && (
-        <span className="ml-auto shrink-0 text-[11px] italic text-[var(--text-muted)]">chưa nối</span>
+        <span className="ml-auto shrink-0 text-[12px] italic text-[var(--text-muted)]">chưa nối</span>
       )}
       <Handle
         type="source"
@@ -152,7 +152,7 @@ const LineNode = memo(function LineNode({ id, data, selected }: Props) {
       <Speaker speakerId={data.speakerId} />
       <Text value={data.text} empty="Chưa có lời thoại" />
       {bg && (
-        <div className="mt-2 flex items-center gap-1.5 text-[11px] text-[var(--text-tertiary)]">
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--text-tertiary)]">
           <span className="h-3 w-5 rounded-[2px] border border-[var(--border-default)]" style={{ background: bg.css }} />
           Cảnh: {bg.name}
         </div>
@@ -171,7 +171,7 @@ const ChoiceNode = memo(function ChoiceNode({ id, data, selected }: Props) {
       </div>
       {outputHandles(data).map((h, i) => (
         <OutputRow key={h.id} nodeId={id} handle={h}>
-          <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-[var(--story-choice)] text-[11px] font-bold text-white">
+          <span className="grid size-4 shrink-0 place-items-center rounded-sm bg-[var(--story-choice)] text-[12px] font-bold text-white">
             {i + 1}
           </span>
           <span className="truncate font-medium">{h.label}</span>
@@ -195,7 +195,7 @@ const QuizNode = memo(function QuizNode({ id, data, selected }: Props) {
             {a.id === data.correctId ? (
               <Check className="size-3 shrink-0 text-[var(--accent-teal)]" strokeWidth={3} />
             ) : (
-              <span className="w-3 shrink-0 text-center text-[11px]">{String.fromCharCode(65 + i)}</span>
+              <span className="w-3 shrink-0 text-center text-[12px]">{String.fromCharCode(65 + i)}</span>
             )}
             <span className={cn("truncate", a.id === data.correctId && "font-semibold text-[var(--text-primary)]")}>
               {a.label || <em className="text-[var(--accent-gold)]/80">(trống)</em>}
@@ -219,7 +219,7 @@ const EndNode = memo(function EndNode({ id, data, selected }: Props) {
     <Shell id={id} data={data} selected={selected}>
       <p className="mb-1 font-display text-[15px] font-bold leading-tight">{data.title || "Kết thúc"}</p>
       <Text value={data.summary} empty="Chưa có lời tổng kết" lines={2} />
-      <div className="mt-2 flex flex-wrap gap-1 text-[11px] font-semibold">
+      <div className="mt-2 flex flex-wrap gap-1 text-[12px] font-semibold">
         {data.unlockCharacters && (
           <span className="inline-flex items-center gap-1 rounded-sm bg-[var(--bg-deep)] px-1.5 py-0.5 text-[var(--text-tertiary)]">
             <Unlock className="size-3" /> Mở trò chuyện

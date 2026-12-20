@@ -72,7 +72,7 @@ export default function GoogleOAuthSuccessPage() {
   return (
     <div className="flex min-h-screen items-center justify-center px-6 bg-[var(--bg-main)] text-content-text">
       <div className="text-center">
-        <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-content-muted animate-pulse">Completing Google sign in...</p>
+        <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-content-muted animate-pulse">Completing Google sign in...</p>
       </div>
     </div>
   );

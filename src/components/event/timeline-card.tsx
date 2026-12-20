@@ -39,7 +39,7 @@ export function TimelineCard({ event, index, onClick }: TimelineCardProps) {
         accentColor="var(--accent-gold)"
         onClick={() => onClick(event)}
       >
-        <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full tracking-wide mb-2 bg-accent-gold/10 text-accent-gold">
+        <span className="inline-block text-[12px] font-bold px-2 py-0.5 rounded-full tracking-wide mb-2 bg-accent-gold/10 text-accent-gold">
           {yearLabel}
         </span>
         <h3 className="text-sm font-semibold mb-1.5 leading-snug text-content-heading">
@@ -52,14 +52,14 @@ export function TimelineCard({ event, index, onClick }: TimelineCardProps) {
           {event.location ? (
             <div className="flex items-center gap-1">
               <MapPin className="w-3 h-3 shrink-0 text-content-subtle" />
-              <span className="text-[11px] text-content-subtle">
+              <span className="text-[12px] text-content-subtle">
                 {event.location}
               </span>
             </div>
           ) : (
             <div />
           )}
-          <div className="flex items-center gap-0.5 text-[11px] font-medium opacity-0 group-hover:opacity-100 transition-opacity text-accent-gold">
+          <div className="flex items-center gap-0.5 text-[12px] font-medium opacity-0 group-hover:opacity-100 transition-opacity text-accent-gold">
             Xem chi tiết <ChevronRight className="w-3 h-3" />
           </div>
         </div>
@@ -160,7 +160,7 @@ export function TimelineStripCard({
               <span className="font-display text-[44px] md:text-[56px] font-extrabold leading-[0.9] tabular-nums text-accent-gold" aria-label={yearNumber}>
                 {countable ? countedYear : yearNumber}
               </span>
-              <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-content-muted">
+              <span className="text-[12px] font-bold uppercase tracking-[0.14em] text-content-muted">
                 {era}
               </span>
             </div>
@@ -175,7 +175,7 @@ export function TimelineStripCard({
           </p>
 
           {/* Dossier fields fill the column and give the facts a fixed place. */}
-          <dl className="mt-auto pt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[11px] uppercase tracking-[0.08em]">
+          <dl className="mt-auto pt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 text-[12px] uppercase tracking-[0.08em]">
             <dt className="font-semibold text-accent-brass">Thời kỳ</dt>
             <dd className="font-bold text-content-text">{eraLabel}</dd>
             {event.location && (

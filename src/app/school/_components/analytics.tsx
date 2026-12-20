@@ -76,13 +76,13 @@ function ShareBar({ label, value, percent, percentLabel, color, sub }: { label: 
       <div className="mb-1 flex justify-between gap-2 text-xs font-semibold">
         <span className="text-content-muted">{label}</span>
         <span className="tabular-nums text-content-heading">
-          {value} <span className="text-[11px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
+          {value} <span className="text-[12px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
         </span>
       </div>
       <div className="h-2 overflow-hidden rounded-sm bg-[var(--status-neutral-bg)]">
         <div className="h-full transition-all duration-700" style={{ width: `${Math.min(100, percent)}%`, background: color }} />
       </div>
-      {sub && <p className="mt-0.5 text-[11px] text-content-muted">{sub}</p>}
+      {sub && <p className="mt-0.5 text-[12px] text-content-muted">{sub}</p>}
     </div>
   );
 }
@@ -180,7 +180,7 @@ export function SchoolAnalyticsSection() {
                 onClick={() => setGranularity(g)}
                 aria-pressed={granularity === g}
                 className={cn(
-                  "rounded-sm px-3 py-1 text-[11px] font-bold transition-colors",
+                  "rounded-sm px-3 py-1 text-[12px] font-bold transition-colors",
                   granularity === g
                     ? "bg-[var(--text-primary)] text-[var(--text-inverse)]"
                     : yearDisabled
@@ -294,7 +294,7 @@ export function SchoolAnalyticsSection() {
             {topCharacters.map((c, idx) => (
               <div key={c.characterId} className="relative flex items-center gap-3 py-2 pl-3">
                 <span
-                  className="absolute left-0 top-0 z-10 grid h-6 w-6 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                  className="absolute left-0 top-0 z-10 grid h-6 w-6 place-items-center rounded-sm text-[12px] font-extrabold text-white"
                   style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
                 >
                   {idx + 1}
@@ -308,8 +308,8 @@ export function SchoolAnalyticsSection() {
                 </div>
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
-                  {c.title && <p className="truncate text-[11px] text-content-muted">{c.title}</p>}
-                  <p className="mt-1 flex items-center gap-1.5 text-[11px] text-content-muted">
+                  {c.title && <p className="truncate text-[12px] text-content-muted">{c.title}</p>}
+                  <p className="mt-1 flex items-center gap-1.5 text-[12px] text-content-muted">
                     <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
                     <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
                   </p>
@@ -339,7 +339,7 @@ export function SchoolAnalyticsSection() {
                     <span className="text-[13px] font-semibold">{row.label}</span>
                     <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(row.data.total)}</span>
                   </div>
-                  <p className="flex gap-3 text-[11px] text-content-muted">
+                  <p className="flex gap-3 text-[12px] text-content-muted">
                     <span>Xuất bản: <b className="text-content-heading">{formatNumber(row.data.published)}</b></span>
                     <span>Hoạt động: <b className="text-content-heading">{formatNumber(row.data.active)}</b></span>
                   </p>
@@ -350,7 +350,7 @@ export function SchoolAnalyticsSection() {
                   <span className="flex items-center gap-1.5 text-[13px] font-semibold"><BookOpen className="h-3.5 w-3.5" aria-hidden="true" /> Tài liệu</span>
                   <span className="text-lg font-bold tabular-nums text-content-heading">{formatNumber(content.data.documents.total)}</span>
                 </div>
-                <p className="text-[11px] text-content-muted">Hoạt động: <b className="text-content-heading">{formatNumber(content.data.documents.active)}</b></p>
+                <p className="text-[12px] text-content-muted">Hoạt động: <b className="text-content-heading">{formatNumber(content.data.documents.active)}</b></p>
               </div>
             </div>
           )}
@@ -419,18 +419,18 @@ export function SchoolAnalyticsSection() {
               {(tk?.topUsersByTokenUsage ?? []).slice(0, 8).map((u, i) => (
                 <li key={u.uid} className="flex items-center gap-3 py-2">
                   <span
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                    className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[12px] font-extrabold text-white"
                     style={{ background: i === 0 ? "var(--accent-gold)" : i === 1 ? "var(--text-tertiary)" : i === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
                   >
                     {i + 1}
                   </span>
                   <span className="min-w-0 flex-1">
                     <span className="block truncate text-sm font-semibold text-content-heading">{u.userName}</span>
-                    {u.email && <span className="block truncate text-[11px] text-content-muted">{u.email}</span>}
+                    {u.email && <span className="block truncate text-[12px] text-content-muted">{u.email}</span>}
                   </span>
                   <span className="text-right">
                     <span className="block text-sm font-bold tabular-nums text-content-heading">{formatNumber(u.totalTokens)}</span>
-                    <span className="block text-[11px] text-content-muted">token</span>
+                    <span className="block text-[12px] text-content-muted">token</span>
                   </span>
                 </li>
               ))}

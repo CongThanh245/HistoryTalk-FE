@@ -191,7 +191,7 @@ export function EventTimeline({
             return badge ? (
               <div key={event.id} className="relative [&>button]:w-full">
                 {card}
-                <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[11px] font-bold text-white shadow">
+                <span className="pointer-events-none absolute right-2 top-2 z-10 rounded-full bg-[var(--accent-danger)] px-2.5 py-0.5 text-[12px] font-bold text-white shadow">
                   {badge}
                 </span>
               </div>
@@ -297,7 +297,7 @@ export function EventPosterCard({
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
       />
       <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent" />
-      <span className="absolute left-0 top-0 px-2.5 py-1 text-[11px] font-bold tracking-[0.12em] bg-[var(--accent-gold)] text-white">
+      <span className="absolute left-0 top-0 px-2.5 py-1 text-[12px] font-bold tracking-[0.12em] bg-[var(--accent-gold)] text-white">
         {formatTimelineYear(event)}
       </span>
       <div className="absolute inset-x-0 bottom-0 p-4 text-white transition-transform duration-300 ease-out group-hover:-translate-y-1">
@@ -305,7 +305,7 @@ export function EventPosterCard({
           {event.title}
         </h3>
         {event.location ? (
-          <div className="mt-2 flex items-center gap-1.5 pt-2 border-t border-white/25 text-[11px] font-semibold uppercase tracking-[0.08em] text-white/85">
+          <div className="mt-2 flex items-center gap-1.5 pt-2 border-t border-white/25 text-[12px] font-semibold uppercase tracking-[0.08em] text-white/85">
             <MapPin className="h-3 w-3 shrink-0" />
             <span className="line-clamp-1">{event.location}</span>
           </div>

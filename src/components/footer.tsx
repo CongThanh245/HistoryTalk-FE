@@ -101,12 +101,12 @@ export function Footer() {
 
         {/* Bottom bar */}
         <div className="border-t border-[var(--border-strong)] py-6 flex flex-col sm:flex-row items-center justify-between gap-3">
-          <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
+          <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-[var(--text-muted)]">
             © {new Date().getFullYear()} HistoryTalk. Bảo lưu mọi quyền.
           </p>
 
           <div className="flex items-center gap-1">
-            <span className="text-[10px] text-[var(--text-muted)] opacity-[0.1] select-none pointer-events-none">
+            <span className="text-[11px] text-[var(--text-muted)] opacity-[0.1] select-none pointer-events-none">
               NganNK34
             </span>
 

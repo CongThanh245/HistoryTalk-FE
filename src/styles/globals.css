@@ -234,18 +234,10 @@ main:has(.map-page) > div {
   transition: background-color 160ms ease, color 160ms ease;
 }
 
-.home-banner-feature-index {
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.12em;
-  color: var(--accent-brass);
-}
-
 .home-banner-feature-title {
   display: flex;
   align-items: center;
   gap: 7px;
-  margin-top: 10px;
 }
 
 .home-banner-feature-title svg {
@@ -277,7 +269,7 @@ main:has(.map-page) > div {
   background: var(--accent-gold);
 }
 
-.home-banner-feature:hover :is(.home-banner-feature-index, p, svg) {
+.home-banner-feature:hover :is(p, svg) {
   color: rgba(255, 255, 255, 0.86);
 }
 
@@ -364,7 +356,7 @@ main:has(.map-page) > div {
 .home-banner-hero-name {
   display: block;
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.15;
   font-weight: 650;
   /* Never split a character's name mid-word: wrap only between words, balanced over two lines. */
@@ -428,7 +420,7 @@ main:has(.map-page) > div {
   .home-banner-picker { gap: 4px; }
   .home-banner-heroes { gap: 4px; }
   .home-banner-hero { padding: 2px; }
-  .home-banner-hero-name { font-size: 10px; }
+  .home-banner-hero-name { font-size: 11px; }
 }
 
 .home-quest-ledger {
@@ -535,7 +527,7 @@ main:has(.map-page) > div {
 }
 
 .home-quest-day-label {
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 800;
   line-height: 1.2;
   letter-spacing: 0.1em;
@@ -588,7 +580,7 @@ main:has(.map-page) > div {
   gap: 8px;
   padding: 9px 12px;
   background: var(--gold-leaf-bg);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -625,7 +617,7 @@ main:has(.map-page) > div {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -707,7 +699,7 @@ main:has(.map-page) > div {
 
 .home-quest-progress-text {
   flex: none;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--text-tertiary);
 }
@@ -1202,7 +1194,7 @@ body {
   border-radius: 0;
   background: var(--accent-gold);
   color: #FFFFFF;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1269,7 +1261,7 @@ body {
   border-radius: var(--radius-sm);
   color: var(--gold-on-light);
   background: var(--accent-gold-active-bg);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -1403,7 +1395,7 @@ body {
   gap: 10px;
   margin-top: 10px;
   color: var(--text-primary);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;

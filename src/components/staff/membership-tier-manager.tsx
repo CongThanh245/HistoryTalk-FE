@@ -165,7 +165,7 @@ function TierCard({
             <h3 className="text-base font-bold capitalize text-content-heading">{tier.title}</h3>
             <span className="text-xs text-content-muted">Cấp {tier.level}</span>
             {!tier.isActive && (
-              <span className="rounded-full border border-[var(--status-neutral-border)] bg-[var(--status-neutral-bg)] px-2 py-0.5 text-[11px] font-semibold text-[var(--text-tertiary)]">
+              <span className="rounded-full border border-[var(--status-neutral-border)] bg-[var(--status-neutral-bg)] px-2 py-0.5 text-[12px] font-semibold text-[var(--text-tertiary)]">
                 Tạm dừng
               </span>
             )}
@@ -255,7 +255,7 @@ function TierCard({
                       <span className="tabular-nums text-content-text">{formatVND(plan.price)}</span>
                       {plan.label && <span className="text-xs text-[var(--accent-gold)]">{plan.label}</span>}
                     </p>
-                    <p className={cn("text-[11px]", plan.isActive ? "text-[var(--status-success)]" : "text-content-subtle")}>
+                    <p className={cn("text-[12px]", plan.isActive ? "text-[var(--status-success)]" : "text-content-subtle")}>
                       {plan.isActive ? "Đang bán" : "Ngừng bán"}
                     </p>
                   </div>

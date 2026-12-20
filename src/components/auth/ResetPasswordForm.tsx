@@ -76,7 +76,7 @@ export default function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           Quay lại đăng nhập
         </Link>
 
-        <div className="rounded-sm border border-border-card border-t-[3px] border-t-[var(--accent-gold)] p-6 sm:p-8 bg-[var(--bg-surface)]">
+        <div className="rounded-sm border border-border-card p-6 sm:p-8 bg-[var(--bg-surface)]">
           <div className="mb-6 flex items-start gap-3">
             <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-[var(--text-primary)] text-[var(--text-inverse)]">
               <KeyRound className="h-5 w-5" />
@@ -152,7 +152,7 @@ function PasswordField({
     <div className="space-y-1.5">
       <Label
         htmlFor={id}
-        className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+        className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
       >
         {label}
       </Label>

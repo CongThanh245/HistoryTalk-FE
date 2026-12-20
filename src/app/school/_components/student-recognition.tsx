@@ -197,7 +197,7 @@ export function StudentRecognitionPanel({
                         className="flex w-full items-center gap-3 py-2.5 text-left transition-colors hover:bg-[var(--bg-elevated)]"
                       >
                         <span
-                          className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[11px] font-extrabold text-white"
+                          className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[12px] font-extrabold text-white"
                           style={{
                             background:
                               idx === 0
@@ -234,7 +234,7 @@ export function StudentRecognitionPanel({
                               <p className="text-sm font-bold text-[var(--jade)]">
                                 {s.avgAssignmentScore != null ? `${formatScore(s.avgAssignmentScore)}/10` : "—"}
                               </p>
-                              <p className="text-[11px] text-content-muted">
+                              <p className="text-[12px] text-content-muted">
                                 {formatNumber(s.completedAssignments)}/{formatNumber(s.totalAssigned)} bài
                               </p>
                             </>
@@ -245,7 +245,7 @@ export function StudentRecognitionPanel({
                                 {formatNumber(s.completedAssignments)}/{formatNumber(s.totalAssigned)} bài{" "}
                                 <span className="text-[var(--jade)]">({pct}%)</span>
                               </p>
-                              <p className="text-[11px] text-content-muted">
+                              <p className="text-[12px] text-content-muted">
                                 {s.avgAssignmentScore != null ? `TB ${formatScore(s.avgAssignmentScore)}/10` : "Chưa có điểm"}
                               </p>
                             </>
@@ -256,7 +256,7 @@ export function StudentRecognitionPanel({
                                 <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
                                 {formatNumber(s.aiMessagesCount)} tin AI
                               </p>
-                              <p className="text-[11px] text-[var(--accent-gold)]">
+                              <p className="text-[12px] text-[var(--accent-gold)]">
                                 {formatNumber(s.tokensUsedTotal)} token
                               </p>
                             </>
@@ -373,7 +373,7 @@ export function StudentRecognitionPanel({
                             {s.className ? ` · Lớp ${s.className}` : ""} · {formatNumber(s.completedAssignments)}/{formatNumber(s.totalAssigned)} bài
                           </p>
                         </div>
-                        <div className="flex shrink-0 flex-wrap justify-end gap-1 text-[11px] font-semibold tabular-nums">
+                        <div className="flex shrink-0 flex-wrap justify-end gap-1 text-[12px] font-semibold tabular-nums">
                           {s.overduePendingAssignments > 0 && (
                             <span className="rounded-sm bg-[var(--status-danger-bg)] px-2 py-0.5 text-[var(--accent-danger)]">
                               {formatNumber(s.overduePendingAssignments)} quá hạn
@@ -487,7 +487,7 @@ function StudentRecognitionDetailDialog({
               <p className="mt-1 text-2xl font-bold tabular-nums text-content-heading">
                 {student.avgAssignmentScore != null ? `${formatScore(student.avgAssignmentScore)}/10` : "—"}
               </p>
-              <p className="text-[11px] text-content-muted">Chấm tự động thang điểm 10</p>
+              <p className="text-[12px] text-content-muted">Chấm tự động thang điểm 10</p>
             </div>
 
             <div className="rounded-sm border border-[var(--border-default)] p-3">
@@ -498,7 +498,7 @@ function StudentRecognitionDetailDialog({
                 {formatNumber(student.completedAssignments)}/{formatNumber(student.totalAssigned)}{" "}
                 <span className="text-sm font-semibold text-[var(--jade)]">({completionPct}%)</span>
               </p>
-              <p className="text-[11px] text-content-muted tabular-nums">
+              <p className="text-[12px] text-content-muted tabular-nums">
                 {formatNumber(student.onTimeAssignments)} đúng hạn · {formatNumber(student.lateAssignments ?? 0)} muộn ·{" "}
                 {formatNumber(missing)} chưa nộp
               </p>
@@ -512,7 +512,7 @@ function StudentRecognitionDetailDialog({
                 {formatNumber(student.quizzesAttempted ?? 0)}{" "}
                 <span className="text-sm font-normal text-content-muted">lượt</span>
               </p>
-              <p className="text-[11px] text-content-muted tabular-nums">
+              <p className="text-[12px] text-content-muted tabular-nums">
                 {student.avgQuizScore != null ? `Điểm TB quiz: ${formatScore(student.avgQuizScore)}/10` : "Chưa có lượt quiz hoàn thành"}
               </p>
             </div>
@@ -525,7 +525,7 @@ function StudentRecognitionDetailDialog({
                 {formatNumber(student.aiMessagesCount)}{" "}
                 <span className="text-sm font-normal text-content-muted">tin nhắn</span>
               </p>
-              <p className="text-[11px] text-content-muted tabular-nums">
+              <p className="text-[12px] text-content-muted tabular-nums">
                 Đã dùng {formatNumber(student.tokensUsedTotal)} token
               </p>
             </div>

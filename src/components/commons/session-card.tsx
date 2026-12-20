@@ -85,7 +85,7 @@ export function SessionCard({
       <div className="hidden min-w-0 md:block">
         <p className="truncate text-[13px] font-medium text-content-heading">
           <span className={cn(
-            "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[10px] font-bold uppercase tracking-[0.08em]",
+            "mr-1.5 inline-block rounded-sm border px-1 py-px align-[1px] text-[11px] font-bold uppercase tracking-[0.08em]",
             session.mode === "EXAM" ? "border-[var(--text-primary)] text-[var(--text-primary)]" : "border-[var(--border-strong)] text-content-muted",
           )}>
             {CHAT_MODE_LABELS[session.mode === "EXAM" ? "EXAM" : "CHAT"]}

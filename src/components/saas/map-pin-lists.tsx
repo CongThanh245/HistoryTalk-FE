@@ -75,7 +75,7 @@ function FilterChips<T extends string>({
           aria-checked={value === o.value}
           onClick={() => onChange(o.value)}
           className={cn(
-            "inline-flex h-7 items-center gap-1 rounded-sm border px-2 text-[11px] font-bold transition-colors motion-reduce:transition-none",
+            "inline-flex h-7 items-center gap-1 rounded-sm border px-2 text-[12px] font-bold transition-colors motion-reduce:transition-none",
             value === o.value
               ? "border-[var(--text-primary)] bg-[var(--text-primary)] text-[var(--text-inverse)]"
               : "border-[var(--border-strong)] text-[var(--text-secondary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
@@ -119,7 +119,7 @@ function ListRow({
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[13px] font-semibold leading-snug text-[var(--text-primary)]">{title}</span>
           {(meta || chip) && (
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-snug text-[var(--text-tertiary)]">
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[12px] leading-snug text-[var(--text-tertiary)]">
               {chip}
               {meta}
             </span>
@@ -140,7 +140,7 @@ const DUE_CHIP: Record<PinDue["state"], string> = {
 
 export function DueChip({ due, className }: { due: PinDue; className?: string }) {
   return (
-    <span className={cn("inline-flex items-center rounded-sm border px-1.5 py-px text-[11px] font-bold leading-4", DUE_CHIP[due.state], className)}>
+    <span className={cn("inline-flex items-center rounded-sm border px-1.5 py-px text-[12px] font-bold leading-4", DUE_CHIP[due.state], className)}>
       {due.label}
     </span>
   );
@@ -387,7 +387,7 @@ export function StudyNotesList({
           ) : (
             groups.map(([contextId, group]) => (
               <div key={contextId} className="pb-1">
-                <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[11px] font-bold text-[var(--text-secondary)]">
+                <p className="flex items-center gap-1.5 px-3 pb-0.5 pt-1.5 text-[12px] font-bold text-[var(--text-secondary)]">
                   <Swords size={12} className="shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
                   <span className="truncate">{group.title}</span>
                   <span className="shrink-0 font-semibold tabular-nums text-[var(--text-tertiary)]">· {formatYear(group.year)}</span>
@@ -704,11 +704,11 @@ export function BattleOverviewList({
                     )}
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold leading-snug">{b.title}</span>
-                      <span className="mt-0.5 block text-[11px] leading-snug text-[var(--text-tertiary)]">
+                      <span className="mt-0.5 block text-[12px] leading-snug text-[var(--text-tertiary)]">
                         {[formatYear(b.year), b.location].filter(Boolean).join(" · ")}
                       </span>
                       {/* Mot dong cham trang thai thay cho ba nhan: day = da co, rong = con thieu. */}
-                      <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[11px] font-semibold leading-4">
+                      <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12px] font-semibold leading-4">
                         <StatusDot ok={!!b.coordinates} label="Ghim" />
                         <StatusDot ok={b.hasNarration} label="Thuyết minh" />
                         <StatusDot ok={b.hasBattleMap} label="Lược đồ" />

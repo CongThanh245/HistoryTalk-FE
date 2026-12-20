@@ -70,7 +70,7 @@ export function ContextIntroCover({
 
       <div className="relative z-10 mt-auto flex w-full max-w-[560px] flex-col gap-4 overflow-y-auto p-5 pt-16 @2xl:p-10">
         <div>
-          <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-white/60">Tìm hiểu sự kiện lịch sử</p>
+          <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-white/60">Tìm hiểu sự kiện lịch sử</p>
           <h2 className="mt-1 font-display text-[30px] font-bold leading-[1.05] drop-shadow-lg @2xl:text-[40px]">{event.title}</h2>
         </div>
 
@@ -90,7 +90,7 @@ export function ContextIntroCover({
                   <span className="text-[16px] font-bold @2xl:text-[17px]">
                     {narrator ? `Nghe ${narrator.name} kể chuyện` : "Nghe kể chuyện"}
                   </span>
-                  <span className="shrink-0 whitespace-nowrap rounded-sm bg-[#D9B25C] px-1.5 py-px text-[10px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
+                  <span className="shrink-0 whitespace-nowrap rounded-sm bg-[#D9B25C] px-1.5 py-px text-[11px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
                 </span>
                 <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-white/65">
                   <span className="flex items-center gap-1"><Clock className="size-3.5" /> {minutes(counts.seconds)}</span>

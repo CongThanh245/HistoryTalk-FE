@@ -90,7 +90,7 @@ export function StaffDocumentDetailDialog({
             <div className="grid gap-1.5">
               <div className="flex items-center justify-between">
                 <StaffFormLabel>Nội dung tài liệu</StaffFormLabel>
-                <span className="text-[11px] text-content-muted">
+                <span className="text-[12px] text-content-muted">
                   {content.length.toLocaleString("vi-VN")} ký tự
                 </span>
               </div>

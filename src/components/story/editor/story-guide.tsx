@@ -151,7 +151,7 @@ function StepIdea() {
           const Icon = meta.icon;
           return (
             <li key={kind} className="flex items-center gap-2">
-              <span className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-2 text-[11px] font-bold uppercase text-white" style={{ background: meta.color }}>
+              <span className="flex h-6 shrink-0 items-center gap-1 rounded-sm px-2 text-[12px] font-bold uppercase text-white" style={{ background: meta.color }}>
                 <Icon className="size-3" aria-hidden="true" /> {meta.label}
               </span>
               <span className="text-[var(--text-secondary)]">{KIND_PLAIN[kind]}</span>
@@ -250,7 +250,7 @@ export function StoryGuide({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-h-[calc(100dvh-2rem)] gap-0 overflow-y-auto p-0 sm:max-w-[1040px]">
         <div className="border-b border-[var(--border-default)] px-6 py-4">
-          <p className="text-[11px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
+          <p className="text-[12px] font-bold uppercase tracking-wider text-[var(--accent-gold)]">
             Hướng dẫn · {step + 1}/{STEPS.length}
           </p>
           <DialogTitle className="mt-0.5 text-lg font-bold">{STEPS[step].title}</DialogTitle>

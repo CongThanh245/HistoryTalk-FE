@@ -216,7 +216,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
                   <td className={TD}>
                     {owner === "MINE" ? <PublishToggle item={c} kind={kind} /> : <LocalReviewBadge item={c} />}
                     {/* Last edit under the status, as in the Content Admin tables. */}
-                    <p className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-content-muted">Sửa {formatDate(c.updatedAt)}</p>
+                    <p className="mt-1 whitespace-nowrap text-[12px] tabular-nums text-content-muted">Sửa {formatDate(c.updatedAt)}</p>
                   </td>
                   {kind === "CONTEXT" && (
                     <td className={TD}>
@@ -653,7 +653,7 @@ function LocalStoryBadge({ item, editable }: { item: LocalItem; editable: boolea
       <BookOpenText className="size-4 shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
       <span className="truncate">{title}</span>
       {state === "draft" && (
-        <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1 text-[11px] font-semibold text-content-muted">Nháp</span>
+        <span className="shrink-0 rounded-sm border border-[var(--border-strong)] px-1 text-[12px] font-semibold text-content-muted">Nháp</span>
       )}
       {editable && <ArrowUpRight className="size-3.5 shrink-0 opacity-60 transition-opacity group-hover:opacity-100" aria-hidden="true" />}
     </>

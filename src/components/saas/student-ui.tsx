@@ -13,7 +13,7 @@ export const ASSIGNMENT_TYPE_META: Record<AssignmentType, { label: string; color
   TEST: { label: "Bài kiểm tra", color: "var(--men-lam)", icon: ClipboardCheck },
 };
 
-const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 
 export function AssignmentTypeBadge({ type, className }: { type: AssignmentType; className?: string }) {
   const meta = ASSIGNMENT_TYPE_META[type];

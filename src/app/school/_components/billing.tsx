@@ -122,7 +122,7 @@ export function TokenPurchasePanel({ schoolStatus }: { schoolStatus?: SchoolAdmi
             </p>
           </div>
 
-          <div className="space-y-3 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] p-4">
+          <div className="space-y-3 rounded-sm bg-[var(--bg-elevated)] p-4">
             <dl className="space-y-2 text-sm">
               <div className="flex justify-between gap-3">
                 <dt className="text-content-muted">Số token</dt>
@@ -189,7 +189,7 @@ function PurchaseHistory() {
         <p className="text-sm text-content-muted">Trường chưa mua thêm token lần nào.</p>
       ) : (
         <>
-          <ul className="divide-y divide-[var(--border-default)] rounded-sm border border-[var(--border-default)]">
+          <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
             {items.map((item) => {
               const s = orderStatus(item);
               return (

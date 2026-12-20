@@ -92,7 +92,7 @@ export function HistoricalContextHoverCard({
             )
           )}
           <div
-            className="mt-2.5 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] text-accent-gold"
+            className="mt-2.5 flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.1em] text-accent-gold"
           >
             Xem thêm
             <ChevronRight className="h-3 w-3" />

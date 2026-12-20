@@ -161,7 +161,7 @@ function statusBadge(status: string) {
   return (
     <span
       className={cn(
-        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-[11px] font-bold uppercase tracking-[0.1em]",
+        "inline-flex h-6 items-center gap-1 whitespace-nowrap rounded-sm border px-2 text-[12px] font-bold uppercase tracking-[0.1em]",
         cfg.classes
       )}
     >
@@ -172,7 +172,7 @@ function statusBadge(status: string) {
 }
 
 const FIELD_LABEL =
-  "flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary";
+  "flex items-center gap-1.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary";
 const FIELD_INPUT = "h-10 rounded-sm border text-sm focus-visible:border-[var(--text-primary)]";
 const CRIMSON_SUBMIT =
   "h-[42px] gap-2 rounded-sm px-6 text-[13px] font-bold uppercase tracking-[0.08em] bg-[var(--accent-gold)] text-[#FFFFFF] hover:bg-[var(--accent-bronze)]";
@@ -314,7 +314,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
               type="button"
               onClick={() => deleteAvatar(profile.uid)}
               disabled={isAvatarBusy}
-              className="mt-3 flex items-center gap-1 text-[11px] font-bold uppercase tracking-[0.1em] transition-opacity hover:opacity-80 disabled:opacity-60 text-accent-danger"
+              className="mt-3 flex items-center gap-1 text-[12px] font-bold uppercase tracking-[0.1em] transition-opacity hover:opacity-80 disabled:opacity-60 text-accent-danger"
             >
               <Trash2 className="h-3 w-3" />
               Xóa ảnh đại diện
@@ -329,17 +329,17 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           </p>
 
           {isSchoolAccount ? (
-            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-secondary">
+            <span className="mt-3 inline-flex max-w-full items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               <School className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{entitlements.planLabel}</span>
             </span>
           ) : proUser ? (
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
               <Crown className="w-3.5 h-3.5 fill-current" />
               {profile?.tierTitle}
             </span>
           ) : (
-            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+            <span className="mt-3 inline-flex items-center gap-1.5 rounded-sm border border-[var(--border-strong)] px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
               <Sparkles className="w-3.5 h-3.5" />
               Tài khoản cơ bản
             </span>
@@ -478,7 +478,7 @@ function ProfileMiniStat({ label, value, className }: { label: string; value: st
       <dd className="truncate font-display text-lg font-extrabold leading-tight tabular-nums text-text-primary">
         {value}
       </dd>
-      <dt className="mt-0.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+      <dt className="mt-0.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
         {label}
       </dt>
     </div>
@@ -575,7 +575,7 @@ function BillingTab() {
       <div
         className={cn(
           "rounded-sm border border-border-card bg-[var(--bg-surface)]",
-          proUser && "border-t-[3px] border-t-[var(--accent-gold)]"
+          proUser && "border-[var(--accent-gold)]"
         )}
       >
         <div className="flex items-start justify-between gap-4 border-b border-[var(--text-primary)] p-5">
@@ -600,18 +600,18 @@ function BillingTab() {
           </div>
           <div className="flex flex-col items-end gap-2 shrink-0">
             {proUser ? (
-              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[11px] px-2 py-1 border-0 bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]">
+              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[12px] px-2 py-1 border-0 bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]">
                 ✦ PRO
               </Badge>
             ) : (
-              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[11px] px-2 py-1 bg-transparent text-text-tertiary border border-border-strong">
+              <Badge className="rounded-sm font-bold uppercase tracking-[0.1em] text-[12px] px-2 py-1 bg-transparent text-text-tertiary border border-border-strong">
                 Free
               </Badge>
             )}
             <UpgradeProDialog open={upgradeOpen} onOpenChange={setUpgradeOpen}>
               <button
                 type="button"
-                className="btn-crimson min-h-[34px] cursor-pointer whitespace-nowrap px-3 text-[11px]"
+                className="btn-crimson min-h-[34px] cursor-pointer whitespace-nowrap px-3 text-[12px]"
               >
                 {proUser ? "Đổi gói" : "Nâng cấp ngay"}
               </button>
@@ -632,7 +632,7 @@ function BillingTab() {
                 <p className="font-display text-3xl font-extrabold leading-none tabular-nums text-text-primary">
                   {(profile?.token ?? 0).toLocaleString("vi-VN")}
                 </p>
-                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+                <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                   Token AI còn lại
                 </p>
               </div>
@@ -655,7 +655,7 @@ function BillingTab() {
                   {formatRemainingTime(profile.subscriptionEndTime) && (
                     <span
                       className={cn(
-                        "rounded-sm px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.1em]",
+                        "rounded-sm px-1.5 py-0.5 text-[12px] font-bold uppercase tracking-[0.1em]",
                         proUser
                           ? "bg-[var(--accent-gold-active-bg)] text-[var(--gold-on-light)]"
                           : "border border-border-default text-text-tertiary"
@@ -665,7 +665,7 @@ function BillingTab() {
                     </span>
                   )}
                 </div>
-                <p className="mt-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
+                <p className="mt-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary">
                   Ngày hết hạn gói
                 </p>
               </div>
@@ -678,7 +678,7 @@ function BillingTab() {
           <Skeleton className="mx-5 mb-5 h-20 rounded-sm" />
         ) : aiUsage && aiUsage.totalTokensUsed > 0 && (
           <div className="border-t border-[var(--border-default)] px-5 py-4">
-            <p className="mb-3 text-[11px] font-bold uppercase tracking-[0.1em] text-text-secondary">
+            <p className="mb-3 text-[12px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               Chi tiết sử dụng token
             </p>
             <div className="grid grid-cols-3 border border-[var(--border-strong)] text-center">
@@ -694,7 +694,7 @@ function BillingTab() {
                   <p className="font-display text-lg font-extrabold tabular-nums text-text-primary">
                     {cell.value.toLocaleString("vi-VN")}
                   </p>
-                  <p className="text-[11px] text-text-tertiary">
+                  <p className="text-[12px] text-text-tertiary">
                     {cell.label}
                   </p>
                 </div>
@@ -706,7 +706,7 @@ function BillingTab() {
         {/* Top characters mini card */}
         {!dashboardLoading && aiUsage && aiUsage.topCharacters.length > 0 && (
           <div className="border-t border-[var(--border-default)] px-5 py-4">
-            <p className="mb-1 text-[11px] font-bold uppercase tracking-[0.1em] text-text-secondary">
+            <p className="mb-1 text-[12px] font-bold uppercase tracking-[0.1em] text-text-secondary">
               Nhân vật tương tác nhiều nhất
             </p>
             <div className="divide-y divide-[var(--border-default)]">
@@ -750,7 +750,7 @@ function BillingTab() {
           </div>
         ) : (
           <div className="rounded-sm border border-border-card">
-            <div className="hidden grid-cols-[minmax(0,1fr)_150px_140px] gap-4 border-b border-[var(--text-primary)] bg-bg-elevated px-4 py-2.5 text-[11px] font-bold uppercase tracking-[0.1em] text-text-tertiary sm:grid">
+            <div className="hidden grid-cols-[minmax(0,1fr)_150px_140px] gap-4 border-b border-[var(--text-primary)] bg-bg-elevated px-4 py-2.5 text-[12px] font-bold uppercase tracking-[0.1em] text-text-tertiary sm:grid">
               <span>Gói</span>
               <span>Trạng thái</span>
               <span className="text-right">Số tiền</span>
@@ -1031,7 +1031,7 @@ export default function ProfilePage() {
 
           <div className="absolute bottom-3 right-0 flex items-end gap-4">
             {proUser && profile?.tierTitle && (
-              <div className="hidden sm:flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[11px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
+              <div className="hidden sm:flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-[12px] font-bold uppercase tracking-[0.1em] bg-[var(--accent-gold)] text-[#FFFFFF]">
                 <Crown className="w-3.5 h-3.5 fill-current" />
                 {profile.tierTitle}
               </div>

@@ -73,7 +73,7 @@ function ComparisonBadge({
   return (
     <div
       className={cn(
-        "mt-4 inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.06em]",
+        "mt-4 inline-flex items-center gap-1.5 rounded-sm border px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.06em]",
         delta > 0
           ? "border-[var(--status-success)] text-[var(--status-success)]"
           : delta < 0
@@ -187,7 +187,7 @@ export function QuizResultPage({
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
                   <span
                     className={cn(
-                      "inline-flex rounded-sm px-3 py-1 text-[11px] font-bold uppercase tracking-[0.12em] border",
+                      "inline-flex rounded-sm px-3 py-1 text-[12px] font-bold uppercase tracking-[0.12em] border",
                       tier.bgClass,
                       tier.colorClass,
                     )}
@@ -200,7 +200,7 @@ export function QuizResultPage({
             </div>
 
             <div className="flex flex-col items-center justify-center border-t md:border-t-0 md:border-l border-[var(--text-primary)] bg-[var(--bg-elevated)] p-5 text-center">
-              <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-content-muted">
+              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-content-muted">
                 Điểm
               </p>
               <p className={cn("mt-2 font-display text-[84px] font-extrabold leading-[0.9] tabular-nums", tier.colorClass)}>
@@ -221,7 +221,7 @@ export function QuizResultPage({
                 key={item.label}
                 className="border-r border-b sm:border-b-0 border-[var(--border-strong)] last:border-r-0 px-4 py-3 [&:nth-child(2)]:border-r-0 sm:[&:nth-child(2)]:border-r"
               >
-                <p className="text-[10px] font-bold uppercase tracking-[0.1em] text-content-muted">
+                <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">
                   {item.label}
                 </p>
                 <p className={cn("mt-1 font-display text-[28px] font-extrabold leading-[1.15]", item.colorClass)}>
@@ -267,7 +267,7 @@ export function QuizResultPage({
                     <p className="archive-title is-plain truncate text-[17px] group-hover:text-[var(--text-inverse)]">
                       {character.name}
                     </p>
-                    <p className="truncate text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)] group-hover:text-accent-on-ink">
+                    <p className="truncate text-[11px] font-bold uppercase tracking-[0.1em] text-[var(--gold-on-light)] group-hover:text-accent-on-ink">
                       {character.title}
                     </p>
                   </div>
@@ -289,7 +289,7 @@ export function QuizResultPage({
                 <button
                   onClick={() => setReviewFilter("all")}
                   className={cn(
-                    "rounded-sm px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors border",
+                    "rounded-sm px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.1em] transition-colors border",
                     reviewFilter === "all"
                       ? "bg-[var(--text-primary)] text-[var(--text-inverse)] border-[var(--text-primary)]"
                       : "bg-transparent text-content-muted border-[var(--border-strong)] hover:border-[var(--text-primary)]",
@@ -300,7 +300,7 @@ export function QuizResultPage({
                 <button
                   onClick={() => setReviewFilter("wrong")}
                   className={cn(
-                    "rounded-sm px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.1em] transition-colors border",
+                    "rounded-sm px-3 py-1.5 text-[12px] font-bold uppercase tracking-[0.1em] transition-colors border",
                     reviewFilter === "wrong"
                       ? "bg-[var(--accent-danger)] text-[var(--text-inverse)] border-[var(--accent-danger)]"
                       : "bg-transparent text-content-muted border-[var(--border-strong)] hover:border-[var(--text-primary)]",

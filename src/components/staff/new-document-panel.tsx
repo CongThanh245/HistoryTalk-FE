@@ -353,7 +353,7 @@ export function NewDocumentPanel({
             {wikiLoading === "search" ? "Đang tìm trên Wikipedia..." : "Đang tải bài viết..."}
           </div>
         ) : wikiError ? (
-          <p role="alert" className="text-[11px] font-medium text-accent-danger">
+          <p role="alert" className="text-[12px] font-medium text-accent-danger">
             {wikiError}
           </p>
         ) : wikiResults && !wikiResults.length ? (
@@ -374,7 +374,7 @@ export function NewDocumentPanel({
             ))}
           </ul>
         ) : null}
-        <p className="text-[11px] text-content-muted">
+        <p className="text-[12px] text-content-muted">
           Nội dung được điền vào ô soạn để bạn kiểm tra và chỉnh sửa trước khi lưu. Nguồn và giấy phép CC BY-SA được ghi ở cuối tài liệu.
         </p>
       </div>
@@ -430,7 +430,7 @@ export function NewDocumentPanel({
               <ImageIcon className="h-4 w-4 text-[var(--accent-gold)] shrink-0" />
               <div>
                 <span className="font-medium text-content-heading">Lưu ảnh tư liệu từ PDF</span>
-                <p className="text-[11px] text-content-muted">
+                <p className="text-[12px] text-content-muted">
                   Giữ lại hình trong PDF và chèn vào nội dung tài liệu. Tắt: chỉ lấy chữ.
                 </p>
               </div>
@@ -490,7 +490,7 @@ export function NewDocumentPanel({
             </div>
           )}
           {pickError && pdfPhase === "pick" && (
-            <p role="alert" className="text-[11px] font-medium text-accent-danger">
+            <p role="alert" className="text-[12px] font-medium text-accent-danger">
               {pickError}
             </p>
 
@@ -546,7 +546,7 @@ export function NewDocumentPanel({
             </div>
           </div>
           {pickError && (
-            <p role="alert" className="text-[11px] font-medium text-accent-danger">
+            <p role="alert" className="text-[12px] font-medium text-accent-danger">
               {pickError}
             </p>
           )}
@@ -566,11 +566,11 @@ export function NewDocumentPanel({
               </StaffFormLabel>
               <div className="flex flex-wrap items-center gap-2">
                 {showMarkdownPreview && imageCount > 0 && (
-                  <span className="whitespace-nowrap rounded-sm bg-accent-gold/10 px-2 py-0.5 text-[11px] font-medium text-accent-gold">
+                  <span className="whitespace-nowrap rounded-sm bg-accent-gold/10 px-2 py-0.5 text-[12px] font-medium text-accent-gold">
                     {imageCount} hình ảnh
                   </span>
                 )}
-                <span className="whitespace-nowrap text-[11px] text-content-muted">
+                <span className="whitespace-nowrap text-[12px] text-content-muted">
                   {content.length.toLocaleString("vi-VN")} ký tự
                 </span>
               </div>
@@ -593,7 +593,7 @@ export function NewDocumentPanel({
               <div className="@container">
                 <div className={cn("grid gap-2.5", contentView === "split" && "@2xl:grid-cols-2")}>
                   <div className={cn("flex min-w-0 flex-col", contentView === "preview" && "hidden")}>
-                    <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                    <span className="text-[12px] font-semibold text-content-muted mb-1 flex items-center gap-1">
                       <FileText className="h-3 w-3" /> Văn bản thô
                     </span>
                     <StaffFormTextarea
@@ -614,7 +614,7 @@ export function NewDocumentPanel({
                     />
                   </div>
                   <div className={cn("flex min-w-0 flex-col", contentView === "edit" && "hidden")}>
-                    <span className="text-[11px] font-semibold text-content-muted mb-1 flex items-center gap-1">
+                    <span className="text-[12px] font-semibold text-content-muted mb-1 flex items-center gap-1">
                       <Eye className="h-3 w-3" /> Xem trước
                     </span>
                     <div

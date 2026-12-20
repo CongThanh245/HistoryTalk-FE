@@ -72,9 +72,9 @@ export function QuizCard({ quiz, isActive, onStart, compact }: QuizCardProps) {
     >
       <p className="line-clamp-1 text-[13px] text-content-muted">{eyebrow}</p>
 
-      <h3 className="archive-title is-plain mt-1 line-clamp-3 text-[17px] md:text-lg">
+      <h2 className="archive-title is-plain mt-1 line-clamp-3 text-[17px] md:text-lg">
         {quiz.title}
-      </h3>
+      </h2>
 
       <div className="mt-auto flex items-center justify-between gap-3 pt-4">
         <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">

@@ -622,8 +622,8 @@ function AssignmentDetail({
         )}
 
         {a.description && (
-          <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-3 py-2">
-            <p className="text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">
+          <div className="border-t border-[var(--border-default)] pt-3">
+            <p className="text-[12px] font-bold uppercase tracking-[0.08em] text-content-muted">
               Lời dặn của thầy cô
             </p>
             <p className="mt-0.5 whitespace-pre-wrap text-[14px] leading-relaxed text-content-text">
@@ -634,7 +634,7 @@ function AssignmentDetail({
 
         </div>
 
-        <aside className="rounded-lg border border-[var(--border-default)] bg-[var(--bg-elevated)] p-5">
+        <aside className="rounded-lg bg-[var(--bg-elevated)] p-5">
           <div className="mb-4 flex items-center gap-3">
             <Mascot mood={a.submissionStatus === "SUBMITTED" || a.submissionStatus === "LATE_SUBMITTED" ? "happy" : "idle"} size={40} />
             <p className="text-lg font-semibold text-content-heading">

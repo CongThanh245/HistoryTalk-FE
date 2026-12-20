@@ -120,7 +120,7 @@ function ForgotPasswordBody({
         <div className="space-y-1.5">
           <Label
             htmlFor="forgot-email"
-            className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-text"
+            className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-text"
           >
             Email
           </Label>
@@ -158,7 +158,7 @@ export function ForgotPasswordDialog({
   // DialogContent unmounts on close, so each opening starts with a fresh form (email + "sent" state).
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-border-card border-t-[3px] border-t-[var(--accent-gold)] bg-[var(--bg-surface)] p-6 sm:max-w-md sm:p-8">
+      <DialogContent className="border-border-card bg-[var(--bg-surface)] p-6 sm:max-w-md sm:p-8">
         <ForgotPasswordBody defaultEmail={defaultEmail} onDone={() => onOpenChange(false)} inDialog />
       </DialogContent>
     </Dialog>
@@ -175,7 +175,7 @@ export default function ForgotPasswordForm() {
           Quay lại đăng nhập
         </Link>
 
-        <div className="rounded-sm border border-border-card border-t-[3px] border-t-[var(--accent-gold)] p-6 sm:p-8 bg-[var(--bg-surface)]">
+        <div className="rounded-sm border border-border-card p-6 sm:p-8 bg-[var(--bg-surface)]">
           <ForgotPasswordBody />
         </div>
       </div>

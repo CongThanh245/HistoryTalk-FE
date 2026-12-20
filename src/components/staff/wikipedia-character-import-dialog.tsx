@@ -60,7 +60,7 @@ function Row({
       <Checkbox checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} className="mt-0.5" aria-label={label} />
       <div className="text-sm font-semibold text-[var(--content-heading)]">
         {label}
-        {willOverwrite && <p className="mt-0.5 text-[11px] font-normal text-[var(--status-warning)]">Đã có dữ liệu, sẽ ghi đè</p>}
+        {willOverwrite && <p className="mt-0.5 text-[12px] font-normal text-[var(--status-warning)]">Đã có dữ liệu, sẽ ghi đè</p>}
       </div>
       <div className="min-w-0 text-sm text-[var(--content-body)]">{children}</div>
     </div>

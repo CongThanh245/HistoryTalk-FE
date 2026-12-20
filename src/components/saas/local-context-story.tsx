@@ -156,7 +156,7 @@ export function LocalContextStory({
 
             {stage === "characters" && (
               <div className="flex h-full flex-col overflow-y-auto px-5 pb-10 pt-16 md:px-12">
-                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#F4B3A3]">Nhân vật trong sự kiện lịch sử</p>
+                <p className="text-[12px] font-bold uppercase tracking-[0.2em] text-[#F4B3A3]">Nhân vật trong sự kiện lịch sử</p>
                 <h2 className="mt-1 font-display text-[30px] font-bold leading-tight md:text-[36px]">{item.name}</h2>
                 {(script || hasVideo) && (
                   <button

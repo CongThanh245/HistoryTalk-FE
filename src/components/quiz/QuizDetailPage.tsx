@@ -30,7 +30,7 @@ function QuizEventCard({ contextId }: { contextId: string }) {
         <img referrerPolicy="no-referrer" src={event.imageUrl} alt={event.title} className="aspect-video w-full object-cover sm:aspect-auto sm:w-48 sm:shrink-0" />
       )}
       <div className="min-w-0 space-y-1.5 p-4">
-        <p className="text-[11px] font-bold uppercase tracking-[0.1em] text-content-muted">Sự kiện lịch sử của đề</p>
+        <p className="text-[12px] font-bold uppercase tracking-[0.1em] text-content-muted">Sự kiện lịch sử của đề</p>
         <p className="font-semibold text-content-heading">
           {event.title}
           {event.yearLabel || event.year ? <span className="font-normal text-content-muted"> · {event.yearLabel ?? event.year}</span> : null}

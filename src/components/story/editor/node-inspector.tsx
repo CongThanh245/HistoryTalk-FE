@@ -39,20 +39,20 @@ function Field({ label, hint, count, max, children }: { label: string; hint?: st
       <div className="flex items-baseline justify-between gap-2">
         <label className="text-[12px] font-semibold text-[var(--text-secondary)]">{label}</label>
         {count !== undefined && (
-          <span className={cn("text-[11px] tabular-nums text-[var(--text-muted)]", max && count > max && "font-semibold text-[var(--accent-gold)]")}>
+          <span className={cn("text-[12px] tabular-nums text-[var(--text-muted)]", max && count > max && "font-semibold text-[var(--accent-gold)]")}>
             {count}
             {max ? `/${max}` : ""}
           </span>
         )}
       </div>
       {children}
-      {hint && <p className="text-[11px] leading-snug text-[var(--text-muted)]">{hint}</p>}
+      {hint && <p className="text-[12px] leading-snug text-[var(--text-muted)]">{hint}</p>}
     </div>
   );
 }
 
 function SectionTitle({ children }: { children: ReactNode }) {
-  return <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">{children}</p>;
+  return <p className="text-[12px] font-bold uppercase tracking-[0.14em] text-[var(--text-tertiary)]">{children}</p>;
 }
 
 function IconButton({ label, onClick, children, danger, disabled }: { label: string; onClick: () => void; children: ReactNode; danger?: boolean; disabled?: boolean }) {
@@ -123,7 +123,7 @@ function BackgroundTile({ css, name, active, onClick }: { css: string; name: str
       )}
       style={{ background: css }}
     >
-      <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[11px] text-white">{name}</span>
+      <span className="absolute inset-x-0 bottom-0 truncate bg-black/55 px-1 py-px text-[12px] text-white">{name}</span>
     </button>
   );
 }
@@ -134,7 +134,7 @@ function BackgroundUpload({ onUploaded }: { onUploaded: (url: string) => void })
   return (
     <label
       className={cn(
-        "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[11px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
+        "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed border-[var(--border-strong)] text-center text-[12px] leading-tight text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]",
         busy && "pointer-events-none opacity-60",
       )}
       title="Tải ảnh của bạn làm cảnh nền"
@@ -311,7 +311,7 @@ function OptionsEditor({
               <Check className="size-3.5" strokeWidth={3} />
             </button>
           ) : (
-            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-[var(--story-choice)] text-[11px] font-bold text-white">{i + 1}</span>
+            <span className="grid size-7 shrink-0 place-items-center rounded-sm bg-[var(--story-choice)] text-[12px] font-bold text-white">{i + 1}</span>
           )}
           <Input
             value={o.label}
@@ -402,7 +402,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   type="button"
                   onClick={() => set({ background: null })}
                   className={cn(
-                    "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[11px] leading-tight text-[var(--text-tertiary)]",
+                    "grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[12px] leading-tight text-[var(--text-tertiary)]",
                     d.background === null ? "border-[var(--accent-gold)] text-[var(--text-primary)]" : "border-[var(--border-strong)] hover:border-[var(--text-primary)]",
                   )}
                 >
@@ -413,7 +413,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                   type="button"
                   onClick={() => setSearchOpen(true)}
                   title="Tìm ảnh tự do trên Wikimedia Commons"
-                  className="grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[11px] leading-tight border-[var(--border-strong)] text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
+                  className="grid h-12 cursor-pointer place-items-center rounded-sm border-2 border-dashed text-center text-[12px] leading-tight border-[var(--border-strong)] text-[var(--text-tertiary)] hover:border-[var(--text-primary)] hover:text-[var(--text-primary)]"
                 >
                   <span className="flex flex-col items-center gap-0.5">
                     <Search className="size-4" aria-hidden="true" />
@@ -423,7 +423,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               </div>
               {used.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh đã dùng trong kịch bản</p>
+                  <p className="mb-1 text-[12px] font-semibold text-[var(--text-secondary)]">Ảnh đã dùng trong kịch bản</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {used.map((bg) => (
                       <BackgroundTile key={bg.id} css={bg.css} name={bg.name} active={d.background === bg.id} onClick={() => set({ background: bg.id })} />
@@ -433,7 +433,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
               )}
               {docImages.length > 0 && (
                 <div>
-                  <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của sự kiện lịch sử</p>
+                  <p className="mb-1 text-[12px] font-semibold text-[var(--text-secondary)]">Ảnh từ tài liệu của sự kiện lịch sử</p>
                   <div className="grid grid-cols-3 gap-1.5">
                     {docImages.map((img) => (
                       <BackgroundTile
@@ -448,7 +448,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
                 </div>
               )}
               <div>
-                <p className="mb-1 text-[11px] font-semibold text-[var(--text-secondary)]">Nền màu</p>
+                <p className="mb-1 text-[12px] font-semibold text-[var(--text-secondary)]">Nền màu</p>
                 <div className="grid grid-cols-6 gap-1.5">
                   {COLOR_BACKGROUNDS.map((bg) => (
                     <button
@@ -572,7 +572,7 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         ].map(([value, label]) => (
           <div key={label} className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)] px-2 py-2.5 text-center">
             <p className="font-display text-[20px] font-bold leading-none">{value}</p>
-            <p className="mt-1 text-[11px] uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
+            <p className="mt-1 text-[12px] uppercase tracking-wider text-[var(--text-muted)]">{label}</p>
           </div>
         ))}
       </div>

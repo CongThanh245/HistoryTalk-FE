@@ -37,7 +37,7 @@ import { cn } from "@/lib/utils/cn";
  * limit (or escalates to the School Admin when it is used up); the School Admin approves from the school pool.
  */
 
-const PILL = "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[11px] font-semibold";
+const PILL = "inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-[12px] font-semibold";
 
 export const BOOST_STATUS_LABELS: Record<TokenBoostStatus, string> = {
   PENDING: "Chờ giáo viên",

@@ -106,7 +106,7 @@ export function CalendarPopover({ value, onSelect, min, max, disabled, children 
           </div>
           <div className="grid grid-cols-7 gap-0.5 text-center">
             {WEEKDAYS.map((w) => (
-              <span key={w} className={cn("py-1 text-[11px] font-semibold text-[var(--text-muted)]", w === "CN" && "text-[var(--accent-danger)]")}>{w}</span>
+              <span key={w} className={cn("py-1 text-[12px] font-semibold text-[var(--text-muted)]", w === "CN" && "text-[var(--accent-danger)]")}>{w}</span>
             ))}
             {cells.map((d, i) => {
               if (!d) return <span key={`e${i}`} />;
@@ -201,7 +201,7 @@ export function TimePopover({
           collisionPadding={12}
           className="z-[200] rounded-md border border-[var(--border-strong)] bg-[var(--bg-elevated)] p-2 text-[var(--text-primary)] shadow-[var(--shadow-strong)]"
         >
-          <div className="mb-1 grid grid-cols-2 gap-2 px-1 text-[11px] font-semibold text-[var(--text-muted)]">
+          <div className="mb-1 grid grid-cols-2 gap-2 px-1 text-[12px] font-semibold text-[var(--text-muted)]">
             <span>Giờ</span>
             <span>Phút</span>
           </div>
@@ -210,7 +210,7 @@ export function TimePopover({
               {HOURS.map((x) => (
                 <button key={x} ref={x === h ? scrollIn : undefined} type="button" className={cn(item(x === h), "flex items-center justify-between gap-2")} onClick={() => onSelect(`${x}:${m || "00"}`)}>
                   {x}
-                  <span className={cn("text-[11px]", x === h ? "opacity-80" : "text-[var(--text-muted)]")}>{partOfDay(Number(x))}</span>
+                  <span className={cn("text-[12px]", x === h ? "opacity-80" : "text-[var(--text-muted)]")}>{partOfDay(Number(x))}</span>
                 </button>
               ))}
             </div>

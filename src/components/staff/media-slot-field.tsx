@@ -132,13 +132,13 @@ export function MediaSlotField({
             />
           </div>
           {/* At 100% the bytes are sent but the server is still storing/transcoding: say so instead of a frozen 100%. */}
-          <span className="text-[11px] tabular-nums" style={{ color: "var(--content-muted)" }}>
+          <span className="text-[12px] tabular-nums" style={{ color: "var(--content-muted)" }}>
             {progress >= 100 ? "Đang xử lý…" : `${progress}%`}
           </span>
         </div>
       )}
       {hint && (
-        <p className="text-[11px]" style={{ color: "var(--content-subtle)" }}>
+        <p className="text-[12px]" style={{ color: "var(--content-subtle)" }}>
           {hint}
         </p>
       )}
@@ -148,7 +148,7 @@ export function MediaSlotField({
         </p>
       )}
       {(pickError || errorMessage) && (
-        <p role="alert" className="text-[11px] font-medium text-accent-danger">
+        <p role="alert" className="text-[12px] font-medium text-accent-danger">
           {pickError ?? errorMessage}
         </p>
       )}

@@ -45,7 +45,7 @@ export function EventStripCard({
         layout="horizontal"
       >
         {/* Year badge */}
-        <span className="inline-block text-[11px] font-bold px-2 py-0.5 rounded-full tracking-wide mb-2 bg-accent-gold/10 text-accent-gold">
+        <span className="inline-block text-[12px] font-bold px-2 py-0.5 rounded-full tracking-wide mb-2 bg-accent-gold/10 text-accent-gold">
           {yearLabel}
         </span>
 
@@ -64,14 +64,14 @@ export function EventStripCard({
           {event.location ? (
             <div className="flex items-center gap-1">
               <MapPin className="w-3 h-3 shrink-0 text-content-subtle" />
-              <span className="text-[11px] text-content-subtle">
+              <span className="text-[12px] text-content-subtle">
                 {event.location}
               </span>
             </div>
           ) : (
             <div />
           )}
-          <div className="flex items-center gap-1 text-[11px] font-medium opacity-0 group-hover:opacity-100 transition-opacity text-accent-gold">
+          <div className="flex items-center gap-1 text-[12px] font-medium opacity-0 group-hover:opacity-100 transition-opacity text-accent-gold">
             Xem chi tiết <ChevronRight className="w-3 h-3" />
           </div>
         </div>

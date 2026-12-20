@@ -84,7 +84,7 @@ function StepIndicator({ step }: { step: 0 | 1 }) {
           >
             <span
               className={cn(
-                "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-[11px] tabular-nums",
+                "inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-sm border text-[12px] tabular-nums",
                 current ? "border-[var(--text-inverse)]" : "border-[var(--border-strong)]",
                 done && "border-[var(--status-success)] text-[var(--status-success)]",
               )}
@@ -335,7 +335,7 @@ export function CreateSchoolForm() {
                       );
                     })}
                   </div>
-                  <p className="text-[11px] text-content-muted">
+                  <p className="text-[12px] text-content-muted">
                     Quỹ token chung của trường cho năm học 01/09 – 31/05 ({formatNumber(ENTERPRISE_PACKAGE_TOKENS[form.packageType])} token); học sinh dùng chung quỹ theo hạn mức mỗi ngày.
                   </p>
                 </fieldset>

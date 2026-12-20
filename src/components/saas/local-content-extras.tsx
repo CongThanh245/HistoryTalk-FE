@@ -267,7 +267,7 @@ export function ContextQuizzesPanel({ contextId, canEdit }: { contextId: string;
                 </div>
                 <span
                   className={cn(
-                    "rounded-full border px-2.5 py-0.5 text-[11px] font-semibold",
+                    "rounded-full border px-2.5 py-0.5 text-[12px] font-semibold",
                     q.isPublished
                       ? "border-[var(--status-success-border)] bg-[var(--status-success-bg)] text-[var(--status-success)]"
                       : "border-[var(--border-strong)] text-[var(--text-secondary)]",

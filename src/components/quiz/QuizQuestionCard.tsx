@@ -73,11 +73,11 @@ export function QuizQuestionCard({
           <div className="min-w-0 flex-1">
             <div className="mb-1.5 flex flex-wrap items-center gap-2">
               {complete && (
-                <span className="text-[11px] font-bold tabular-nums text-[var(--jade)]">
+                <span className="text-[12px] font-bold tabular-nums text-[var(--jade)]">
                   Câu {index + 1}
                 </span>
               )}
-              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-content-muted">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[var(--bg-elevated)] px-2 py-0.5 text-[11px] font-bold uppercase tracking-[0.08em] text-content-muted">
                 <TypeIcon size={11} aria-hidden="true" />
                 {QUESTION_TYPE_LABELS[question.questionType]}
               </span>

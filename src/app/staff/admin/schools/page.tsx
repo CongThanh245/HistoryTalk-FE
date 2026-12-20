@@ -233,7 +233,7 @@ function SchoolsContent() {
                                 <span className="text-content-muted"> / {formatNumber(pool.total)}</span>
                               </p>
                               <TokenBar used={pool.allocated} quota={pool.total} className="h-1.5" />
-                              <p className="text-[11px] text-content-muted">Còn {formatNumber(pool.unallocated)}</p>
+                              <p className="text-[12px] text-content-muted">Còn {formatNumber(pool.unallocated)}</p>
                             </div>
                           </TableCell>
                           <TableCell className="hidden px-3 py-2.5 min-[1400px]:table-cell">
@@ -246,7 +246,7 @@ function SchoolsContent() {
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
                             <SchoolStatusPill status={s.status} />
-                            <p className="mt-1 whitespace-nowrap text-[11px] tabular-nums text-content-muted">Tạo {formatDateTime(s.createdAt)}</p>
+                            <p className="mt-1 whitespace-nowrap text-[12px] tabular-nums text-content-muted">Tạo {formatDateTime(s.createdAt)}</p>
                           </TableCell>
                         </TableRow>
                       );

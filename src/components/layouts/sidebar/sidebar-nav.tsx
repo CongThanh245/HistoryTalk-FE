@@ -31,7 +31,7 @@ function PendingBadge({ href, dot }: { href: string; dot: boolean }) {
   if (!count) return null;
   if (dot) return <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent-danger)]" aria-label={`${count} yêu cầu chờ duyệt`} />;
   return (
-    <span className="ml-auto rounded-full bg-[var(--accent-danger)] px-1.5 text-[11px] font-bold leading-[18px] text-white tabular-nums" title={`${count} yêu cầu chờ bạn duyệt`}>
+    <span className="ml-auto rounded-full bg-[var(--accent-danger)] px-1.5 text-[12px] font-bold leading-[18px] text-white tabular-nums" title={`${count} yêu cầu chờ bạn duyệt`}>
       {count > 99 ? "99+" : count}
     </span>
   );
@@ -258,7 +258,7 @@ export default function SidebarNav({
         <div key={section.title} className={cn(isExpanded ? "px-2.5" : "px-2")}>
           {isExpanded ? (
             <p
-              className="mb-1 flex items-center gap-2 px-2.5 text-[11px] font-semibold tracking-[0.06em] uppercase text-[var(--sidebar-section-label)]"
+              className="mb-1 flex items-center gap-2 px-2.5 text-[12px] font-semibold tracking-[0.06em] uppercase text-[var(--sidebar-section-label)]"
             >
               {section.brand && (
                 <Image src="/solo-logo.png" alt="" width={14} height={14} unoptimized className="h-3.5 w-3.5 shrink-0 object-contain" />

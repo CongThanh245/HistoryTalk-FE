@@ -172,7 +172,7 @@ export function ClassChecklist({
                   />
                   <span className="min-w-0">
                     <span className="font-semibold">{c.name}</span>
-                    {note && <span className="block text-[11px] leading-snug text-content-muted">{note(c)}</span>}
+                    {note && <span className="block text-[12px] leading-snug text-content-muted">{note(c)}</span>}
                   </span>
                 </label>
               );

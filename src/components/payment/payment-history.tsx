@@ -175,7 +175,7 @@ function HistoryRow({ item, index }: { item: PaymentHistoryItem; index: number }
         <p className="text-xl font-bold leading-none tabular-nums text-[var(--text-primary)]">
           {formatCurrency(item.amount)}
         </p>
-        <p className="mt-1 text-[11px] text-[var(--text-tertiary)]">
+        <p className="mt-1 text-[12px] text-[var(--text-tertiary)]">
           {/* Every tier lands here (Plus, Pro…), so describe the payment, not a fixed plan name. */}
           {paid ? "Đã thanh toán" : pending ? "Đang chờ xác nhận" : "Không phát sinh phí"}
         </p>

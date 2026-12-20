@@ -152,7 +152,7 @@ export function BackgroundSearchDialog({
                   <img referrerPolicy="no-referrer" src={img.thumb} alt={img.title} loading="lazy" className="aspect-video w-full bg-[var(--bg-deep)] object-cover" />
                   <span className="block px-2 py-1.5">
                     <span className="block truncate text-[12px] font-semibold text-content-heading">{img.title}</span>
-                    <span className="block truncate text-[11px] text-content-muted">
+                    <span className="block truncate text-[12px] text-content-muted">
                       {img.license}
                       {img.artist ? ` · ${img.artist}` : ""}
                     </span>

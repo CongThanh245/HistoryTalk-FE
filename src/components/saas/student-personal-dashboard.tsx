@@ -131,7 +131,7 @@ export function StudentPersonalDashboard() {
                     <span className={`block text-xl font-bold tabular-nums ${scoreClass(q.percentage)}`}>
                       {formatScore(q.percentage / 10)}/10
                     </span>
-                    <span className="block text-[11px] tabular-nums text-content-muted">
+                    <span className="block text-[12px] tabular-nums text-content-muted">
                       {Math.round(q.percentage)}%
                     </span>
                   </span>
