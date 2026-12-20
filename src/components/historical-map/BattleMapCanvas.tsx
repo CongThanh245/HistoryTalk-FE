@@ -575,7 +575,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
     </div>
     {showSymbols && legendEntries.length > 0 && <section className={styles.legendCard} data-open={legendOpen} data-map-legend aria-label="Chú giải">
       <header>
-        <h3>{legendTitle || "Chú giải"}</h3>
+        <h2>{legendTitle || "Chú giải"}</h2>
         <button type="button" onClick={() => setLegendOpen(o => !o)} aria-expanded={legendOpen} aria-label={legendOpen ? "Thu gọn chú giải" : "Mở chú giải"}>
           {legendOpen ? <ChevronUp size={15} /> : <ChevronDown size={15} />}
         </button>

@@ -783,7 +783,7 @@ async function drawVietnamBasemap(
   addMapLabel(L, layer, [9.82, 103.97], "Phú Quốc");
   addMapLabel(L, layer, [8.45, 106.6], "Côn Đảo");
   addMapLabel(L, layer, [13.5, 112.1], "Biển Đông", "sea");
-  addMapLabel(L, layer, [19.75, 107.95], "Vịnh Bắc Bộ", "sea");
+  addMapLabel(L, layer, [18.9, 107.4], "Vịnh Bắc Bộ", "sea");
   addMapLabel(L, layer, [10.6, 101.9], "Vịnh Thái Lan", "sea");
 
   // Neighbours, muted so Việt Nam stays the focus; names in Vietnamese (the basemap carries none).

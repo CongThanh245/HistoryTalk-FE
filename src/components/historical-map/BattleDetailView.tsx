@@ -298,7 +298,7 @@ export function BattleDetailView({
           <h1>{event.title}</h1>
           <p>
             <span className={styles.immersiveYearBadge}>{year}</span>
-            {event.location && <span>{event.location}</span>}
+            {event.location && <span className={styles.immersivePlace} title={event.location}>{event.location}</span>}
           </p>
         </div>
 

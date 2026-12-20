@@ -31,7 +31,7 @@
 .caption { position: absolute; left: 50%; bottom: 12px; z-index: 2; transform: translateX(-50%); max-width: calc(100% - 24px); padding: 6px 14px; border-radius: 999px; font-size: 12.5px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; background: rgb(15 12 10 / .82); animation: captionIn 320ms ease-out; }
 
 .scoreBadge { position: absolute; top: 12px; right: 12px; z-index: 2; display: grid; justify-items: center; gap: 1px; min-width: 104px; padding: 8px 14px 10px; border: 1px solid var(--text-primary); border-radius: 2px; background: var(--bg-surface); box-shadow: 3px 3px 0 rgb(0 0 0 / .2); animation: badgePop 460ms cubic-bezier(.34, 1.56, .64, 1); }
-.scoreBadge small { font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
+.scoreBadge small { font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--text-tertiary); }
 .scoreBadge strong { font-family: var(--font-title), system-ui, sans-serif; font-size: 30px; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 .scoreBadge b { font-size: 12px; color: var(--gold-on-light); }
 .scoreStars { display: flex; gap: 1px; color: var(--border-strong); }
@@ -41,7 +41,7 @@
 .ranks li { display: grid; justify-items: center; gap: 1px; padding: 7px 4px; border: 1px solid var(--border-default); border-radius: 2px; text-align: center; }
 .ranks li[data-current] { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
 .ranks b { font-size: 12px; }
-.ranks small { font-size: 10.5px; color: var(--text-tertiary); }
+.ranks small { font-size: 11px; color: var(--text-tertiary); }
 .rankStars { display: flex; align-items: center; min-height: 13px; color: var(--accent-gold); }
 .rankStars svg { fill: currentColor; }
 .rankDot { width: 6px; height: 6px; border-radius: 50%; background: var(--border-strong); }
