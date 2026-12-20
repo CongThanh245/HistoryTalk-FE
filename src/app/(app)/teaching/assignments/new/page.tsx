@@ -45,13 +45,17 @@ function NewAssignment() {
   if (isError) {
     return <ClassroomLoadError message={apiErrorMessage(error, "Vui lòng kiểm tra kết nối rồi thử lại.")} onRetry={() => void refetch()} />;
   }
+  const activeClasses = classes.filter((c) => !c.status || c.status === "ACTIVE");
   if (classes.length === 0) {
     return <EmptyState title="Chưa có lớp giảng dạy" description="Bạn cần được phân công lớp trước khi giao bài." />;
+  }
+  if (activeClasses.length === 0) {
+    return <EmptyState title="Chưa có lớp đang hoạt động" description="Chỉ có thể giao bài tập cho lớp đang hoạt động." />;
   }
   const rawSource = params.get("source");
   return (
     <AssignmentWizard
-      classes={classes}
+      classes={activeClasses}
       initialClassId={params.get("classId")}
       initialType={type}
       initialSource={rawSource === "mine" || rawSource === "school" || rawSource === "library" ? rawSource : null}

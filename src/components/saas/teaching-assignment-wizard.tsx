@@ -213,7 +213,10 @@ export function AssignmentWizard({
             value={classId}
             onValueChange={setClassId}
             placeholder="Chọn lớp"
-            options={classes.map((c) => ({ value: c.id, label: `Lớp ${c.className} · ${c.studentCount} học sinh` }))}
+            options={classes.map((c) => ({
+              value: c.id,
+              label: `Lớp ${c.className}${c.academicYear ? ` (${c.academicYear})` : ""} · ${c.studentCount} học sinh`,
+            }))}
             className="w-full sm:w-[320px]"
           />
         </Field>
