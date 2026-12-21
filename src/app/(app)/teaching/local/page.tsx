@@ -29,6 +29,7 @@ import { StaffImageHoverPreview } from "@/components/staff/staff-media-preview";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus, useMyApiClassrooms } from "@/features/saas/hooks-api";
 import { StaffFormSelect } from "@/components/staff/staff-form";
+import { academicYearLabel } from "@/components/saas/class-form-dialog";
 import { localYears, useLocalContentMutations, useTeacherLocalContent } from "@/features/saas/hooks-local-content";
 import { LOCAL_KIND_LABELS } from "@/features/saas/hooks-teaching";
 import { StoryCascadeNotice, useStoryCascadeGuard, useStoryUsages } from "@/components/saas/story-cascade-warning";
@@ -102,7 +103,7 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
   const isMine = (c: LocalItem) => !!c.createdBy && (c.createdBy.uid === myUid || (!!myUserName && c.createdBy.userName === myUserName));
   // Cung nguon lop voi trang soan (useMyApiClassrooms) de ten lop khop.
   const { classes } = useMyApiClassrooms("TEACHER");
-  const classNames = React.useMemo(() => new Map(classes.map((c) => [c.id, c.className])), [classes]);
+  const classNames = React.useMemo(() => classLabels(classes), [classes]);
   const [state, setState] = React.useState<LocalReviewState | typeof ALL_STATES>(ALL_STATES);
   const mine = items.filter(isMine);
   const others = items.filter((c) => !isMine(c));
@@ -523,7 +524,24 @@ function PublishToggle({ item, kind }: { item: LocalItem; kind: LocalKind }) {
  * Who sees the item, changed right from the list: the whole school, or the ticked classes. Replaces the "…" menu
  * (its "Chỉnh sửa" repeated the button next to it, and "Chia sẻ toàn trường" is the first choice here).
  */
-function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string; className: string }[] }) {
+type PickerClass = { id: string; className: string; academicYear?: number | null };
+
+/** Class names for the list; the school year is added to a name shared by classes of different years (10A1 of 2025 and 2026). */
+function classLabels(classes: PickerClass[]) {
+  const count = new Map<string, number>();
+  classes.forEach((c) => count.set(c.className, (count.get(c.className) ?? 0) + 1));
+  return new Map(
+    classes.map((c) => [c.id, (count.get(c.className) ?? 0) > 1 && c.academicYear != null ? `${c.className} (${academicYearLabel(c.academicYear)})` : c.className]),
+  );
+}
+
+function ClassPicker({ item, classes: allClasses }: { item: LocalItem; classes: PickerClass[] }) {
+  // Newest school year first, then by name, so this year's classes sit on top.
+  const classes = React.useMemo(
+    () => [...allClasses].sort((a, b) => (b.academicYear ?? 0) - (a.academicYear ?? 0) || a.className.localeCompare(b.className, "vi", { numeric: true })),
+    [allClasses],
+  );
+  const labels = React.useMemo(() => classLabels(classes), [classes]);
   const m = useLocalContentMutations();
   const update = item.type === "CONTEXT" ? m.updateContext : m.updateCharacter;
   const cascade = useStoryCascadeGuard();
@@ -533,7 +551,7 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
   const [wide, setWide] = React.useState(savedWide);
   const [ids, setIds] = React.useState<string[]>(savedIds);
 
-  const names = savedIds.map((id) => classes.find((c) => c.id === id)?.className).filter(Boolean);
+  const names = savedIds.map((id) => labels.get(id)).filter(Boolean);
   const label = savedWide ? "Toàn trường" : names.length ? names.join(", ") : savedIds.length ? "Riêng lớp" : "Chưa gán lớp";
 
   const onOpenChange = (next: boolean) => {
@@ -614,7 +632,8 @@ function ClassPicker({ item, classes }: { item: LocalItem; classes: { id: string
                 }}
                 onSelect={(e) => e.preventDefault()}
               >
-                Lớp {c.className}
+                <span className="flex-1">Lớp {c.className}</span>
+                {c.academicYear != null && <span className="text-xs tabular-nums text-content-muted">{academicYearLabel(c.academicYear)}</span>}
               </DropdownMenuCheckboxItem>
             ))
           )}
