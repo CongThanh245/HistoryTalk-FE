@@ -8,10 +8,6 @@ import { ArrowLeft, Check, Download, Loader2, Plus, Upload } from "lucide-react"
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
-import {
-  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
-  QuizTimeLimitInput,
-} from "@/components/quiz/quiz-time-limit-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffFormInput, StaffFormSelect } from "@/components/staff/staff-form";
 import { QuizQuestionEditor, toQuestionPayload, type QuizQuestion } from "@/components/staff/quiz-question-editor";
@@ -92,31 +88,22 @@ function Composer({
   const [contextId, setContextId] = React.useState(
     initialContextId && contexts.some((c) => c.value === initialContextId) ? initialContextId : contexts.length === 1 ? contexts[0].value : "",
   );
-  const [timeLimitSeconds, setTimeLimitSeconds] = React.useState<number | null>(
-    QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
-  );
   const [questions, setQuestions] = React.useState<QuizQuestion[]>([]);
   const [formOpen, setFormOpen] = React.useState(false);
   const [leaveOpen, setLeaveOpen] = React.useState(false);
   const [downloadingTemplate, setDownloadingTemplate] = React.useState(false);
 
   const back = returnTo ?? ROUTES.TEACHING.LOCAL;
-  const dirty =
-    !!title.trim() ||
-    questions.length > 0 ||
-    formOpen ||
-    timeLimitSeconds !== QUIZ_TIME_LIMIT_DEFAULT_SECONDS;
+  const dirty = !!title.trim() || questions.length > 0 || formOpen;
   const blocker = !title.trim()
     ? "Nhập tên bộ đề."
     : !contextId
       ? "Chọn sự kiện lịch sử của trường."
-      : timeLimitSeconds == null
-        ? "Chọn thời gian làm bài hợp lệ (1–180 phút)."
-        : formOpen
-          ? "Lưu hoặc hủy câu hỏi đang soạn trước."
-          : questions.length === 0
-            ? "Thêm ít nhất 1 câu hỏi."
-            : null;
+      : formOpen
+        ? "Lưu hoặc hủy câu hỏi đang soạn trước."
+        : questions.length === 0
+          ? "Thêm ít nhất 1 câu hỏi."
+          : null;
   const csvBlocker = !title.trim()
     ? "Nhập tên bộ đề trước khi chọn file CSV."
     : !contextId
@@ -180,7 +167,6 @@ function Composer({
         payload: {
           title: title.trim(),
           isPublished: true,
-          ...(timeLimitSeconds != null && timeLimitSeconds > 0 ? { timeLimitSeconds } : {}),
           questions: questions.map(toQuestionPayload),
         },
       },
@@ -212,13 +198,9 @@ function Composer({
             <StaffFormSelect value={contextId} onValueChange={setContextId} placeholder="Chọn sự kiện lịch sử" options={contexts} className="w-full" />
           </Field>
         </div>
-        <Field label="Thời gian làm bài" required htmlFor="nq-time-limit">
-          <QuizTimeLimitInput
-            id="nq-time-limit"
-            valueSeconds={timeLimitSeconds}
-            onChangeSeconds={setTimeLimitSeconds}
-          />
-        </Field>
+        <p className="text-xs text-content-muted">
+          Thời gian làm bài sẽ được thiết lập khi bạn giao bộ đề này cho lớp.
+        </p>
       </Panel>
 
       <Panel className="py-4 sm:py-4">
