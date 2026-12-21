@@ -169,7 +169,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const [hasDraft, setHasDraft] = useState(!!initialValue.imageUrl);
   const [tab, setTab] = useState<Tab>(start.imageUrl ? "symbols" : "image");
   // The link box is for pasting a web picture: an uploaded one (our storage) is not shown there as a raw URL.
-  const [imageUrlInput, setImageUrlInput] = useState(start.imageUrl.startsWith("data:") || isUploadedImage(start.imageUrl) ? "" : start.imageUrl);
   /** Selected symbols: one opens the inspector, several get the "move to phase" bar. */
   const [selection, setSelection] = useState<string[]>([]);
   const selectedId = selection.length === 1 ? selection[0] : null;
@@ -577,7 +576,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     try {
       const imageUrl = await battleMapImageService.upload(file);
       update({ imageUrl });
-      setImageUrlInput("");
       return imageUrl;
     } catch (err) {
       setError(getApiErrorMessage(err, "Không tải được ảnh lên. Vui lòng thử lại."));
@@ -619,12 +617,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     }
   };
   const busy = saving || uploading;
-
-  const applyImageUrl = () => {
-    const url = imageUrlInput.trim();
-    if (url && !/^https?:\/\//i.test(url) && !url.startsWith("/")) { setError("Dùng đường dẫn ảnh bắt đầu bằng https:// hoặc http://."); return; }
-    setError(""); update({ imageUrl: url });
-  };
 
   const drawnCount = value.symbols.filter(s => s.type !== "label" && s.type !== "step").length;
   return <section className={styles.editor} aria-label={practice ? pieces ? "Thử thách trí nhớ: đặt ký hiệu vào lược đồ trận đánh" : "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Thử thách trí nhớ mức khó: tự vẽ lại lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
@@ -764,7 +756,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               {value.imageUrl && <p className={styles.hint}>
                 {isUploadedImage(value.imageUrl) || value.imageUrl.startsWith("data:") ? "Đang dùng ảnh bạn đã tải lên." : "Đang dùng ảnh từ đường dẫn trên web."}
               </p>}
-              {/* Uploading is the usual way; a web link is the alternative, folded away until wanted. */}
               <label className={styles.upload}>
                 {uploading ? <Loader2 size={18} className="animate-spin" /> : <Upload size={18} />}
                 <span><strong>{uploading ? "Đang tải ảnh lên…" : value.imageUrl ? "Đổi ảnh (tải từ máy)" : "Tải ảnh từ máy"}</strong><small>PNG, JPG, WebP · tối đa 10 MB</small></span>
@@ -774,14 +765,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
                   void uploadImage(file);
                 }} />
               </label>
-              <details className={styles.field} open={!!imageUrlInput}>
-                <summary className="cursor-pointer text-xs font-semibold text-[var(--text-secondary)]">Hoặc dán đường dẫn ảnh trên web</summary>
-                <span className={cn(styles.inline, "mt-2")}>
-                  <input type="url" value={imageUrlInput} placeholder="https://…/luoc-do.jpg" aria-label="Đường dẫn ảnh" onChange={e => setImageUrlInput(e.target.value)}
-                    onKeyDown={e => { if (e.key === "Enter") { e.preventDefault(); applyImageUrl(); } }} />
-                  <button type="button" onClick={applyImageUrl} disabled={!imageUrlInput.trim()}>Áp dụng</button>
-                </span>
-              </details>
               <label className={styles.field}>Nguồn ảnh (ghi công)
                 <input value={value.imageSource} maxLength={500} onChange={e => update({ imageSource: e.target.value })} placeholder="Ví dụ: Bảo tàng Lịch sử Quốc gia" />
               </label>
