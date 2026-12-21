@@ -132,6 +132,10 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     <div className={styles.layout}>
       <aside className={styles.summary}>
         <p className={styles.percent}>{formatPercent(score.percent)}%</p>
+        {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
+        {!assignmentMeta && <p className={styles.formula}>
+          {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu
+        </p>}
         <p className={styles.rankTitle}>{rank.title}</p>
         <p className={styles.rankMessage}>
           {nextAt !== null
@@ -171,7 +175,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <b>{s.value}</b>
             </li>)}
           </ul>
-          <p className={styles.note}>Màu trên lược đồ theo bảng này, không phải màu của hai phe.{placing && score.missedIds.length > 0 && " Màu tím là vị trí đúng của ký hiệu đặt sai hoặc chưa đặt."}</p>
+          <p className={styles.note}>Ký hiệu trên lược đồ tô theo màu của bảng này.</p>
         </div>
 
         {hints.length > 0 && <div className={styles.block}>
@@ -182,29 +186,25 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <b>{h.count}</b>
             </li>)}
           </ul>
-          {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu màu tím trên lược đồ."}</p>}
+          {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", màu tím trên lược đồ là vị trí đúng của chúng."}</p>}
         </div>}
 
         {assignmentMeta ? <p className={styles.note}>
           Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm.
-        </p> : <div className={styles.block}>
-          {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
-          <h2>Cách tính điểm</h2>
-          <p className={styles.formula}>
-            {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu = <b>{formatPercent(score.percent)}%</b>
-          </p>
+        </p> : <details className={styles.rulesBox}>
+          <summary>Cách tính điểm</summary>
           <ul className={styles.rules}>
-            <li>Mỗi ký hiệu của lược đồ gốc có điểm bằng nhau.</li>
+            <li>Điểm = số ký hiệu đúng ÷ số ký hiệu của lược đồ gốc. Mỗi ký hiệu điểm bằng nhau.</li>
             <li>
-              Một ký hiệu là <b>đúng</b> khi {placing ? "đặt" : "cùng loại, cùng phe và vẽ"} cách vị trí gốc không quá khoảng {CORRECT_GAP}% bề rộng
-              lược đồ (cỡ một ký hiệu). Mũi tên và đường phải bám theo đường gốc và đúng chiều.
+              <b>Đúng</b>: {placing ? "đặt" : "cùng loại, cùng phe, vẽ"} cách vị trí gốc không quá khoảng {CORRECT_GAP}% bề rộng lược đồ.
+              Mũi tên phải đúng chiều.
             </li>
             {placing
-              ? <li>Các ký hiệu cùng loại, cùng phe đổi chỗ cho nhau được: thành lũy nào vào chỗ của thành lũy nào cũng tính.</li>
-              : answer.phases?.length ? <li>Đúng nhưng vẽ ở giai đoạn khác được nửa điểm.</li> : null}
-            <li>{placing ? "Gần đúng, sai chỗ và chưa đặt" : "Gần đúng, thiếu và vẽ thừa"} không được điểm{placing ? "" : ", nhưng vẽ thừa cũng không bị trừ"}.{!placing && " Chữ và số thứ tự không chấm."}</li>
+              ? <li>Ký hiệu cùng loại, cùng phe đổi chỗ cho nhau vẫn tính.</li>
+              : answer.phases?.length ? <li>Đúng nhưng ở giai đoạn khác: nửa điểm.</li> : null}
+            <li>{placing ? "Gần đúng, sai chỗ, chưa đặt" : "Gần đúng, thiếu, thừa"}: 0 điểm{placing ? "" : " (thừa không bị trừ)"}.</li>
           </ul>
-        </div>}
+        </details>}
       </aside>
 
       <div className={styles.canvasWrap}>

@@ -54,6 +54,8 @@
 }
 
 /* "Cách tính điểm": this try's sum, then the rules. */
-.formula { margin: 0 0 8px; padding: 6px 8px; border: 1px dashed var(--border-strong); font-size: 13px; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
-.formula b { color: var(--text-primary); }
+.formula { margin: 2px 0 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--text-secondary); }
+.rulesBox { margin-top: 24px; }
+.rulesBox summary { cursor: pointer; font-size: 14px; font-weight: 700; }
+.rulesBox .rules { margin-top: 8px; }
 .rules { margin: 0; padding-left: 18px; list-style: disc; display: grid; gap: 4px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
