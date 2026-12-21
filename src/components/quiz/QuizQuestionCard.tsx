@@ -167,10 +167,13 @@ function MultipleChoiceInput({
         return (
           <button
             key={option.id}
-            onClick={() =>
-              !revealed &&
-              onAnswer(question.questionId, { selectedOptionIds: [option.id] })
-            }
+            onClick={() => {
+              if (revealed) return;
+              const next = selected
+                ? selectedIds.filter((id) => id !== option.id)
+                : [...selectedIds, option.id];
+              onAnswer(question.questionId, { selectedOptionIds: next });
+            }}
             disabled={revealed}
             aria-pressed={selected}
             className={cn(
