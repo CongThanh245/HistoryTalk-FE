@@ -9,7 +9,7 @@ import type { MapOverlay } from "./map-overlay.types";
  * Full-page battle map whose screen lives in the URL, so reload, shared links and
  * browser Back/Forward land on the same place:
  * `?battle=<contextId>` (selected) · `&view=detail` (battle page) · `&view=edit` (lược đồ editor) ·
- * `&view=practice` (Thử thách trí nhớ) · `&view=sketch` (Tự vẽ, ungraded).
+ * `&view=practice` (Thử thách trí nhớ, mức dễ) · `&view=sketch` (mức khó).
  */
 export function UrlSyncedHistoricalMap({ onClose, overlay }: { onClose: () => void; overlay?: MapOverlay }) {
   const router = useRouter();

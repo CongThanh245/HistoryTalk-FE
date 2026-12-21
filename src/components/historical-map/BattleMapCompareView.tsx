@@ -25,7 +25,7 @@ export interface BattleMapAssignmentMeta {
 }
 
 /** "Kết quả so sánh": score and rank, progress against earlier tries, what is missing, and the maps side by side. */
-export function BattleMapCompareView({ title, answer, attempt, score, progress, assignmentMeta, onSubmitFinal, onContinue, onRestart, onClose }: {
+export function BattleMapCompareView({ title, answer, attempt, score, progress, drawn = false, assignmentMeta, onSubmitFinal, onContinue, onRestart, onClose }: {
   /** Event title. */
   title: string;
   answer: BattleMap;
@@ -33,6 +33,8 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   score: BattleMapScore;
   /** This browser's record before and after this comparison. */
   progress?: { previous: PracticeRecord | null; record: PracticeRecord };
+  /** The learner drew every symbol from scratch (hard level) instead of placing given ones. */
+  drawn?: boolean;
   /** Assignment mode metadata: compare penalty + read-only review mode. */
   assignmentMeta?: BattleMapAssignmentMeta;
   /** Final submit callback when preview-comparing inside an assignment. */
@@ -55,8 +57,8 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
    */
   const hideAnswer = !!assignmentMeta && !assignmentMeta.reviewMode;
   const showAnswer = !hideAnswer && (pinned || holding);
-  /** The challenge gives every symbol, so nothing is missing or extra: a symbol is in place, misplaced or not placed. */
-  const placing = !assignmentMeta;
+  /** The easy level gives every symbol, so nothing is missing or extra: a symbol is in place, misplaced or not placed. */
+  const placing = !assignmentMeta && !drawn;
   const compareMap = useMemo(() => {
     const built = buildCompareMap(answer, attempt, score);
     const full = placing ? { ...built, factions: built.factions.map(f =>

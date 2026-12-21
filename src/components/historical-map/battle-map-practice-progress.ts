@@ -1,7 +1,7 @@
 import type { BattleMapScore } from "./battle-map-scoring";
 import { SYMBOL_LABELS, type BattleMap } from "./battle-map.types";
 
-/** Results of "Tự vẽ lược đồ" kept in this browser only, per user and battle. */
+/** Results of "Thử thách trí nhớ" kept in this browser only, per user, battle and level. */
 export interface PracticeRecord {
   /** Best percent so far. */
   best: number;
