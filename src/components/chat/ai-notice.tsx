@@ -138,7 +138,10 @@ export function AiFirstChatNotice({
   );
 }
 
-/** Per-answer report button; it stays as "Đã báo lỗi" once the answer has been reported. */
+/**
+ * Per-answer report button; it shows "Đã báo lỗi" for the rest of the visit once the answer has been reported.
+ * The server lets the answer be reported again after that report is closed, since a fix may not have worked.
+ */
 export function ReportAnswerButton({
   messageId,
   characterName,
@@ -240,7 +243,8 @@ export function ReportMessageDialog({
           if (apiErrorStatus(err) === 409) {
             onReported?.();
             close(false);
-            toast.info("Bạn đã báo lỗi câu trả lời này rồi.");
+            // Only an open report blocks a new one; once it is closed the answer can be reported again
+            toast.info(apiErrorMessage(err, "Báo lỗi trước của bạn cho câu trả lời này vẫn đang chờ xử lý."));
             return;
           }
           toast.error(apiErrorMessage(err, "Không gửi được báo lỗi. Vui lòng thử lại."));
