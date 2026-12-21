@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import { documentError } from "@/lib/utils/content-validation";
-import { FileText, File, Plus, X, Upload, Eye, RotateCcw, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
+import { ArrowLeft, FileText, File, Plus, X, Upload, Eye, RotateCcw, Columns2, Globe, Search, Image as ImageIcon } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
@@ -106,6 +106,9 @@ export function NewDocumentPanel({
   const [wikiLoading, setWikiLoading] = React.useState<"search" | "article" | null>(null);
   const [wikiError, setWikiError] = React.useState<string | null>(null);
   const wikiAbortRef = React.useRef<AbortController | null>(null);
+  /** Set while the editor holds a picked Wikipedia article: lets "Chọn bài khác" go back to the kept results and
+   *  undo the title the article filled in (only if staff have not changed it since). */
+  const [wikiPicked, setWikiPicked] = React.useState<{ titleBefore: string; titleAfter: string } | null>(null);
 
   // Deferred mode: keep the page's draft in step with the panel. The callback goes through a ref because pages
   // pass a new function every render, and reporting back re-renders them.
@@ -187,9 +190,13 @@ export function NewDocumentPanel({
     setWikiError(null);
     try {
       const article = await fetchWikipediaArticle(articleTitle, controller.signal);
-      setTitle((current) => current.trim() || article.title);
+      const titleAfter = title.trim() || article.title;
+      setWikiPicked({ titleBefore: title, titleAfter });
+      setTitle(titleAfter);
       setContent(article.content);
-      resetWiki();
+      // Keep the results (and query) so "Chọn bài khác" returns to them without searching again.
+      setWikiLoading(null);
+      setWikiError(null);
       setStep("text");
     } catch (e) {
       if (!controller.signal.aborted) {
@@ -206,8 +213,16 @@ export function NewDocumentPanel({
     if (query) void runWikiSearch(query);
   };
 
+  const backToWikiResults = () => {
+    if (wikiPicked && title === wikiPicked.titleAfter) setTitle(wikiPicked.titleBefore);
+    setContent("");
+    setWikiPicked(null);
+    setStep("wiki");
+  };
+
   const reset = () => {
     resetWiki();
+    setWikiPicked(null);
     setPickError(null);
     setStep("closed");
     setTitle("");
@@ -405,9 +420,17 @@ export function NewDocumentPanel({
             </>
           )}
         </p>
-        <Button type="button" size="icon-sm" variant="ghost" onClick={reset} disabled={isBusy} title="Hủy">
-          <X className="h-3.5 w-3.5" />
-        </Button>
+        <div className="flex items-center gap-1">
+          {step === "text" && wikiPicked && (
+            <Button type="button" size="sm" variant="ghost" onClick={backToWikiResults} disabled={isBusy}>
+              <ArrowLeft className="mr-1.5 h-3.5 w-3.5" />
+              Chọn bài khác
+            </Button>
+          )}
+          <Button type="button" size="icon-sm" variant="ghost" onClick={reset} disabled={isBusy} title="Hủy">
+            <X className="h-3.5 w-3.5" />
+          </Button>
+        </div>
       </div>
 
       {(step === "text" || pdfPhase === "review") && (
