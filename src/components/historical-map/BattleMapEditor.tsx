@@ -12,7 +12,7 @@ import { restorePieces } from "./battle-map-practice";
 import { BattlePreview } from "./BattlePreview";
 import { BattlePlanAiDialog, type BattlePlanAiStatus } from "./BattlePlanAiDialog";
 import {
-  autoEffect, defaultLineWeight, defaultSymbolSize, isBattleMap, isLineSymbol, isNoteSymbol, isSymbolInYear, moveSymbol, PHASE_NARRATION_MAX, SYMBOL_EFFECTS, SYMBOL_GROUPS, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, withPoints,
+  autoEffect, defaultLineWeight, defaultSymbolSize, emptyBattleMap, isBattleMap, isLineSymbol, isNoteSymbol, isSymbolInYear, moveSymbol, PHASE_NARRATION_MAX, SYMBOL_EFFECTS, SYMBOL_GROUPS, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, withPoints,
   type BattleMap, type BattlePhase, type BattleSymbol, type BattleSymbolType, type MapPoint, type SymbolEffect,
 } from "./battle-map.types";
 import { LINE_WEIGHT_MAX, LINE_WEIGHT_MIN } from "./battle-path";
@@ -87,7 +87,7 @@ export interface BattleMapAssignmentCompareConfig {
   onCompare: (map: BattleMap) => Promise<void>;
 }
 
-export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, practicePieces, aiContextId, assignmentCompare, year }: {
+export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose, legacyNarration = "", draftId, mode = "author", practiceTarget, practiceSteps, practicePieces, aiContextId, assignmentCompare, year }: {
   initialValue: BattleMap; title: string; onClose: () => void;
   /** Year of the battle: forces that did not exist yet are not offered. */
   year?: number;
@@ -95,6 +95,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   draftId?: string;
   /** Publishes the map to the server; rejects when the save failed. In practice and sketch mode: compares or submits the drawing. */
   onSave: (map: BattleMap) => Promise<void>;
+  /** Removes the map from the server: runs when an author saves after "Xóa hết". Omit to not allow saving an empty map. */
+  onDelete?: () => Promise<void>;
   /** Narration from before phases existed (map pin description). Read-only: only seeds the first split. */
   legacyNarration?: string;
   /**
@@ -231,7 +233,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const activeFaction = value.factions.find(f => f.id === factionId);
   const mapDirty = JSON.stringify(value) !== saved;
   const dirty = mapDirty;
-  const canSave = learner ? value.symbols.length > 0 : dirty && !!value.imageUrl.trim();
+  /** Nothing left on the sheet (after "Xóa hết"): saving it deletes the stored map. */
+  const blank = !value.imageUrl.trim() && !value.symbols.length && !phases.length;
+  const canSave = learner ? value.symbols.length > 0 : dirty && (!!value.imageUrl.trim() || (blank && hasDraft && !!onDelete));
   const canDraw = value.mode === "custom" && !!value.imageUrl && !!activeFaction;
 
   const update = (patch: Partial<BattleMap>) => setValue(v => ({ ...v, ...patch }));
@@ -240,6 +244,22 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const removeSymbols = (ids: string[]) => {
     update({ symbols: value.symbols.filter(s => !ids.includes(s.id)) });
     setSelection(sel => sel.filter(id => !ids.includes(id)));
+  };
+  /** Author's "Xóa hết": back to a new sheet, one undo step. The server keeps its map until "Lưu". */
+  const clearAll = async () => {
+    if (!(await confirm({
+      title: "Xóa hết lược đồ?",
+      description: "Ảnh nền, phe, ký hiệu và giai đoạn trên màn hình sẽ được dọn sạch để soạn lại từ đầu. Bản đang lưu chỉ thay đổi khi bạn bấm Lưu; bấm nhầm thì Hoàn tác (Ctrl+Z). Nếu lược đồ đã dùng để giao bài, học sinh xem lại bài cũ sẽ được đối chiếu với lược đồ mới.",
+      confirmLabel: "Xóa hết",
+      variant: "danger",
+    }))) return;
+    const fresh = withDefaultFactions(emptyBattleMap());
+    // The new sides take over the old ids, so the picked side stays valid through undo and redo.
+    const factions = fresh.factions.map((f, i) => ({ ...f, id: value.factions[i]?.id ?? f.id }));
+    setValue(() => ({ ...fresh, factions }));
+    pickTool(null); setSelection([]); setPhaseId(null); setFactionId(factions[0].id);
+    setDrawingFrame(false); setSorting(false); setQuickLabel(null); setAiNotice(""); setError("");
+    setTab("image");
   };
   const removeSymbol = (id: string) => removeSymbols(selection.length > 1 && selection.includes(id) ? selection : [id]);
   const selectSymbol = (id: string | null, additive = false) => {
@@ -591,6 +611,26 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       try { await onSave(value); return true; }
       catch (err) { setError(getApiErrorMessage(err, "Không so sánh được lược đồ. Hãy thử lại.")); return false; }
     }
+    if (blank) {
+      if (!onDelete || !(await confirm({
+        title: "Xóa lược đồ đã lưu?",
+        description: "Lược đồ đang trống. Lưu lại sẽ xóa lược đồ của trận này, người học không còn thấy diễn biến. Sự kiện, nhân vật và ghim trên bản đồ vẫn giữ nguyên.",
+        confirmLabel: "Xóa lược đồ",
+        variant: "danger",
+      }))) return false;
+      setSaving(true);
+      setError("");
+      try {
+        await onDelete();
+        setSaved(JSON.stringify(value)); setHasDraft(false);
+        return true;
+      } catch (err) {
+        setError(getApiErrorMessage(err, "Không xóa được lược đồ. Hãy thử lại."));
+        return false;
+      } finally {
+        setSaving(false);
+      }
+    }
     if (value.factions.some(f => !f.name.trim())) { setTab("factions"); setError("Điền tên cho tất cả các phe trước khi lưu."); return false; }
     setSaving(true);
     setError("");
@@ -657,6 +697,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         disabled={!value.symbols.length && !(sketch && phases.length)}
         aria-label={pieces ? "Lấy hết ký hiệu ra" : "Xóa hết ký hiệu"} title={pieces ? "Đưa mọi ký hiệu về danh sách (Ctrl+Z để lấy lại)" : sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>{pieces ? "Đặt lại" : "Xóa hết"}</span></button>}
       {!learner && <>
+        <button type="button" onClick={() => void clearAll()} disabled={blank || busy} aria-label="Xóa hết lược đồ"
+          title="Xóa hết ảnh nền, phe, ký hiệu và giai đoạn để soạn lại (Ctrl+Z để lấy lại)"><Trash2 size={16} /><span>Xóa hết</span></button>
         <button type="button" onClick={() => setTour("full")} aria-label="Xem hướng dẫn" title="Xem hướng dẫn"><CircleHelp size={16} /></button>
         {canUseAi && (aiStatus && !aiOpen
           ? <button type="button" onClick={() => { pickTool(null); setSelection([]); setAiOpen(true); }}

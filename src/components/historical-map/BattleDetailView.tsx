@@ -29,7 +29,7 @@ import { splitAssistantContent } from "@/lib/utils/helpers";
 import { isTokenExhaustionError, schoolErrorCode } from "@/lib/utils/api-error";
 import { cn } from "@/lib/utils/cn";
 import { queryKeys } from "@/shared/query-key";
-import { useUpdateEvent } from "@/features/events/hooks";
+import { useDeleteEventBattleMap, useUpdateEvent } from "@/features/events/hooks";
 import type { GetMessagesResponse } from "@/services/chat.service";
 import type { Character } from "@/services/character.service";
 import type { HistoricalEvent } from "@/services/event.service";
@@ -68,6 +68,7 @@ export function BattleDetailView({
   previewAsLearner = false,
   canEdit,
   onSaveBattleMap,
+  onDeleteBattleMap,
 }: {
   event: HistoricalEvent;
   pin: MapPin | null;
@@ -92,6 +93,8 @@ export function BattleDetailView({
   canEdit?: boolean;
   /** Saves the battle map elsewhere (e.g. a school's local context) instead of the event API. */
   onSaveBattleMap?: (map: BattleMap) => Promise<BattleMap | null | undefined>;
+  /** With `onSaveBattleMap`: removes the battle map there. Omitted = it cannot be removed. */
+  onDeleteBattleMap?: () => Promise<void>;
 }) {
   const [chatOpen, setChatOpen] = useState(!!initialCharacterId);
   const [chatMounted, setChatMounted] = useState(!!initialCharacterId);
@@ -104,6 +107,8 @@ export function BattleDetailView({
   const isAdmin = (canEdit ?? user?.role === "CONTENT_ADMIN") && !previewAsLearner;
   const editingMap = editing && isAdmin;
   const updateEvent = useUpdateEvent();
+  const deleteEventMap = useDeleteEventBattleMap();
+  const deleteMap = onSaveBattleMap ? onDeleteBattleMap : async () => { await deleteEventMap.mutateAsync(event.id); };
   // Before the server stored lược đồ, the editor kept drafts in localStorage; offer one only while the server has none.
   const legacyDraftKey = `historytalk:battle-map:v1:${user?.uid ?? "anonymous"}:${event.id}`;
   const [legacyDraft] = useState<BattleMap | null>(() => {
@@ -313,6 +318,13 @@ export function BattleDetailView({
       try { localStorage.removeItem(legacyDraftKey); } catch { /* storage unavailable */ }
       toast.success("Đã lưu lược đồ trận đánh");
     }}
+    onDelete={deleteMap && (async () => {
+      await deleteMap();
+      // Shown until the refetched event list catches up, instead of the map just removed.
+      setSavedMap(emptyBattleMap());
+      try { localStorage.removeItem(legacyDraftKey); } catch { /* storage unavailable */ }
+      toast.success("Đã xóa lược đồ trận đánh");
+    })}
   />, document.body);
 
   return createPortal(

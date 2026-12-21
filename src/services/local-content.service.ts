@@ -254,6 +254,11 @@ export const localContentService = {
     const res = await axiosClient.put(`/teacher/local-contents/contexts/${id}`, payload);
     return res.data.data;
   },
+  /** Removes the context's battle map, author only; refused while an uncancelled map assignment uses it. */
+  deleteBattleMap: async (id: string): Promise<LocalItem> => {
+    const res = await axiosClient.delete(`/teacher/local-contents/contexts/${id}/battle-map`);
+    return res.data.data;
+  },
   createCharacter: async (payload: LocalCharacterPayload): Promise<LocalItem> => {
     const res = await axiosClient.post("/teacher/local-contents/characters", payload);
     return res.data.data;

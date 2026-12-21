@@ -130,6 +130,18 @@ export function useUpdateEvent() {
   });
 }
 
+/** Removes an event's battle map. The editor shows the error itself, so no toast here. */
+export function useDeleteEventBattleMap() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => eventService.deleteBattleMap(id),
+    onSuccess: (updatedEvent) => {
+      qc.setQueryData(queryKeys.events.detail(updatedEvent.id), updatedEvent);
+      qc.invalidateQueries({ queryKey: ["events", "list"] });
+    },
+  });
+}
+
 export function useDeleteEvent() {
   const qc = useQueryClient();
   return useMutation({

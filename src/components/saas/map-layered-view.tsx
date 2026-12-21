@@ -425,11 +425,18 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
       characterLinkHref: (id: string) => ROUTES.TEACHING.LOCAL_EDIT(id, "CONTEXT"),
       events: local.battles.map((c) => toBattleEvent(c, myUid, classNames)),
       canEdit: teacherEditableRole,
+      // Colleagues' school-wide events are read-only: only their author places pins and saves the battle map.
+      canEditEvent: (eventId: string) => Boolean(myUid) && local.battles.find((c) => c.id === eventId)?.createdBy?.uid === myUid,
       saveBattleMap: async (eventId: string, map: BattleMap) => {
         const saved = await localContentService.updateContext(eventId, { battleMap: map });
         qc.invalidateQueries({ queryKey: ["local-content", "teacher"] });
         qc.setQueryData(localKeys.item("CONTEXT", eventId), saved);
         return saved.battleMap ?? map;
+      },
+      deleteBattleMap: async (eventId: string) => {
+        const saved = await localContentService.deleteBattleMap(eventId);
+        qc.invalidateQueries({ queryKey: ["local-content", "teacher"] });
+        qc.setQueryData(localKeys.item("CONTEXT", eventId), saved);
       },
     }),
     headerSlot,

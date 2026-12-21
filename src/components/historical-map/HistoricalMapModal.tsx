@@ -137,6 +137,12 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
     else setLocalRoute(next);
   };
   const contextId = route.battle;
+  /** `isAdmin` is about the page; one event of it can still be read-only (a colleague's, on the Kho tư liệu map). */
+  const canEditEvent = (id: string | null) => isAdmin && (!id || (overlay?.canEditEvent?.(id) ?? true));
+  const canEditActive = canEditEvent(contextId);
+  // Teachers share their school's events but only delete the pins they placed themselves (the backend answers 403).
+  const canDeletePin = (pin: BattlePin) =>
+    isAdmin && pin.pinOwnerType === "ADMIN" && (user?.role !== "TEACHER" || pin.createdBy === user.uid);
   const [selectedPin, setSelectedPin] = useState<BattlePin | null>(null);
   const [panelDismissed, setPanelDismissed] = useState(!route.battle);
   const [draftCoordinates, setDraftCoordinates] = useState<Coordinates | null>(null);
@@ -197,8 +203,8 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   // One pin per battle: the country map only says roughly where it was fought; the course of the battle lives in
   // its battle map. Further places pinned earlier are ignored (left in the data, never shown).
   const places = useMemo(() => battlePlaces(pins).slice(0, 1), [pins]);
-  // Places pinned before that rule: hidden, but an author can still clear them out.
-  const extraPlaces = useMemo(() => battlePlaces(pins).slice(1), [pins]);
+  // Places pinned before that rule: hidden, but whoever may delete them can still clear them out.
+  const extraPlaces = battlePlaces(pins).slice(1).filter(canDeletePin);
   const [clearingExtra, setClearingExtra] = useState(false);
   const clearExtraPlaces = async () => {
     setClearingExtra(true);
@@ -323,7 +329,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
       owner: event.owner ?? null,
     };
   });
-  const canDeleteSelected = Boolean(focusedPin && isAdmin && focusedPin.pinOwnerType === "ADMIN");
+  const canDeleteSelected = Boolean(focusedPin && canDeletePin(focusedPin));
   const overlayPlacing = Boolean(overlay?.placing) && !isAdding && !notePlacing;
   const overlayFocusKey = overlay?.focus?.key;
   const mapFocus = noteFocus && noteFocus.overlayKey === overlayFocusKey ? noteFocus : overlay?.focus ?? null;
@@ -388,7 +394,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
 
   /** Places a new place of the battle, or moves `pin` (one of its places). */
   const startAdding = (pin: BattlePin | null = null) => {
-    if (!isAdmin || !activeContextId) return;
+    if (!canEditActive || !activeContextId) return;
     setPanelDismissed(false);
     setSelectedPin(null);
     // Moving a place starts from where it is: the panel shows its coordinates (not "Tìm địa danh…" as if there
@@ -518,8 +524,9 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
         onBack={() => navigate({ battle: activeEvent.id, view: "map" }, "back")}
         onClose={() => { navigate({ battle: activeEvent.id, view: "map" }, "back"); setSelectedPin(null); }}
         previewAsLearner={overlay?.previewAsLearner}
-        canEdit={overlay?.canEdit}
+        canEdit={overlay?.canEdit && canEditActive}
         onSaveBattleMap={overlay?.saveBattleMap ? (map) => overlay.saveBattleMap!(activeEvent.id, map) : undefined}
+        onDeleteBattleMap={overlay?.deleteBattleMap ? () => overlay.deleteBattleMap!(activeEvent.id) : undefined}
       />
     );
   }
@@ -564,7 +571,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
             </label>
           )}
 
-          {isAdmin && !overlay?.hideBattlePicker && !mainPin && (
+          {canEditActive && !overlay?.hideBattlePicker && !mainPin && (
             <button
               type="button"
               onClick={() => startAdding()}
@@ -677,7 +684,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
             // Admin picking a battle that has no pin yet goes straight to placing it (no extra "Ghim vị trí" click).
             selectBattle: (id) => {
               chooseContext(id);
-              if (isAdmin && id && !overviewQueriesLoading && !pinnedEventIds.has(id)) setIsAdding(true);
+              if (id && canEditEvent(id) && !overviewQueriesLoading && !pinnedEventIds.has(id)) setIsAdding(true);
             },
             canTakeNotes,
             studyNotes: allStudyNotes,
@@ -743,7 +750,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
             <div className="absolute bottom-4 left-1/2 z-[500] flex w-max max-w-[calc(100%-32px)] -translate-x-1/2 items-center gap-3 rounded-sm border border-border-card bg-bg-surface py-2 pl-3 pr-2 text-sm shadow-[var(--shadow-soft)] backdrop-blur">
               <MapPin className="shrink-0 text-[var(--accent-gold)]" size={18} aria-hidden="true" />
               <span className="font-semibold">Chưa có vị trí trên bản đồ</span>
-              {isAdmin && (
+              {canEditActive && (
                 <button type="button" onClick={() => startAdding()} className="btn-ink h-8 min-h-0 px-3 text-xs">
                   <LocateFixed size={14} /> Ghim vị trí
                 </button>
@@ -779,7 +786,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 pin={focusedPin}
                 characters={characters}
                 charactersLoading={charactersLoading}
-                isAdmin={isAdmin}
+                isAdmin={canEditActive}
                 canDelete={canDeleteSelected}
                 isDeleting={deletePin.isPending}
                 onDelete={handleDelete}
@@ -790,7 +797,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 onOpenCharacter={(id) => openScreen("detail", id)}
                 characterLinkHref={activeEvent && overlay?.characterLinkHref ? overlay.characterLinkHref(activeEvent.id) : undefined}
                 extraSlot={
-                  isAdmin && extraPlaces.length > 0 ? (
+                  extraPlaces.length > 0 ? (
                     <div className="flex items-start gap-2 rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-2.5 text-[12px] text-[var(--text-secondary)]">
                       <AlertCircle size={14} className="mt-0.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
                       <div className="min-w-0 flex-1">
@@ -1091,6 +1098,7 @@ function BattleContextPanel({
                     type="button"
                     onClick={() => void onDelete()}
                     disabled={!canDelete || isDeleting}
+                    title={canDelete ? undefined : "Chỉ người tạo ghim mới xóa được"}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--accent-danger)] text-xs font-bold text-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-45"
                   >
                     {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} Xóa ghim
@@ -1104,14 +1112,27 @@ function BattleContextPanel({
             </div>
           </>
         ) : (
-          <button
-            type="button"
-            onClick={onOpenDetail}
-            disabled={!event}
-            className="btn-crimson h-11 min-h-0 w-full px-3 text-xs disabled:opacity-45"
-          >
-            <BookOpen size={17} /> Khám phá trận đánh <ArrowUpRight size={16} />
-          </button>
+          <>
+            <button
+              type="button"
+              onClick={onOpenDetail}
+              disabled={!event}
+              className="btn-crimson h-11 min-h-0 w-full px-3 text-xs disabled:opacity-45"
+            >
+              <BookOpen size={17} /> Khám phá trận đánh <ArrowUpRight size={16} />
+            </button>
+            {/* A pin the teacher once placed on a colleague's event: only they can still remove it. */}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => void onDelete()}
+                disabled={isDeleting}
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-sm border border-[var(--accent-danger)] text-xs font-bold text-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-45"
+              >
+                {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} Xóa ghim của tôi
+              </button>
+            )}
+          </>
         )}
       </div>
     </div>
