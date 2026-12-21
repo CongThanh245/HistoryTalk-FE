@@ -605,6 +605,11 @@ export default function AdminDashboardPage() {
                     {!!revenue.summary.b2bApprovedContractValue && <> · Hợp đồng B2B: <strong>{formatVND(revenue.summary.b2bApprovedContractValue)}</strong></>}
                   </span>
                 )}
+                {revenue?.summary.estimatedAiCostVnd != null && (
+                  <span>
+                    Chi phí AI ước tính: <strong className="text-[var(--content-heading)]">{formatVND(revenue.summary.estimatedAiCostVnd)}</strong>
+                  </span>
+                )}
               </span>
             }
           />
@@ -932,6 +937,9 @@ export default function AdminDashboardPage() {
                       <StatRow label={isSchoolFiltered ? "Tổng tài khoản của trường" : "Tổng tài khoản B2B"} value={b2bRoleTotal} highlight />
                       <StatRow label="Doanh thu nạp token" value={formatVND(revenue?.summary.totalRevenue ?? 0)} />
                       <StatRow label="Giá trị đơn trung bình" value={formatVND(revenue?.summary.averageOrderValue ?? 0)} />
+                      {revenue?.summary.estimatedAiCostVnd != null && (
+                        <StatRow label="Chi phí AI ước tính" value={formatVND(revenue.summary.estimatedAiCostVnd)} />
+                      )}
                     </div>
                   </>
                 )}

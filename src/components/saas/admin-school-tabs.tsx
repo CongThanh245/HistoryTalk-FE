@@ -1,10 +1,15 @@
 "use client";
 
 import * as React from "react";
-import { Check, X } from "lucide-react";
+import { Check, Loader2, Pencil, X } from "lucide-react";
+import { toast } from "sonner";
 
-import { Panel, SectionHeading, TokenBar, formatNumber } from "@/components/saas/saas-ui";
-import { formatDateTime, schoolPool } from "@/features/saas/admin-schools";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { StaffFormInput } from "@/components/staff/staff-form";
+import { LOOSE_PHONE_PATTERN, compactPhone } from "@/components/saas/admin-school-shared";
+import { DIALOG_CLASS, DIALOG_TITLE_CLASS, Field, Panel, SectionHeading, TokenBar, formatNumber, isValidEmail } from "@/components/saas/saas-ui";
+import { formatDateTime, schoolCreateError, schoolPool } from "@/features/saas/admin-schools";
+import { useUpdateApiSchool } from "@/features/saas/hooks-api";
 import type { ApiSchool } from "@/services/school.service";
 import { SchoolSubscriptionPanel } from "@/components/saas/admin-school-subscription";
 
@@ -22,13 +27,23 @@ const Missing = () => <span className="text-content-muted">Chưa cập nhật</s
 
 /** School record as returned by `GET /admin/schools/{id}`. */
 export function SchoolInfoTab({ school }: { school: ApiSchool }) {
+  const [editOpen, setEditOpen] = React.useState(false);
+
   return (
     <div className="space-y-6">
       <SchoolSubscriptionPanel school={school} />
       <SchoolTokenPoolCard school={school} />
       <Panel>
-        <SectionHeading title="Thông tin liên hệ" />
+        <SectionHeading
+          title="Thông tin liên hệ"
+          actions={
+            <button type="button" className="btn-line min-h-8 gap-1.5 px-3 text-xs" onClick={() => setEditOpen(true)}>
+              <Pencil className="h-3.5 w-3.5" aria-hidden="true" /> Sửa thông tin
+            </button>
+          }
+        />
         <dl className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+          <InfoItem label="Tên trường">{school.name}</InfoItem>
           <InfoItem label="Địa chỉ">{school.address || <Missing />}</InfoItem>
           <InfoItem label="Email liên hệ">
             <a href={`mailto:${school.contactEmail}`} className="break-all hover:text-[var(--accent-gold)]">
@@ -55,8 +70,138 @@ export function SchoolInfoTab({ school }: { school: ApiSchool }) {
           </InfoItem>
         </dl>
       </Panel>
+
+      <EditSchoolDialog school={school} open={editOpen} onOpenChange={setEditOpen} />
     </div>
   );
+}
+
+function EditSchoolDialog({
+  school,
+  open,
+  onOpenChange,
+}: {
+  school: ApiSchool;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const update = useUpdateApiSchool();
+  const [name, setName] = React.useState(school.name);
+  const [address, setAddress] = React.useState(school.address ?? "");
+  const [contactEmail, setContactEmail] = React.useState(school.contactEmail);
+  const [contactPhone, setContactPhone] = React.useState(school.contactPhone ?? "");
+  const [touched, setTouched] = React.useState(false);
+
+  React.useEffect(() => {
+    if (open) {
+      setName(school.name);
+      setAddress(school.address ?? "");
+      setContactEmail(school.contactEmail);
+      setContactPhone(school.contactPhone ?? "");
+      setTouched(false);
+    }
+  }, [open, school]);
+
+  const trimmedName = name.trim();
+  const trimmedPhone = contactPhone.trim();
+  const errors = {
+    name: !trimmedName ? "Nhập tên trường" : trimmedName.length < 3 ? "Tên trường tối thiểu 3 ký tự" : null,
+    contactEmail: !contactEmail.trim() ? "Nhập email liên hệ" : isValidEmail(contactEmail) ? null : "Email không hợp lệ",
+    contactPhone: trimmedPhone && !LOOSE_PHONE_PATTERN.test(trimmedPhone) ? "Số điện thoại không hợp lệ" : null,
+  };
+  const hasErr = Boolean(errors.name || errors.contactEmail || errors.contactPhone);
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setTouched(true);
+    if (hasErr || update.isPending) return;
+    update.mutate(
+      {
+        id: school.id,
+        payload: {
+          name: trimmedName,
+          address: address.trim() || undefined,
+          contactEmail: contactEmail.trim().toLowerCase(),
+          contactPhone: trimmedPhone ? compactPhone(trimmedPhone) : undefined,
+        },
+      },
+      {
+        onSuccess: (updated) => {
+          toast.success(`Đã cập nhật thông tin ${updated.name}`);
+          onOpenChange(false);
+        },
+        onError: (err) => {
+          toast.error(schoolCreateError(err).message);
+        },
+      },
+    );
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => !update.isPending && onOpenChange(o)}>
+      <DialogContent className={cnSafe(DIALOG_CLASS, "sm:max-w-lg")}>
+        <DialogHeader>
+          <DialogTitle className={DIALOG_TITLE_CLASS}>Sửa thông tin trường</DialogTitle>
+          <DialogDescription>Mã trường ({school.schoolCode}) và gói token hiện tại giữ nguyên.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit} noValidate className="space-y-4">
+          <Field label="Tên trường" required error={touched ? errors.name : null} htmlFor="edit-school-name">
+            <StaffFormInput
+              id="edit-school-name"
+              maxLength={255}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+            />
+          </Field>
+          <Field label="Địa chỉ" htmlFor="edit-school-address">
+            <StaffFormInput
+              id="edit-school-address"
+              maxLength={500}
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+            />
+          </Field>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="Email liên hệ" required error={touched ? errors.contactEmail : null} htmlFor="edit-school-email">
+              <StaffFormInput
+                id="edit-school-email"
+                type="email"
+                value={contactEmail}
+                onChange={(e) => setContactEmail(e.target.value)}
+              />
+            </Field>
+            <Field label="Điện thoại liên hệ" error={touched ? errors.contactPhone : null} htmlFor="edit-school-phone">
+              <StaffFormInput
+                id="edit-school-phone"
+                type="tel"
+                maxLength={20}
+                value={contactPhone}
+                onChange={(e) => setContactPhone(e.target.value)}
+              />
+            </Field>
+          </div>
+          <DialogFooter>
+            <button type="button" className="btn-line" onClick={() => onOpenChange(false)} disabled={update.isPending}>
+              Hủy
+            </button>
+            <button type="submit" className="btn-crimson disabled:opacity-60" disabled={update.isPending}>
+              {update.isPending ? (
+                <>
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Đang lưu...
+                </>
+              ) : (
+                "Lưu thay đổi"
+              )}
+            </button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function cnSafe(...parts: (string | false | undefined)[]) {
+  return parts.filter(Boolean).join(" ");
 }
 
 /* ───────────────────────── Quỹ token ───────────────────────── */

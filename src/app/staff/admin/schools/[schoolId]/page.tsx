@@ -3,8 +3,10 @@
 import * as React from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { AlertTriangle, ArrowLeft, Building2 } from "lucide-react";
+import { AlertTriangle, ArrowLeft, Building2, PauseCircle, PlayCircle, PowerOff } from "lucide-react";
+import { toast } from "sonner";
 
+import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -14,9 +16,9 @@ import { SchoolInfoTab } from "@/components/saas/admin-school-tabs";
 import { SaasShell } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { cn } from "@/lib/utils/cn";
-import { apiErrorMessage, apiErrorStatus, useApiSchool } from "@/features/saas/hooks-api";
+import { apiErrorMessage, apiErrorStatus, useApiSchool, useUpdateApiSchoolStatus } from "@/features/saas/hooks-api";
 import { PACKAGE_SHORT_LABELS, SCHOOL_STATUS_LABELS, millionTokens, useSchoolAdminCounts } from "@/features/saas/admin-schools";
-import { packageYearTokens } from "@/services/school.service";
+import { packageYearTokens, type SchoolStatus } from "@/services/school.service";
 
 /** System Admin: one school (`GET /admin/schools/{id}`): info + token pool, and its School Admin accounts. */
 export default function AdminSchoolDetailPage() {
@@ -54,7 +56,9 @@ function SchoolDetail({ schoolId }: { schoolId: string }) {
   const { data: school, isLoading, isError, error, refetch, isFetching } = useApiSchool(schoolId);
   // `totalElements` of the unfiltered list (all pages), shared with the tab's own queries.
   const { total: adminCount } = useSchoolAdminCounts(schoolId);
+  const updateStatus = useUpdateApiSchoolStatus();
   const [tab, setTab] = React.useState<TabId>("info");
+  const [nextStatus, setNextStatus] = React.useState<SchoolStatus | null>(null);
 
   if (isLoading) return <DetailSkeleton />;
 
@@ -82,9 +86,61 @@ function SchoolDetail({ schoolId }: { schoolId: string }) {
     );
   }
 
+  const statusCopy: Record<Exclude<SchoolStatus, "EXPIRED">, { title: string; desc: string; confirm: string; variant: "warning" | "danger" | "primary" }> = {
+    SUSPENDED: {
+      title: `Tạm ngưng ${school.name}?`,
+      desc: "Tài khoản Quản trị trường, Giáo viên và Học sinh của trường sẽ tạm thời không thể sử dụng dịch vụ cho đến khi bạn mở lại.",
+      confirm: "Tạm ngưng",
+      variant: "warning",
+    },
+    INACTIVE: {
+      title: `Ngừng hoạt động ${school.name}?`,
+      desc: "Trường được chuyển sang trạng thái Ngừng hoạt động và toàn bộ tài khoản của trường sẽ bị khóa truy cập.",
+      confirm: "Ngừng hoạt động",
+      variant: "danger",
+    },
+    ACTIVE: {
+      title: `Mở lại hoạt động cho ${school.name}?`,
+      desc: "Trường được khôi phục về trạng thái Đang hoạt động và các tài khoản thuộc trường có thể đăng nhập lại bình thường (nếu gói chưa hết hạn).",
+      confirm: "Mở lại hoạt động",
+      variant: "primary",
+    },
+  };
+
   return (
     <div className="space-y-6">
       <SchoolSummary school={school} />
+
+      {school.status !== "EXPIRED" && (
+        <div className="flex flex-wrap items-center justify-end gap-2">
+          {school.status === "ACTIVE" ? (
+            <>
+              <button
+                type="button"
+                className="btn-line min-h-8 gap-1.5 px-3 text-xs text-[var(--status-warning)]"
+                onClick={() => setNextStatus("SUSPENDED")}
+              >
+                <PauseCircle className="h-3.5 w-3.5" aria-hidden="true" /> Tạm ngưng trường
+              </button>
+              <button
+                type="button"
+                className="btn-line min-h-8 gap-1.5 px-3 text-xs text-[var(--accent-danger)]"
+                onClick={() => setNextStatus("INACTIVE")}
+              >
+                <PowerOff className="h-3.5 w-3.5" aria-hidden="true" /> Ngừng hoạt động
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className="btn-crimson min-h-8 gap-1.5 px-3 text-xs"
+              onClick={() => setNextStatus("ACTIVE")}
+            >
+              <PlayCircle className="h-3.5 w-3.5" aria-hidden="true" /> Mở lại hoạt động
+            </button>
+          )}
+        </div>
+      )}
 
       {school.status !== "ACTIVE" && (
         <p
@@ -119,6 +175,31 @@ function SchoolDetail({ schoolId }: { schoolId: string }) {
           <SchoolAdminsTab school={school} />
         </TabsContent>
       </Tabs>
+
+      {nextStatus && nextStatus !== "EXPIRED" && (
+        <ConfirmDialog
+          open
+          onOpenChange={(o) => !o && !updateStatus.isPending && setNextStatus(null)}
+          variant={statusCopy[nextStatus].variant}
+          title={statusCopy[nextStatus].title}
+          description={statusCopy[nextStatus].desc}
+          confirmLabel={statusCopy[nextStatus].confirm}
+          isPending={updateStatus.isPending}
+          onConfirm={() => {
+            const target = nextStatus;
+            updateStatus.mutate(
+              { id: school.id, status: target },
+              {
+                onSuccess: () => {
+                  setNextStatus(null);
+                  toast.success(`Đã chuyển trạng thái trường sang ${SCHOOL_STATUS_LABELS[target]}`);
+                },
+                onError: (err) => toast.error(apiErrorMessage(err, "Không cập nhật được trạng thái trường.")),
+              },
+            );
+          }}
+        />
+      )}
     </div>
   );
 }

@@ -361,7 +361,7 @@ export function RenewSubscriptionButton({ dash, className }: { dash: SchoolAdmin
         type="button"
         className={cn("btn-crimson disabled:cursor-not-allowed disabled:opacity-60", className)}
         disabled={!eligible}
-        title={eligible ? undefined : "Mở gia hạn trong tháng 5 hoặc trong 31 ngày trước khi gói hết hạn"}
+        title={eligible ? undefined : "Mở gia hạn trong tháng 5 hoặc từ 31 ngày trước đến 30 ngày sau ngày hết hạn gói"}
         onClick={() => setOpen(true)}
       >
         <RefreshCw className="h-4 w-4" aria-hidden="true" /> Gia hạn năm học tới

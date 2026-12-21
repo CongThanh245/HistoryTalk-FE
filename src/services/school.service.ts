@@ -156,6 +156,16 @@ export interface CreateSchoolPayload {
   packageType: EnterprisePackage;
   subscriptionStartDate?: string;
   subscriptionEndDate?: string;
+  customTokenQuota?: number;
+  maxStudents?: number;
+  maxTeachers?: number;
+}
+
+export interface UpdateSchoolPayload {
+  name: string;
+  address?: string;
+  contactEmail: string;
+  contactPhone?: string;
 }
 
 export interface CreateSchoolAdminPayload {
@@ -432,6 +442,14 @@ export const schoolService = {
   createSchool: async (payload: CreateSchoolPayload): Promise<ApiSchool> => {
     // schoolCode is omitted: the backend derives it from the name + province (e.g. "LHP-HCM").
     const res = await axiosClient.post("/admin/schools", payload);
+    return res.data.data;
+  },
+  updateSchool: async (id: string, payload: UpdateSchoolPayload): Promise<ApiSchool> => {
+    const res = await axiosClient.put(`/admin/schools/${id}`, payload);
+    return res.data.data;
+  },
+  updateSchoolStatus: async (id: string, status: SchoolStatus): Promise<ApiSchool> => {
+    const res = await axiosClient.patch(`/admin/schools/${id}/status`, { status });
     return res.data.data;
   },
   createSchoolAdmin: async (payload: CreateSchoolAdminPayload): Promise<ApiSchoolAdmin> => {

@@ -209,7 +209,7 @@ function TeachersContent() {
             ) : (
               <div className={cn("relative overflow-x-auto rounded-sm border-b border-border-card", teachers.isFetching && "opacity-70")}>
                 <FetchingBar active={teachers.isFetching} />
-                <Table className="min-w-max">
+                <Table className="w-full">
                   <caption className="sr-only">Danh sách giáo viên</caption>
                   <TableHeader>
                     <TableRow className="border-b border-border-card">
@@ -226,12 +226,12 @@ function TeachersContent() {
                       <TableHead className={HEAD} aria-sort={ariaSort("email", sort.sortBy, sort.direction)}>
                         <SortHeader label="Email đăng nhập" column="email" {...sort} />
                       </TableHead>
-                      <TableHead className={HEAD} aria-sort={ariaSort("userName", sort.sortBy, sort.direction)}>
+                      <TableHead className={cn(HEAD, "hidden xl:table-cell")} aria-sort={ariaSort("userName", sort.sortBy, sort.direction)}>
                         <SortHeader label="Tên tài khoản" column="userName" {...sort} />
                       </TableHead>
                       <TableHead className={HEAD}>Lớp phụ trách</TableHead>
                       <TableHead className={HEAD}>Trạng thái</TableHead>
-                      <TableHead className={HEAD} aria-sort={ariaSort("createdAt", sort.sortBy, sort.direction)}>
+                      <TableHead className={cn(HEAD, "hidden xl:table-cell")} aria-sort={ariaSort("createdAt", sort.sortBy, sort.direction)}>
                         <SortHeader label="Ngày tạo" column="createdAt" {...sort} />
                       </TableHead>
                       <TableHead className={HEAD}>
@@ -256,13 +256,16 @@ function TeachersContent() {
                             <Checkbox checked={checked} onCheckedChange={(v) => selection.toggle(t.uid, v === true)} aria-label={`Chọn ${t.fullName}`} />
                           </TableCell>
                           <TableCell className="px-3 py-2.5">
-                            <div className="min-w-[180px] max-w-[260px]">
+                            <div className="min-w-[140px] max-w-[220px]">
                               <p className="text-sm font-semibold text-content-heading">{t.fullName}</p>
                               {t.phoneNumber && <p className="text-xs tabular-nums text-content-muted">{t.phoneNumber}</p>}
                             </div>
                           </TableCell>
-                          <TableCell className="max-w-[260px] truncate px-3 py-2.5 font-mono text-xs">{t.email}</TableCell>
-                          <TableCell className="px-3 py-2.5">
+                          <TableCell className="max-w-[220px] px-3 py-2.5">
+                            <p className="truncate font-mono text-xs">{t.email}</p>
+                            <p className="mt-0.5 truncate font-mono text-[11px] text-content-muted xl:hidden">@{t.userName}</p>
+                          </TableCell>
+                          <TableCell className="hidden px-3 py-2.5 xl:table-cell">
                             <CopyTag value={t.userName} label="tên tài khoản" />
                           </TableCell>
                           <TableCell className="px-3 py-2.5 text-sm">
@@ -275,7 +278,7 @@ function TeachersContent() {
                           <TableCell className="px-3 py-2.5">
                             <AccountStatusBadge status={t.active ? "ACTIVE" : "LOCKED"} />
                           </TableCell>
-                          <TableCell className="whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-content-muted">{formatDate(t.createdAt)}</TableCell>
+                          <TableCell className="hidden whitespace-nowrap px-3 py-2.5 text-xs tabular-nums text-content-muted xl:table-cell">{formatDate(t.createdAt)}</TableCell>
                           <TableCell className="px-3 py-2.5 text-right">
                             <RowActions
                               label={`Thao tác với ${t.fullName}`}
