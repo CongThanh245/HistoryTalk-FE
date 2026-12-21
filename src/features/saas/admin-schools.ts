@@ -56,7 +56,17 @@ export function formatDateTime(value: string | null | undefined) {
 }
 
 /* ───────────────────────── Errors ───────────────────────── */
-export type SchoolFormField = "name" | "address" | "contactEmail" | "contactPhone" | "packageType" | "subscriptionStartDate" | "subscriptionEndDate";
+export type SchoolFormField =
+  | "name"
+  | "address"
+  | "contactEmail"
+  | "contactPhone"
+  | "packageType"
+  | "subscriptionStartDate"
+  | "subscriptionEndDate"
+  | "customTokenQuota"
+  | "maxStudents"
+  | "maxTeachers";
 export type AdminFormField = "fullName" | "email" | "phoneNumber";
 
 const FIELD_ERRORS = (error: unknown): Record<string, string> | undefined => {
@@ -108,6 +118,7 @@ export function schoolCreateError(error: unknown): MappedError<SchoolFormField> 
   let field: SchoolFormField | null = null;
   if (lower.includes("tên trường") || lower.includes("school name")) field = "name";
   else if (lower.includes("email")) field = "contactEmail";
+  else if (lower.includes("quỹ token")) field = "customTokenQuota";
   else if (lower.includes("ngày kết thúc") || lower.includes("ngày bắt đầu")) field = "subscriptionEndDate";
   return {
     status,

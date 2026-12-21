@@ -9,13 +9,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { NoResults, TableEmpty, TablePagination, TableSkeleton } from "@/components/saas/accounts-table";
 import { ErrorRetry, useDebouncedValue } from "@/components/saas/admin-school-shared";
-import { Panel, SaasShell, SearchInput, formatNumber } from "@/components/saas/saas-ui";
+import { Panel, SaasShell, SearchInput, Field, formatNumber, isValidEmail } from "@/components/saas/saas-ui";
 import { LIST_SEARCH_CLASS, ListHeader } from "@/components/commons/list-header";
-import { StaffFormSelect } from "@/components/staff/staff-form";
+import { StaffFormInput, StaffFormSelect, StaffFormTextarea } from "@/components/staff/staff-form";
 
 import { CredentialsDialog } from "@/components/saas/accounts-credentials";
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
-import { StaffFormTextarea } from "@/components/staff/staff-form";
 import { codeSlug, formatDateTime } from "@/features/saas/admin-schools";
 import { formatVnd } from "@/features/payment/tier-plans";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
@@ -129,15 +128,17 @@ function QuotesContent() {
               )}
               aria-busy={isFetching}
             >
-              <Table className="min-w-max">
+              <Table className="w-full">
                 <caption className="sr-only">Yêu cầu báo giá trường học</caption>
                 <TableHeader>
                   <TableRow className="border-b border-border-card">
-                    {["Mã", "Trường", "Liên hệ", "Quy mô", "Tổng cả gói", "Ngày gửi", "Trạng thái"].map((h) => (
-                      <TableHead key={h} className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">
-                        {h}
-                      </TableHead>
-                    ))}
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Mã</TableHead>
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Trường</TableHead>
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Liên hệ</TableHead>
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Quy mô</TableHead>
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Tổng cả gói</TableHead>
+                    <TableHead className="hidden px-3 text-[13px] font-semibold text-[var(--text-tertiary)] xl:table-cell">Ngày gửi</TableHead>
+                    <TableHead className="px-3 text-[13px] font-semibold text-[var(--text-tertiary)]">Trạng thái</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -164,24 +165,24 @@ function QuotesContent() {
                         onClick={() => setOpenId(q.id)}
                         onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), setOpenId(q.id))}
                       >
-                        <TableCell className="px-3 font-mono text-[13px] font-semibold">{q.quoteCode}</TableCell>
-                        <TableCell className="px-3">
-                          <p className="font-semibold text-[var(--text-primary)]">{q.schoolName}</p>
-                          <p className="text-xs text-content-muted">{B2B_PACKAGE_LABELS[q.selectedPackage] ?? q.selectedPackage}</p>
+                        <TableCell className="whitespace-nowrap px-3 font-mono text-[13px] font-semibold">{q.quoteCode}</TableCell>
+                        <TableCell className="max-w-[200px] px-3">
+                          <p className="truncate font-semibold text-[var(--text-primary)]" title={q.schoolName}>{q.schoolName}</p>
+                          <p className="truncate text-xs text-content-muted">{B2B_PACKAGE_LABELS[q.selectedPackage] ?? q.selectedPackage}</p>
                         </TableCell>
-                        <TableCell className="px-3">
-                          <p className="text-sm">{q.fullName}</p>
-                          <p className="text-xs text-content-muted">{q.contactEmail}</p>
+                        <TableCell className="max-w-[200px] px-3">
+                          <p className="truncate text-sm">{q.fullName}</p>
+                          <p className="truncate text-xs text-content-muted" title={q.contactEmail}>{q.contactEmail}</p>
                         </TableCell>
-                        <TableCell className="px-3 text-sm tabular-nums">
+                        <TableCell className="whitespace-nowrap px-3 text-sm tabular-nums">
                           {formatNumber(q.numberOfStudents)} HS · {formatNumber(q.numberOfTeachers)} GV
                         </TableCell>
-                        <TableCell className="px-3 text-sm font-semibold tabular-nums">
+                        <TableCell className="whitespace-nowrap px-3 text-sm font-semibold tabular-nums">
                           {formatVnd(q.finalPriceVnd)}
                           {q.discountPercent > 0 && <span className="ml-1 text-xs font-normal text-content-muted">(−{q.discountPercent}%)</span>}
                         </TableCell>
-                        <TableCell className="px-3 text-sm text-content-muted">{formatDateTime(q.createdAt)}</TableCell>
-                        <TableCell className="px-3">
+                        <TableCell className="hidden whitespace-nowrap px-3 text-sm text-content-muted xl:table-cell">{formatDateTime(q.createdAt)}</TableCell>
+                        <TableCell className="whitespace-nowrap px-3">
                           <StatusPill status={q.status} />
                         </TableCell>
                       </TableRow>
@@ -231,9 +232,11 @@ function QuoteSheet({ quoteId, onClose }: { quoteId: string | null; onClose: () 
 
   const [discount, setDiscount] = React.useState("");
   const [note, setNote] = React.useState("");
+  const [adminEmail, setAdminEmail] = React.useState("");
   React.useEffect(() => {
     setDiscount(quote ? String(quote.discountPercent) : "");
     setNote(quote?.adminNote ?? "");
+    setAdminEmail(quote?.contactEmail ?? "");
   }, [quote]);
 
   const [confirmApprove, setConfirmApprove] = React.useState(false);
@@ -246,6 +249,7 @@ function QuoteSheet({ quoteId, onClose }: { quoteId: string | null; onClose: () 
 
   const discountNumber = Number(discount);
   const discountValid = discount.trim() !== "" && Number.isInteger(discountNumber) && discountNumber >= 0 && discountNumber <= 100;
+  const adminEmailValid = adminEmail.trim() !== "" && isValidEmail(adminEmail);
   const updateStatus = useMutation({
     mutationFn: (status: "CONTACTED" | "REJECTED") =>
       b2bQuoteService.updateStatus(quoteId!, {
@@ -261,7 +265,13 @@ function QuoteSheet({ quoteId, onClose }: { quoteId: string | null; onClose: () 
   });
 
   const approve = useMutation({
-    mutationFn: () => b2bQuoteService.approve(quoteId!),
+    mutationFn: () => {
+      const normalized = adminEmail.trim().toLowerCase();
+      return b2bQuoteService.approve(
+        quoteId!,
+        normalized && normalized !== quote?.contactEmail.toLowerCase() ? { adminEmail: normalized } : undefined,
+      );
+    },
     onSuccess: (result) => {
       setConfirmApprove(false);
       refresh();
@@ -417,15 +427,37 @@ function QuoteSheet({ quoteId, onClose }: { quoteId: string | null; onClose: () 
         title="Duyệt báo giá và tạo trường?"
         description={
           quote
-            ? `Hệ thống sẽ tạo ${quote.schoolName} cùng tài khoản quản trị trường cho ${quote.contactEmail}, với quỹ ${formatNumber(
+            ? `Hệ thống sẽ tạo ${quote.schoolName} cùng tài khoản quản trị trường, với quỹ ${formatNumber(
                 quote.totalTokenPool,
               )} token. Không hoàn tác được.`
             : ""
         }
         confirmLabel="Duyệt và tạo trường"
         isPending={approve.isPending}
-        onConfirm={() => approve.mutate()}
-      />
+        onConfirm={() => {
+          if (!adminEmailValid) {
+            toast.error("Vui lòng nhập email quản trị trường hợp lệ.");
+            return;
+          }
+          approve.mutate();
+        }}
+      >
+        <Field
+          label="Email tài khoản Quản trị trường"
+          required
+          htmlFor="approve-quote-admin-email"
+          error={!adminEmailValid ? "Email quản trị trường không hợp lệ" : null}
+          hint="Mặc định dùng email liên hệ. Đổi sang email khác nếu email liên hệ đã tồn tại trong hệ thống."
+        >
+          <StaffFormInput
+            id="approve-quote-admin-email"
+            type="email"
+            value={adminEmail}
+            onChange={(e) => setAdminEmail(e.target.value)}
+            placeholder="admin@truong.edu.vn"
+          />
+        </Field>
+      </ConfirmDialog>
 
       {approval && (
         <CredentialsDialog

@@ -15,6 +15,7 @@ import { ClassRosterManager } from "@/components/saas/class-roster-manager";
 import { formatDate, formatNumber } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus, useApiClassroom, useUpdateApiClassroom } from "@/features/saas/hooks-api";
+import { useSchoolAdminDashboard } from "@/features/dashboard/hooks";
 import { ClassStatusBadge } from "../../_components/classroom";
 import { CopyTag, ErrorBlock, SchoolShell } from "../../_components/shared";
 
@@ -103,6 +104,7 @@ function InfoItem({ label, children }: { label: string; children: React.ReactNod
 }
 
 function ClassDetail({ room, onEdit }: { room: ReturnType<typeof useApiClassroom>; onEdit: () => void }) {
+  const dashboard = useSchoolAdminDashboard();
   const back = (
     <Link href={ROUTES.SCHOOL.CLASSES} className="archive-link">
       <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" /> Tất cả lớp
@@ -137,7 +139,7 @@ function ClassDetail({ room, onEdit }: { room: ReturnType<typeof useApiClassroom
   return (
     <div className="space-y-8">
       <section aria-label="Thông tin lớp" className="space-y-3">
-        <dl className="grid gap-x-8 gap-y-4 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))]">
+        <dl className="grid gap-x-8 gap-y-4 rounded-sm border border-[var(--border-default)] bg-[var(--bg-surface)] px-4 py-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
           <InfoItem label="Giáo viên phụ trách">
             {teacher ? (
               <>
@@ -164,6 +166,13 @@ function ClassDetail({ room, onEdit }: { room: ReturnType<typeof useApiClassroom
           <InfoItem label="Sĩ số · Ngày tạo">
             <span className="tabular-nums">
               {formatNumber(c.studentCount ?? 0)} học sinh · {formatDate(c.createdAt)}
+            </span>
+          </InfoItem>
+          <InfoItem label="Hạn mức token/HS/ngày">
+            <span className="tabular-nums">
+              {dashboard.data?.defaultDailyStudentQuota != null
+                ? `${formatNumber(dashboard.data.defaultDailyStudentQuota)} token`
+                : "—"}
             </span>
           </InfoItem>
         </dl>

@@ -17,8 +17,10 @@ import {
   type AccountListParams,
   type ListParams,
   type PromoteClassroomPayload,
+  type SchoolStatus,
   type StudentListParams,
   type UpdateClassroomPayload,
+  type UpdateSchoolPayload,
   type UpdateStaffAccountPayload,
   type UpdateStudentPayload,
 } from "@/services/school.service";
@@ -87,6 +89,30 @@ export function useCreateApiSchool() {
   return useMutation({
     mutationFn: (payload: CreateSchoolPayload) => schoolService.createSchool(payload),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["saas", "schools"] }),
+  });
+}
+
+export function useUpdateApiSchool() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, payload }: { id: string; payload: UpdateSchoolPayload }) => schoolService.updateSchool(id, payload),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: ["saas", "schools"] });
+      qc.setQueryData(saasKeys.school(updated.id), updated);
+      qc.invalidateQueries({ queryKey: saasKeys.school(updated.id) });
+    },
+  });
+}
+
+export function useUpdateApiSchoolStatus() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: SchoolStatus }) => schoolService.updateSchoolStatus(id, status),
+    onSuccess: (updated) => {
+      qc.invalidateQueries({ queryKey: ["saas", "schools"] });
+      qc.setQueryData(saasKeys.school(updated.id), updated);
+      qc.invalidateQueries({ queryKey: saasKeys.school(updated.id) });
+    },
   });
 }
 

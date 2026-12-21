@@ -42,6 +42,8 @@ const PACKAGE_HINTS: Record<EnterprisePackage, string> = {
   ENTERPRISE_CUSTOM: "Theo báo giá tuỳ chỉnh.",
 };
 
+const CREATE_PACKAGES: EnterprisePackage[] = [...PACKAGE_ORDER, "ENTERPRISE_CUSTOM"];
+
 const emptySchool = () => {
   const cycle = defaultAcademicCycle();
   return {
@@ -52,6 +54,9 @@ const emptySchool = () => {
     packageType: "ENTERPRISE_SMALL" as EnterprisePackage,
     subscriptionStartDate: cycle.startDate,
     subscriptionEndDate: cycle.endDate,
+    customTokenQuota: "",
+    maxStudents: "",
+    maxTeachers: "",
   };
 };
 type SchoolForm = ReturnType<typeof emptySchool>;
@@ -65,6 +70,10 @@ function schoolErrors(f: SchoolForm): Record<SchoolFormField, string | null> {
   const hasEnd = Boolean(f.subscriptionEndDate);
   const halfDates = hasStart !== hasEnd;
   const invertedDates = hasStart && hasEnd && f.subscriptionEndDate <= f.subscriptionStartDate;
+  const isCustom = f.packageType === "ENTERPRISE_CUSTOM";
+  const customQuota = Number(f.customTokenQuota);
+  const maxStu = f.maxStudents.trim() ? Number(f.maxStudents) : null;
+  const maxTea = f.maxTeachers.trim() ? Number(f.maxTeachers) : null;
   return {
     name: !name ? "Nhập tên trường" : name.length < 3 ? "Tên trường tối thiểu 3 ký tự" : null,
     address: null,
@@ -78,6 +87,15 @@ function schoolErrors(f: SchoolForm): Record<SchoolFormField, string | null> {
         : invertedDates
           ? "Ngày kết thúc phải sau ngày bắt đầu"
           : null,
+    customTokenQuota: isCustom
+      ? !f.customTokenQuota.trim() || !Number.isInteger(customQuota) || customQuota <= 0
+        ? "Nhập quỹ token năm học lớn hơn 0"
+        : customQuota > 2_000_000_000
+          ? "Quỹ token tối đa 2 tỷ"
+          : null
+      : null,
+    maxStudents: maxStu != null && (!Number.isInteger(maxStu) || maxStu < 1 || maxStu > 50_000) ? "Từ 1 đến 50.000 học sinh" : null,
+    maxTeachers: maxTea != null && (!Number.isInteger(maxTea) || maxTea < 1 || maxTea > 5_000) ? "Từ 1 đến 5.000 giáo viên" : null,
   };
 }
 
@@ -180,6 +198,13 @@ export function CreateSchoolForm() {
         contactEmail: form.contactEmail.trim().toLowerCase(),
         contactPhone: form.contactPhone.trim() ? compactPhone(form.contactPhone.trim()) : undefined,
         packageType: form.packageType,
+        ...(form.packageType === "ENTERPRISE_CUSTOM"
+          ? {
+              customTokenQuota: Number(form.customTokenQuota),
+              ...(form.maxStudents.trim() ? { maxStudents: Number(form.maxStudents) } : {}),
+              ...(form.maxTeachers.trim() ? { maxTeachers: Number(form.maxTeachers) } : {}),
+            }
+          : {}),
         ...(form.subscriptionStartDate && form.subscriptionEndDate
           ? { subscriptionStartDate: form.subscriptionStartDate, subscriptionEndDate: form.subscriptionEndDate }
           : {}),
@@ -325,9 +350,10 @@ export function CreateSchoolForm() {
                 <SectionHeading title="Gói token" description="Quỹ token chung của trường; quản trị trường chia lại cho học sinh." />
                 <fieldset className="space-y-2">
                   <legend className="sr-only">Gói token</legend>
-                  <div role="radiogroup" aria-label="Gói token" className="grid gap-2 sm:grid-cols-3">
-                    {PACKAGE_ORDER.map((p) => {
+                  <div role="radiogroup" aria-label="Gói token" className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+                    {CREATE_PACKAGES.map((p) => {
                       const checked = form.packageType === p;
+                      const isCustomPkg = p === "ENTERPRISE_CUSTOM";
                       return (
                         <label
                           key={p}
@@ -347,7 +373,7 @@ export function CreateSchoolForm() {
                           <span className="min-w-0 space-y-0.5">
                             <span className="block text-sm font-bold text-content-heading">{PACKAGE_SHORT_LABELS[p]}</span>
                             <span className="block text-sm tabular-nums text-content-text">
-                              {millionTokens(ENTERPRISE_PACKAGE_TOKENS[p])} token/năm học
+                              {isCustomPkg ? "Tự nhập quỹ token" : `${millionTokens(ENTERPRISE_PACKAGE_TOKENS[p])} token/năm học`}
                             </span>
                             <span className="block text-xs text-content-muted">{PACKAGE_HINTS[p]}</span>
                           </span>
@@ -355,12 +381,59 @@ export function CreateSchoolForm() {
                       );
                     })}
                   </div>
+                  {form.packageType === "ENTERPRISE_CUSTOM" && (
+                    <div className="grid gap-4 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 p-4 sm:grid-cols-3">
+                      <Field label="Quỹ token năm học" required error={e1("customTokenQuota")} htmlFor={ID("customTokenQuota")}>
+                        <StaffFormInput
+                          id={ID("customTokenQuota")}
+                          type="number"
+                          min={1}
+                          step={1}
+                          value={form.customTokenQuota}
+                          onChange={(e) => set("customTokenQuota", e.target.value)}
+                          placeholder="500000000"
+                          aria-invalid={!!e1("customTokenQuota")}
+                        />
+                      </Field>
+                      <Field label="Học sinh tối đa" error={e1("maxStudents")} htmlFor={ID("maxStudents")} hint="Không bắt buộc">
+                        <StaffFormInput
+                          id={ID("maxStudents")}
+                          type="number"
+                          min={1}
+                          max={50000}
+                          step={1}
+                          value={form.maxStudents}
+                          onChange={(e) => set("maxStudents", e.target.value)}
+                          placeholder="800"
+                          aria-invalid={!!e1("maxStudents")}
+                        />
+                      </Field>
+                      <Field label="Giáo viên tối đa" error={e1("maxTeachers")} htmlFor={ID("maxTeachers")} hint="Không bắt buộc">
+                        <StaffFormInput
+                          id={ID("maxTeachers")}
+                          type="number"
+                          min={1}
+                          max={5000}
+                          step={1}
+                          value={form.maxTeachers}
+                          onChange={(e) => set("maxTeachers", e.target.value)}
+                          placeholder="30"
+                          aria-invalid={!!e1("maxTeachers")}
+                        />
+                      </Field>
+                    </div>
+                  )}
                   <p className="text-[12px] text-content-muted">
                     Quỹ token chung của trường cho chu kỳ{" "}
                     {form.subscriptionStartDate && form.subscriptionEndDate
                       ? `${formatDate(form.subscriptionStartDate)} – ${formatDate(form.subscriptionEndDate)}`
                       : "01/09 – 31/05"}{" "}
-                    ({formatNumber(ENTERPRISE_PACKAGE_TOKENS[form.packageType])} token); học sinh dùng chung quỹ theo hạn mức mỗi ngày.
+                    ({formatNumber(
+                      form.packageType === "ENTERPRISE_CUSTOM"
+                        ? Number(form.customTokenQuota) || 0
+                        : ENTERPRISE_PACKAGE_TOKENS[form.packageType],
+                    )}{" "}
+                    token); học sinh dùng chung quỹ theo hạn mức mỗi ngày.
                   </p>
                 </fieldset>
 

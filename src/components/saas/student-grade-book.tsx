@@ -35,7 +35,7 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
     cell: ({ row }) => (
       <Link
         href={ROUTES.MY_ASSIGNMENT_DETAIL(row.original.assignmentId)}
-        className="block max-w-[220px] truncate font-semibold text-content-text hover:text-[var(--accent-gold)] hover:underline"
+        className="block max-w-[190px] truncate font-semibold text-content-text hover:text-[var(--accent-gold)] hover:underline"
         title={row.original.title}
       >
         {row.original.title}
@@ -69,6 +69,7 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
   {
     id: "submittedAt",
     header: "Nộp lúc",
+    meta: { wideOnly: true },
     cell: ({ row }) => <span className="whitespace-nowrap text-xs text-content-muted">{formatDateTime(row.original.submittedAt)}</span>,
   },
 ];

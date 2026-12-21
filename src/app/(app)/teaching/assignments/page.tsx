@@ -204,7 +204,11 @@ function AssignmentList() {
             {rows.map((a) => (
               <tr key={a.assignmentId} className={TR}>
                 <td className={cn(TD, "max-w-[300px]")}>
-                  <Link href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)} className="font-semibold text-content-heading hover:text-[var(--accent-gold)]">
+                  <Link
+                    href={ROUTES.TEACHING.ASSIGNMENT_DETAIL(a.assignmentId)}
+                    className="block truncate font-semibold text-content-heading hover:text-[var(--accent-gold)] hover:underline"
+                    title={a.title}
+                  >
                     {a.title}
                   </Link>
                   <div className="mt-1 flex min-w-0 items-center gap-2">

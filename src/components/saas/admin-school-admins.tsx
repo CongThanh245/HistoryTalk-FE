@@ -413,7 +413,7 @@ export function SchoolAdminsTab({ school }: { school: ApiSchool }) {
             />
           )}
           {counts.active === 1 && (
-            <MutedNotice>Trường chỉ còn một quản trị đang hoạt động, nên không thể khóa hoặc xóa tài khoản này. Thêm quản trị khác trước nếu cần thay người.</MutedNotice>
+            <MutedNotice>Trường chỉ còn một quản trị đang hoạt động, nên không thể khóa tài khoản này. Thêm quản trị khác trước nếu cần thay người.</MutedNotice>
           )}
         </div>
       )}

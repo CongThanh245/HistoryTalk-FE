@@ -248,8 +248,11 @@ export const b2bQuoteService = {
   },
 
   /** Creates the school and its School Admin account. */
-  approve: async (id: string): Promise<B2bQuoteApproval> => {
-    const res = await axiosClient.post(`/admin/b2b-quotes/${id}/approve`);
+  approve: async (
+    id: string,
+    body?: { adminEmail?: string; adminFullName?: string; adminPhone?: string },
+  ): Promise<B2bQuoteApproval> => {
+    const res = await axiosClient.post(`/admin/b2b-quotes/${id}/approve`, body);
     return res.data.data;
   },
 };
