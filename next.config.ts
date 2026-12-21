@@ -19,7 +19,7 @@ const nextConfig: NextConfig = {
   turbopack: {},
   async rewrites() {
     const supabaseUrl = (
-      process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rvccamoxvumyzvowzsmo.supabase.co"
+      process.env.NEXT_PUBLIC_SUPABASE_URL || "https://puvpsmhlabjwcxgntndu.supabase.co"
     ).replace(/\/+$/, "");
     return [
       {
