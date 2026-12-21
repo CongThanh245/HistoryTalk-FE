@@ -763,7 +763,8 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
               }
               scope={effectiveForm.scope}
               classIds={effectiveForm.classIds}
-              classes={classes}
+              // A new event can only go to classes that are not archived.
+              classes={kind === "CONTEXT" && !item ? classes.filter((c) => c.status !== "ARCHIVED") : classes}
               lockedClasses={!!item?.classIds?.length}
               dirty={sharingDirty}
               error={err("classes")}
