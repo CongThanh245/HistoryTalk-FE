@@ -144,7 +144,15 @@ export function QuizResultPage({
         ? { label: "Khá tốt", colorClass: "text-[var(--status-success)]", bgClass: "border-[var(--status-success)]", mood: "happy", line: "Làm tốt lắm! Chỉ còn vài chỗ cần xem lại." }
         : percentage >= 50
           ? { label: "Ổn định", colorClass: "text-content-heading", bgClass: "border-[var(--text-primary)]", mood: "idle", line: "Nền tảng ổn rồi, ôn thêm chút là lên hạng." }
-          : { label: "Cần ôn lại", colorClass: "text-accent-danger", bgClass: "border-[var(--accent-danger)]", mood: "sad", line: "Không sao, lật đồng hồ và thử lại nhé!" };
+          : {
+              label: "Cần ôn lại",
+              colorClass: "text-accent-danger",
+              bgClass: "border-[var(--accent-danger)]",
+              mood: "sad",
+              line: assignmentMode
+                ? "Xem lại các câu sai bên dưới để nắm chắc kiến thức nhé."
+                : "Không sao, lật đồng hồ và thử lại nhé!",
+            };
 
   function isCorrect(q: QuizQuestion, idx: number): boolean {
     const detail = reviewQuestions.get(q.questionId);
@@ -176,12 +184,12 @@ export function QuizResultPage({
             </button>
           </div>
         )}
-        <section className="mb-6 rounded-sm border border-border-card bg-[var(--bg-surface)]">
-          <div className="grid md:grid-cols-[1fr_240px] md:items-stretch">
-            <div className="flex items-center gap-5 p-6 md:p-7">
+        <section className="mb-6 overflow-hidden rounded-sm border border-border-card bg-[var(--bg-surface)]">
+          <div className="grid md:grid-cols-[minmax(0,1fr)_240px] md:items-stretch">
+            <div className="flex min-w-0 items-center gap-5 p-6 md:p-7">
               <Mascot mood={tier.mood} size={92} label={tier.label} className="hidden sm:block" />
               <div className="min-w-0">
-                <h1 className="archive-title is-plain mt-2 text-[28px] md:text-[36px]">
+                <h1 className="archive-title is-plain mt-2 break-words text-[28px] md:text-[36px]">
                   {quiz.title}
                 </h1>
                 <div className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -201,11 +209,11 @@ export function QuizResultPage({
 
             <div className="flex flex-col items-center justify-center border-t md:border-t-0 md:border-l border-[var(--text-primary)] bg-[var(--bg-elevated)] p-5 text-center">
               <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-content-muted">
-                Điểm
+                Số câu đúng
               </p>
-              <p className={cn("mt-2 font-display text-[84px] font-extrabold leading-[0.9] tabular-nums", tier.colorClass)}>
+              <p className={cn("mt-2 whitespace-nowrap font-display text-[64px] md:text-[72px] font-extrabold leading-[0.95] tabular-nums", tier.colorClass)}>
                 <CountUp value={correctCount} duration={1100} />
-                <span className="text-[36px] text-content-muted">/{totalQuestions}</span>
+                <span className="text-[32px] text-content-muted">/{totalQuestions}</span>
               </p>
             </div>
           </div>
@@ -318,21 +326,13 @@ export function QuizResultPage({
               const reviewQ = detail ?? q;
               const selected = detail?.submittedAnswer ?? answers[q.questionId];
               const correct = isCorrect(q, idx);
-              const notAnswered = selected === undefined;
 
               if (reviewFilter === "wrong" && correct) return null;
 
               return (
                 <article
                   key={q.questionId}
-                  className={cn(
-                    "border-b border-b-[var(--border-default)] py-4 pl-4 pr-1",
-                    notAnswered
-                      ? ""
-                      : correct
-                        ? ""
-                        : "",
-                  )}
+                  className="border-b border-b-[var(--border-default)] py-4 pl-4 pr-1"
                 >
                   <div className="mb-3 flex items-start gap-3">
                     <span
