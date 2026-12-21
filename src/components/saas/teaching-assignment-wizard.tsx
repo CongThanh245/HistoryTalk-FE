@@ -343,7 +343,7 @@ export function AssignmentWizard({
             )}
           </div>
           {type === "QUIZ_TEST" && (
-            <div className="space-y-2.5 rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 px-3.5 py-3">
+            <div className="rounded-sm border border-[var(--border-default)] bg-[var(--bg-elevated)]/60 px-3.5 py-3">
               <Field label="Thời gian làm bài" required error={show(errors.timeLimitSeconds)} htmlFor="as-time-limit">
                 <QuizTimeLimitInput
                   id="as-time-limit"
@@ -351,9 +351,6 @@ export function AssignmentWizard({
                   onChangeSeconds={setTimeLimitSeconds}
                 />
               </Field>
-              <p className="text-xs text-content-muted">
-                Bài kiểm tra tự chấm theo thang 10. Thời gian làm bài được thiết lập trực tiếp cho bài tập này.
-              </p>
             </div>
           )}
         </Panel>

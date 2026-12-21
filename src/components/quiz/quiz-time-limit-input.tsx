@@ -156,11 +156,7 @@ export function QuizTimeLimitInput({
         <p className="text-xs text-content-muted">{disabledReason}</p>
       ) : inlineError ? (
         <p className="text-xs text-[var(--accent-danger)]">{inlineError}</p>
-      ) : (
-        <p className="text-xs text-content-muted">
-          Từ 1 đến 180 phút (tối đa 3 giờ). Học sinh sẽ thấy đồng hồ đếm ngược và hệ thống tự nộp khi hết giờ.
-        </p>
-      )}
+      ) : null}
     </div>
   );
 }
