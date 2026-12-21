@@ -174,7 +174,7 @@ export function LocalItemPreview({ item, hideImage = false }: { item: LocalItem;
         <>
           <Meta items={[["Danh hiệu", item.title], ["Năm sinh – năm mất", lifeYears(item)]]} />
           <Block title="Tiểu sử">{item.description}</Block>
-          {item.personality && <Block title="Tính cách khi trò chuyện với AI">{item.personality}</Block>}
+          {item.personality && <Block title="Tính cách khi trò chuyện">{item.personality}</Block>}
         </>
       )}
     </div>

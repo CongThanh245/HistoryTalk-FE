@@ -43,7 +43,7 @@ export function SchoolQuotaCard({ role }: { role: string | undefined }) {
           {!isStudent ? (
             <div className="space-y-2 text-sm text-content-muted">
               <p>
-                Giáo viên có hạn mức token riêng mỗi ngày, dùng chung cho trò chuyện AI và phần cấp thêm cho học sinh. Hết hạn mức thì gửi yêu cầu
+                Giáo viên có hạn mức token riêng mỗi ngày, dùng chung cho trò chuyện với nhân vật và phần cấp thêm cho học sinh. Hết hạn mức thì gửi yêu cầu
                 lên quản trị trường.
               </p>
               <p>
@@ -70,12 +70,12 @@ export function SchoolQuotaCard({ role }: { role: string | undefined }) {
                 </p>
               </div>
               <p className="text-xs text-content-muted">
-                Hạn mức hằng ngày do nhà trường đặt và làm mới lúc 00:00 UTC (07:00 giờ VN). Khi hết hạn mức chỉ khóa trò chuyện AI; quiz, tài liệu và bài tập vẫn dùng
+                Hạn mức hằng ngày do nhà trường đặt và làm mới lúc 00:00 UTC (07:00 giờ VN). Khi hết hạn mức chỉ khóa trò chuyện với nhân vật; quiz, tài liệu và bài tập vẫn dùng
                 bình thường.
               </p>
               {poolEmpty && (
                 <p role="status" className="rounded-sm border border-[var(--status-danger-border)] bg-[var(--status-danger-bg)] px-3 py-2 text-sm text-[var(--accent-danger)]">
-                  Quỹ token chung của trường đã hết nên bạn chưa dùng được phần hạn mức còn lại. Trò chuyện AI sẽ mở lại khi nhà trường nạp thêm
+                  Quỹ token chung của trường đã hết nên bạn chưa dùng được phần hạn mức còn lại. Trò chuyện với nhân vật sẽ mở lại khi nhà trường nạp thêm
                   token. Bạn vẫn có thể gửi yêu cầu để thầy cô và nhà trường biết bạn đang cần.
                 </p>
               )}

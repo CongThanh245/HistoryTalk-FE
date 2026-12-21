@@ -151,7 +151,7 @@ function LocalCharacterDetail({ item, teacher }: { item: LocalItem; teacher?: bo
 
           {teacher && item.personality && (
             <div className="space-y-1 border-l-2 border-[var(--border-strong)] pl-3">
-              <p className="text-[12px] font-semibold text-[var(--text-tertiary)]">Tính cách khi trò chuyện với AI</p>
+              <p className="text-[12px] font-semibold text-[var(--text-tertiary)]">Tính cách khi trò chuyện</p>
               <p className="whitespace-pre-line text-sm leading-relaxed text-content-text">{item.personality}</p>
             </div>
           )}

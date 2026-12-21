@@ -90,12 +90,12 @@ export function DailyQuotaPolicyPanel({
     <Panel>
       <SectionHeading
         title="Hạn mức token mỗi ngày"
-        description="Làm mới lúc 00:00 UTC (07:00 giờ VN). Hết hạn mức chỉ khóa chat AI."
+        description="Làm mới lúc 00:00 UTC (07:00 giờ VN). Hết hạn mức chỉ khóa trò chuyện với nhân vật."
       />
 
       <div className="grid gap-3 md:grid-cols-2">
         <EditableQuota label="Mỗi học sinh" hint="Áp dụng cho mọi lớp, trừ lớp đặt mức riêng bên dưới." value={studentQuota} min={DAILY_QUOTA_MIN} saving={update.isPending} onSave={saveStudent} />
-        <EditableQuota label="Mỗi giáo viên" hint="Gồm chat AI của giáo viên và phần giáo viên cấp thêm cho học sinh." value={teacherQuota} min={TEACHER_QUOTA_MIN} saving={update.isPending} onSave={saveTeacher} />
+        <EditableQuota label="Mỗi giáo viên" hint="Gồm lượt trò chuyện với nhân vật của giáo viên và phần giáo viên cấp thêm cho học sinh." value={teacherQuota} min={TEACHER_QUOTA_MIN} saving={update.isPending} onSave={saveTeacher} />
       </div>
 
       <div className="space-y-2">

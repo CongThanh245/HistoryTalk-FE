@@ -421,7 +421,7 @@ function TeacherRemaining({ boxed }: { boxed?: boolean }) {
         boxed && "rounded-sm border border-[var(--border-strong)] bg-[var(--status-neutral-bg)] px-3 py-2",
       )}
     >
-      Hạn mức của bạn còn khoảng <b>{formatNumber(data.token)}</b> token hôm nay (chat AI và cấp cho học sinh dùng chung).
+      Hạn mức của bạn còn khoảng <b>{formatNumber(data.token)}</b> token hôm nay (trò chuyện với nhân vật và cấp cho học sinh dùng chung).
     </p>
   );
 }
@@ -444,7 +444,7 @@ export function TeacherQuotaPanel() {
             )}
           </p>
           <p className="text-xs text-content-muted">
-            Dùng chung cho chat AI của bạn và phần cấp cho học sinh · làm mới lúc 00:00 UTC (07:00 giờ VN)
+            Dùng chung cho lượt trò chuyện với nhân vật của bạn và phần cấp cho học sinh · làm mới lúc 00:00 UTC (07:00 giờ VN)
           </p>
         </div>
       </div>

@@ -241,7 +241,7 @@ export function ChatMain({
     // Refresh today's numbers so the banner can tell a used-up limit from an empty school pool.
     if (canRequestBoost) void qc.invalidateQueries({ queryKey: queryKeys.dashboard.student });
     if (schoolPoolEmpty) {
-      toast.error("Quỹ token chung của trường đã hết nên tạm thời chưa trò chuyện AI được.", {
+      toast.error("Quỹ token chung của trường đã hết nên tạm thời chưa trò chuyện với nhân vật được.", {
         description: "Gửi yêu cầu để thầy cô và nhà trường biết bạn cần thêm token.",
         action: { label: "Xin thêm token", onClick: () => setIsBoostOpen(true) },
         duration: 8000,
@@ -1427,7 +1427,7 @@ export function ChatMain({
               {canUpgrade
                 ? "Bạn đã dùng hết số token giới hạn. Vui lòng nâng cấp gói để tiếp tục cuộc trò chuyện."
                 : schoolPoolEmpty
-                ? "Quỹ token chung của trường đã hết nên trò chuyện AI tạm dừng cho đến khi nhà trường nạp thêm. Bạn vẫn gửi yêu cầu được để nhà trường biết; quiz, tài liệu và bài tập vẫn dùng bình thường."
+                ? "Quỹ token chung của trường đã hết nên trò chuyện với nhân vật tạm dừng cho đến khi nhà trường nạp thêm. Bạn vẫn gửi yêu cầu được để nhà trường biết; quiz, tài liệu và bài tập vẫn dùng bình thường."
                 : `Bạn đã dùng hết hạn mức token AI hôm nay${
                     entitlements.dailyQuota ? ` (${entitlements.dailyQuota.toLocaleString("vi-VN")} token)` : ""
                   } hoặc quỹ token của trường đã hết. Hạn mức làm mới lúc 00:00; quiz, tài liệu và bài tập vẫn dùng bình thường.`}

@@ -8,7 +8,7 @@ import type { AssignmentType, LocalContentKind, LocalContentStatus, SubmissionSt
 
 export const ASSIGNMENT_TYPE_LABELS: Record<AssignmentType, string> = {
   EVENT: "Sự kiện",
-  CHAT: "Chat AI",
+  CHAT: "Trò chuyện với nhân vật",
   TEST: "Bài kiểm tra",
 };
 

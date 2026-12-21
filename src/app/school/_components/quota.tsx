@@ -80,8 +80,8 @@ export function PoolAlert({ quota }: { quota: SchoolTokenQuota }) {
         </p>
         <p className="text-content-text">
           {empty
-            ? "Học sinh và giáo viên tạm thời không dùng được trò chuyện AI, và các yêu cầu xin thêm token không duyệt được. Quiz, tài liệu, bài tập vẫn dùng bình thường."
-            : "Khi quỹ về 0, cả trường sẽ không dùng được trò chuyện AI cho đến khi được nạp thêm."}{" "}
+            ? "Học sinh và giáo viên tạm thời không dùng được trò chuyện với nhân vật, và các yêu cầu xin thêm token không duyệt được. Quiz, tài liệu, bài tập vẫn dùng bình thường."
+            : "Khi quỹ về 0, cả trường sẽ không dùng được trò chuyện với nhân vật cho đến khi được nạp thêm."}{" "}
           Trường có thể mua thêm token qua PayOS, token được cộng ngay sau khi thanh toán.
         </p>
       </div>

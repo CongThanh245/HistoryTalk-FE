@@ -21,7 +21,7 @@ const NAV_LINKS = [
     links: [
       { label: "Sự kiện lịch sử", href: "/events" },
       { label: "Nhân vật lịch sử", href: "/characters" },
-      { label: "Trò chuyện AI", href: "/characters" },
+      { label: "Trò chuyện với nhân vật", href: "/characters" },
     ],
   },
   {

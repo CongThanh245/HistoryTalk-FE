@@ -68,7 +68,7 @@ function formatDuration(months?: number) {
 }
 
 function formatTokens(tokens?: number) {
-  if (!tokens) return "Mở rộng lượt trò chuyện AI";
+  if (!tokens) return "Mở rộng lượt trò chuyện với nhân vật";
   return `${new Intl.NumberFormat("vi-VN").format(tokens)} token AI mỗi ngày`;
 }
 
