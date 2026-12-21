@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, Check, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, ListTree, Loader2, MousePointerClick, MoveHorizontal, Plus, Redo2, RotateCw, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, ListTree, Loader2, MousePointerClick, MoveHorizontal, Plus, Redo2, RotateCw, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { battleMapImageService } from "@/services/media.service";
@@ -102,7 +102,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
    * tour of its own, no side editing, phases, preview or export; "So sánh" replaces "Lưu". The drawing lives in the
    * browser draft, which is restored on its own and kept after comparing or closing.
    * "sketch": the hard level, the same blank sheet with the author's side and phase tools. "So sánh" compares it too;
-   * the drawing stays in the browser draft and "Xong" just leaves.
+   * the drawing stays in the browser draft and the back button just leaves (a "Xong" beside "So sánh" read as submit).
    */
   mode?: "author" | "practice" | "sketch";
   /** Practice: number of graded symbols in the original map, shown as a goal while drawing. */
@@ -622,7 +622,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   return <section className={styles.editor} aria-label={practice ? pieces ? "Thử thách trí nhớ: đặt ký hiệu vào lược đồ trận đánh" : "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Thử thách trí nhớ mức khó: tự vẽ lại lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
     {confirmDialog}
     <header className={styles.header}>
-      <button type="button" autoFocus onClick={close} aria-label="Quay lại" title="Quay lại"><ArrowLeft size={18} /></button>
+      <button type="button" autoFocus onClick={close} aria-label="Quay lại" title={learner ? "Quay lại · bài vẽ vẫn được giữ trên máy này" : "Quay lại"}><ArrowLeft size={18} /></button>
       <div className={styles.headerTitle}>
         <h1>{pieces ? "Thử thách trí nhớ · Dễ" : practice ? "Thử thách trí nhớ" : sketch ? "Thử thách trí nhớ · Khó" : "Chỉnh sửa lược đồ trận đánh"}</h1>
         <p>{title}</p>
@@ -674,8 +674,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       {learner && <button type="button" onClick={() => setTour("full")} aria-label="Xem hướng dẫn" title="Xem hướng dẫn"><CircleHelp size={16} /></button>}
       {sketch && <button type="button" aria-label="Xem trước" title="Phát lại diễn biến bạn đã vẽ" disabled={!value.symbols.length}
         onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>}
-      {sketch
-        && <button type="button" title="Bài vẽ đã tự lưu trên máy này" onClick={close}><Check size={16} /><span>Xong</span></button>}
       {practice && assignmentCompare
         ? <>
             <button
