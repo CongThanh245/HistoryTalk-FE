@@ -19,6 +19,7 @@ import type { HistoricalEvent } from "@/services/event.service";
 import type { BattleMap } from "@/components/historical-map/battle-map.types";
 import { useQueryClient } from "@tanstack/react-query";
 import { useAuthStore } from "@/store/auth.store";
+import { useMyApiClassrooms } from "@/features/saas/hooks-api";
 
 type ListTab = "battles" | "notes";
 
@@ -99,16 +100,35 @@ function usePublishedLocalContexts(
   return { contexts, battles, enabled: isTeacher || isStudent };
 }
 
-/** "Toàn trường · Nguyễn Văn An" / "Riêng lớp · Của tôi": who sees a local item and who wrote it. */
-export function localOwnerLabel(c: Pick<LocalItem, "contentScope" | "createdBy">, myUid?: string | null) {
+/**
+ * "Toàn trường · Nguyễn Văn An" / "Lớp 10A1, 10A2 · Của tôi": who sees a local item and who wrote it. `classNames`
+ * maps the viewer's class ids to names; a class the viewer is not in is counted, not named.
+ */
+export function localOwnerLabel(
+  c: Pick<LocalItem, "contentScope" | "createdBy" | "classIds">,
+  myUid?: string | null,
+  classNames?: Map<string, string>,
+) {
   const schoolWide = c.contentScope === "SCHOOL_WIDE";
   const mine = !!myUid && c.createdBy?.uid === myUid;
   const author = mine ? "Của tôi" : c.createdBy?.fullName || c.createdBy?.userName || "Giáo viên đã rời trường";
-  return { schoolWide, label: `${schoolWide ? "Toàn trường" : "Riêng lớp"} · ${author}` };
+  const ids = c.classIds ?? [];
+  const names = ids.map((id) => classNames?.get(id)).filter((n): n is string => !!n);
+  const others = ids.length - names.length;
+  const shown = names.slice(0, 3);
+  const more = names.length - shown.length + others;
+  const scope = schoolWide
+    ? "Toàn trường"
+    : !ids.length
+      ? "Chưa gán lớp"
+      : shown.length
+        ? `Lớp ${shown.join(", ")}${more > 0 ? ` +${more}` : ""}`
+        : `${ids.length} lớp`;
+  return { schoolWide, label: `${scope} · ${author}` };
 }
 
 /** A local context in the shape the battle map expects (BC years are negative there). */
-function toBattleEvent(c: LocalItem, myUid?: string | null): HistoricalEvent {
+function toBattleEvent(c: LocalItem, myUid?: string | null, classNames?: Map<string, string>): HistoricalEvent {
   const raw = c.year ?? c.startYear ?? c.endYear ?? new Date().getFullYear();
   return {
     id: c.id,
@@ -121,7 +141,7 @@ function toBattleEvent(c: LocalItem, myUid?: string | null): HistoricalEvent {
     battleMap: c.battleMap ?? null,
     isPublished: c.isPublished,
     status: c.status,
-    owner: localOwnerLabel(c, myUid),
+    owner: localOwnerLabel(c, myUid, classNames),
   };
 }
 
@@ -139,6 +159,9 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
   const classMode = mode === "class";
   const local = usePublishedLocalContexts(role, classMode);
   const myUid = useAuthStore((s) => s.user?.uid);
+  // Names for "Lớp 10A1, 10A2": the viewer's own classes (a teacher's, or a student's).
+  const { classes: myClasses } = useMyApiClassrooms(classMode ? role : null);
+  const classNames = React.useMemo(() => new Map(myClasses.map((c) => [c.id, c.className])), [myClasses]);
   const [localFocus, setLocalFocus] = React.useState<(MapCoordinates & { key: string }) | null>(null);
   const [selectedLocalId, setSelectedLocalId] = React.useState<string | null>(null);
   const qc = useQueryClient();
@@ -400,7 +423,7 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
       hideBattlePicker: true,
       disableStudyNotes: true,
       characterLinkHref: (id: string) => ROUTES.TEACHING.LOCAL_EDIT(id, "CONTEXT"),
-      events: local.battles.map((c) => toBattleEvent(c, myUid)),
+      events: local.battles.map((c) => toBattleEvent(c, myUid, classNames)),
       canEdit: teacherEditableRole,
       saveBattleMap: async (eventId: string, map: BattleMap) => {
         const saved = await localContentService.updateContext(eventId, { battleMap: map });
