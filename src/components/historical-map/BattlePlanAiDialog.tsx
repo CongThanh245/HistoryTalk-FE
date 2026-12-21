@@ -192,7 +192,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
 
   return (
     <Dialog open={open} onOpenChange={close}>
-      <DialogContent className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto", step === "anchors" ? "sm:max-w-5xl" : "sm:max-w-md")}>
+      <DialogContent className={cn("max-h-[calc(100dvh-2rem)] overflow-y-auto overflow-x-hidden", step === "anchors" ? "sm:max-w-5xl" : "sm:max-w-md")}>
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 shrink-0" aria-hidden="true" /> Tạo lược đồ bằng AI
@@ -245,7 +245,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
         )}
 
         {step === "anchors" && plan && (
-          <div className="grid gap-4 md:grid-cols-[260px_1fr]">
+          <div className="grid min-w-0 gap-4 md:grid-cols-[260px_minmax(0,1fr)]">
             {/* The list scrolls by itself, so a long list never pushes the picture off screen. */}
             <div className="space-y-3 md:max-h-[70dvh] md:overflow-y-auto md:pr-1">
               <p className="text-xs text-content-muted">
@@ -290,16 +290,27 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
 
             {map.imageUrl ? (
               // The picture fits the screen (a tall map no longer runs off it); the frame hugs it so clicks map to it.
-              <div className="relative mx-auto w-fit cursor-crosshair select-none self-start border border-[var(--border-default)]" onClick={placeAt}>
+              <div className="relative mx-auto w-fit max-w-full cursor-crosshair select-none self-start overflow-hidden border border-[var(--border-default)]" onClick={placeAt}>
                 {/* eslint-disable-next-line @next/next/no-img-element -- any URL or data: URL the author picked */}
                 <img referrerPolicy="no-referrer" src={map.imageUrl} alt="Ảnh nền lược đồ" className="block max-h-[70dvh] w-auto max-w-full" draggable={false} />
-                {plan.anchors.filter(a => positions[a.id]).map(a => (
-                  <span key={a.id} style={{ left: `${positions[a.id].x}%`, top: `${positions[a.id].y}%` }}
-                    className={cn("pointer-events-none absolute -translate-x-1/2 -translate-y-full whitespace-nowrap px-1.5 py-0.5 text-[12px] font-semibold",
-                      a.id === activeAnchor ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-white/90 text-black")}>
-                    <MapPin className="inline h-3 w-3" aria-hidden="true" /> {a.name}
-                  </span>
-                ))}
+                {plan.anchors.filter(a => positions[a.id]).map(a => {
+                  const { x, y } = positions[a.id];
+                  const active = a.id === activeAnchor;
+                  // A dot sits exactly on the clicked spot; the name goes beside it, on the side with room,
+                  // so it never hangs past the picture's edge (which scrolled the whole dialog sideways).
+                  return (
+                    <span key={a.id} style={{ left: `${x}%`, top: `${y}%` }} className="pointer-events-none absolute h-0 w-0">
+                      <span className={cn("absolute h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow",
+                        active ? "bg-[var(--text-primary)]" : "bg-[var(--accent-danger)]")} />
+                      <span className={cn("absolute top-0 -translate-y-1/2 whitespace-nowrap px-1.5 py-0.5 text-[12px] font-semibold leading-tight shadow-sm",
+                        x > 60 ? "right-2" : "left-2",
+                        y < 6 && "translate-y-0", y > 94 && "-translate-y-full",
+                        active ? "bg-[var(--text-primary)] text-[var(--text-inverse)]" : "bg-white/90 text-black")}>
+                        {a.name}
+                      </span>
+                    </span>
+                  );
+                })}
               </div>
             ) : (
               <p className="self-center text-sm text-content-muted">Thêm ảnh nền ở thẻ “Ảnh nền” rồi tạo lại để đặt điểm mốc.</p>

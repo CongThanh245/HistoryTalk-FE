@@ -10,12 +10,14 @@ import {
   ArrowUpRight,
   BookOpen,
   Bookmark,
+  Check,
   ChevronDown,
   Link2,
   Eye,
   Loader2,
   LocateFixed,
   MapPin,
+  Pencil,
   Plus,
   RefreshCw,
   SquarePen,
@@ -472,6 +474,15 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
     }
   };
 
+  // Rename a place without moving it. The whole pin is sent (PUT), so a server that wants every field keeps it as is.
+  const renamePlace = async (pin: BattlePin, label: string) => {
+    await updatePin.mutateAsync({
+      pin,
+      changes: { label, latitude: pin.latitude, longitude: pin.longitude, pinYear: pin.pinYear },
+    });
+    toast.success("Đã đổi tên địa điểm");
+  };
+
   const handleDelete = async () => {
     if (!focusedPin) return;
     try {
@@ -770,6 +781,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 places={places}
                 pickedPlaceId={liveSelectedPin?.pinId ?? null}
                 onSelectPlace={setSelectedPin}
+                onRenamePlace={renamePlace}
                 onOpenDetail={() => openScreen("detail")}
                 onOpenEditor={() => openScreen("edit")}
                 onOpenCharacter={(id) => openScreen("detail", id)}
@@ -837,6 +849,7 @@ function BattleContextPanel({
   places,
   pickedPlaceId,
   onSelectPlace,
+  onRenamePlace,
   onOpenDetail,
   onOpenEditor,
   onOpenCharacter,
@@ -861,6 +874,8 @@ function BattleContextPanel({
   /** Place picked in the list or on the map (none = the battle as a whole). */
   pickedPlaceId: string | null;
   onSelectPlace: (pin: BattlePin) => void;
+  /** Renames a place (authors only); rejects on failure so the field stays open. */
+  onRenamePlace: (pin: BattlePin, label: string) => Promise<void>;
   onOpenDetail: () => void;
   onOpenEditor: () => void;
   onOpenCharacter: (id: string) => void;
@@ -963,30 +978,17 @@ function BattleContextPanel({
               )}
             </div>
             <ol className="space-y-1">
-              {places.map((place, i) => {
-                const active = place.pinId === pickedPlaceId;
-                return (
-                  <li key={place.pinId}>
-                    <button
-                      type="button"
-                      onClick={() => onSelectPlace(place)}
-                      aria-current={active ? "true" : undefined}
-                      className={cn(
-                        "flex w-full items-center gap-2.5 rounded-sm border px-2 py-1.5 text-left text-[13px] transition-colors",
-                        active
-                          ? "border-[var(--text-primary)] bg-[var(--bg-main)]"
-                          : "border-transparent hover:border-[var(--border-strong)]",
-                      )}
-                    >
-                      <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-gold)] text-[12px] font-extrabold text-white">
-                        {i + 1}
-                      </span>
-                      <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">{place.label}</span>
-                      <LocateFixed size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
-                    </button>
-                  </li>
-                );
-              })}
+              {places.map((place, i) => (
+                <PlaceRow
+                  key={place.pinId}
+                  place={place}
+                  number={i + 1}
+                  active={place.pinId === pickedPlaceId}
+                  canRename={isAdmin}
+                  onSelect={() => onSelectPlace(place)}
+                  onRename={(label) => onRenamePlace(place, label)}
+                />
+              ))}
             </ol>
           </section>
         )}
@@ -1133,6 +1135,127 @@ function BattleContextPanel({
   );
 }
 
+
+/** One place of the battle: a click flies there; authors rename it in place (pencil → field, Enter saves, Esc cancels). */
+function PlaceRow({
+  place,
+  number,
+  active,
+  canRename,
+  onSelect,
+  onRename,
+}: {
+  place: BattlePin;
+  number: number;
+  active: boolean;
+  canRename: boolean;
+  onSelect: () => void;
+  onRename: (label: string) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  const save = async (event?: FormEvent) => {
+    event?.preventDefault();
+    if (draft === null || saving) return;
+    const label = draft.trim();
+    if (!label || label === place.label) {
+      setDraft(null);
+      return;
+    }
+    setSaving(true);
+    try {
+      await onRename(label);
+      setDraft(null);
+    } catch {
+      // The mutation shows the error toast; keep the field for retry.
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const badge = (
+    <span className="grid h-6 w-6 shrink-0 place-items-center rounded-full bg-[var(--accent-gold)] text-[12px] font-extrabold text-white">
+      {number}
+    </span>
+  );
+
+  if (draft !== null) {
+    return (
+      <li>
+        <form
+          onSubmit={save}
+          className="flex w-full items-center gap-2 rounded-sm border border-[var(--accent-gold)] bg-[var(--bg-main)] px-2 py-1"
+        >
+          {badge}
+          <input
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            onKeyDown={(event) => {
+              if (event.key === "Escape") {
+                event.stopPropagation();
+                setDraft(null);
+              }
+            }}
+            maxLength={200}
+            autoFocus
+            disabled={saving}
+            aria-label={`Tên địa điểm ${number}`}
+            className="h-7 min-w-0 flex-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-2 text-[13px] font-semibold outline-none focus:border-[var(--accent-gold)]"
+          />
+          <button
+            type="submit"
+            disabled={saving || !draft.trim()}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-[var(--jade)] hover:bg-[var(--sidebar-hover-bg)] disabled:opacity-45"
+            aria-label="Lưu tên"
+          >
+            {saving ? <Loader2 className="animate-spin" size={14} /> : <Check size={15} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setDraft(null)}
+            disabled={saving}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-sm text-[var(--text-tertiary)] hover:bg-[var(--sidebar-hover-bg)]"
+            aria-label="Hủy đổi tên"
+          >
+            <X size={15} />
+          </button>
+        </form>
+      </li>
+    );
+  }
+
+  return (
+    <li
+      className={cn(
+        "group flex w-full items-center rounded-sm border transition-colors",
+        active ? "border-[var(--text-primary)] bg-[var(--bg-main)]" : "border-transparent hover:border-[var(--border-strong)]",
+      )}
+    >
+      <button
+        type="button"
+        onClick={onSelect}
+        aria-current={active ? "true" : undefined}
+        className="flex min-w-0 flex-1 items-center gap-2.5 px-2 py-1.5 text-left text-[13px]"
+      >
+        {badge}
+        <span className="min-w-0 flex-1 truncate font-semibold text-[var(--text-primary)]">{place.label}</span>
+        {!canRename && <LocateFixed size={13} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />}
+      </button>
+      {canRename && (
+        <button
+          type="button"
+          onClick={() => setDraft(place.label)}
+          title="Đổi tên địa điểm"
+          aria-label={`Đổi tên địa điểm ${number}: ${place.label}`}
+          className="mr-1 grid h-7 w-7 shrink-0 place-items-center rounded-sm text-[var(--text-tertiary)] hover:bg-[var(--sidebar-hover-bg)] hover:text-[var(--text-primary)]"
+        >
+          <Pencil size={13} />
+        </button>
+      )}
+    </li>
+  );
+}
 
 interface CreatePinPanelProps {
   battleTitle: string;
