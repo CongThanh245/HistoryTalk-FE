@@ -82,14 +82,20 @@ export function alignSteps(answer: BattleMap, attempt: BattleMap, aspect = 1): B
   return { ...attempt, symbols: attempt.symbols.map(s => ({ ...s, phaseId: s.phaseId && pairOf.get(s.phaseId) })) };
 }
 
-/** Easy level: a symbol in its place earns its equal share; a near, misplaced or missing one is only reported. */
-export function scorePlacement(score: BattleMapScore): BattleMapScore {
-  const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
+/**
+ * Points of both levels: every original symbol is worth the same share, earned only when it is in its place. Near,
+ * misplaced, missing and extra ones are only reported. With `steps` (hard level), a symbol that is right except for
+ * its step of the battle earns half its share; on the easy level steps are given, so they are never a mistake.
+ */
+export function scorePlacement(score: BattleMapScore, { steps = false }: { steps?: boolean } = {}): BattleMapScore {
+  // The match score of a wrong step is already halved: double it to see whether everything else is right.
+  const matches = score.matches.map(m => ({ ...m, wrongStep: steps && m.wrongStep && m.score * 2 >= CORRECT_SCORE ? true : undefined }));
+  const correct = matches.filter(m => m.score >= CORRECT_SCORE).length;
+  const wrongStep = matches.filter(m => m.wrongStep).length;
   return {
     ...score,
-    // Steps are given with the symbols, so they are never the learner's mistake.
-    matches: score.matches.map(m => ({ ...m, wrongStep: undefined })),
-    percent: score.answerCount ? Math.round((1000 * correct) / score.answerCount) / 10 : 0,
+    matches,
+    percent: score.answerCount ? Math.round((1000 * (correct + wrongStep / 2)) / score.answerCount) / 10 : 0,
   };
 }
 

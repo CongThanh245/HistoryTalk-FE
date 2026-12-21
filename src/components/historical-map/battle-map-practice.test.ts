@@ -69,7 +69,7 @@ describe("buildCompareMap", () => {
   const answer = map([pt("A1", "infantry", 50, 50), pt("A2", "fort", 20, 20)]);
 
   test("buildCompareMap_coloursByStatus", () => {
-    const attempt = map([pt("U1", "infantry", 56, 50), pt("U2", "cavalry", 80, 80)]);
+    const attempt = map([pt("U1", "infantry", 60, 50), pt("U2", "cavalry", 80, 80)]);
     const result = buildCompareMap(answer, attempt, scoreBattleMap(answer, attempt));
     expect(factionOf(result, "you:U1")).toBe("cmp-partial");
     expect(factionOf(result, "you:U2")).toBe("cmp-extra");
@@ -151,8 +151,8 @@ describe("given pieces", () => {
 describe("easy level", () => {
   test("scorePlacement_onlyCorrectSymbolsEarnPoints", () => {
     const answer = map([pt("a1", "infantry", 20, 20), pt("a2", "cavalry", 60, 60)]);
-    // a1 is in place, a2 is near (about a third of the way to the tolerance).
-    const score = scorePlacement(scoreBattleMap(answer, map([pt("a1", "infantry", 21, 20), pt("a2", "cavalry", 67, 60)])));
+    // a1 is in place, a2 is near (10% off).
+    const score = scorePlacement(scoreBattleMap(answer, map([pt("a1", "infantry", 21, 20), pt("a2", "cavalry", 70, 60)])));
     expect(score.matches).toHaveLength(2);
     expect(score.percent).toBe(50);
   });
@@ -162,7 +162,7 @@ describe("hard level steps", () => {
   const phase = (id: string, title = id) => ({ id, title, narration: "Lời kể", camera: "auto" as const });
   const answer = map([{ ...pt("a1", "infantry", 20, 20), phaseId: "p1" }, { ...pt("a2", "infantry", 70, 70), phaseId: "p2" }, pt("a3", "fort", 50, 20)],
     { phases: [phase("p1"), phase("p2")] });
-  const grade = (attempt: BattleMap) => scoreBattleMap(answer, alignSteps(answer, attempt));
+  const grade = (attempt: BattleMap) => scorePlacement(scoreBattleMap(answer, alignSteps(answer, attempt)), { steps: true });
 
   test("wrongStep_halvesThatSymbolOnly_andIsReported", () => {
     const score = grade({ ...answer, symbols: answer.symbols.map(s => s.id === "a2" ? { ...s, phaseId: "p1" } : s) });
@@ -170,6 +170,21 @@ describe("hard level steps", () => {
     expect(score.matches.filter(m => m.wrongStep).map(m => m.answerId)).toEqual(["a2"]);
     expect(score.percent).toBe(83.3);
     expect(factionOf(buildCompareMap(answer, answer, score), "you:a2")).toBe("cmp-step");
+  });
+
+  test("nearAndExtraSymbols_earnNothing", () => {
+    // a2 is near, one symbol is extra; a1 and a3 are right.
+    const attempt = { ...answer, symbols: [...answer.symbols.map(s => s.id === "a2" ? { ...s, x: s.x + 10 } : s), pt("extra", "cavalry", 95, 95)] };
+    const score = grade(attempt);
+    expect(score.matches).toHaveLength(3);
+    expect(score.extraIds).toEqual(["extra"]);
+    expect(score.percent).toBe(66.7);
+  });
+
+  test("nearAndWrongStep_isOnlyNear", () => {
+    const score = grade({ ...answer, symbols: answer.symbols.map(s => s.id === "a2" ? { ...s, x: s.x + 10, phaseId: "p1" } : s) });
+    expect(score.matches.some(m => m.wrongStep)).toBe(false);
+    expect(score.percent).toBe(66.7);
   });
 
   /** The learner's own steps: `split` maps each symbol to one of them ("" = always shown). */

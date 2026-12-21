@@ -94,8 +94,8 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     { id: "cmp-missed", label: "Chưa đặt", value: score.answerCount - score.attemptCount, hint: "Ký hiệu còn trong danh sách." },
   ] : [
     { id: "cmp-correct", label: "Đúng", value: correct, hint: "Đúng loại, đúng phe, đúng chỗ." },
-    { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, khác loại cùng nhóm hoặc khác phe." },
-    ...(drawn && answer.phases?.length ? [{ id: "cmp-step", label: "Sai giai đoạn", value: wrongStep, hint: "Có trong lược đồ gốc nhưng ở giai đoạn khác. Còn 50% điểm." }] : []),
+    { id: "cmp-partial", label: "Gần đúng", value: partial, hint: `Lệch vị trí, khác loại cùng nhóm hoặc khác phe.${drawn ? " Không tính điểm." : ""}` },
+    ...(drawn && answer.phases?.length ? [{ id: "cmp-step", label: "Sai giai đoạn", value: wrongStep, hint: "Đúng loại, đúng phe, đúng chỗ nhưng ở giai đoạn khác. Còn 50% điểm." }] : []),
     { id: "cmp-missed", label: "Thiếu", value: score.missedIds.length, hint: "Có trong lược đồ gốc, bạn chưa vẽ." },
     { id: "cmp-extra", label: "Thừa / sai", value: score.extraIds.length, hint: "Bạn vẽ nhưng lược đồ gốc không có ở đó." },
   ];
@@ -186,8 +186,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         <p className={styles.note}>
           {placing
             ? "Chỉ ký hiệu đúng chỗ mới có điểm, mỗi ký hiệu điểm bằng nhau. Gần đúng, sai chỗ và chưa đặt không có điểm."
-            : "Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm."}
-          {drawn && answer.phases?.length ? " Ký hiệu sai giai đoạn chỉ được 50% điểm." : ""}
+            : drawn
+              ? `Chỉ ký hiệu đúng mới có điểm, mỗi ký hiệu điểm bằng nhau.${answer.phases?.length ? " Đúng nhưng sai giai đoạn được 50% điểm." : ""} Gần đúng, thiếu và thừa không có điểm. Chữ và số thứ tự không chấm.`
+              : "Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm."}
         </p>
       </aside>
 

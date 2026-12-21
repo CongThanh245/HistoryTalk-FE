@@ -10,11 +10,12 @@ import { isLineSymbol, SYMBOL_GROUPS, type BattleMap, type BattleSymbol, type Ba
 
 /**
  * Distances in % of the image width. Up to FULL_CREDIT_GAP a symbol counts as placed exactly right, since nobody
- * can drop it on the same pixel from memory; from there the score falls evenly, to 0 at SCORE_TOLERANCE.
+ * can drop it on the same pixel from memory; from there the score falls evenly, to 0 at SCORE_TOLERANCE. "Đúng"
+ * (see CORRECT_SCORE) therefore reaches 7%, a little more than the width of a unit symbol.
  * Only the memory challenge uses this file: assignments are graded by the backend's stricter BattleMapScorer.
  */
-export const FULL_CREDIT_GAP = 3;
-export const SCORE_TOLERANCE = 12;
+export const FULL_CREDIT_GAP = 5;
+export const SCORE_TOLERANCE = 15;
 /** Points a route is resampled to before two routes are compared point by point. */
 export const RESAMPLE_POINTS = 20;
 /** A pair at or above this score counts as "Đúng"; below it as "Gần đúng". */

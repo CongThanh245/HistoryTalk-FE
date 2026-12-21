@@ -445,7 +445,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       target: '[data-tour="practice-factions"]',
       title: "Chọn phe bạn muốn vẽ",
       body: sketch
-        ? <>Mỗi phe một màu. Vẽ nhầm phe sẽ chỉ được nửa số điểm. Cần thêm phe khác thì bấm <b>+ Phe</b>.</>
+        ? <>Mỗi phe một màu. Vẽ nhầm phe thì ký hiệu đó không có điểm. Cần thêm phe khác thì bấm <b>+ Phe</b>.</>
         : <>Mỗi phe một màu. Đổi phe trước khi vẽ cánh quân của phe đó, vì vẽ nhầm phe sẽ chỉ được nửa số điểm.</>,
     },
     {
@@ -454,7 +454,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       body: <>
         Mỗi loại có hình riêng: <b>Tiến công</b> nét đậm liền, <b>Vu hồi</b> thân rỗng hai viền,
         <b> Cơ động</b> nét mảnh có dấu ›››, <b>Rút lui</b> nét đứt có gạch ở đuôi.
-        {" Vẽ đúng vị trí nhưng sai loại chỉ được nửa số điểm."}
+        {sketch ? " Vẽ đúng vị trí nhưng sai loại thì không có điểm." : " Vẽ đúng vị trí nhưng sai loại chỉ được nửa số điểm."}
       </>,
     },
     {

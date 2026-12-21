@@ -33,13 +33,13 @@ describe("scoreBattleMap", () => {
   });
 
   test("pointHalfwayToTolerance_scores50", () => {
-    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 57.5, 50)]));
+    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 60, 50)]));
     expect(s.matches[0].score).toBe(0.5);
     expect(s.percent).toBe(50);
   });
 
   test("pointBeyondTolerance_noMatch", () => {
-    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 63, 50)]));
+    const s = scoreBattleMap(map([pt("a1", "infantry", 50, 50)]), map([pt("u1", "infantry", 66, 50)]));
     expect(s.matches).toEqual([]);
     expect(s.missedIds.length).toBe(1);
     expect(s.extraIds.length).toBe(1);
@@ -123,7 +123,7 @@ describe("scoreBattleMap", () => {
   });
 
   test("aspectScalesVerticalDistance", () => {
-    expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 50, 65)]), 2).percent).toBe(50);
+    expect(scoreBattleMap(map([pt("a", "infantry", 50, 50)]), map([pt("u", "infantry", 50, 70)]), 2).percent).toBe(50);
   });
 
   test("labelAndStepIgnored", () => {

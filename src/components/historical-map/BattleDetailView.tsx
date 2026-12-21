@@ -163,7 +163,7 @@ export function BattleDetailView({
   };
   const compareHard = async (attempt: BattleMap) => {
     const aspect = await loadAspect(battleMap.imageUrl);
-    const score = scoreBattleMap(battleMap, alignSteps(battleMap, attempt, aspect), aspect);
+    const score = scorePlacement(scoreBattleMap(battleMap, alignSteps(battleMap, attempt, aspect), aspect), { steps: true });
     const progress = savePracticeScore(user?.uid, hardRecordId, score.percent);
     setHardRecord(progress.record);
     setPracticeResult({ attempt, score, progress });
