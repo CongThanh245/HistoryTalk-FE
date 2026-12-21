@@ -1099,7 +1099,7 @@ function BattleContextPanel({
                     title={several ? `Đổi vị trí địa điểm ${placeNumber}: ${pin.label}` : undefined}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--text-primary)] text-xs font-bold transition-colors hover:bg-[var(--text-primary)] hover:text-[var(--text-inverse)]"
                   >
-                    <LocateFixed size={15} /> {several ? `Đổi vị trí ${placeNumber}` : "Đổi ghim"}
+                    <LocateFixed size={15} /> {several ? "Đổi vị trí" : "Đổi ghim"}
                   </button>
                   <button
                     type="button"
@@ -1108,7 +1108,7 @@ function BattleContextPanel({
                     title={several ? `Xóa địa điểm ${placeNumber}: ${pin.label}` : undefined}
                     className="inline-flex h-10 items-center justify-center gap-1.5 rounded-sm border border-[var(--accent-danger)] text-xs font-bold text-[var(--accent-danger)] hover:bg-[var(--status-danger-bg)] disabled:opacity-45"
                   >
-                    {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} {several ? `Xóa ${placeNumber}` : "Xóa ghim"}
+                    {isDeleting ? <Loader2 className="animate-spin" size={15} /> : <Trash2 size={15} />} {several ? "Xóa" : "Xóa ghim"}
                   </button>
                 </>
               ) : (
