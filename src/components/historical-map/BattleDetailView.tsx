@@ -12,7 +12,6 @@ import {
   Loader2,
   MessageCircle,
   Pause,
-  PenTool,
   Play,
   RotateCcw,
   Send,
@@ -39,8 +38,9 @@ import { useAuthStore } from "@/store/auth.store";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { BattleMapEditor, battleMapDraftKey } from "./BattleMapEditor";
 import { BattleMapCompareView } from "./BattleMapCompareView";
+import { BattleMapLevelPicker, type PracticeLevel } from "./BattleMapLevelPicker";
 import { BattleMapPracticeIntro } from "./BattleMapPracticeIntro";
-import { practicePieces, practiceStepTargets, scorePlacement, toPracticeMap } from "./battle-map-practice";
+import { practicePieces, practiceStepTargets, scorePlacement, toPracticeMap, withoutSteps } from "./battle-map-practice";
 import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./battle-map-practice-progress";
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
@@ -48,7 +48,7 @@ import { useBattleStory } from "./useBattlePlayback";
 import { characterVoiceSupported } from "@/lib/use-character-voice";
 import { toast } from "sonner";
 
-/** Set once the learner has started "Thử thách trí nhớ": from then on the button skips the explanation. */
+/** Set once the learner has started the easy level of "Thử thách trí nhớ": from then on it skips the explanation. */
 const PRACTICE_INTRO_KEY = "ht.battlePractice.intro";
 
 // ── Main component ────────────────────────────────────────────
@@ -80,8 +80,8 @@ export function BattleDetailView({
   onOpenEditor: () => void;
   onCloseEditor: () => void;
   /**
-   * Show a learner's drawing sheet (any role) instead of the battle page: "challenge" redraws the map from memory
-   * and grades it, "sketch" is a free sheet to work out tactics, never graded.
+   * Show a learner's sheet (any role) instead of the battle page, both compared with the original map:
+   * "challenge" is the easy level (put the given symbols in place), "sketch" the hard one (draw it all from scratch).
    */
   practicing?: "challenge" | "sketch" | false;
   onOpenPractice?: (kind: "challenge" | "sketch") => void;
@@ -119,11 +119,12 @@ export function BattleDetailView({
   // Learners redraw the map and compare it with this one; graded in the browser, nothing is stored on the server.
   // Not for Content Admins (they author the map); "Xem như người học" brings it back for checking.
   const canPractice = isGradableMap(battleMap) && !!onOpenPractice && !isAdmin;
-  // Sketching only needs the blank background; the admin's symbols are never shown on it.
-  const canSketch = battleMap.mode === "custom" && !!battleMap.imageUrl.trim() && !!onOpenPractice;
   const practiceMap = practicing === "challenge" && canPractice && !editingMap;
-  const sketchMap = practicing === "sketch" && canSketch && !editingMap;
+  const sketchMap = practicing === "sketch" && canPractice && !editingMap;
   const practiceDraftId = `practice-pieces:${event.id}`;
+  const hardDraftId = `sketch:${event.id}`;
+  const hardRecordId = `${event.id}:hard`;
+  const [pickingLevel, setPickingLevel] = useState(false);
   const practiceTarget = battleMap.symbols.filter(isScoredSymbol).length;
   /** The explanation shown before drawing; `hasDraft` is read when it opens. */
   const [practiceIntro, setPracticeIntro] = useState<{ hasDraft: boolean } | null>(null);
@@ -135,10 +136,14 @@ export function BattleDetailView({
     score: BattleMapScore;
     progress: { previous: PracticeRecord | null; record: PracticeRecord };
   } | null>(null);
-  /** Best score in this browser, shown on the "Tự vẽ lược đồ" button. */
+  /** Best score of each level in this browser. */
   // The page renders nothing on the server (see below), so reading the browser here is safe.
   const [practiceRecord, setPracticeRecord] = useState<PracticeRecord | null>(() =>
     typeof window === "undefined" ? null : readPracticeRecord(user?.uid, event.id));
+  const [hardRecord, setHardRecord] = useState<PracticeRecord | null>(() =>
+    typeof window === "undefined" ? null : readPracticeRecord(user?.uid, hardRecordId));
+  /** On the button: the easy level's best, or the hard one's when only that was tried. */
+  const shownRecord = practiceRecord ?? hardRecord;
   /** Width / height of the background, so vertical distances count like horizontal ones. */
   const imageAspect = useRef<{ url: string; value: number } | null>(null);
   const loadAspect = (url: string) => new Promise<number>(resolve => {
@@ -156,8 +161,15 @@ export function BattleDetailView({
     setPracticeRecord(progress.record);
     setPracticeResult({ attempt, score, progress });
   };
+  const compareHard = async (attempt: BattleMap) => {
+    const aspect = await loadAspect(battleMap.imageUrl);
+    const score = scoreBattleMap(withoutSteps(battleMap), attempt, aspect);
+    const progress = savePracticeScore(user?.uid, hardRecordId, score.percent);
+    setHardRecord(progress.record);
+    setPracticeResult({ attempt, score, progress });
+  };
   const restartPractice = () => {
-    try { localStorage.removeItem(battleMapDraftKey(user?.uid, practiceDraftId)); } catch { /* storage unavailable */ }
+    try { localStorage.removeItem(battleMapDraftKey(user?.uid, sketchMap ? hardDraftId : practiceDraftId)); } catch { /* storage unavailable */ }
     setPracticeResult(null);
     setPracticeRun(n => n + 1);
   };
@@ -171,9 +183,18 @@ export function BattleDetailView({
     try { localStorage.setItem(PRACTICE_INTRO_KEY, "seen"); } catch { /* storage unavailable */ }
     onOpenPractice?.("challenge");
   };
-  /** The explanation is shown until the learner has started a challenge once; after that the button goes straight in. */
-  const openChallenge = () => {
+  const openLevels = () => {
     narration.pause();
+    setPickingLevel(true);
+  };
+  const pickLevel = (level: PracticeLevel) => {
+    setPickingLevel(false);
+    if (level === "easy") { openEasy(); return; }
+    setInviteDismissed(true);
+    onOpenPractice?.("sketch");
+  };
+  /** The explanation is shown until the learner has started the easy level once; after that it goes straight in. */
+  const openEasy = () => {
     let seen = false, hasDraft = false;
     try {
       seen = localStorage.getItem(PRACTICE_INTRO_KEY) !== null;
@@ -181,10 +202,6 @@ export function BattleDetailView({
     } catch { /* storage unavailable */ }
     if (seen || practiceRecord) startPractice();
     else setPracticeIntro({ hasDraft });
-  };
-  const openSketch = () => {
-    narration.pause();
-    onOpenPractice?.("sketch");
   };
   const speechSupported = characterVoiceSupported();
 
@@ -216,14 +233,15 @@ export function BattleDetailView({
       // The editors handle Esc themselves.
       if (e.key === "Escape" && !editingMap && !practiceMap && !sketchMap) {
         e.stopImmediatePropagation();
-        if (practiceIntro) setPracticeIntro(null);
+        if (pickingLevel) setPickingLevel(false);
+        else if (practiceIntro) setPracticeIntro(null);
         else if (chatOpen) setChatOpen(false);
         else onBack();
       }
     };
     window.addEventListener("keydown", h, true);
     return () => window.removeEventListener("keydown", h, true);
-  }, [chatOpen, editingMap, practiceMap, sketchMap, practiceIntro, onBack]);
+  }, [chatOpen, editingMap, practiceMap, sketchMap, pickingLevel, practiceIntro, onBack]);
 
   // Portalled to <body>: inside the app shell the full-screen views sat under the sidebar and header (their stacking
   // context), so the map edges, zoom bar and narration card were cut off.
@@ -254,15 +272,30 @@ export function BattleDetailView({
     />}
   </>, document.body);
 
-  // A blank copy of the background and sides, like the challenge, but nothing is compared.
-  if (sketchMap) return createPortal(<BattleMapEditor
-    mode="sketch"
-    initialValue={toPracticeMap(battleMap)}
-    title={event.title} year={event.year}
-    draftId={`sketch:${event.id}`}
-    onClose={() => onClosePractice?.()}
-    onSave={async () => { /* nothing to save: the sheet lives in the browser draft */ }}
-  />, document.body);
+  // Hard level: a blank copy of the background and sides, everything is drawn by the learner.
+  if (sketchMap) return createPortal(<>
+    <BattleMapEditor
+      key={practiceRun}
+      mode="sketch"
+      initialValue={toPracticeMap(battleMap)}
+      title={event.title} year={event.year}
+      draftId={hardDraftId}
+      onClose={closePractice}
+      onSave={compareHard}
+      practiceTarget={practiceTarget}
+    />
+    {practiceResult && <BattleMapCompareView
+      drawn
+      title={event.title}
+      answer={battleMap}
+      attempt={practiceResult.attempt}
+      score={practiceResult.score}
+      progress={practiceResult.progress}
+      onContinue={() => setPracticeResult(null)}
+      onRestart={restartPractice}
+      onClose={closePractice}
+    />}
+  </>, document.body);
 
   if (editingMap) return createPortal(<BattleMapEditor
     key={pin?.pinId ?? "no-pin"}
@@ -303,17 +336,13 @@ export function BattleDetailView({
           </p>
         </div>
 
-        {canSketch && !isAdmin && <button type="button" className={styles.mapEditButton} title="Vẽ tự do trên ảnh nền trống để suy luận chiến thuật, không chấm điểm"
-          onClick={openSketch}>
-          <PenTool size={16} aria-hidden="true" /><span className={styles.sketchLabel}>Tự vẽ</span>
-        </button>}
-        {canPractice && <button type="button" className={cn(styles.mapEditButton, styles.challengeButton)} data-fresh={!practiceRecord || undefined}
-          title="Đặt ký hiệu vào đúng chỗ theo trí nhớ rồi xem bạn nhớ đúng bao nhiêu"
-          onClick={openChallenge}>
+        {canPractice && <button type="button" className={cn(styles.mapEditButton, styles.challengeButton)} data-fresh={!shownRecord || undefined}
+          title="Dựng lại lược đồ theo trí nhớ, mức dễ hoặc khó, rồi xem bạn nhớ đúng bao nhiêu"
+          onClick={openLevels}>
           <Brain size={16} aria-hidden="true" />
           <span>Thử thách<span className={styles.challengeMore}> trí nhớ</span></span>
-          {practiceRecord && <span className={styles.practiceBest} title={`Đã thử ${practiceRecord.attempts} lần`}>
-            <Trophy size={12} aria-hidden="true" />{practiceRecord.best.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%
+          {shownRecord && <span className={styles.practiceBest} title={`Đã thử ${shownRecord.attempts} lần`}>
+            <Trophy size={12} aria-hidden="true" />{shownRecord.best.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%
           </span>}
         </button>}
         {isAdmin && <button type="button" className={styles.mapEditButton} onClick={() => { narration.pause(); onOpenEditor(); }}>
@@ -342,15 +371,15 @@ export function BattleDetailView({
         </section>}
 
         {/* The story just ended: the moment to find out how much of it stuck. */}
-        {canPractice && narration.finished && !inviteDismissed && !practiceIntro && <aside className={styles.challengeInvite} aria-label="Thử thách trí nhớ">
+        {canPractice && narration.finished && !inviteDismissed && !practiceIntro && !pickingLevel && <aside className={styles.challengeInvite} aria-label="Thử thách trí nhớ">
           <span className={styles.challengeInviteIcon} aria-hidden="true"><Brain size={26} /></span>
           <p className={styles.sceneEyebrow}>Bạn vừa xem xong trận đánh</p>
-          <h2>{practiceRecord
-            ? `Kỷ lục của bạn là ${practiceRecord.best.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%. Phá được không?`
+          <h2>{shownRecord
+            ? `Kỷ lục của bạn là ${shownRecord.best.toLocaleString("vi-VN", { maximumFractionDigits: 1 })}%. Phá được không?`
             : "Bạn có tự tin vào trí nhớ của mình?"}</h2>
-          <p>Lược đồ sẽ tạm ẩn đi. Thử đặt {practiceTarget} ký hiệu vào đúng chỗ theo trí nhớ và xem bạn đúng bao nhiêu phần trăm.</p>
+          <p>Lược đồ sẽ tạm ẩn đi. Thử dựng lại {practiceTarget} ký hiệu theo trí nhớ và xem bạn đúng bao nhiêu phần trăm.</p>
           <div className={styles.challengeInviteActions}>
-            <button type="button" className={styles.challengeInvitePrimary} onClick={openChallenge}>Thử ngay</button>
+            <button type="button" className={styles.challengeInvitePrimary} onClick={openLevels}>Thử ngay</button>
             <button type="button" onClick={() => setInviteDismissed(true)}>Để sau</button>
           </div>
         </aside>}
@@ -503,6 +532,9 @@ export function BattleDetailView({
           />
         </aside>
       )}
+
+      {pickingLevel && <BattleMapLevelPicker title={event.title} records={{ easy: practiceRecord, hard: hardRecord }}
+        onPick={pickLevel} onClose={() => setPickingLevel(false)} />}
 
       {practiceIntro && <BattleMapPracticeIntro
         title={event.title}

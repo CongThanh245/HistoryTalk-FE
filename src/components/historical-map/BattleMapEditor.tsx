@@ -39,7 +39,7 @@ const TOUR_KEY = "ht.battleEditor.tour";
 /** One-step spotlight on the phase bar, shown once to people who skipped the tour. */
 /** Short walkthrough of "Thử thách trí nhớ", once per browser. */
 const PRACTICE_TOUR_KEY = "ht.battlePractice.tour";
-/** Short walkthrough of "Tự vẽ lược đồ", once per browser. */
+/** Short walkthrough of the hard level of "Thử thách trí nhớ", once per browser. */
 const SKETCH_TOUR_KEY = "ht.battleSketch.tour";
 const readStore = (key: string) => { try { return localStorage.getItem(key); } catch { return null; } };
 const writeStore = (key: string, v: string) => { try { localStorage.setItem(key, v); } catch { /* storage unavailable */ } };
@@ -93,7 +93,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   year?: number;
   /** Identifies the map for the unsaved draft kept in this browser (e.g. the event id); omit to keep no draft. */
   draftId?: string;
-  /** Publishes the map to the server; rejects when the save failed. In practice mode: compares or submits the drawing. */
+  /** Publishes the map to the server; rejects when the save failed. In practice and sketch mode: compares or submits the drawing. */
   onSave: (map: BattleMap) => Promise<void>;
   /** Narration from before phases existed (map pin description). Read-only: only seeds the first split. */
   legacyNarration?: string;
@@ -101,7 +101,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
    * "practice": a learner redraws the map on the admin's background to compare it. Only the symbols tab, a short
    * tour of its own, no side editing, phases, preview or export; "So sánh" replaces "Lưu". The drawing lives in the
    * browser draft, which is restored on its own and kept after comparing or closing.
-   * "sketch": the same blank sheet for a learner to work out tactics freely. Nothing is graded; sides can be added;
+   * "sketch": the hard level, the same blank sheet with the author's side and phase tools. "So sánh" compares it too;
    * the drawing stays in the browser draft and "Xong" just leaves.
    */
   mode?: "author" | "practice" | "sketch";
@@ -127,7 +127,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const sketch = mode === "sketch";
   /** A learner's own sheet (practice or sketch): browser-only, restored without asking. */
   const learner = practice || sketch;
-  /** Phase tools (grouping, narration, camera, preview): authors and free sketches; the graded challenge only follows the admin's steps. */
+  /** Phase tools (grouping, narration, camera, preview): authors and the hard level; the easy one only follows the admin's steps. */
   const phaseTools = !practice;
   const uid = useAuthStore(state => state.user?.uid);
   const role = useAuthStore(state => state.user?.role);
@@ -232,7 +232,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   const activeFaction = value.factions.find(f => f.id === factionId);
   const mapDirty = JSON.stringify(value) !== saved;
   const dirty = mapDirty;
-  const canSave = practice ? value.symbols.length > 0 : dirty && !!value.imageUrl.trim();
+  const canSave = learner ? value.symbols.length > 0 : dirty && !!value.imageUrl.trim();
   const canDraw = value.mode === "custom" && !!value.imageUrl && !!activeFaction;
 
   const update = (patch: Partial<BattleMap>) => setValue(v => ({ ...v, ...patch }));
@@ -445,7 +445,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       target: '[data-tour="practice-factions"]',
       title: "Chọn phe bạn muốn vẽ",
       body: sketch
-        ? <>Mỗi phe một màu. Muốn thử thêm một cánh quân khác, bấm <b>+ Phe</b> để thêm phe mới.</>
+        ? <>Mỗi phe một màu. Vẽ nhầm phe sẽ chỉ được nửa số điểm. Cần thêm phe khác thì bấm <b>+ Phe</b>.</>
         : <>Mỗi phe một màu. Đổi phe trước khi vẽ cánh quân của phe đó, vì vẽ nhầm phe sẽ chỉ được nửa số điểm.</>,
     },
     {
@@ -454,7 +454,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       body: <>
         Mỗi loại có hình riêng: <b>Tiến công</b> nét đậm liền, <b>Vu hồi</b> thân rỗng hai viền,
         <b> Cơ động</b> nét mảnh có dấu ›››, <b>Rút lui</b> nét đứt có gạch ở đuôi.
-        {!sketch && " Vẽ đúng vị trí nhưng sai loại chỉ được nửa số điểm."}
+        {" Vẽ đúng vị trí nhưng sai loại chỉ được nửa số điểm."}
       </>,
     },
     {
@@ -472,12 +472,12 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     ...(sketch ? [{
       target: '[data-tour="tab-phases"]',
       title: "Chia diễn biến theo giai đoạn",
-      body: <>Giống lược đồ của bài học: <b>kéo chuột khoanh vùng</b> các ký hiệu cùng một bước rồi bấm <b>Tạo giai đoạn</b>, hoặc mở tab <b>Diễn biến</b>. Mỗi giai đoạn có tên và lời kể riêng; bấm <b>Xem trước</b> để phát lại phương án của bạn.</>,
+      body: <>Giống lược đồ của bài học: <b>kéo chuột khoanh vùng</b> các ký hiệu cùng một bước rồi bấm <b>Tạo giai đoạn</b>, hoặc mở tab <b>Diễn biến</b>. Mỗi giai đoạn có tên và lời kể riêng; bấm <b>Xem trước</b> để phát lại bài vẽ. Phần này không chấm điểm.</>,
     }] : []),
     sketch ? {
       target: '[data-tour="practice-compare"]',
-      title: "Bài vẽ tự lưu",
-      body: <>Không chấm điểm, cứ thoải mái thử phương án của bạn. Bài vẽ tự lưu trên máy này, lần sau mở lại vẫn còn. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
+      title: "Xong thì bấm So sánh",
+      body: <>Bạn có thể so sánh rồi vẽ tiếp nhiều lần. Bài vẽ tự lưu trên máy này, lần sau mở lại vẫn còn. Xem lại hướng dẫn bằng nút <b>?</b>.</>,
     } : {
       target: '[data-tour="practice-compare"]',
       title: assignmentCompare ? "So sánh thử & Nộp bài" : "Xong thì bấm So sánh",
@@ -588,7 +588,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   };
 
   const save = async () => {
-    if (practice) {
+    if (learner) {
       setError("");
       try { await onSave(value); return true; }
       catch (err) { setError(getApiErrorMessage(err, "Không so sánh được lược đồ. Hãy thử lại.")); return false; }
@@ -627,19 +627,15 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
   };
 
   const drawnCount = value.symbols.filter(s => s.type !== "label" && s.type !== "step").length;
-  return <section className={styles.editor} aria-label={practice ? pieces ? "Thử thách trí nhớ: đặt ký hiệu vào lược đồ trận đánh" : "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Tự vẽ lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
+  return <section className={styles.editor} aria-label={practice ? pieces ? "Thử thách trí nhớ: đặt ký hiệu vào lược đồ trận đánh" : "Thử thách trí nhớ: vẽ lại lược đồ trận đánh" : sketch ? "Thử thách trí nhớ mức khó: tự vẽ lại lược đồ trận đánh" : "Chỉnh sửa lược đồ trận đánh"}>
     {confirmDialog}
     <header className={styles.header}>
       <button type="button" autoFocus onClick={close} aria-label="Quay lại" title="Quay lại"><ArrowLeft size={18} /></button>
       <div className={styles.headerTitle}>
-        <h1>{practice ? "Thử thách trí nhớ" : sketch ? "Tự vẽ lược đồ" : "Chỉnh sửa lược đồ trận đánh"}</h1>
+        <h1>{pieces ? "Thử thách trí nhớ · Dễ" : practice ? "Thử thách trí nhớ" : sketch ? "Thử thách trí nhớ · Khó" : "Chỉnh sửa lược đồ trận đánh"}</h1>
         <p>{title}</p>
       </div>
-      {sketch ? <span className={styles.practiceGoal} role="status" title="Bài vẽ chỉ lưu trên trình duyệt này, không gửi lên máy chủ và không chấm điểm.">
-        <span className={styles.practiceGoalText}>
-          {value.symbols.length ? <><b>{value.symbols.length}</b> ký hiệu · tự lưu trên máy này</> : "Vẽ tự do, không chấm điểm"}
-        </span>
-      </span> : practice ? <span className={styles.practiceGoal} role="status" title="Bài vẽ chỉ lưu trên trình duyệt này, không gửi lên máy chủ.">
+      {learner ? <span className={styles.practiceGoal} role="status" title="Bài vẽ chỉ lưu trên trình duyệt này, không gửi lên máy chủ.">
         {practiceTarget ? <>
           <span className={styles.practiceGoalText}>
             <b>{drawnCount}</b> / {practiceTarget} ký hiệu
@@ -687,8 +683,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
       {sketch && <button type="button" aria-label="Xem trước" title="Phát lại diễn biến bạn đã vẽ" disabled={!value.symbols.length}
         onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>}
       {sketch
-        ? <button type="button" data-tour="practice-compare" className={styles.primary} title="Bài vẽ đã tự lưu trên máy này" onClick={close}><Check size={16} /><span>Xong</span></button>
-        : practice && assignmentCompare
+        && <button type="button" title="Bài vẽ đã tự lưu trên máy này" onClick={close}><Check size={16} /><span>Xong</span></button>}
+      {practice && assignmentCompare
         ? <>
             <button
               type="button"
@@ -725,7 +721,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
               <span>Nộp bài</span>
             </button>
           </>
-        : practice
+        : learner
         ? <button type="button" data-tour="practice-compare" className={styles.primary} aria-label="So sánh với lược đồ gốc" title="Chấm bài vẽ so với lược đồ gốc" disabled={!canSave || busy}
           onClick={() => { pickTool(null); setSelection([]); void save(); }}><ClipboardCheck size={16} /><span>So sánh</span></button>
         : <button type="button" className={styles.primary} aria-label="Lưu lược đồ" disabled={!canSave || busy} onClick={() => void save()}>{saving ? <Loader2 size={16} className="animate-spin" /> : <Save size={16} />}<span>Lưu</span></button>}

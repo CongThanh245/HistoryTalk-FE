@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BattleMap, BattleSymbol, BattleSymbolType } from "./battle-map.types";
 import { scoreBattleMap } from "./battle-map-scoring";
-import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practicePieces, practiceStepTargets, restorePieces, scorePlacement, toPracticeMap } from "./battle-map-practice";
+import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practicePieces, practiceStepTargets, restorePieces, scorePlacement, toPracticeMap, withoutSteps } from "./battle-map-practice";
 
 const map = (symbols: BattleSymbol[], extra: Partial<BattleMap> = {}): BattleMap => ({
   version: 1, mode: "custom", imageUrl: "x.png", imageSource: "Nguồn",
@@ -145,5 +145,15 @@ describe("given pieces", () => {
     expect(percent(pieces.slice(0, 1))).toBe(33.3);
     expect(percent([])).toBe(0);
     expect(percent(pieces.map(p => p.id === "a2" ? { ...p, x: 5, y: 5 } : p))).toBe(66.7);
+  });
+});
+
+describe("withoutSteps", () => {
+  test("withoutSteps_learnersOwnSteps_costNothing", () => {
+    const phase = (id: string) => ({ id, title: id, narration: "", camera: "auto" as const });
+    const answer = map([{ ...pt("a1", "infantry", 50, 50), phaseId: "p1" }], { phases: [phase("p1")] });
+    const attempt = map([{ ...pt("u1", "infantry", 50, 50), phaseId: "mine" }], { phases: [phase("mine")] });
+    expect(scoreBattleMap(answer, attempt).percent).toBe(50);
+    expect(scoreBattleMap(withoutSteps(answer), attempt).percent).toBe(100);
   });
 });

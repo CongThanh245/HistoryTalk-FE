@@ -67,7 +67,7 @@ const LeafletMap = dynamic(
   },
 );
 
-/** Which battle is selected and which screen is shown: map, battle page, lược đồ editor, or "Tự vẽ lược đồ". */
+/** Which battle is selected and which screen is shown: map, battle page, lược đồ editor, or a level of "Thử thách trí nhớ". */
 export type MapRoute = { battle: string | null; view: "map" | "detail" | "edit" | "practice" | "sketch" };
 /** push: new history entry · replace: same entry · back: return to the previous screen. */
 export type MapRouteNavigation = "push" | "replace" | "back";

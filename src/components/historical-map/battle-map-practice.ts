@@ -48,6 +48,14 @@ export function restorePieces(pieces: BattleSymbol[], stored: BattleSymbol[]): B
   });
 }
 
+/**
+ * The answer as the hard level grades it: learners split their own drawing into steps, whose ids never match the
+ * original's, so steps are left out instead of costing half of every symbol.
+ */
+export function withoutSteps(answer: BattleMap): BattleMap {
+  return { ...answer, phases: undefined };
+}
+
 /** Every symbol is worth the same share. Nothing extra can be drawn, so the percent is simply points over symbols. */
 export function scorePlacement(score: BattleMapScore): BattleMapScore {
   const sum = score.matches.reduce((total, m) => total + m.score, 0);
