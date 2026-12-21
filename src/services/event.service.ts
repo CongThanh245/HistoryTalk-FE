@@ -209,6 +209,12 @@ export const eventService = {
     return mapContext(res.data.data);
   },
 
+  /** Removes the battle map only; refused while an uncancelled map assignment uses it. */
+  deleteBattleMap: async (id: string): Promise<HistoricalEvent> => {
+    const res = await axiosClient.delete(`/historical-contexts/${id}/battle-map`);
+    return mapContext(res.data.data);
+  },
+
   delete: async (id: string): Promise<void> => {
     await axiosClient.delete(`/historical-contexts/${id}`);
   },

@@ -141,8 +141,12 @@ export interface MapOverlay {
   events?: HistoricalEvent[];
   /** Who may place pins and edit battle maps of `events` (defaults to Content / System Admins). */
   canEdit?: boolean;
+  /** With `canEdit`: which of `events` the viewer may edit (e.g. only their own); the others are read-only. Default: all. */
+  canEditEvent?: (eventId: string) => boolean;
   /** Saves a battle map of one of `events` (defaults to the Content Admin event API). */
   saveBattleMap?: (eventId: string, map: BattleMap) => Promise<BattleMap | null | undefined>;
+  /** With `saveBattleMap`: removes the battle map of one of `events`. */
+  deleteBattleMap?: (eventId: string) => Promise<void>;
   /** Extra content in the map header (e.g. a scope indicator). */
   headerSlot?: ReactNode;
   /** Slim bar between the header and the map (e.g. a read-only hint). */
