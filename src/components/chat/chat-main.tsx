@@ -54,7 +54,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { inappropriateMessageFromError } from "@/lib/utils/content-policy";
 import { ContentWarningDialog } from "./content-warning-dialog";
 import { ExamStartDialog } from "./exam-start-dialog";
-import { AI_FEEDBACK_FORM_URL, AiDisclaimerFooter, AiFirstChatNotice } from "./ai-notice";
+import { AiDisclaimerFooter, AiFirstChatNotice } from "./ai-notice";
 
 const EXAM_VERDICT_LABELS: Record<ExamVerdict, { label: string; className: string }> = {
   CORRECT: { label: "Đúng", className: "text-(--status-success) border-(--status-success)" },
@@ -1095,14 +1095,9 @@ export function ChatMain({
                     <li>AI có thể sai về sự kiện, mốc thời gian, số liệu hoặc cách đánh giá.</li>
                     <li>Hãy đối chiếu với sách giáo khoa và tư liệu chính thống trước khi dùng cho học tập hay trích dẫn.</li>
                   </ul>
-                  <a
-                    href={AI_FEEDBACK_FORM_URL}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-1 inline-block text-xs font-semibold underline underline-offset-2 text-(--gold-on-light)"
-                  >
-                    Báo lỗi qua form
-                  </a>
+                  <p className="mt-1 text-xs font-semibold text-(--gold-on-light)">
+                    Thấy sai? Bấm “Báo lỗi” dưới câu trả lời để gửi cho quản trị viên.
+                  </p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
@@ -1514,7 +1509,7 @@ export function ChatMain({
         restoredDraft={restoredDraft}
       />
       <ContentWarningDialog message={contentWarning} onClose={() => setContentWarning(null)} />
-      <AiDisclaimerFooter />
+      <AiDisclaimerFooter characterName={character.name} />
       {/* Content authors test their own characters all day; the acknowledgement is for learners and teachers. */}
       {/* Wait for auth hydration so the dialog never flashes before the role is known. */}
       {/* A teacher test-chatting the character they are editing is an author too (authorPreview). */}

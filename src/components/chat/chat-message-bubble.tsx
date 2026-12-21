@@ -161,7 +161,7 @@ export function MessageBubble({
               hour12: true,
             })}
           </span>
-          <ReportAnswerButton characterName={character.name} content={message.content} />
+          <ReportAnswerButton messageId={message.id} characterName={character.name} content={message.content} />
         </div>
       </div>
     </div>

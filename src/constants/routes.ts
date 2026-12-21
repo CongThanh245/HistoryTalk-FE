@@ -80,6 +80,8 @@ export const ROUTES = {
   MY_ASSIGNMENTS: "/assignments",
   MY_ASSIGNMENT_DETAIL: (id: string) => `/assignments/${id}`,
   GRADES: "/grades",
+  /** The reports of wrong AI answers the user sent, and how they were handled. */
+  MY_REPORTS: "/my-reports",
 
   // ── School Admin ────────────────────────────────────
   SCHOOL: {
@@ -90,6 +92,7 @@ export const ROUTES = {
     TEACHERS: "/school/teachers",
     STUDENTS: "/school/students",
     TOKENS: "/school/tokens",
+    REPORTS: "/school/reports",
   },
 
   // ── Staff / Admin ───────────────────────────────────
@@ -118,6 +121,7 @@ export const ROUTES = {
       },
       SCHOOLS: "/staff/admin/schools",
       B2B_QUOTES: "/staff/admin/b2b-quotes",
+      REPORTS: "/staff/admin/reports",
       SCHOOL_NEW: "/staff/admin/schools/new",
       SCHOOL_DETAIL: (schoolId: string) => `/staff/admin/schools/${schoolId}`,
       SUBSCRIPTIONS: "/staff/admin/subscriptions",
@@ -136,7 +140,7 @@ export const AUTH_COOKIE_KEYS = {
  * Pages that keep a person's own data and need an account. A guest's link to one opens the "sign in" popup
  * (useAuthRequiredNavigation) instead of leaving the page; the auth middleware still guards a typed URL.
  */
-export const LOGIN_REQUIRED_PATHS = ["/chat", "/chat-history", "/profile", "/classes", "/teaching", "/assignments", "/grades", "/map"];
+export const LOGIN_REQUIRED_PATHS = ["/chat", "/chat-history", "/profile", "/classes", "/teaching", "/assignments", "/grades", "/map", "/my-reports"];
 export const isLoginRequiredPath = (href: string) => {
   const path = href.split(/[?#]/)[0];
   return LOGIN_REQUIRED_PATHS.some((p) => path === p || path.startsWith(`${p}/`));

@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useSyncExternalStore } from "react";
-import { AlertTriangle, Flag } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { AlertTriangle, Flag, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -12,9 +13,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { StaffFormTextarea } from "@/components/staff/staff-form";
+import { REPORT_REASON_LABELS } from "@/components/saas/message-report-ui";
+import { ROUTES } from "@/constants/routes";
+import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
+import { useCreateMessageReport } from "@/features/saas/hooks-message-report";
+import type { MessageReportReason } from "@/services/message-report.service";
 
-export const AI_FEEDBACK_FORM_URL =
-  "https://docs.google.com/forms/d/e/1FAIpQLSeRil6ykImcwwFkgnV0lzFHWo8NLgOrOKNjTHNqq8Tt0-XMEQ/viewform?usp=dialog";
+/** Streaming bubbles and voice drafts carry temporary ids that the server does not know yet. */
+const SAVED_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const ACK_KEY_PREFIX = "historytalk:ai-notice-ack";
 
@@ -40,8 +47,10 @@ const subscribeStorage = (onChange: () => void) => {
 };
 
 /** One-line reminder that stays under the chat input at all times. */
-export function AiDisclaimerFooter({ className }: { className?: string }) {
+export function AiDisclaimerFooter({ className, characterName }: { className?: string; characterName?: string }) {
+  const [reporting, setReporting] = useState(false);
   return (
+    <>
     <p
       className={cn(
         "flex items-center justify-center gap-1 px-4 pb-2 text-center text-[12px] leading-snug text-content-muted",
@@ -51,16 +60,17 @@ export function AiDisclaimerFooter({ className }: { className?: string }) {
       <AlertTriangle className="h-3 w-3 shrink-0 text-(--status-warning)" aria-hidden="true" />
       <span>
         Nhân vật do AI nhập vai và có thể sai. Hãy đối chiếu với sách giáo khoa, tư liệu chính thống.{" "}
-        <a
-          href={AI_FEEDBACK_FORM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
+        <button
+          type="button"
+          onClick={() => setReporting(true)}
           className="font-semibold underline underline-offset-2 hover:text-content-text"
         >
           Báo lỗi
-        </a>
+        </button>
       </span>
     </p>
+    <ReportMessageDialog open={reporting} onOpenChange={setReporting} characterName={characterName} />
+    </>
   );
 }
 
@@ -128,44 +138,195 @@ export function AiFirstChatNotice({
   );
 }
 
-/**
- * Per-answer report button. The feedback form has no prefill fields wired up, so we
- * copy the answer to the clipboard and open the form for the student to paste it in.
- */
+/** Per-answer report button; it stays as "Đã báo lỗi" once the answer has been reported. */
 export function ReportAnswerButton({
+  messageId,
   characterName,
   content,
 }: {
+  messageId: string;
   characterName: string;
   content: string;
 }) {
-  const handleClick = async () => {
-    const snippet = `[${characterName}] ${content}`.slice(0, 2000);
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(snippet);
-      copied = true;
-    } catch {
-      copied = false;
+  const [open, setOpen] = useState(false);
+  const [reported, setReported] = useState(false);
+  if (!SAVED_MESSAGE_ID.test(messageId)) return null;
+
+  if (reported) {
+    return (
+      <span className="inline-flex items-center gap-1 text-[12px] tracking-[0.06em] text-content-muted">
+        <Flag className="h-3 w-3 fill-current" aria-hidden="true" />
+        Đã báo lỗi
+      </span>
+    );
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setOpen(true)}
+        aria-label="Báo lỗi câu trả lời này"
+        title="Báo lỗi câu trả lời này"
+        className="inline-flex items-center gap-1 text-[12px] tracking-[0.06em] text-content-muted transition-colors hover:text-(--status-warning)"
+      >
+        <Flag className="h-3 w-3" aria-hidden="true" />
+        Báo lỗi
+      </button>
+      <ReportMessageDialog
+        open={open}
+        onOpenChange={setOpen}
+        messageId={messageId}
+        characterName={characterName}
+        content={content}
+        onReported={() => setReported(true)}
+      />
+    </>
+  );
+}
+
+const REASONS = Object.keys(REPORT_REASON_LABELS) as MessageReportReason[];
+
+/**
+ * Sends a report to the people who can act on it: a student's or teacher's goes to their School Admin, a
+ * customer's to the System Admin. Without a messageId it is a report about the chat as a whole.
+ */
+export function ReportMessageDialog({
+  open,
+  onOpenChange,
+  messageId,
+  characterName,
+  content,
+  onReported,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  messageId?: string;
+  characterName?: string;
+  content?: string;
+  onReported?: () => void;
+}) {
+  const router = useRouter();
+  const create = useCreateMessageReport();
+  const [reason, setReason] = useState<MessageReportReason>("WRONG_FACT");
+  const [description, setDescription] = useState("");
+  // A general report has no answer to point at, so it needs the user's own words
+  const missingDescription = !messageId && !description.trim();
+
+  const close = (next: boolean) => {
+    if (!next) {
+      setReason("WRONG_FACT");
+      setDescription("");
     }
-    window.open(AI_FEEDBACK_FORM_URL, "_blank", "noopener,noreferrer");
-    toast.info(
-      copied
-        ? "Đã sao chép câu trả lời. Hãy dán vào form để báo lỗi."
-        : "Hãy dán hoặc mô tả câu trả lời bị sai vào form.",
+    onOpenChange(next);
+  };
+
+  const submit = () => {
+    if (missingDescription) return;
+    create.mutate(
+      { messageId, reason, description: description.trim() || undefined },
+      {
+        onSuccess: (report) => {
+          onReported?.();
+          close(false);
+          toast.success(
+            report.status === "PENDING_SCHOOL"
+              ? "Đã gửi báo lỗi tới quản trị trường. Cảm ơn bạn!"
+              : "Đã gửi báo lỗi tới quản trị hệ thống. Cảm ơn bạn!",
+            { action: { label: "Xem báo lỗi", onClick: () => router.push(ROUTES.MY_REPORTS) } },
+          );
+        },
+        onError: (err) => {
+          if (apiErrorStatus(err) === 409) {
+            onReported?.();
+            close(false);
+            toast.info("Bạn đã báo lỗi câu trả lời này rồi.");
+            return;
+          }
+          toast.error(apiErrorMessage(err, "Không gửi được báo lỗi. Vui lòng thử lại."));
+        },
+      },
     );
   };
 
   return (
-    <button
-      type="button"
-      onClick={handleClick}
-      aria-label="Báo lỗi câu trả lời này"
-      title="Báo lỗi câu trả lời này"
-      className="inline-flex items-center gap-1 text-[12px] tracking-[0.06em] text-content-muted transition-colors hover:text-(--status-warning)"
-    >
-      <Flag className="h-3 w-3" aria-hidden="true" />
-      Báo lỗi
-    </button>
+    <Dialog open={open} onOpenChange={close}>
+      <DialogContent className="rounded-sm border border-border-card bg-bg-surface sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle className="archive-title is-plain flex items-center gap-2 text-xl">
+            <Flag className="h-5 w-5 shrink-0 text-(--status-warning)" aria-hidden="true" />
+            {messageId ? "Báo lỗi câu trả lời" : "Báo lỗi cuộc trò chuyện"}
+          </DialogTitle>
+          <DialogDescription className="text-sm leading-relaxed text-content-text">
+            Báo lỗi được gửi tới quản trị viên để kiểm tra và sửa tư liệu của nhân vật.
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="space-y-4">
+          {content && (
+            <div className="max-h-32 overflow-y-auto rounded-sm border border-[var(--border-default)] bg-[var(--status-neutral-bg)] px-3 py-2 text-sm text-content-text">
+              {characterName && <p className="mb-1 text-xs font-semibold text-content-muted">{characterName}</p>}
+              <p className="whitespace-pre-line break-words">{content}</p>
+            </div>
+          )}
+
+          <fieldset className="space-y-2">
+            <legend className="mb-2 text-sm font-semibold text-content-heading">Loại lỗi</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {REASONS.map((r) => (
+                <label
+                  key={r}
+                  className={cn(
+                    "flex cursor-pointer items-center gap-2 rounded-sm border px-3 py-2 text-sm transition-colors",
+                    reason === r
+                      ? "border-[var(--accent-gold)] bg-[var(--status-warning-bg)] font-semibold text-content-heading"
+                      : "border-[var(--border-default)] text-content-text hover:border-[var(--border-strong)]",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="report-reason"
+                    value={r}
+                    checked={reason === r}
+                    onChange={() => setReason(r)}
+                    className="accent-[var(--accent-gold)]"
+                  />
+                  {REPORT_REASON_LABELS[r]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+
+          <div className="space-y-1.5">
+            <label htmlFor="report-description" className="text-sm font-semibold text-content-heading">
+              Mô tả {messageId ? <span className="font-normal text-content-muted">(không bắt buộc)</span> : <span className="text-[var(--accent-danger)]">*</span>}
+            </label>
+            <StaffFormTextarea
+              id="report-description"
+              value={description}
+              maxLength={1000}
+              placeholder={messageId ? "Ví dụ: Ngô Quyền sinh năm 898, không phải năm 1000." : "Mô tả lỗi bạn gặp khi trò chuyện."}
+              onChange={(e) => setDescription(e.target.value)}
+              className="min-h-[90px] resize-y"
+            />
+          </div>
+        </div>
+
+        <DialogFooter className="gap-2">
+          <button type="button" className="btn-line" onClick={() => close(false)} disabled={create.isPending}>
+            Hủy
+          </button>
+          <button
+            type="button"
+            className="btn-crimson disabled:opacity-60"
+            onClick={submit}
+            disabled={create.isPending || missingDescription}
+          >
+            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            Gửi báo lỗi
+          </button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }

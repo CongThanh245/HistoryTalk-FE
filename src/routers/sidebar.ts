@@ -29,6 +29,7 @@ import {
   BookOpenText,
   ListChecks,
   Clapperboard,
+  Flag,
 } from "lucide-react";
 
 import { ROUTES } from "@/constants/routes";
@@ -90,6 +91,7 @@ export const CUSTOMER_SIDEBAR: SidebarSection[] = [
     title: "Tài khoản",
     items: [
       { icon: ChartColumn, label: "Tiến độ học tập", href: ROUTES.GRADES },
+      { icon: Flag, label: "Báo lỗi của tôi", href: ROUTES.MY_REPORTS },
       { icon: User, label: "Hồ sơ", href: ROUTES.PROFILE },
     ],
   },
@@ -115,6 +117,7 @@ const SCHOOL_ACCOUNT: SidebarSection = {
   title: "Tài khoản",
   items: [
     { icon: MessageCircle, label: "Lịch sử trò chuyện", href: ROUTES.CHAT_HISTORY },
+    { icon: Flag, label: "Báo lỗi của tôi", href: ROUTES.MY_REPORTS },
     { icon: User, label: "Hồ sơ", href: ROUTES.PROFILE },
   ],
 };
@@ -182,6 +185,7 @@ export const SCHOOL_ADMIN_SIDEBAR: SidebarSection[] = [
       { icon: Gauge, label: "Tổng quan", href: ROUTES.SCHOOL.HOME, exact: true },
       { icon: School, label: "Lớp học", href: ROUTES.SCHOOL.CLASSES },
       { icon: BadgeCheck, label: "Nội dung giáo viên", href: ROUTES.SCHOOL.CONTENT },
+      { icon: Flag, label: "Báo lỗi trò chuyện", href: ROUTES.SCHOOL.REPORTS },
     ],
   },
   {
@@ -247,6 +251,7 @@ export const SYSTEM_ADMIN_SIDEBAR: SidebarSection[] = [
     items: [
       { icon: CreditCard, label: "Gói dịch vụ", href: ROUTES.STAFF.ADMIN.SUBSCRIPTIONS },
       { icon: Receipt, label: "Lịch sử giao dịch", href: ROUTES.STAFF.ADMIN.PAYMENT_HISTORY },
+      { icon: Flag, label: "Báo lỗi trò chuyện", href: ROUTES.STAFF.ADMIN.REPORTS },
     ],
   },
   // MVP: Ẩn mục Hồ sơ trong sidebar System Admin
