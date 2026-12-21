@@ -49,7 +49,6 @@ import { DateTimeInput, todayIso } from "@/components/ui/date-input";
 import {
   QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
   QuizTimeLimitInput,
-  formatMinutesReadable,
 } from "@/components/quiz/quiz-time-limit-input";
 import { BattleMapCompareView } from "@/components/historical-map/BattleMapCompareView";
 import { isGradableMap } from "@/components/historical-map/battle-map-scoring";
@@ -1256,26 +1255,15 @@ function EditAssignmentDialog({
   const timeLimitChanged = isQuiz && form.timeLimitSeconds !== (a.timeLimitSeconds ?? null);
   const min = form.minRequirement.trim() === "" ? null : Number(form.minRequirement);
   const examQ = form.examQuestionCount.trim() === "" ? null : Number(form.examQuestionCount);
-  const deadlineMs = form.deadline ? new Date(form.deadline).getTime() : NaN;
-  const deadlineTooShortForQuiz =
-    isQuiz &&
-    (deadlineChanged || timeLimitChanged) &&
-    form.timeLimitSeconds != null &&
-    Number.isFinite(deadlineMs) &&
-    deadlineMs - Date.now() < form.timeLimitSeconds * 1000;
   const errors = {
     title: form.title.trim().length < 3 || form.title.trim().length > 255 ? "Tên bài từ 3 đến 255 ký tự" : null,
     deadline: !deadlineChanged
-      ? deadlineTooShortForQuiz && form.timeLimitSeconds != null
-        ? `Hạn nộp hiện tại không đủ cho thời gian làm bài (${formatMinutesReadable(Math.round(form.timeLimitSeconds / 60))})`
-        : null
+      ? null
       : !form.deadline
         ? "Chọn hạn nộp"
         : isPastDeadline(fromDateTimeInput(form.deadline))
           ? "Hạn nộp mới phải ở tương lai"
-          : deadlineTooShortForQuiz && form.timeLimitSeconds != null
-            ? `Hạn nộp mới phải cách hiện tại ít nhất ${formatMinutesReadable(Math.round(form.timeLimitSeconds / 60))}`
-            : null,
+          : null,
     timeLimitSeconds:
       isQuiz && form.timeLimitSeconds == null
         ? "Chọn thời gian làm bài hợp lệ (1–180 phút)"

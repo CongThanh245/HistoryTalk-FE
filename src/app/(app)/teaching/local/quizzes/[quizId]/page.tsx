@@ -7,10 +7,6 @@ import { ArrowLeft, Check, Eye, EyeOff, Pencil, Plus, Save, Trash2 } from "lucid
 import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
-import {
-  QUIZ_TIME_LIMIT_DEFAULT_SECONDS,
-  QuizTimeLimitInput,
-} from "@/components/quiz/quiz-time-limit-input";
 import { EmptyState } from "@/components/ui/empty-state";
 import { StaffFormInput } from "@/components/staff/staff-form";
 import { QuestionAnswerSummary, QuestionForm, fromStaffQuestion, toQuestionPayload, type QuizQuestion } from "@/components/staff/quiz-question-editor";
@@ -58,21 +54,14 @@ export default function LocalQuizPage() {
 function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | null }) {
   const router = useRouter();
   const m = useLocalQuizMutations();
-  const initialSeconds =
-    quiz.timeLimitSeconds && quiz.timeLimitSeconds >= 60
-      ? Math.min(10800, quiz.timeLimitSeconds)
-      : QUIZ_TIME_LIMIT_DEFAULT_SECONDS;
   const [title, setTitle] = React.useState(quiz.title);
-  const [timeLimitSeconds, setTimeLimitSeconds] = React.useState<number | null>(initialSeconds);
   const [adding, setAdding] = React.useState(false);
   const [editingId, setEditingId] = React.useState<string | null>(null);
   const [deleteQuiz, setDeleteQuiz] = React.useState(false);
   const [deleteQuestion, setDeleteQuestion] = React.useState<QuizQuestion | null>(null);
 
   const questions = quiz.questions.map((q, i) => ({ ...fromStaffQuestion(q), orderIndex: i }));
-  const dirty =
-    title.trim() !== quiz.title ||
-    timeLimitSeconds !== (quiz.timeLimitSeconds ?? null);
+  const dirty = title.trim() !== quiz.title;
   const fail = (fallback: string) => (e: unknown) => toast.error(apiErrorMessage(e, fallback));
 
   const saveInfo = () => {
@@ -80,12 +69,8 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
       toast.error("Nhập tên bộ đề");
       return;
     }
-    if (timeLimitSeconds == null) {
-      toast.error("Nhập thời gian làm bài hợp lệ (1–180 phút)");
-      return;
-    }
     m.update.mutate(
-      { quizId: quiz.quizId, payload: { title: title.trim(), timeLimitSeconds } },
+      { quizId: quiz.quizId, payload: { title: title.trim() } },
       { onSuccess: () => toast.success("Đã lưu thông tin bộ đề"), onError: fail("Không lưu được bộ đề.") },
     );
   };
@@ -159,13 +144,9 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
           <Field label="Tên bộ đề" required htmlFor="lq-title">
             <StaffFormInput id="lq-title" value={title} maxLength={200} onChange={(e) => setTitle(e.target.value)} />
           </Field>
-          <Field label="Thời gian làm bài" required htmlFor="lq-time-limit">
-            <QuizTimeLimitInput
-              id="lq-time-limit"
-              valueSeconds={timeLimitSeconds}
-              onChangeSeconds={setTimeLimitSeconds}
-            />
-          </Field>
+          <p className="text-xs text-content-muted">
+            Thời gian làm bài được thiết lập khi bạn giao bộ đề này cho lớp.
+          </p>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <span className="text-sm text-content-muted">
@@ -179,7 +160,7 @@ function QuizEditor({ quiz, returnTo }: { quiz: LocalQuiz; returnTo: string | nu
               {quiz.isPublished ? <EyeOff className="h-4 w-4" aria-hidden="true" /> : <Eye className="h-4 w-4" aria-hidden="true" />}
               {quiz.isPublished ? "Chuyển về nháp" : "Xuất bản"}
             </button>
-            <button type="button" className="btn-crimson disabled:opacity-60" disabled={!dirty || timeLimitSeconds == null || m.update.isPending} onClick={saveInfo}>
+            <button type="button" className="btn-crimson disabled:opacity-60" disabled={!dirty || m.update.isPending} onClick={saveInfo}>
               <Save className="h-4 w-4" aria-hidden="true" /> Lưu thông tin
             </button>
           </div>
