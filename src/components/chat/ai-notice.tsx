@@ -18,10 +18,22 @@ import { REPORT_REASON_LABELS } from "@/components/saas/message-report-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
 import { useCreateMessageReport } from "@/features/saas/hooks-message-report";
+import { chatService } from "@/services/chat.service";
 import type { MessageReportReason } from "@/services/message-report.service";
 
-/** Streaming bubbles and voice drafts carry temporary ids that the server does not know yet. */
 const SAVED_MESSAGE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+/** A streamed reply keeps the id the chat gave it ("ai-<time>") until the page reloads the messages. */
+const STREAMED_MESSAGE_ID = /^ai-\d+$/;
+
+/** The server's id of a reply that only has the chat's temporary id: the latest saved reply with the same text. */
+async function savedReplyId(sessionId: string, content: string): Promise<string | null> {
+  const { messages } = await chatService.getMessages(sessionId);
+  const text = content.trim();
+  const match = [...messages]
+    .reverse()
+    .find((m) => m.role === "ASSISTANT" && SAVED_MESSAGE_ID.test(m.id) && m.content.trim() === text);
+  return match?.id ?? null;
+}
 
 const ACK_KEY_PREFIX = "historytalk:ai-notice-ack";
 
@@ -144,16 +156,19 @@ export function AiFirstChatNotice({
  */
 export function ReportAnswerButton({
   messageId,
+  sessionId,
   characterName,
   content,
 }: {
   messageId: string;
+  sessionId: string;
   characterName: string;
   content: string;
 }) {
   const [open, setOpen] = useState(false);
   const [reported, setReported] = useState(false);
-  if (!SAVED_MESSAGE_ID.test(messageId)) return null;
+  // The bubble still streaming and voice-call drafts have no saved reply behind them yet
+  if (!SAVED_MESSAGE_ID.test(messageId) && !STREAMED_MESSAGE_ID.test(messageId)) return null;
 
   if (reported) {
     return (
@@ -180,6 +195,7 @@ export function ReportAnswerButton({
         open={open}
         onOpenChange={setOpen}
         messageId={messageId}
+        sessionId={sessionId}
         characterName={characterName}
         content={content}
         onReported={() => setReported(true)}
@@ -198,6 +214,7 @@ export function ReportMessageDialog({
   open,
   onOpenChange,
   messageId,
+  sessionId,
   characterName,
   content,
   onReported,
@@ -205,6 +222,8 @@ export function ReportMessageDialog({
   open: boolean;
   onOpenChange: (open: boolean) => void;
   messageId?: string;
+  /** Needed to find the saved id of a reply that was just streamed. */
+  sessionId?: string;
   characterName?: string;
   content?: string;
   onReported?: () => void;
@@ -213,6 +232,8 @@ export function ReportMessageDialog({
   const create = useCreateMessageReport();
   const [reason, setReason] = useState<MessageReportReason>("WRONG_FACT");
   const [description, setDescription] = useState("");
+  const [resolving, setResolving] = useState(false);
+  const sending = create.isPending || resolving;
   // A general report has no answer to point at, so it needs the user's own words
   const missingDescription = !messageId && !description.trim();
 
@@ -224,10 +245,25 @@ export function ReportMessageDialog({
     onOpenChange(next);
   };
 
-  const submit = () => {
+  const submit = async () => {
     if (missingDescription) return;
+    let id = messageId;
+    if (id && !SAVED_MESSAGE_ID.test(id)) {
+      setResolving(true);
+      try {
+        id = sessionId && content ? ((await savedReplyId(sessionId, content)) ?? undefined) : undefined;
+      } catch {
+        id = undefined;
+      } finally {
+        setResolving(false);
+      }
+      if (!id) {
+        toast.error("Câu trả lời đang được lưu. Vui lòng thử lại sau giây lát.");
+        return;
+      }
+    }
     create.mutate(
-      { messageId, reason, description: description.trim() || undefined },
+      { messageId: id, reason, description: description.trim() || undefined },
       {
         onSuccess: (report) => {
           onReported?.();
@@ -317,16 +353,16 @@ export function ReportMessageDialog({
         </div>
 
         <DialogFooter className="gap-2">
-          <button type="button" className="btn-line" onClick={() => close(false)} disabled={create.isPending}>
+          <button type="button" className="btn-line" onClick={() => close(false)} disabled={sending}>
             Hủy
           </button>
           <button
             type="button"
             className="btn-crimson disabled:opacity-60"
             onClick={submit}
-            disabled={create.isPending || missingDescription}
+            disabled={sending || missingDescription}
           >
-            {create.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            {sending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Gửi báo lỗi
           </button>
         </DialogFooter>
