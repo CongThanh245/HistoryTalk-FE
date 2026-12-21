@@ -48,6 +48,11 @@ export interface HistoricalEvent {
     characterId?: string;
   }[];
   deletedAt?: string | null;
+  /**
+   * School content only (Kho tư liệu): who sees it and who wrote it, e.g. "Toàn trường · Nguyễn Văn An".
+   * Set by the FE from the local item; HistoryTalk events leave it out.
+   */
+  owner?: { schoolWide: boolean; label: string } | null;
 }
 
 export interface CreateEventRequest {

@@ -60,6 +60,8 @@ export interface BattleOverviewItem {
   hasNarration: boolean;
   /** A lược đồ with symbols or an image exists. */
   hasBattleMap: boolean;
+  /** School content: who sees it and who wrote it (see HistoricalEvent.owner). */
+  owner?: { schoolWide: boolean; label: string } | null;
 }
 
 /** One of the viewer's own study notes (USER map pin), anchored to a battle and its year. */

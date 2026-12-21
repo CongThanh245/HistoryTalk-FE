@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertCircle, ArrowUpRight, Bookmark, LocateFixed, MapPin, MousePointerClick, Plus, RefreshCw, Swords } from "lucide-react";
+import { AlertCircle, ArrowUpRight, Bookmark, Globe, LocateFixed, Lock, MapPin, MousePointerClick, Plus, RefreshCw, Swords } from "lucide-react";
 import type { BattleOverviewItem, StudyNoteSummary } from "@/components/historical-map/map-overlay.types";
 import { matchesQuery } from "@/components/saas/map-search";
 import { formatDueDate, isoToLocalDate, type ClassPinView, type PinDue } from "@/features/saas/hooks-map";
@@ -707,6 +707,20 @@ export function BattleOverviewList({
                       <span className="mt-0.5 block text-[12px] leading-snug text-[var(--text-tertiary)]">
                         {[formatYear(b.year), b.location].filter(Boolean).join(" · ")}
                       </span>
+                      {/* School content: who sees it and who wrote it, so two battles of the same name tell apart. */}
+                      {b.owner && (
+                        <span
+                          className="mt-0.5 flex min-w-0 items-center gap-1 text-[12px] font-semibold leading-snug text-[var(--text-secondary)]"
+                          title={b.owner.schoolWide ? "Học sinh và giáo viên cả trường đều thấy" : "Chỉ học sinh các lớp được gán thấy"}
+                        >
+                          {b.owner.schoolWide ? (
+                            <Globe size={12} className="shrink-0 text-[var(--men-lam)]" aria-hidden="true" />
+                          ) : (
+                            <Lock size={12} className="shrink-0 text-[var(--text-tertiary)]" aria-hidden="true" />
+                          )}
+                          <span className="truncate">{b.owner.label}</span>
+                        </span>
+                      )}
                       {/* Mot dong cham trang thai thay cho ba nhan: day = da co, rong = con thieu. */}
                       <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12px] font-semibold leading-4">
                         <StatusDot ok={!!b.coordinates} label="Ghim" />

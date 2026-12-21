@@ -18,6 +18,7 @@ import { localContentService, type LocalItem } from "@/services/local-content.se
 import type { HistoricalEvent } from "@/services/event.service";
 import type { BattleMap } from "@/components/historical-map/battle-map.types";
 import { useQueryClient } from "@tanstack/react-query";
+import { useAuthStore } from "@/store/auth.store";
 
 type ListTab = "battles" | "notes";
 
@@ -98,8 +99,16 @@ function usePublishedLocalContexts(
   return { contexts, battles, enabled: isTeacher || isStudent };
 }
 
+/** "Toàn trường · Nguyễn Văn An" / "Riêng lớp · Của tôi": who sees a local item and who wrote it. */
+export function localOwnerLabel(c: Pick<LocalItem, "contentScope" | "createdBy">, myUid?: string | null) {
+  const schoolWide = c.contentScope === "SCHOOL_WIDE";
+  const mine = !!myUid && c.createdBy?.uid === myUid;
+  const author = mine ? "Của tôi" : c.createdBy?.fullName || c.createdBy?.userName || "Giáo viên đã rời trường";
+  return { schoolWide, label: `${schoolWide ? "Toàn trường" : "Riêng lớp"} · ${author}` };
+}
+
 /** A local context in the shape the battle map expects (BC years are negative there). */
-function toBattleEvent(c: LocalItem): HistoricalEvent {
+function toBattleEvent(c: LocalItem, myUid?: string | null): HistoricalEvent {
   const raw = c.year ?? c.startYear ?? c.endYear ?? new Date().getFullYear();
   return {
     id: c.id,
@@ -112,6 +121,7 @@ function toBattleEvent(c: LocalItem): HistoricalEvent {
     battleMap: c.battleMap ?? null,
     isPublished: c.isPublished,
     status: c.status,
+    owner: localOwnerLabel(c, myUid),
   };
 }
 
@@ -128,6 +138,7 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
   const router = useRouter();
   const classMode = mode === "class";
   const local = usePublishedLocalContexts(role, classMode);
+  const myUid = useAuthStore((s) => s.user?.uid);
   const [localFocus, setLocalFocus] = React.useState<(MapCoordinates & { key: string }) | null>(null);
   const [selectedLocalId, setSelectedLocalId] = React.useState<string | null>(null);
   const qc = useQueryClient();
@@ -389,7 +400,7 @@ export function LayeredHistoricalMap({ onClose, mode = "battles" }: { onClose: (
       hideBattlePicker: true,
       disableStudyNotes: true,
       characterLinkHref: (id: string) => ROUTES.TEACHING.LOCAL_EDIT(id, "CONTEXT"),
-      events: local.battles.map(toBattleEvent),
+      events: local.battles.map((c) => toBattleEvent(c, myUid)),
       canEdit: teacherEditableRole,
       saveBattleMap: async (eventId: string, map: BattleMap) => {
         const saved = await localContentService.updateContext(eventId, { battleMap: map });

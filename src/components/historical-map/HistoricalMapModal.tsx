@@ -13,8 +13,10 @@ import {
   ChevronDown,
   Link2,
   Eye,
+  Globe,
   Loader2,
   LocateFixed,
+  Lock,
   MapPin,
   Plus,
   RefreshCw,
@@ -195,6 +197,20 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
   // One pin per battle: the country map only says roughly where it was fought; the course of the battle lives in
   // its battle map. Further places pinned earlier are ignored (left in the data, never shown).
   const places = useMemo(() => battlePlaces(pins).slice(0, 1), [pins]);
+  // Places pinned before that rule: hidden, but an author can still clear them out.
+  const extraPlaces = useMemo(() => battlePlaces(pins).slice(1), [pins]);
+  const [clearingExtra, setClearingExtra] = useState(false);
+  const clearExtraPlaces = async () => {
+    setClearingExtra(true);
+    try {
+      for (const pin of extraPlaces) await deletePin.mutateAsync(pin.pinId);
+      toast.success("Đã xóa ghim cũ");
+    } catch {
+      // The mutation shows the error toast.
+    } finally {
+      setClearingExtra(false);
+    }
+  };
   const mainPin = places[0] ?? null;
   const liveSelectedPin = selectedPin && pins.some((pin) => pin.pinId === selectedPin.pinId) ? selectedPin : null;
   const focusedPin = panelDismissed ? null : liveSelectedPin ?? mainPin;
@@ -304,6 +320,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
       hasNarration:
         Boolean(battleMap?.phases?.some((phase) => phase.narration.trim().length > 0)) || Boolean(pin?.description?.trim()),
       hasBattleMap: Boolean(battleMap && (battleMap.symbols.length > 0 || battleMap.imageUrl)),
+      owner: event.owner ?? null,
     };
   });
   const canDeleteSelected = Boolean(focusedPin && isAdmin && focusedPin.pinOwnerType === "ADMIN");
@@ -772,6 +789,27 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
                 onOpenEditor={() => openScreen("edit")}
                 onOpenCharacter={(id) => openScreen("detail", id)}
                 characterLinkHref={activeEvent && overlay?.characterLinkHref ? overlay.characterLinkHref(activeEvent.id) : undefined}
+                extraSlot={
+                  isAdmin && extraPlaces.length > 0 ? (
+                    <div className="flex items-start gap-2 rounded-sm border border-dashed border-[var(--border-strong)] bg-[var(--bg-main)] p-2.5 text-[12px] text-[var(--text-secondary)]">
+                      <AlertCircle size={14} className="mt-0.5 shrink-0 text-[var(--accent-gold)]" aria-hidden="true" />
+                      <div className="min-w-0 flex-1">
+                        <p>
+                          Còn {extraPlaces.length} ghim địa điểm cũ ({extraPlaces.map((pin) => pin.label).join(", ")}). Mỗi sự kiện giờ chỉ
+                          dùng 1 ghim, diễn biến vẽ trong lược đồ.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => void clearExtraPlaces()}
+                          disabled={clearingExtra}
+                          className="mt-1.5 inline-flex items-center gap-1 font-bold text-[var(--accent-danger)] hover:underline disabled:opacity-45"
+                        >
+                          {clearingExtra ? <Loader2 className="animate-spin" size={13} /> : <Trash2 size={13} />} Xóa ghim cũ
+                        </button>
+                      </div>
+                    </div>
+                  ) : null
+                }
                 notesSlot={
                   canTakeNotes ? (
                     <StudyNotesSection
@@ -837,6 +875,7 @@ function BattleContextPanel({
   onOpenCharacter,
   characterLinkHref,
   notesSlot,
+  extraSlot,
 }: {
   event?: HistoricalEvent;
   /** The battle's pin (one per battle). */
@@ -857,6 +896,8 @@ function BattleContextPanel({
   characterLinkHref?: string;
   /** "Ghi chú của tôi" block (learners) or the sign-in hint (guests). */
   notesSlot?: ReactNode;
+  /** Author notice above the panel content (old extra pins to clear). */
+  extraSlot?: ReactNode;
 }) {
   const [summaryOpen, setSummaryOpen] = useState(false);
   const phases = event?.battleMap?.phases ?? [];
@@ -903,6 +944,7 @@ function BattleContextPanel({
                 ) : null}
                 {!pin && <span className="text-[var(--text-tertiary)]">Chưa ghim trên bản đồ</span>}
               </p>
+              {event.owner && <OwnerTag owner={event.owner} className="mt-1" />}
             </>
           ) : (
             <p className="font-display text-[20px] font-bold leading-[1.2]">Chọn một trận đánh</p>
@@ -917,6 +959,7 @@ function BattleContextPanel({
       )}
 
       <div className="min-h-0 space-y-5 px-4 py-3.5 lg:flex-1 lg:overflow-y-auto">
+        {extraSlot}
         {event && (
           <section>
             <p className={PANEL_LABEL}>Sự kiện lịch sử</p>
@@ -1075,6 +1118,20 @@ function BattleContextPanel({
   );
 }
 
+
+/** School content: "Toàn trường · Nguyễn Văn An" (globe) or "Riêng lớp · Của tôi" (lock). */
+function OwnerTag({ owner, className }: { owner: { schoolWide: boolean; label: string }; className?: string }) {
+  const Icon = owner.schoolWide ? Globe : Lock;
+  return (
+    <p
+      className={cn("flex min-w-0 items-center gap-1 text-[12px] font-semibold text-[var(--text-secondary)]", className)}
+      title={owner.schoolWide ? "Học sinh và giáo viên cả trường đều thấy" : "Chỉ học sinh các lớp được gán thấy"}
+    >
+      <Icon size={12} className={cn("shrink-0", owner.schoolWide ? "text-[var(--men-lam)]" : "text-[var(--text-tertiary)]")} aria-hidden="true" />
+      <span className="truncate">{owner.label}</span>
+    </p>
+  );
+}
 
 interface CreatePinPanelProps {
   battleTitle: string;
