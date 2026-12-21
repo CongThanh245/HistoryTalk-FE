@@ -115,7 +115,7 @@ export function QuestionAnswerReview({ question, answer, correct }: QuestionAnsw
             >
               {optionLabel(index)}
             </span>
-            <span className="min-w-0">{option.text}</span>
+            <span className="min-w-0 break-words">{option.text}</span>
           </div>
         );
       })}
