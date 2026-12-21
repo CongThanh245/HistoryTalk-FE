@@ -760,22 +760,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
         <div className={styles.tabPanel} role="tabpanel" id="map-tab-panel" aria-labelledby={`map-tab-${tab}`}>
           {tab === "image" && <>
             <div className={styles.group}>
-              <h2>Kiểu lược đồ</h2>
-              <div className={styles.modeCards}>
-                <label className={cn(styles.modeCard, value.mode === "custom" && styles.modeCardActive)}>
-                  <input type="radio" name="mapMode" checked={value.mode === "custom"} onChange={() => update({ mode: "custom" })} />
-                  <strong>Ảnh nền + tự vẽ ký hiệu</strong>
-                  <span>Dùng ảnh nền trống, tự thêm hướng tiến quân, lực lượng, chú thích.</span>
-                </label>
-                <label className={cn(styles.modeCard, value.mode === "image" && styles.modeCardActive)}>
-                  <input type="radio" name="mapMode" checked={value.mode === "image"} onChange={() => update({ mode: "image" })} />
-                  <strong>Ảnh đã vẽ sẵn ký hiệu</strong>
-                  <span>Hiển thị nguyên ảnh. Ký hiệu đã vẽ vẫn được giữ lại.</span>
-                </label>
-              </div>
-            </div>
-
-            <div className={styles.group}>
               <h2>Ảnh nền</h2>
               {value.imageUrl && <p className={styles.hint}>
                 {isUploadedImage(value.imageUrl) || value.imageUrl.startsWith("data:") ? "Đang dùng ảnh bạn đã tải lên." : "Đang dùng ảnh từ đường dẫn trên web."}

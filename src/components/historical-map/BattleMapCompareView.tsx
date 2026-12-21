@@ -5,12 +5,14 @@ import { Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
-import { CORRECT_SCORE, type BattleMapScore } from "./battle-map-scoring";
+import { CORRECT_SCORE, FULL_CREDIT_GAP, SCORE_TOLERANCE, type BattleMapScore } from "./battle-map-scoring";
 import type { BattleMap } from "./battle-map.types";
 import styles from "./battle-map-compare.module.css";
 
 const colorOf = (id: string) => COMPARE_FACTIONS.find(f => f.id === id)?.color;
 const formatPercent = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
+/** Farthest a symbol can be from its place and still count as right: where the score falls to CORRECT_SCORE (7%). */
+const CORRECT_GAP = Math.round(FULL_CREDIT_GAP + (1 - CORRECT_SCORE) * (SCORE_TOLERANCE - FULL_CREDIT_GAP));
 
 /** A press shorter than this toggles the original map; a longer one only shows it while held. */
 const HOLD_MS = 300;
@@ -183,13 +185,26 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
           {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", xem các ký hiệu màu tím trên lược đồ."}</p>}
         </div>}
 
-        <p className={styles.note}>
-          {placing
-            ? "Chỉ ký hiệu đúng chỗ mới có điểm, mỗi ký hiệu điểm bằng nhau. Gần đúng, sai chỗ và chưa đặt không có điểm."
-            : drawn
-              ? `Chỉ ký hiệu đúng mới có điểm, mỗi ký hiệu điểm bằng nhau.${answer.phases?.length ? " Đúng nhưng sai giai đoạn được 50% điểm." : ""} Gần đúng, thiếu và thừa không có điểm. Chữ và số thứ tự không chấm.`
-              : "Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm."}
-        </p>
+        {assignmentMeta ? <p className={styles.note}>
+          Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm.
+        </p> : <div className={styles.block}>
+          {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
+          <h2>Cách tính điểm</h2>
+          <p className={styles.formula}>
+            {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu = <b>{formatPercent(score.percent)}%</b>
+          </p>
+          <ul className={styles.rules}>
+            <li>Mỗi ký hiệu của lược đồ gốc có điểm bằng nhau.</li>
+            <li>
+              Một ký hiệu là <b>đúng</b> khi {placing ? "đặt" : "cùng loại, cùng phe và vẽ"} cách vị trí gốc không quá khoảng {CORRECT_GAP}% bề rộng
+              lược đồ (cỡ một ký hiệu). Mũi tên và đường phải bám theo đường gốc và đúng chiều.
+            </li>
+            {placing
+              ? <li>Các ký hiệu cùng loại, cùng phe đổi chỗ cho nhau được: thành lũy nào vào chỗ của thành lũy nào cũng tính.</li>
+              : answer.phases?.length ? <li>Đúng nhưng vẽ ở giai đoạn khác được nửa điểm.</li> : null}
+            <li>{placing ? "Gần đúng, sai chỗ và chưa đặt" : "Gần đúng, thiếu và vẽ thừa"} không được điểm{placing ? "" : ", nhưng vẽ thừa cũng không bị trừ"}.{!placing && " Chữ và số thứ tự không chấm."}</li>
+          </ul>
+        </div>}
       </aside>
 
       <div className={styles.canvasWrap}>
