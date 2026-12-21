@@ -40,6 +40,8 @@ export function useProfile() {
       const profile = await userService.getProfile();
       // Đồng bộ các trường cơ bản lên store
       updateUser({
+        // uid too: a persisted store from an older session can hold a stale uid, which breaks "my content" filters.
+        ...(profile.uid ? { uid: profile.uid } : {}),
         userName: profile.userName,
         avatarUrl: profile.avatarUrl ?? undefined,
         fullName: profile.fullName,

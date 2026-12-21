@@ -97,16 +97,20 @@ const ALL_STATES = "ALL";
 
 function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; items: LocalItem[]; truncated: boolean; contextNames: Map<string, string> }) {
   const myUid = useAuthStore((s) => s.user?.uid);
+  const myUserName = useAuthStore((s) => s.user?.userName);
+  // userName as a fallback: it is unique and kept in sync from /users/me even when a persisted uid is stale.
+  const isMine = (c: LocalItem) => !!c.createdBy && (c.createdBy.uid === myUid || (!!myUserName && c.createdBy.userName === myUserName));
   // Cung nguon lop voi trang soan (useMyApiClassrooms) de ten lop khop.
   const { classes } = useMyApiClassrooms("TEACHER");
   const classNames = React.useMemo(() => new Map(classes.map((c) => [c.id, c.className])), [classes]);
   const [state, setState] = React.useState<LocalReviewState | typeof ALL_STATES>(ALL_STATES);
-  const [owner, setOwner] = React.useState<Owner>("MINE");
+  const mine = items.filter(isMine);
+  const others = items.filter((c) => !isMine(c));
+  // Header counts every item; open on "Giáo viên khác soạn" when only colleagues' items exist so the list isn't empty.
+  const [owner, setOwner] = React.useState<Owner>(() => (myUid && !mine.length && others.length ? "OTHERS" : "MINE"));
   const [search, setSearch] = React.useState("");
 
   const library = useLibrary(kind).data?.totalElements;
-  const mine = items.filter((c) => c.createdBy?.uid === myUid);
-  const others = items.filter((c) => c.createdBy?.uid !== myUid);
   const ofOwner = owner === "MINE" ? mine : others;
   const q = normalizeText(search);
   const rows = ofOwner
@@ -148,7 +152,13 @@ function ApiList({ kind, items, truncated, contextNames }: { kind: LocalKind; it
         <EmptyState
           icon={BookMarked}
           title={ofOwner.length ? "Không có mục phù hợp" : `Chưa có ${LOCAL_KIND_LABELS[kind].toLowerCase()} nào`}
-          description={owner === "MINE" ? "Soạn nội dung mới để giao bài cho lớp." : "Giáo viên khác trong trường chưa chia sẻ nội dung nào cho toàn trường."}
+          description={
+            owner === "MINE"
+              ? others.length && !ofOwner.length
+                ? `Soạn nội dung mới để giao bài cho lớp, hoặc xem ${others.length} mục ở "Giáo viên khác soạn".`
+                : "Soạn nội dung mới để giao bài cho lớp."
+              : "Giáo viên khác trong trường chưa chia sẻ nội dung nào cho toàn trường."
+          }
         />
       ) : (
         // Cung bo cot voi bang noi dung cua Content Admin (staff/contexts, staff/characters), them cot Lop vi noi dung giao vien gan theo lop.
