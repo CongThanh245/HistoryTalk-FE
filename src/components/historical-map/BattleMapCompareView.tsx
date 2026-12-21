@@ -5,14 +5,12 @@ import { Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
-import { CORRECT_SCORE, FULL_CREDIT_GAP, SCORE_TOLERANCE, type BattleMapScore } from "./battle-map-scoring";
+import { CORRECT_SCORE, type BattleMapScore } from "./battle-map-scoring";
 import type { BattleMap } from "./battle-map.types";
 import styles from "./battle-map-compare.module.css";
 
 const colorOf = (id: string) => COMPARE_FACTIONS.find(f => f.id === id)?.color;
 const formatPercent = (n: number) => n.toLocaleString("vi-VN", { maximumFractionDigits: 1 });
-/** Farthest a symbol can be from its place and still count as right: where the score falls to CORRECT_SCORE (7%). */
-const CORRECT_GAP = Math.round(FULL_CREDIT_GAP + (1 - CORRECT_SCORE) * (SCORE_TOLERANCE - FULL_CREDIT_GAP));
 
 /** A press shorter than this toggles the original map; a longer one only shows it while held. */
 const HOLD_MS = 300;
@@ -194,15 +192,14 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         </p> : <details className={styles.rulesBox}>
           <summary>Cách tính điểm</summary>
           <ul className={styles.rules}>
-            <li>Điểm = số ký hiệu đúng ÷ số ký hiệu của lược đồ gốc. Mỗi ký hiệu điểm bằng nhau.</li>
+            <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
             <li>
-              <b>Đúng</b>: {placing ? "đặt" : "cùng loại, cùng phe, vẽ"} cách vị trí gốc không quá khoảng {CORRECT_GAP}% bề rộng lược đồ.
-              Mũi tên phải đúng chiều.
+              <b>Đúng</b> là {placing ? "" : "đúng loại, đúng phe, "}đặt gần đúng chỗ, lệch không quá cỡ một ký hiệu. Mũi tên phải đúng hướng.
             </li>
             {placing
-              ? <li>Ký hiệu cùng loại, cùng phe đổi chỗ cho nhau vẫn tính.</li>
-              : answer.phases?.length ? <li>Đúng nhưng ở giai đoạn khác: nửa điểm.</li> : null}
-            <li>{placing ? "Gần đúng, sai chỗ, chưa đặt" : "Gần đúng, thiếu, thừa"}: 0 điểm{placing ? "" : " (thừa không bị trừ)"}.</li>
+              ? <li>Ký hiệu giống nhau đổi chỗ cho nhau vẫn được tính.</li>
+              : answer.phases?.length ? <li>Đúng nhưng sai giai đoạn: được nửa.</li> : null}
+            <li>Còn lại không có điểm{placing ? "" : ", vẽ thừa cũng không bị trừ"}.</li>
           </ul>
         </details>}
       </aside>
