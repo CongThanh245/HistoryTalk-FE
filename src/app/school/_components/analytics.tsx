@@ -6,7 +6,6 @@ import {
   BookOpen,
   CalendarDays,
   Coins,
-  HelpCircle,
   MessageSquare,
   MessagesSquare,
   Users,
@@ -29,62 +28,18 @@ import {
 import type { SchoolDashboardRangeParams } from "@/services/analytics-dashboard.service";
 
 /**
- * Thống kê của trường theo bộ dashboard System Admin, nhưng fit cho B2B:
- * chỉ người dùng / nội dung Local / chat / quiz / token của chính trường (GET /school-admin/dashboard/*).
- * Không có doanh thu, gói hội viên hay nội dung HistoryTalk (Global).
+ * Thống kê mức độ sử dụng toàn trường (GET /school-admin/dashboard/*).
+ * Đã tinh gọn để tránh lặp lại với TokenHero và bảng Xếp hạng phía trên.
  */
 
 type Granularity = NonNullable<SchoolDashboardRangeParams["granularity"]>;
 
 const GRANULARITY_LABELS: Record<Granularity, string> = { day: "Ngày", week: "Tuần", month: "Tháng", year: "Năm" };
 
-const ROLE_LABELS: Record<string, string> = {
-  SCHOOL_ADMIN: "Quản trị trường",
-  TEACHER: "Giáo viên",
-  SCHOOL_STUDENT: "Học sinh",
-};
-
-const ROLE_COLORS: Record<string, string> = {
-  SCHOOL_ADMIN: "var(--status-success)",
-  TEACHER: "var(--quest-quiz)",
-  SCHOOL_STUDENT: "var(--accent-blue)",
-};
-
 function isoDaysAgo(n: number) {
   const d = new Date();
   d.setDate(d.getDate() - n);
   return d.toISOString().slice(0, 10);
-}
-
-/** Một dòng nhãn — giá trị, dùng chung cho các card. */
-function StatRow({ label, value, hint, strong }: { label: string; value: React.ReactNode; hint?: string; strong?: boolean }) {
-  return (
-    <div className="flex items-center justify-between gap-3 border-b border-[var(--border-default)] py-1.5 last:border-0">
-      <span className="flex items-center gap-1 text-xs text-content-muted" title={hint}>
-        {label}
-        {hint && <HelpCircle className="h-3 w-3 opacity-60" aria-label={hint} />}
-      </span>
-      <span className={cn("text-xs font-bold tabular-nums", strong ? "text-[var(--accent-gold)]" : "text-content-heading")}>{value}</span>
-    </div>
-  );
-}
-
-/** Thanh tỉ lệ có nhãn. */
-function ShareBar({ label, value, percent, percentLabel, color, sub }: { label: string; value: string; percent: number; percentLabel?: string; color: string; sub?: string }) {
-  return (
-    <div>
-      <div className="mb-1 flex justify-between gap-2 text-xs font-semibold">
-        <span className="text-content-muted">{label}</span>
-        <span className="tabular-nums text-content-heading">
-          {value} <span className="text-[12px] font-normal text-content-muted">({percentLabel ?? `${percent}%`})</span>
-        </span>
-      </div>
-      <div className="h-2 overflow-hidden rounded-sm bg-[var(--status-neutral-bg)]">
-        <div className="h-full transition-all duration-700" style={{ width: `${Math.min(100, percent)}%`, background: color }} />
-      </div>
-      {sub && <p className="mt-0.5 text-[12px] text-content-muted">{sub}</p>}
-    </div>
-  );
 }
 
 function Rows({ n, h = "h-8" }: { n: number; h?: string }) {
@@ -278,50 +233,49 @@ export function SchoolAnalyticsSection() {
         </Panel>
       </div>
 
-      {/* ── Nhân vật hot (Local) ── */}
-      <Panel>
-        <SectionHeading title="Nhân vật được trò chuyện nhiều nhất" description="Chỉ tính nhân vật do giáo viên của trường tạo." />
-        {overview.isPending ? (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {[0, 1, 2].map((i) => (
-              <Skeleton key={i} className="h-20 w-full" />
-            ))}
-          </div>
-        ) : topCharacters.length === 0 ? (
-          <EmptyLine>Chưa có cuộc trò chuyện nào với nhân vật của trường.</EmptyLine>
-        ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {topCharacters.map((c, idx) => (
-              <div key={c.characterId} className="relative flex items-center gap-3 py-2 pl-3">
-                <span
-                  className="absolute left-0 top-0 z-10 grid h-6 w-6 place-items-center rounded-sm text-[12px] font-extrabold text-white"
-                  style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
-                >
-                  {idx + 1}
-                </span>
-                <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[var(--card-light-border)] bg-[var(--card-light-border)]">
-                  {isValidUrl(c.imageUrl) ? (
-                    <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
-                  ) : (
-                    <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{c.name?.charAt(0) ?? "?"}</span>
-                  )}
+      {/* ── Nhân vật hot & Kho nội dung của trường ── */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+        <Panel>
+          <SectionHeading title="Nhân vật được trò chuyện nhiều nhất" description="Chỉ tính nhân vật do giáo viên của trường tạo." />
+          {overview.isPending ? (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} className="h-20 w-full" />
+              ))}
+            </div>
+          ) : topCharacters.length === 0 ? (
+            <EmptyLine>Chưa có cuộc trò chuyện nào với nhân vật của trường.</EmptyLine>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2">
+              {topCharacters.map((c, idx) => (
+                <div key={c.characterId} className="relative flex items-center gap-3 py-2 pl-3">
+                  <span
+                    className="absolute left-0 top-0 z-10 grid h-6 w-6 place-items-center rounded-sm text-[12px] font-extrabold text-white"
+                    style={{ background: idx === 0 ? "var(--accent-gold)" : idx === 1 ? "var(--text-tertiary)" : idx === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
+                  >
+                    {idx + 1}
+                  </span>
+                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-[var(--card-light-border)] bg-[var(--card-light-border)]">
+                    {isValidUrl(c.imageUrl) ? (
+                      <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
+                    ) : (
+                      <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{c.name?.charAt(0) ?? "?"}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
+                    {c.title && <p className="truncate text-[12px] text-content-muted">{c.title}</p>}
+                    <p className="mt-1 flex items-center gap-1.5 text-[12px] text-content-muted">
+                      <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
+                      <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
+                    </p>
+                  </div>
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-bold text-content-heading" title={c.name}>{c.name}</p>
-                  {c.title && <p className="truncate text-[12px] text-content-muted">{c.title}</p>}
-                  <p className="mt-1 flex items-center gap-1.5 text-[12px] text-content-muted">
-                    <MessageSquare className="h-3 w-3 text-[var(--accent-gold)]" aria-hidden="true" />
-                    <b className="text-xs text-content-heading">{formatNumber(c.totalMessages)}</b> tin nhắn
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Panel>
+              ))}
+            </div>
+          )}
+        </Panel>
 
-      {/* ── Kho nội dung của trường | Hội thoại chat ── */}
-      <div className="grid gap-6 lg:grid-cols-2">
         <Panel>
           <SectionHeading title="Kho nội dung của trường" />
           {content.isPending ? (
@@ -353,88 +307,6 @@ export function SchoolAnalyticsSection() {
                 <p className="text-[12px] text-content-muted">Hoạt động: <b className="text-content-heading">{formatNumber(content.data.documents.active)}</b></p>
               </div>
             </div>
-          )}
-        </Panel>
-
-        <Panel>
-          <SectionHeading title="Hội thoại chat" />
-          {chat.isPending ? (
-            <Rows n={4} h="h-6" />
-          ) : chat.isError ? (
-            <EmptyLine>Chưa tải được thống kê chat.</EmptyLine>
-          ) : (
-            <div>
-              <StatRow label="Tổng phiên chat" value={formatNumber(chat.data.summary.sessions)} strong />
-              <StatRow label="Tổng tin nhắn" value={formatNumber(chat.data.summary.messages)} />
-              <StatRow label="Phiên mới hôm nay" value={formatNumber(chat.data.summary.sessionsToday)} />
-              <StatRow label="Tin nhắn hôm nay" value={formatNumber(chat.data.summary.messagesToday)} />
-            </div>
-          )}
-        </Panel>
-      </div>
-
-      {/* ── Chi tiết token trong kỳ ── */}
-      <div className="grid gap-6 lg:grid-cols-2">
-        <Panel>
-          <SectionHeading title="Token theo vai trò" description="Học sinh và giáo viên dùng bao nhiêu trong kỳ đang lọc." />
-          {tokens.isPending ? (
-            <Rows n={4} h="h-10" />
-          ) : tokens.isError ? (
-            <EmptyLine>Chưa tải được số liệu token.</EmptyLine>
-          ) : (
-            <>
-              <div className="space-y-3.5">
-                {(tk?.tokenUsageByRole ?? []).map((r) => (
-                  <ShareBar
-                    key={r.role}
-                    label={ROLE_LABELS[r.role] ?? r.role}
-                    value={formatNumber(r.totalTokens)}
-                    percent={r.usagePercentage}
-                    percentLabel={`${r.usagePercentage.toFixed(1)}%`}
-                    color={ROLE_COLORS[r.role] ?? "var(--accent-blue)"}
-                    sub={`${formatNumber(r.users)} tài khoản hoạt động · hạn mức ${formatNumber(r.defaultDailyQuota)}/ngày`}
-                  />
-                ))}
-              </div>
-              <div className="border-t border-[var(--border-default)] pt-2">
-                <StatRow label="Token trong kỳ" value={formatNumber(tk?.summary.totalTokens ?? 0)} strong />
-                <StatRow
-                  label="Tài khoản hết token hôm nay"
-                  value={formatNumber(tk?.summary.usersOutOfTokens ?? 0)}
-                  hint="Số tài khoản trong trường đã dùng hết hạn mức ngày"
-                />
-              </div>
-            </>
-          )}
-        </Panel>
-
-        <Panel>
-          <SectionHeading title="Dùng token nhiều nhất" description="Học sinh, giáo viên dùng nhiều nhất trong kỳ." />
-          {tokens.isPending ? (
-            <Rows n={6} h="h-9" />
-          ) : (tk?.topUsersByTokenUsage ?? []).length === 0 ? (
-            <EmptyLine>Chưa có ai dùng token trong khoảng thời gian này.</EmptyLine>
-          ) : (
-            <ol className="divide-y divide-[var(--border-default)]">
-              {(tk?.topUsersByTokenUsage ?? []).slice(0, 8).map((u, i) => (
-                <li key={u.uid} className="flex items-center gap-3 py-2">
-                  <span
-                    className="grid h-6 w-6 shrink-0 place-items-center rounded-sm text-[12px] font-extrabold text-white"
-                    style={{ background: i === 0 ? "var(--accent-gold)" : i === 1 ? "var(--text-tertiary)" : i === 2 ? "var(--accent-bronze)" : "var(--content-muted)" }}
-                  >
-                    {i + 1}
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate text-sm font-semibold text-content-heading">{u.userName}</span>
-                    {u.email && <span className="block truncate text-[12px] text-content-muted">{u.email}</span>}
-                  </span>
-                  <span className="text-right">
-                    <span className="block text-sm font-bold tabular-nums text-content-heading">{formatNumber(u.totalTokens)}</span>
-                    <span className="block text-[12px] text-content-muted">token</span>
-                  </span>
-                </li>
-              ))}
-            </ol>
           )}
         </Panel>
       </div>

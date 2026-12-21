@@ -8,7 +8,6 @@ import {
   formatDate,
   formatNumber,
 } from "@/components/saas/saas-ui";
-import { KpiTile } from "@/components/saas/teaching-ui";
 import { ClassroomLoadError } from "@/components/saas/api-classroom-ui";
 import { ASSIGNMENT_TYPE_META, assignmentBucket, formatScore, parseLocal } from "@/components/saas/student-assignment-card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -59,47 +58,15 @@ export function StudentPersonalDashboard() {
 
   return (
     <section className="space-y-6" aria-label="Tổng quan học tập">
-      <div className="grid gap-4 sm:grid-cols-3">
-        {/* Scores first: that is what this page is opened for; tokens are also in the sidebar. */}
-        <KpiTile framed
-          label="Điểm TB quiz"
-          value={
-            data.totalQuizzesAttempted
-              ? `${formatScore(data.averageScorePercentage / 10)} / 10`
-              : "—"
-          }
-          hint={
-            data.totalQuizzesAttempted
-              ? `${data.averageScorePercentage.toFixed(1)}%`
-              : "Chưa có lượt làm"
-          }
-          accent="text-[var(--jade)]"
-        />
-        <KpiTile framed
-          label="Quiz đã làm"
-          value={formatNumber(data.totalQuizzesAttempted)}
-          hint={data.recentQuizzes[0] ? `Gần nhất: ${data.recentQuizzes[0].quizTitle}` : undefined}
-          accent="text-[var(--men-lam)]"
-        />
-        <KpiTile framed
-          label="Token còn dùng hôm nay"
-          value={formatNumber(data.currentTokens)}
-          hint={
-            data.dailyTokenLimit != null
-              ? (data.dailyBonusTokens ?? 0) > 0
-                ? `Hạn mức ${formatNumber(data.dailyTokenLimit + (data.dailyBonusTokens ?? 0))}/ngày · gồm +${formatNumber(data.dailyBonusTokens ?? 0)} thầy cô duyệt thêm`
-                : `Hạn mức ${formatNumber(data.dailyTokenLimit)}/ngày · đã dùng ${formatNumber(data.tokensUsedToday)}`
-              : undefined
-          }
-          accent="text-[var(--gold-leaf-text)]"
-        />
-      </div>
-
       <div className="grid items-start gap-6 lg:grid-cols-2">
         <Panel>
           <SectionHeading
-            title="Quiz gần đây"
-            description="Các lần làm quiz mới nhất của bạn."
+            title="Quiz tự luyện gần đây"
+            description={
+              data.totalQuizzesAttempted > 0
+                ? `${formatNumber(data.totalQuizzesAttempted)} lượt tự luyện · TB ${formatScore(data.averageScorePercentage / 10)}/10 (không tính vào ĐTB lớp).`
+                : "Các lần làm quiz tự luyện mới nhất của bạn."
+            }
           />
           {data.recentQuizzes.length === 0 ? (
             <EmptyState mascot="idle"

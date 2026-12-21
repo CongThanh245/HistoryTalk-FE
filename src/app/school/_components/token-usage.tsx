@@ -76,7 +76,7 @@ export function ClassTokenUsagePanel() {
               searchable={false}
               options={[
                 { value: "completion", label: "Xếp: Hoàn thành bài tập" },
-                { value: "score", label: "Xếp: Điểm TB lớp" },
+                { value: "score", label: "Xếp: ĐTB học lực lớp" },
                 { value: "tokens", label: "Xếp: Dùng AI nhiều nhất" },
               ]}
             />
@@ -174,7 +174,7 @@ export function ClassTokenUsagePanel() {
                       <span className="block text-sm font-bold tabular-nums text-content-heading">
                         {r.avgAssignmentScore != null ? `${formatScore(r.avgAssignmentScore)}/10` : "—"}
                       </span>
-                      <span className="block text-[12px] text-content-muted">điểm TB</span>
+                      <span className="block text-[12px] text-content-muted">ĐTB học lực</span>
                     </span>
                     <span className="hidden text-right sm:block">
                       <span className="block text-sm font-bold tabular-nums text-[var(--accent-gold)]">{formatNumber(r.tokensUsedTotal)}</span>

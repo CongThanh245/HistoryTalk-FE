@@ -10,10 +10,14 @@ import { Panel, SectionHeading } from "@/components/saas/saas-ui";
 import {
   AssignmentLoadError,
   AssignmentTypeBadge,
+  CompletionResultBadge,
   SubmissionStatusBadge,
+  effectiveAcademicScore,
+  evaluateCompletionResult,
   formatDateTime,
   formatScore,
   isDone,
+  isGradedAssignmentType,
   parseLocal,
 } from "@/components/saas/student-assignment-card";
 import { ALL, KpiTile } from "@/components/saas/teaching-ui";
@@ -48,13 +52,19 @@ const columns: ColumnDef<StudentAssignment, unknown>[] = [
   { id: "status", header: "Trạng thái", cell: ({ row }) => <SubmissionStatusBadge assignment={row.original} /> },
   {
     id: "score",
-    header: "Điểm /10",
-    cell: ({ row }) =>
-      row.original.score === null ? (
-        <span className="text-content-muted">—</span>
-      ) : (
-        <strong className="text-lg font-bold tabular-nums text-[var(--gold-leaf-text)]">{formatScore(row.original.score)}</strong>
-      ),
+    header: "Kết quả / Điểm",
+    cell: ({ row }) => {
+      const a = row.original;
+      if (isGradedAssignmentType(a.assignmentType)) {
+        const academicScore = effectiveAcademicScore(a);
+        return academicScore === null ? (
+          <span className="text-content-muted">—</span>
+        ) : (
+          <strong className="text-lg font-bold tabular-nums text-[var(--gold-leaf-text)]">{formatScore(academicScore)}</strong>
+        );
+      }
+      return <CompletionResultBadge result={evaluateCompletionResult({ ...a, status: a.submissionStatus })} />;
+    },
   },
   {
     id: "submittedAt",
@@ -89,13 +99,13 @@ export function StudentGradeBook() {
   }, [all, classId]);
 
   const stats = React.useMemo(() => {
-    const scored = rows.filter((a) => a.score !== null);
+    const gradedScores = rows.map((a) => effectiveAcademicScore(a)).filter((v): v is number => v !== null);
     const counted = rows.filter((a) => a.submissionStatus !== "EXEMPTED");
     const onTime = counted.filter((a) => a.submissionStatus === "SUBMITTED").length;
     const late = counted.filter((a) => a.submissionStatus === "LATE_SUBMITTED").length;
     return {
-      average: scored.length ? scored.reduce((s, a) => s + (a.score ?? 0), 0) / scored.length : null,
-      scoredCount: scored.length,
+      average: gradedScores.length ? gradedScores.reduce((s, v) => s + v, 0) / gradedScores.length : null,
+      scoredCount: gradedScores.length,
       done: counted.filter((a) => isDone(a.submissionStatus)).length,
       total: counted.length,
       onTime,
@@ -114,19 +124,22 @@ export function StudentGradeBook() {
 
   return (
     <Panel>
-      <SectionHeading title="Điểm bài tập" description="Điểm thang 10 do hệ thống tự chấm khi bạn nộp bài." />
+      <SectionHeading
+        title="Bảng điểm & chuyên cần"
+        description="Điểm học lực (thang 10) tính từ Bài kiểm tra & Vấn đáp AI; bài tự học đánh giá Đạt / Chưa đạt."
+      />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiTile
-          label="Điểm trung bình"
+          label="Điểm TB học lực"
           value={stats.average === null ? "—" : formatScore(stats.average)}
-          hint={stats.average === null ? "Chưa có bài có điểm" : `Trên ${stats.scoredCount} bài có điểm`}
+          hint={stats.average === null ? "Chưa có bài chấm điểm" : `Từ ${stats.scoredCount} bài Kiểm tra & Vấn đáp AI`}
           icon={<Star className="h-4 w-4 text-[var(--gold-leaf)]" aria-hidden="true" />}
         />
         <KpiTile
-          label="Đã nộp"
+          label="Chuyên cần (đã nộp)"
           value={`${stats.done}/${stats.total}`}
-          hint="Không tính bài được miễn"
+          hint="Tính trên cả 5 dạng bài"
           icon={<CheckCircle2 className="h-4 w-4 text-[var(--jade)]" aria-hidden="true" />}
         />
         <KpiTile

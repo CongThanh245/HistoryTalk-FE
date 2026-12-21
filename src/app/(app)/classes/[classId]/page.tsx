@@ -18,7 +18,17 @@ import { ClassRosterManager } from "@/components/saas/class-roster-manager";
 import { TeacherClassAssignments } from "@/components/saas/teacher-class-assignments";
 import { StudentClassAssignments } from "@/components/saas/student-class-assignments";
 import { KIND_LABEL, MaterialCard, useAssignmentTasks } from "@/components/saas/class-material-card";
-import { AssignmentTypeTile, ScoreChip, assignmentBucket, formatDateTime, formatScore } from "@/components/saas/student-assignment-card";
+import {
+  AssignmentTypeTile,
+  CompletionResultBadge,
+  ScoreChip,
+  assignmentBucket,
+  effectiveAcademicScore,
+  evaluateCompletionResult,
+  formatDateTime,
+  formatScore,
+  isGradedAssignmentType,
+} from "@/components/saas/student-assignment-card";
 import { SegmentedFilter } from "@/components/saas/teaching-ui";
 import { useMyAssignments } from "@/features/saas/hooks-assignment-api";
 import { useStudentLocalContent } from "@/features/saas/hooks-local-content";
@@ -170,8 +180,8 @@ function StudentView({ classroom }: { classroom: ApiClassroom }) {
   const list = mine.data?.items ?? [];
   const todo = list.filter((a) => ["TODO", "DUE_SOON", "OVERDUE"].includes(assignmentBucket(a))).length;
   const done = list.filter((a) => assignmentBucket(a) === "DONE");
-  const scored = done.filter((a) => a.score !== null);
-  const avg = scored.length ? scored.reduce((sum, a) => sum + (a.score ?? 0), 0) / scored.length : null;
+  const gradedScores = list.map((a) => effectiveAcademicScore(a)).filter((v): v is number => v !== null);
+  const avg = gradedScores.length ? gradedScores.reduce((sum, v) => sum + v, 0) / gradedScores.length : null;
 
   // Tu lieu cua lop: chia se toan truong + rieng lop nay.
   const local = useStudentLocalContent(true);
@@ -189,7 +199,7 @@ function StudentView({ classroom }: { classroom: ApiClassroom }) {
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         <QuickStat label="Bài cần làm" value={mine.isLoading ? "…" : todo} tone={todo ? "warn" : "ok"} onClick={() => setTab("assignments")} />
         <QuickStat label="Đã nộp" value={mine.isLoading ? "…" : `${done.length}/${list.length}`} onClick={() => setTab("assignments")} />
-        <QuickStat label="Điểm trung bình" value={avg == null ? "—" : formatScore(avg)} hint="/ 10" onClick={() => setTab("grades")} />
+        <QuickStat label="Điểm TB học lực" value={avg == null ? "—" : formatScore(avg)} hint="/ 10" onClick={() => setTab("grades")} />
         <QuickStat label="Tư liệu của lớp" value={local.isLoading ? "…" : materials.length} onClick={() => setTab("materials")} />
       </div>
 
@@ -317,7 +327,8 @@ function ClassGrades({ assignments, avg }: { assignments: StudentAssignment[]; a
     <div className="space-y-3">
       {avg != null && (
         <p className="text-sm text-content-muted">
-          Điểm trung bình của bạn ở lớp này: <b className="text-content-heading">{formatScore(avg)} / 10</b>
+          Điểm TB học lực của bạn ở lớp này: <b className="text-content-heading">{formatScore(avg)} / 10</b>{" "}
+          <span className="text-xs">(từ Bài kiểm tra &amp; Vấn đáp AI)</span>
         </p>
       )}
       <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">
@@ -329,7 +340,18 @@ function ClassGrades({ assignments, avg }: { assignments: StudentAssignment[]; a
                 <span className="block truncate text-[14px] font-semibold text-content-text group-hover:text-[var(--accent-gold)]">{a.title}</span>
                 <span className="block text-[12px] text-content-muted">Nộp lúc {formatDateTime(a.submittedAt)}</span>
               </span>
-              {a.score !== null ? <ScoreChip score={a.score} /> : <span className="text-xs text-content-muted">Chưa có điểm</span>}
+              {isGradedAssignmentType(a.assignmentType) ? (
+                (() => {
+                  const academicScore = effectiveAcademicScore(a);
+                  return academicScore !== null ? (
+                    <ScoreChip score={academicScore} />
+                  ) : (
+                    <span className="text-xs text-content-muted">Chưa có điểm</span>
+                  );
+                })()
+              ) : (
+                <CompletionResultBadge result={evaluateCompletionResult({ ...a, status: a.submissionStatus })} />
+              )}
             </Link>
           </li>
         ))}

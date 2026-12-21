@@ -189,7 +189,7 @@ function StudentTable({
       {
         id: "score10",
         accessorFn: (row) => studentScore10(row) ?? -1,
-        header: "Điểm TB (thang 10)",
+        header: "Điểm TB học lực",
         cell: ({ row }) => {
           const s = row.original;
           const score = studentScore10(s);
@@ -201,7 +201,6 @@ function StudentTable({
           );
         },
       },
-      { accessorKey: "quizzesAttempted", header: "Quiz đã làm", cell: ({ row }) => num(row.original.quizzesAttempted) },
       { accessorKey: "aiMessagesCount", header: "Tin nhắn AI", cell: ({ row }) => num(row.original.aiMessagesCount) },
     ],
     [],
@@ -384,11 +383,11 @@ function KpiGrid({
         />
 
         <KpiTile framed
-          label="Điểm TB lớp (thang 10)"
+          label="Điểm TB học lực (thang 10)"
           value={avg10 == null ? "—" : avg10.toFixed(2)}
           hint={
             scores10.length === 0 ? (
-              "Chưa có bài chấm điểm"
+              "Chưa có bài Kiểm tra / Vấn đáp AI"
             ) : (
               <span>
                 {highScoreCount} khá giỏi (≥8) · {lowScoreCount} cần hỗ trợ (&lt;5)

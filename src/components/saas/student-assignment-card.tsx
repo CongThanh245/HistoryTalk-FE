@@ -65,6 +65,58 @@ export function formatDateTime(value: string | null | undefined) {
 export const isDone = (s: SubmissionStatus) =>
   s === "SUBMITTED" || s === "LATE_SUBMITTED" || s === "INVALIDATED";
 
+export function isGradedAssignmentType(type: AssignmentType): boolean {
+  return type === "QUIZ_TEST" || type === "AI_CHAT_ROLEPLAY";
+}
+
+export function effectiveAcademicScore(item: {
+  assignmentType: AssignmentType;
+  score: number | null;
+  examScore?: number | null;
+  submissionStatus?: SubmissionStatus;
+  status?: SubmissionStatus;
+}): number | null {
+  if (!isGradedAssignmentType(item.assignmentType)) return null;
+  const st = item.status ?? item.submissionStatus;
+  if (item.assignmentType === "AI_CHAT_ROLEPLAY") {
+    if (st === "INVALIDATED" || st === "MISSED") return item.score;
+    return item.examScore ?? item.score;
+  }
+  return item.score;
+}
+
+export type CompletionOutcome = "PASS" | "FAIL" | "EXEMPTED" | "PENDING";
+
+/** Quy doi ket qua muc chat cho 3 dang bai chuyen can (doc, Visual Novel, luoc do). */
+export function evaluateCompletionResult(item: {
+  assignmentType: AssignmentType;
+  status: SubmissionStatus;
+  minRequirement?: number | null;
+  readingDurationSeconds?: number | null;
+  mapAccuracyPercent?: number | null;
+  vnCompletedNodesCount?: number | null;
+  vnEndNodeId?: string | null;
+  score?: number | null;
+}): CompletionOutcome {
+  if (item.status === "EXEMPTED") return "EXEMPTED";
+  if (item.status === "NOT_STARTED" || item.status === "IN_PROGRESS") return "PENDING";
+  if (item.status === "MISSED" || item.status === "INVALIDATED") return "FAIL";
+
+  if (item.assignmentType === "CONTEXT_READING") {
+    return (item.readingDurationSeconds ?? 0) >= (item.minRequirement ?? 60) ? "PASS" : "FAIL";
+  }
+  if (item.assignmentType === "BATTLE_MAP_MEMORY") {
+    return (item.mapAccuracyPercent ?? 0) >= (item.minRequirement ?? 100) ? "PASS" : "FAIL";
+  }
+  if (item.assignmentType === "VISUAL_NOVEL_READING") {
+    if (item.vnCompletedNodesCount != null && item.vnCompletedNodesCount <= 0 && !item.vnEndNodeId) {
+      return "FAIL";
+    }
+    return "PASS";
+  }
+  return "PASS";
+}
+
 export function assignmentBucket(a: StudentAssignment, now = Date.now()): AssignmentBucket {
   if (a.submissionStatus === "EXEMPTED") return "EXEMPTED";
   if (isDone(a.submissionStatus)) return "DONE";
@@ -171,6 +223,13 @@ export function SubmissionStatusBadge({ assignment }: { assignment: StudentAssig
   return <span className={cn(PILL, SUBMISSION_STATUS_META[s].className)}>{SUBMISSION_STATUS_META[s].label}</span>;
 }
 
+export function CompletionResultBadge({ result }: { result: CompletionOutcome }) {
+  if (result === "PASS") return <span className={cn(PILL, SUCCESS)}>Đạt</span>;
+  if (result === "FAIL") return <span className={cn(PILL, DANGER)}>Chưa đạt</span>;
+  if (result === "EXEMPTED") return <span className={cn(PILL, NEUTRAL)}>Được miễn</span>;
+  return <span className="text-content-muted">—</span>;
+}
+
 export function ScoreChip({ score, size = "md" }: { score: number; size?: "md" | "lg" }) {
   return (
     <span className="inline-flex items-baseline gap-1 tabular-nums" aria-label={`Điểm ${formatScore(score)} trên 10`}>
@@ -264,7 +323,17 @@ export function StudentAssignmentCard({ assignment: a }: { assignment: StudentAs
         <AssignmentFacts assignment={a} />
       </div>
       <div className="flex shrink-0 flex-col items-end justify-between gap-2">
-        {a.score !== null ? <ScoreChip score={a.score} /> : <span />}
+        {isGradedAssignmentType(a.assignmentType) ? (
+          (() => {
+            const academicScore = effectiveAcademicScore(a);
+            return academicScore !== null ? <ScoreChip score={academicScore} /> : <span />;
+          })()
+        ) : (
+          (() => {
+            const outcome = evaluateCompletionResult({ ...a, status: a.submissionStatus });
+            return outcome !== "PENDING" ? <CompletionResultBadge result={outcome} /> : <span />;
+          })()
+        )}
         <ChevronRight className="h-4 w-4 text-content-muted" aria-hidden="true" />
       </div>
     </Link>

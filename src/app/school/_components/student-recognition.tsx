@@ -2,7 +2,7 @@
 
 import * as React from "react";
 import Link from "next/link";
-import { AlertTriangle, Award, BookCheck, ChevronDown, ChevronRight, ChevronUp, Coins, Mail, MessageSquare, Sparkles, UserCheck } from "lucide-react";
+import { AlertTriangle, Award, BookCheck, ChevronDown, ChevronRight, ChevronUp, Coins, Mail, MessageSquare, UserCheck } from "lucide-react";
 
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Panel, SearchInput, SectionHeading, formatNumber, normalizeText } from "@/components/saas/saas-ui";
@@ -18,8 +18,8 @@ type AttentionFilter = "ALL" | "OVERDUE" | "LOW_SCORE";
 const INITIAL_LIMIT = 8;
 
 const CRITERION_META: { value: LeaderboardCriterion; label: string; hint: string }[] = [
-  { value: "score", label: "Điểm số", hint: "Xếp riêng theo điểm trung bình bài tập (thang 10) toàn trường." },
-  { value: "diligence", label: "Chăm chỉ", hint: "Xếp riêng theo tỷ lệ hoàn thành bài và số bài nộp đúng hạn." },
+  { value: "score", label: "Điểm số", hint: "Xếp riêng theo điểm TB học lực (Kiểm tra & Vấn đáp AI — thang 10)." },
+  { value: "diligence", label: "Chăm chỉ", hint: "Xếp riêng theo tỷ lệ hoàn thành & nộp đúng hạn (cả 5 dạng bài)." },
   { value: "ai", label: "Tương tác AI", hint: "Xếp riêng theo mức độ chủ động học tập với nhân vật AI." },
 ];
 
@@ -296,7 +296,7 @@ export function StudentRecognitionPanel({
           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <SectionHeading
               title="Học sinh cần nhắc nhở (Hỗ trợ / Phê bình)"
-              description="Bao gồm học sinh có bài quá hạn, chưa làm bài tập được giao nào hoặc điểm TB dưới 5,0."
+              description="Học sinh có bài quá hạn, chưa nộp bài được giao hoặc ĐTB học lực dưới 5,0."
             />
             <div className="flex shrink-0 flex-wrap gap-1.5" role="tablist" aria-label="Lọc học sinh cần nhắc nhở">
               {(
@@ -479,20 +479,20 @@ function StudentRecognitionDetailDialog({
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <div className="rounded-sm border border-[var(--border-default)] p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-content-muted">
-                <Award className="h-3.5 w-3.5 text-[var(--jade)]" aria-hidden="true" /> Điểm TB bài tập
+                <Award className="h-3.5 w-3.5 text-[var(--jade)]" aria-hidden="true" /> Điểm TB học lực
               </p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-content-heading">
                 {student.avgAssignmentScore != null ? `${formatScore(student.avgAssignmentScore)}/10` : "—"}
               </p>
-              <p className="text-[12px] text-content-muted">Chấm tự động thang điểm 10</p>
+              <p className="text-[12px] text-content-muted">Kiểm tra &amp; Vấn đáp AI</p>
             </div>
 
             <div className="rounded-sm border border-[var(--border-default)] p-3">
               <p className="flex items-center gap-1.5 text-xs font-semibold text-content-muted">
-                <BookCheck className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" /> Tiến độ nộp bài
+                <BookCheck className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" /> Tiến độ chuyên cần
               </p>
               <p className="mt-1 text-2xl font-bold tabular-nums text-content-heading">
                 {formatNumber(student.completedAssignments)}/{formatNumber(student.totalAssigned)}{" "}
@@ -501,19 +501,6 @@ function StudentRecognitionDetailDialog({
               <p className="text-[12px] text-content-muted tabular-nums">
                 {formatNumber(student.onTimeAssignments)} đúng hạn · {formatNumber(student.lateAssignments ?? 0)} muộn ·{" "}
                 {formatNumber(missing)} chưa nộp
-              </p>
-            </div>
-
-            <div className="rounded-sm border border-[var(--border-default)] p-3">
-              <p className="flex items-center gap-1.5 text-xs font-semibold text-content-muted">
-                <Sparkles className="h-3.5 w-3.5 text-[var(--accent-gold)]" aria-hidden="true" /> Quiz đã làm
-              </p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-content-heading">
-                {formatNumber(student.quizzesAttempted ?? 0)}{" "}
-                <span className="text-sm font-normal text-content-muted">lượt</span>
-              </p>
-              <p className="text-[12px] text-content-muted tabular-nums">
-                {student.avgQuizScore != null ? `Điểm TB quiz: ${formatScore(student.avgQuizScore)}/10` : "Chưa có lượt quiz hoàn thành"}
               </p>
             </div>
 

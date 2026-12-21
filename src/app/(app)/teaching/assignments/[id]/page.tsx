@@ -33,6 +33,12 @@ import {
   requirementText,
   toDateTimeInput,
 } from "@/components/saas/teacher-class-assignments";
+import {
+  CompletionResultBadge,
+  effectiveAcademicScore,
+  evaluateCompletionResult,
+  isGradedAssignmentType,
+} from "@/components/saas/student-assignment-card";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, apiErrorStatus } from "@/features/saas/hooks-api";
 import {
@@ -136,15 +142,43 @@ function csvCell(value: unknown): string {
   return `"${escaped}"`;
 }
 
+function getSubScore(assignment: Pick<AssignmentGradebook, "assignmentType">, s: SubmissionItem): number | null {
+  return effectiveAcademicScore({
+    assignmentType: assignment.assignmentType,
+    score: s.score,
+    examScore: s.examScore,
+    status: s.status,
+  });
+}
+
+function getSubOutcome(assignment: Pick<AssignmentGradebook, "assignmentType" | "minRequirement">, s: SubmissionItem) {
+  return evaluateCompletionResult({
+    assignmentType: assignment.assignmentType,
+    status: s.status,
+    minRequirement: assignment.minRequirement,
+    readingDurationSeconds: s.readingDurationSeconds,
+    mapAccuracyPercent: s.mapAccuracyPercent,
+    vnCompletedNodesCount: s.vnCompletedNodesCount,
+    vnEndNodeId: s.vnEndNodeId,
+    score: s.score,
+  });
+}
+
 function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionItem[]) {
+  const isGraded = isGradedAssignmentType(assignment.assignmentType);
+  const scoreHeader = isGraded
+    ? assignment.assignmentType === "AI_CHAT_ROLEPLAY"
+      ? "Điểm vấn đáp (thang 10)"
+      : "Điểm (thang 10)"
+    : "Kết quả";
   const headers = [
     "Mã HS",
     "Họ và tên",
     "Email",
     "Trạng thái",
-    "Điểm (thang 10)",
+    scoreHeader,
     "Thời gian trễ",
-    ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Bước 1 (Lượt chat)", "Bước 2 (Điểm vấn đáp)", "Vấn đáp (Đúng/Một phần/Tổng)"] : []),
+    ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY" ? ["Bước 1 (Lượt chat)", "Vấn đáp (Đúng/Một phần/Tổng)"] : []),
     ...(assignment.assignmentType === "CONTEXT_READING" || assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Thời gian đọc"] : []),
     ...(assignment.assignmentType === "BATTLE_MAP_MEMORY" ? ["Độ chính xác bản đồ (%)", "Số lần so sánh thử"] : []),
     ...(assignment.assignmentType === "VISUAL_NOVEL_READING" ? ["Số bước VN", "Quiz VN (Đúng/Tổng)"] : []),
@@ -159,17 +193,29 @@ function exportSubmissionsCsv(assignment: AssignmentGradebook, rows: SubmissionI
     ...rows.map((r) => {
       const statusLabel = SUBMISSION_STATUS_META[r.status]?.label ?? r.status;
       const lateText = r.status === "LATE_SUBMITTED" ? (formatLateBy(r.submittedAt, assignment.deadline) ?? "") : "";
+      const gradedScore = isGraded ? getSubScore(assignment, r) : null;
+      const outcome = !isGraded ? getSubOutcome(assignment, r) : null;
+      const resultCell = isGraded
+        ? gradedScore != null
+          ? gradedScore.toFixed(2)
+          : ""
+        : outcome === "PASS"
+          ? "Đạt"
+          : outcome === "FAIL"
+            ? "Chưa đạt"
+            : outcome === "EXEMPTED"
+              ? "Được miễn"
+              : "";
       const rowValues: unknown[] = [
         r.studentCode ?? "",
         r.fullName,
         r.email ?? "",
         statusLabel,
-        r.score != null ? r.score.toFixed(2) : "",
+        resultCell,
         lateText,
         ...(assignment.assignmentType === "AI_CHAT_ROLEPLAY"
           ? [
               r.messageCount ?? "",
-              r.examScore != null ? r.examScore.toFixed(2) : "",
               r.examTotalQuestions ? `${r.examCorrectCount ?? 0}/${r.examPartialCount ?? 0}/${r.examTotalQuestions}` : "",
             ]
           : []),
@@ -290,23 +336,22 @@ function AssignmentDetail({ id }: { id: string }) {
 
   const a = query.data;
   const subs = a.submissions;
+  const isGraded = isGradedAssignmentType(a.assignmentType);
   const count = (s: SubmissionStatus) => subs.filter((x) => x.status === s).length;
-  const scored = subs.filter((x) => x.score != null);
-  const avgScore = scored.length ? scored.reduce((sum, x) => sum + (x.score ?? 0), 0) / scored.length : null;
+  const scored = isGraded ? subs.filter((x) => getSubScore(a, x) != null) : [];
+  const avgScore = scored.length ? scored.reduce((sum, x) => sum + (getSubScore(a, x) ?? 0), 0) / scored.length : null;
+  const passSubs = !isGraded ? subs.filter((x) => getSubOutcome(a, x) === "PASS") : [];
+  const failSubs = !isGraded ? subs.filter((x) => getSubOutcome(a, x) === "FAIL") : [];
   const lateSubs = subs.filter((x) => x.status === "LATE_SUBMITTED");
   const unsubmittedSubs = subs.filter((x) => x.status === "NOT_STARTED" || x.status === "IN_PROGRESS" || x.status === "MISSED");
   const flaggedSubs = subs.filter((x) => (x.tabSwitchCount ?? 0) > 0 || x.hasViolation);
   const invalidatedSubs = subs.filter((x) => x.status === "INVALIDATED");
-  const lowScoredSubs = scored.filter((x) => (x.score ?? 0) < 5);
+  const lowScoredSubs = isGraded ? scored.filter((x) => (getSubScore(a, x) ?? 0) < 5) : [];
 
-  const maxScore = scored.length > 0 ? Math.max(...scored.map((x) => x.score ?? 0)) : null;
-  const topStudents = maxScore != null ? scored.filter((x) => x.score === maxScore) : [];
-  const minScore = scored.length > 0 ? Math.min(...scored.map((x) => x.score ?? 0)) : null;
-  const lowestStudents = minScore != null ? scored.filter((x) => x.score === minScore) : [];
-
-  const earliestFinisher = subs
-    .filter((x) => (x.status === "SUBMITTED" || x.status === "LATE_SUBMITTED") && x.submittedAt)
-    .sort((x, y) => (x.submittedAt ?? "").localeCompare(y.submittedAt ?? ""))[0];
+  const maxScore = scored.length > 0 ? Math.max(...scored.map((x) => getSubScore(a, x) ?? 0)) : null;
+  const topStudents = maxScore != null ? scored.filter((x) => getSubScore(a, x) === maxScore) : [];
+  const minScore = scored.length > 0 ? Math.min(...scored.map((x) => getSubScore(a, x) ?? 0)) : null;
+  const lowestStudents = minScore != null ? scored.filter((x) => getSubScore(a, x) === minScore) : [];
 
   const q = normalizeText(search);
   const shown = subs
@@ -319,11 +364,12 @@ function AssignmentDetail({ id }: { id: string }) {
       if (statusFilter === "VIOLATION" && !((r.tabSwitchCount ?? 0) > 0 || r.hasViolation)) return false;
       if (statusFilter === "INVALIDATED" && r.status !== "INVALIDATED") return false;
       if (statusFilter === "MISSED" && r.status !== "MISSED") return false;
-      if (statusFilter === "LOW_SCORE" && (r.score == null || r.score >= 5)) return false;
+      const rScore = isGraded ? getSubScore(a, r) : null;
+      if (statusFilter === "LOW_SCORE" && (rScore == null || rScore >= 5)) return false;
 
-      if (scoreBand !== "ALL") {
+      if (isGraded && scoreBand !== "ALL") {
         const bandDef = SCORE_BAND_DEFS.find((b) => b.key === scoreBand);
-        if (bandDef && (r.score == null || !bandDef.test(r.score))) return false;
+        if (bandDef && (rScore == null || !bandDef.test(rScore))) return false;
       }
 
       if (!q) return true;
@@ -337,11 +383,11 @@ function AssignmentDetail({ id }: { id: string }) {
           x.fullName.localeCompare(y.fullName, "vi")
         );
       }
-      if (sortBy === "SCORE_DESC") {
-        return (y.score ?? -1) - (x.score ?? -1) || x.fullName.localeCompare(y.fullName, "vi");
+      if (sortBy === "SCORE_DESC" && isGraded) {
+        return (getSubScore(a, y) ?? -1) - (getSubScore(a, x) ?? -1) || x.fullName.localeCompare(y.fullName, "vi");
       }
-      if (sortBy === "SCORE_ASC") {
-        return (x.score ?? 999) - (y.score ?? 999) || x.fullName.localeCompare(y.fullName, "vi");
+      if (sortBy === "SCORE_ASC" && isGraded) {
+        return (getSubScore(a, x) ?? 999) - (getSubScore(a, y) ?? 999) || x.fullName.localeCompare(y.fullName, "vi");
       }
       if (sortBy === "LATE_DESC") {
         const lx = x.status === "LATE_SUBMITTED" ? lateDiffMs(x.submittedAt, a.deadline) : -1;
@@ -404,9 +450,12 @@ function AssignmentDetail({ id }: { id: string }) {
     { value: "SUBMITTED", label: "Đúng hạn", count: count("SUBMITTED") },
     ...(flaggedSubs.length > 0 ? [{ value: "VIOLATION" as const, label: "Nghi vấn gian lận", count: flaggedSubs.length }] : []),
     ...(invalidatedSubs.length > 0 ? [{ value: "INVALIDATED" as const, label: "Đã hủy bài", count: invalidatedSubs.length }] : []),
-    ...(scored.length > 0 ? [{ value: "LOW_SCORE" as const, label: "Điểm < 5.0", count: lowScoredSubs.length }] : []),
+    ...(isGraded && scored.length > 0 ? [{ value: "LOW_SCORE" as const, label: "Điểm < 5.0", count: lowScoredSubs.length }] : []),
     ...(count("MISSED") > 0 ? [{ value: "MISSED" as const, label: "Bỏ lỡ", count: count("MISSED") }] : []),
   ];
+  const sortOptions = isGraded
+    ? SORT_OPTIONS
+    : SORT_OPTIONS.filter((o) => o.value !== "SCORE_DESC" && o.value !== "SCORE_ASC");
 
   return (
     <div className="space-y-8">
@@ -485,62 +534,94 @@ function AssignmentDetail({ id }: { id: string }) {
           }
           accent={unsubmittedSubs.length > 0 ? "text-[var(--status-warning)]" : "text-[var(--status-success)]"}
         />
-        <KpiTile
-          framed
-          label="Điểm TB (tự chấm)"
-          value={avgScore == null ? "—" : avgScore.toFixed(2)}
-          accent="text-[var(--men-lam)]"
-          hint={`Thang 10 · ${scored.length} bài có điểm`}
-        />
+        {isGraded ? (
+          <KpiTile
+            framed
+            label={a.assignmentType === "AI_CHAT_ROLEPLAY" ? "Điểm TB vấn đáp" : "Điểm TB (tự chấm)"}
+            value={avgScore == null ? "—" : avgScore.toFixed(2)}
+            accent="text-[var(--men-lam)]"
+            hint={`Thang 10 · ${scored.length} bài có điểm`}
+          />
+        ) : (
+          <KpiTile
+            framed
+            label="Tỷ lệ Đạt"
+            value={`${passSubs.length}/${a.totalAssignedStudents}`}
+            accent={
+              passSubs.length === a.totalAssignedStudents && a.totalAssignedStudents > 0
+                ? "text-[var(--status-success)]"
+                : "text-[var(--men-lam)]"
+            }
+            hint={`${passSubs.length} Đạt · ${failSubs.length} Chưa đạt (mức chặt)`}
+          />
+        )}
       </div>
 
       {/* Diem nhan cua lop: only once someone has submitted; before that it just repeated the row above. */}
-      {a.totalSubmittedStudents > 0 && (
+      {(a.totalSubmittedStudents > 0 || (!isGraded && failSubs.length > 0)) && (
       <section aria-label="Điểm nhấn của lớp" className="grid gap-3 sm:grid-cols-3">
-        {scored.length > 0 && maxScore != null ? (
-          <button
-            type="button"
-            onClick={() => jumpToSubmissions("ALL", "SCORE_DESC")}
-            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
-          >
-            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm cao nhất</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{maxScore.toFixed(2)}</p>
-            <p className="mt-1 truncate text-xs text-content-muted" title={topStudents.map((s) => s.fullName).join(", ")}>
-              {previewNames(topStudents)}
-            </p>
-          </button>
+        {isGraded ? (
+          scored.length > 0 && maxScore != null ? (
+            <button
+              type="button"
+              onClick={() => jumpToSubmissions("ALL", "SCORE_DESC")}
+              className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+            >
+              <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm cao nhất</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{maxScore.toFixed(2)}</p>
+              <p className="mt-1 truncate text-xs text-content-muted" title={topStudents.map((s) => s.fullName).join(", ")}>
+                {previewNames(topStudents)}
+              </p>
+            </button>
+          ) : (
+            <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
+              <p className="text-xs font-semibold text-[var(--text-tertiary)]">Đúng hạn</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{count("SUBMITTED")}</p>
+              <p className="mt-1 text-xs text-content-muted">Hoàn thành trước hạn nộp</p>
+            </div>
+          )
         ) : (
           <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
-            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Nộp sớm nhất</p>
-            <p className="mt-1 truncate text-base font-bold text-content-heading">
-              {earliestFinisher ? earliestFinisher.fullName : "Chưa có bài nộp"}
-            </p>
-            <p className="mt-1 text-xs tabular-nums text-content-muted">
-              {earliestFinisher ? formatLocalDateTime(earliestFinisher.submittedAt) : "—"}
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Học sinh Đạt</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{passSubs.length}</p>
+            <p className="mt-1 truncate text-xs text-content-muted" title={passSubs.map((s) => s.fullName).join(", ")}>
+              {passSubs.length > 0 ? previewNames(passSubs) : "Chưa có học sinh đạt ngưỡng"}
             </p>
           </div>
         )}
 
-        {scored.length > 0 && minScore != null ? (
-          <button
-            type="button"
-            onClick={() => jumpToSubmissions(lowScoredSubs.length > 0 ? "LOW_SCORE" : "ALL", "SCORE_ASC")}
-            className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
-          >
-            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm thấp nhất · Cần hỗ trợ</p>
-            <p className={cn("mt-1 text-xl font-bold tabular-nums", minScore < 5 ? "text-[var(--accent-danger)]" : "text-content-heading")}>
-              {minScore.toFixed(2)}
-              <span className="ml-1.5 text-xs font-normal text-content-muted">({lowScoredSubs.length} HS &lt; 5.0)</span>
-            </p>
-            <p className="mt-1 truncate text-xs text-content-muted" title={lowestStudents.map((s) => s.fullName).join(", ")}>
-              {previewNames(lowestStudents)}
-            </p>
-          </button>
+        {isGraded ? (
+          scored.length > 0 && minScore != null ? (
+            <button
+              type="button"
+              onClick={() => jumpToSubmissions(lowScoredSubs.length > 0 ? "LOW_SCORE" : "ALL", "SCORE_ASC")}
+              className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5 text-left transition-colors hover:border-[var(--accent-gold)]"
+            >
+              <p className="text-xs font-semibold text-[var(--text-tertiary)]">Điểm thấp nhất · Cần hỗ trợ</p>
+              <p className={cn("mt-1 text-xl font-bold tabular-nums", minScore < 5 ? "text-[var(--accent-danger)]" : "text-content-heading")}>
+                {minScore.toFixed(2)}
+                <span className="ml-1.5 text-xs font-normal text-content-muted">({lowScoredSubs.length} HS &lt; 5.0)</span>
+              </p>
+              <p className="mt-1 truncate text-xs text-content-muted" title={lowestStudents.map((s) => s.fullName).join(", ")}>
+                {previewNames(lowestStudents)}
+              </p>
+            </button>
+          ) : (
+            <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
+              <p className="text-xs font-semibold text-[var(--text-tertiary)]">Chưa có điểm</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-content-heading">{unsubmittedSubs.length}</p>
+              <p className="mt-1 text-xs text-content-muted">Chờ học sinh hoàn thành</p>
+            </div>
+          )
         ) : (
           <div className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-3.5">
-            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Đúng hạn</p>
-            <p className="mt-1 text-xl font-bold tabular-nums text-[var(--status-success)]">{count("SUBMITTED")}</p>
-            <p className="mt-1 text-xs text-content-muted">Hoàn thành trước hạn nộp</p>
+            <p className="text-xs font-semibold text-[var(--text-tertiary)]">Chưa đạt / Cần nhắc</p>
+            <p className={cn("mt-1 text-xl font-bold tabular-nums", failSubs.length > 0 ? "text-[var(--accent-danger)]" : "text-content-heading")}>
+              {failSubs.length}
+            </p>
+            <p className="mt-1 truncate text-xs text-content-muted" title={failSubs.map((s) => s.fullName).join(", ")}>
+              {failSubs.length > 0 ? previewNames(failSubs) : "Không có học sinh chưa đạt"}
+            </p>
           </div>
         )}
 
@@ -561,8 +642,8 @@ function AssignmentDetail({ id }: { id: string }) {
       </section>
       )}
 
-      {/* Pho diem */}
-      {scored.length > 0 && (
+      {/* Pho diem (chi hien cho nhom bai danh gia hoc luc) */}
+      {isGraded && scored.length > 0 && (
         <section aria-label="Phổ điểm" className="rounded-sm border border-border-card bg-[var(--bg-surface)] p-4">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
             <p className="text-sm font-bold text-content-heading">Phổ điểm ({scored.length} bài đã chấm)</p>
@@ -612,7 +693,13 @@ function AssignmentDetail({ id }: { id: string }) {
       <div id="submission-list" className="scroll-mt-6 space-y-4">
         <SectionHeading
           title="Bài nộp của học sinh"
-          description="Điểm do hệ thống tự chấm theo thang 10 khi học sinh nộp bài."
+          description={
+            isGraded
+              ? a.assignmentType === "AI_CHAT_ROLEPLAY"
+                ? "Điểm thang 10 lấy 100% từ kết quả Vấn đáp Bước 2."
+                : "Điểm do hệ thống tự chấm theo thang 10 khi học sinh nộp bài."
+              : "Bài chuyên cần đánh giá Đạt / Chưa đạt theo mức chặt (không tính vào điểm TB học lực)."
+          }
           actions={
             <button
               type="button"
@@ -642,7 +729,7 @@ function AssignmentDetail({ id }: { id: string }) {
             <StaffFormSelect
               value={sortBy}
               onValueChange={(v) => setSortBy(v as SortMode)}
-              options={SORT_OPTIONS}
+              options={sortOptions}
               searchable={false}
               className="w-full sm:w-[190px]"
             />
@@ -675,6 +762,7 @@ function AssignmentDetail({ id }: { id: string }) {
         <SubmissionTable
           rows={paged}
           assignmentType={a.assignmentType}
+          minRequirement={a.minRequirement}
           deadline={a.deadline}
           canReviewMap={Boolean(gradableBattleMap)}
           onReviewMap={setMapReviewTarget}
@@ -808,6 +896,7 @@ function AssignmentDetail({ id }: { id: string }) {
 function SubmissionTable({
   rows,
   assignmentType,
+  minRequirement,
   deadline,
   canReviewMap = false,
   onReviewMap,
@@ -817,6 +906,7 @@ function SubmissionTable({
 }: {
   rows: SubmissionItem[];
   assignmentType: AssignmentGradebook["assignmentType"];
+  minRequirement: number | null;
   deadline: string;
   canReviewMap?: boolean;
   onReviewMap?: (item: SubmissionItem) => void;
@@ -824,6 +914,7 @@ function SubmissionTable({
   onInvalidate: (item: SubmissionItem) => void;
   onRestore: (item: SubmissionItem) => void;
 }) {
+  const isGraded = isGradedAssignmentType(assignmentType);
   // Messages only count for a chat assignment and reading time only for a reading one; a test shows neither.
   const columns = React.useMemo<ColumnDef<SubmissionItem, unknown>[]>(
     () => [
@@ -843,26 +934,41 @@ function SubmissionTable({
         cell: ({ row }) => <span className="tabular-nums text-content-muted">{row.original.studentCode || "—"}</span>,
       },
       { accessorKey: "status", header: "Trạng thái", cell: ({ row }) => <ApiSubmissionStatusBadge status={row.original.status} /> },
-      {
-        accessorKey: "score",
-        header: "Điểm",
-        cell: ({ row }) => {
-          const item = row.original;
-          if (item.score == null) {
-            return <span className="text-content-subtle">—</span>;
-          }
-          return (
-            <div className="tabular-nums">
-              <span className={cn("font-bold", scoreClass(item.score))}>{item.score.toFixed(2)}</span>
-              {item.status === "INVALIDATED" && item.originalScore != null && (
-                <span className="block text-[12px] text-content-muted line-through">
-                  Gốc: {item.originalScore.toFixed(2)}
-                </span>
-              )}
-            </div>
-          );
-        },
-      },
+      ...(isGraded
+        ? [
+            {
+              accessorKey: "score",
+              header: assignmentType === "AI_CHAT_ROLEPLAY" ? "Điểm (Vấn đáp)" : "Điểm",
+              cell: ({ row }) => {
+                const item = row.original;
+                const displayScore = getSubScore({ assignmentType }, item);
+                if (displayScore == null) {
+                  return <span className="text-content-subtle">—</span>;
+                }
+                return (
+                  <div className="tabular-nums">
+                    <span className={cn("font-bold", scoreClass(displayScore))}>{displayScore.toFixed(2)}</span>
+                    {item.status === "INVALIDATED" && item.originalScore != null && (
+                      <span className="block text-[12px] text-content-muted line-through">
+                        Gốc: {item.originalScore.toFixed(2)}
+                      </span>
+                    )}
+                  </div>
+                );
+              },
+            } satisfies ColumnDef<SubmissionItem, unknown>,
+          ]
+        : [
+            {
+              id: "completionOutcome",
+              header: "Kết quả",
+              cell: ({ row }) => (
+                <CompletionResultBadge
+                  result={getSubOutcome({ assignmentType, minRequirement }, row.original)}
+                />
+              ),
+            } satisfies ColumnDef<SubmissionItem, unknown>,
+          ]),
       ...(assignmentType === "AI_CHAT_ROLEPLAY"
         ? [
             {
@@ -871,20 +977,15 @@ function SubmissionTable({
               cell: ({ row }) => <span className="tabular-nums">{row.original.messageCount ? `${row.original.messageCount} lượt` : "—"}</span>,
             } satisfies ColumnDef<SubmissionItem, unknown>,
             {
-              accessorKey: "examScore",
-              header: "B2 (Vấn đáp)",
+              id: "examDetails",
+              header: "Chi tiết vấn đáp",
               cell: ({ row }) => {
                 const it = row.original;
-                if (it.examScore == null) return <span className="text-content-subtle">—</span>;
+                if (it.examTotalQuestions == null) return <span className="text-content-subtle">—</span>;
                 return (
-                  <div className="tabular-nums text-xs">
-                    <span className="font-semibold text-content-heading">{it.examScore.toFixed(2)}/10</span>
-                    {it.examTotalQuestions != null && (
-                      <span className="block text-[12px] text-content-muted">
-                        {it.examCorrectCount ?? 0} đúng · {it.examPartialCount ?? 0} một phần / {it.examTotalQuestions}
-                      </span>
-                    )}
-                  </div>
+                  <span className="tabular-nums text-xs text-content-muted">
+                    {it.examCorrectCount ?? 0} đúng · {it.examPartialCount ?? 0} một phần / {it.examTotalQuestions} câu
+                  </span>
                 );
               },
             } satisfies ColumnDef<SubmissionItem, unknown>,
@@ -1048,7 +1149,7 @@ function SubmissionTable({
         },
       },
     ],
-    [assignmentType, deadline, onInvalidate, onRestore, onViewLogs],
+    [assignmentType, minRequirement, isGraded, deadline, canReviewMap, onReviewMap, onInvalidate, onRestore, onViewLogs],
   );
   return <StaffDataTable columns={columns} data={rows} emptyMessage="Không có học sinh phù hợp." />;
 }
