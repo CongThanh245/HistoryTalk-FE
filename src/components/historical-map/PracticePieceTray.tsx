@@ -49,11 +49,18 @@ export function PracticePieceTray({ pieces, map, armedId, onArm, onSelect, onTak
   const placedIds = new Set(map.symbols.map(s => s.id));
   const waiting = pieces.filter(p => !placedIds.has(p.id));
   const placed = pieces.filter(p => placedIds.has(p.id));
-  const content = (p: BattleSymbol) => {
+  // Same type, side and size are interchangeable (scoring pairs them by kind and place, not by which one): one row
+  // with a count instead of five identical "Thành / đồn lũy" rows. Routes keep a row each, their shapes differ.
+  const groups: BattleSymbol[][] = [];
+  for (const p of waiting) {
+    const same = !isLineSymbol(p.type) && groups.find(g => !isLineSymbol(g[0].type) && g[0].type === p.type && g[0].factionId === p.factionId && g[0].size === p.size);
+    if (same) same.push(p); else groups.push([p]);
+  }
+  const content = (p: BattleSymbol, count = 1) => {
     const faction = map.factions.find(f => f.id === p.factionId);
     return <>
       <PieceThumb piece={p} color={faction?.color ?? "#b91c1c"} aspect={aspect} />
-      <span className={styles.layerText}><strong>{SYMBOL_LABELS[p.type]}</strong><small>{faction?.name}</small></span>
+      <span className={styles.layerText}><strong>{SYMBOL_LABELS[p.type]}{count > 1 && <span className={styles.pieceCount}> ×{count}</span>}</strong><small>{faction?.name}</small></span>
     </>;
   };
 
@@ -64,17 +71,22 @@ export function PracticePieceTray({ pieces, map, armedId, onArm, onSelect, onTak
         ? <p className={styles.hint}><MousePointerClick size={14} /><span><b>Bấm</b> một ký hiệu rồi bấm vào chỗ của nó trên bản đồ, hoặc <b>kéo thả</b> thẳng vào.</span></p>
         : <p className={styles.hint}>{pieces.length ? "Đã đặt hết. Kéo ký hiệu trên bản đồ nếu muốn chỉnh lại." : "Bước này không có ký hiệu cần đặt."}</p>}
       {waiting.length > 0 && <ul className={styles.layerList}>
-        {waiting.map(p => <li key={p.id}>
+        {groups.map(group => {
+          // The group puts down its pieces one after another; the armed one stays the group's while it waits.
+          const p = group.find(g => g.id === armedId) ?? group[0];
+          return <li key={group[0].id}>
           <button type="button" className={cn(styles.piece, armedId === p.id && styles.pieceArmed)} aria-pressed={armedId === p.id} draggable
+            aria-label={group.length > 1 ? `${SYMBOL_LABELS[p.type]}, còn ${group.length} ký hiệu` : undefined}
             onDragStart={e => {
               e.dataTransfer.setData("application/x-battle-symbol", p.type);
               e.dataTransfer.effectAllowed = "copy";
               onArm(p.id);
             }}
             onClick={() => onArm(armedId === p.id ? null : p.id)}>
-            {content(p)}
+            {content(p, group.length)}
           </button>
-        </li>)}
+        </li>;
+        })}
       </ul>}
     </div>
     {placed.length > 0 && <div className={styles.group}>

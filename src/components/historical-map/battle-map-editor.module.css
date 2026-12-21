@@ -42,6 +42,7 @@
 /* Memory challenge with given symbols: the list on the left, no inspector. */
 .layoutPieces { grid-template-columns: 290px minmax(0, 1fr); }
 .editor .layerList li > .piece:not(.iconButton) { min-height: 52px; cursor: pointer; }
+.pieceCount { font-weight: 800; color: var(--gold-on-light); font-variant-numeric: tabular-nums; }
 .editor .layerList li > .pieceArmed:not(.iconButton) { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
 .pieceThumb { flex: none; display: grid; place-items: center; width: 64px; height: 40px; pointer-events: none; }
 .pieceThumb > svg { width: 100%; height: 100%; }
@@ -170,7 +171,8 @@
 .canvas .zoomTools button { min-height: 28px; width: 28px; padding: 0; border-color: transparent; }
 .zoomTools output { font-size: 11px; font-weight: 700; font-variant-numeric: tabular-nums; min-width: 40px; text-align: center; }
 .viewport { overflow: auto; flex: 1; min-height: 0; position: relative; display: grid; }
-.frame { position: relative; line-height: 0; margin: auto; }
+/* A container, so place names size to the picture on screen (a tall map shown 380px wide got 16px text). */
+.frame { position: relative; line-height: 0; margin: auto; container-type: inline-size; }
 .frame[data-camera=true] { overflow: hidden; }
 .plane { position: relative; line-height: 0; transform-origin: 0 0; transition: transform 1.2s cubic-bezier(.65, 0, .35, 1); }
 .plane[data-placing=true] { cursor: crosshair; touch-action: none; }
@@ -181,7 +183,7 @@
 .plane .symbol:hover:not(:disabled) { background: transparent; }
 .symbol svg { width: 100%; height: auto; flex-shrink: 0; filter: drop-shadow(0 1px 1px #fff); }
 /* A place name sizes to its text: capped at the symbol's width it broke "Sông Bạch Đằng" into one word per line. */
-.symbol span { font-size: clamp(10px, 1vw, 16px); font-weight: 750; background: #fffffff0; padding: 2px 4px; width: max-content; max-width: 16em; text-align: center; overflow-wrap: normal; line-height: 1.3; }
+.symbol span { font-size: clamp(9px, 1.5cqw, 16px); font-weight: 750; background: #fffffff0; padding: 2px 4px; width: max-content; max-width: 16em; text-align: center; overflow-wrap: normal; line-height: 1.3; }
 .stage { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .stage > .viewport { flex: 1; }
 .ambient { position: absolute; inset: -60px; background: center / cover no-repeat; filter: blur(36px) saturate(1.2); opacity: .5; transform: scale(1.08); pointer-events: none; }
@@ -391,8 +393,8 @@
 .editor .storySteps button[data-done=true]:not([aria-pressed=true]) { background: var(--accent-gold-active-bg); }
 .storyCount { font-size: 12px; color: var(--text-secondary); white-space: nowrap; }
 .storyCount b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
-.storyStep h2 { margin: 0; font-size: 15px; font-weight: 700; }
+.storyStep h2 { margin: 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
 .storyText { margin: 0; max-height: 7.5em; overflow-y: auto; font-size: 14px; line-height: 1.5; color: var(--text-secondary); white-space: pre-line; }
-.storyActions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; }
+.storyActions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; margin-left: auto; }
 .storyActions button { display: inline-flex; align-items: center; gap: 4px; }
 .storyLast { font-size: 12px; color: var(--text-tertiary); }

@@ -948,20 +948,21 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
                     onClick={() => pickPhase(id)} {...phaseDropProps(id)}>{id ? i + 1 : "Ban đầu"}</button>;
                 })}
               </div>
-              <span className={styles.storyCount}>
-                {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : `Bước này không có ký hiệu cần ${pieces ? "đặt" : "vẽ"}`}
-              </span>
+              {/* Count and step buttons share the row with the steps: the card stays short, so the map keeps its height. */}
+              <div className={styles.storyActions}>
+                <span className={styles.storyCount}>
+                  {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : `Bước này không có ký hiệu cần ${pieces ? "đặt" : "vẽ"}`}
+                </span>
+                <button type="button" disabled={prev === undefined} onClick={() => pickPhase(prev!)}><ArrowLeft size={14} />Bước trước</button>
+                {next !== undefined
+                  ? <button type="button" className={styles.primary} onClick={() => pickPhase(next)}>Bước tiếp<ArrowRight size={14} /></button>
+                  : <span className={styles.storyLast}>Bước cuối · xong thì bấm <b>So sánh</b></span>}
+              </div>
             </div>
             <h2>{activePhase ? `Giai đoạn ${activeIndex + 1}: ${activePhase.title || "Chưa đặt tên"}` : "Bố trí ban đầu"}</h2>
             <p className={styles.storyText}>{activePhase
               ? activePhase.narration.trim() || "Giai đoạn này không có lời kể."
               : `Trước khi giao chiến: ${pieces ? "đặt" : "vẽ"} các vị trí có sẵn như thành lũy, doanh trại, bãi cọc, nơi mai phục và lực lượng đóng quân của mỗi phe.`}</p>
-            <div className={styles.storyActions}>
-              <button type="button" disabled={prev === undefined} onClick={() => pickPhase(prev!)}><ArrowLeft size={14} />Bước trước</button>
-              {next !== undefined
-                ? <button type="button" className={styles.primary} onClick={() => pickPhase(next)}>Bước tiếp<ArrowRight size={14} /></button>
-                : <span className={styles.storyLast}>Bước cuối · xong thì bấm <b>So sánh</b></span>}
-            </div>
           </div>;
         })()}
         {phases.length > 0 && !practice && <div className={styles.phaseBar} data-tour="phase-bar">
