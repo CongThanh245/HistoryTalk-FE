@@ -1127,7 +1127,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
             <h2>{practice && phases.length ? "Bạn đã vẽ ở bước này" : activePhase ? "Thứ tự xuất hiện" : phases.length ? "Lớp luôn hiện" : "Ký hiệu trên lược đồ"}</h2>
             <em>{listedSymbols.length}</em>
           </div>
-          {listedSymbols.length > 1 && <p className={styles.fieldHint}>{activePhase && !practice ? "Kéo để đổi thứ tự xuất hiện. " : ""}Kéo thả lên nút số giai đoạn phía trên lược đồ để chuyển giai đoạn.</p>}
           {listedSymbols.length === 0 ? <p className={styles.hint}>Chọn ký hiệu ở tab «Ký hiệu» bên trái rồi bấm lên lược đồ để đặt.</p>
             : <ul className={styles.layerList}>
               {listedSymbols.map((s, i) => {
