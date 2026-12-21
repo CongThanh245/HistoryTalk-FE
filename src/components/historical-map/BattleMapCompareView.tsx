@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, PenLine, RotateCcw, X } from "lucide-react";
+import { CircleHelp, Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
@@ -49,6 +49,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   // The comparison is shown by default; the original map shows while the button is held, or stays after a tap.
   const [pinned, setPinned] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const pressStart = useRef(0);
   /**
    * A graded assignment's preview comparison ("So sánh thử") must not reveal the answer, or one try would be enough
@@ -131,9 +132,27 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
       <aside className={styles.summary}>
         <p className={styles.percent}>{formatPercent(score.percent)}%</p>
         {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
-        {!assignmentMeta && <p className={styles.formula}>
-          {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu
-        </p>}
+        {!assignmentMeta && <div className={styles.formulaRow}>
+          <p className={styles.formula}>
+            {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu
+          </p>
+          {/* The rules stay folded behind "?": the sum above is usually enough. */}
+          <button type="button" className={styles.helpBtn} aria-label="Cách tính điểm" title="Cách tính điểm"
+            aria-expanded={rulesOpen} aria-controls="battle-score-rules" onClick={() => setRulesOpen(o => !o)}><CircleHelp size={15} /></button>
+          {rulesOpen && <div className={styles.rulesPop}>
+            <strong>Cách tính điểm</strong>
+            <ul id="battle-score-rules" className={styles.rules} role="note">
+              <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
+              <li>
+                <b>Đúng</b> là {placing ? "" : "đúng loại, đúng phe, "}đặt gần đúng chỗ, lệch không quá cỡ một ký hiệu. Mũi tên phải đúng hướng.
+              </li>
+              {placing
+                ? <li>Ký hiệu giống nhau đổi chỗ cho nhau vẫn được tính.</li>
+                : answer.phases?.length ? <li>Đúng nhưng sai giai đoạn: được nửa.</li> : null}
+              <li>Còn lại không có điểm{placing ? "" : ", vẽ thừa cũng không bị trừ"}.</li>
+            </ul>
+          </div>}
+        </div>}
         <p className={styles.rankTitle}>{rank.title}</p>
         <p className={styles.rankMessage}>
           {nextAt !== null
@@ -187,21 +206,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
           {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", màu tím trên lược đồ là vị trí đúng của chúng."}</p>}
         </div>}
 
-        {assignmentMeta ? <p className={styles.note}>
+        {assignmentMeta && <p className={styles.note}>
           Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm.
-        </p> : <details className={styles.rulesBox}>
-          <summary>Cách tính điểm</summary>
-          <ul className={styles.rules}>
-            <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
-            <li>
-              <b>Đúng</b> là {placing ? "" : "đúng loại, đúng phe, "}đặt gần đúng chỗ, lệch không quá cỡ một ký hiệu. Mũi tên phải đúng hướng.
-            </li>
-            {placing
-              ? <li>Ký hiệu giống nhau đổi chỗ cho nhau vẫn được tính.</li>
-              : answer.phases?.length ? <li>Đúng nhưng sai giai đoạn: được nửa.</li> : null}
-            <li>Còn lại không có điểm{placing ? "" : ", vẽ thừa cũng không bị trừ"}.</li>
-          </ul>
-        </details>}
+        </p>}
       </aside>
 
       <div className={styles.canvasWrap}>
