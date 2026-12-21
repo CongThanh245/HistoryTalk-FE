@@ -40,7 +40,7 @@ import { BattleMapEditor, battleMapDraftKey } from "./BattleMapEditor";
 import { BattleMapCompareView } from "./BattleMapCompareView";
 import { BattleMapLevelPicker, type PracticeLevel } from "./BattleMapLevelPicker";
 import { BattleMapPracticeIntro } from "./BattleMapPracticeIntro";
-import { practicePieces, practiceStepTargets, scorePlacement, toPracticeMap, withoutSteps } from "./battle-map-practice";
+import { alignSteps, practicePieces, practiceStepTargets, scorePlacement, toPracticeMap } from "./battle-map-practice";
 import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./battle-map-practice-progress";
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
@@ -163,7 +163,7 @@ export function BattleDetailView({
   };
   const compareHard = async (attempt: BattleMap) => {
     const aspect = await loadAspect(battleMap.imageUrl);
-    const score = scoreBattleMap(withoutSteps(battleMap), attempt, aspect);
+    const score = scoreBattleMap(battleMap, alignSteps(battleMap, attempt, aspect), aspect);
     const progress = savePracticeScore(user?.uid, hardRecordId, score.percent);
     setHardRecord(progress.record);
     setPracticeResult({ attempt, score, progress });

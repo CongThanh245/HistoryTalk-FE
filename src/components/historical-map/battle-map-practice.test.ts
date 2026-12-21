@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import type { BattleMap, BattleSymbol, BattleSymbolType } from "./battle-map.types";
 import { scoreBattleMap } from "./battle-map-scoring";
-import { BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practicePieces, practiceStepTargets, restorePieces, scorePlacement, toPracticeMap, withoutSteps } from "./battle-map-practice";
+import { alignSteps, BACKGROUND_STEP, buildCompareMap, COMPARE_FACTIONS, pickPreviewSymbols, practicePieces, practiceStepTargets, restorePieces, scorePlacement, toPracticeMap } from "./battle-map-practice";
 
 const map = (symbols: BattleSymbol[], extra: Partial<BattleMap> = {}): BattleMap => ({
   version: 1, mode: "custom", imageUrl: "x.png", imageSource: "Nguồn",
@@ -148,12 +148,50 @@ describe("given pieces", () => {
   });
 });
 
-describe("withoutSteps", () => {
-  test("withoutSteps_learnersOwnSteps_costNothing", () => {
-    const phase = (id: string) => ({ id, title: id, narration: "", camera: "auto" as const });
-    const answer = map([{ ...pt("a1", "infantry", 50, 50), phaseId: "p1" }], { phases: [phase("p1")] });
-    const attempt = map([{ ...pt("u1", "infantry", 50, 50), phaseId: "mine" }], { phases: [phase("mine")] });
-    expect(scoreBattleMap(answer, attempt).percent).toBe(50);
-    expect(scoreBattleMap(withoutSteps(answer), attempt).percent).toBe(100);
+describe("easy level", () => {
+  test("scorePlacement_onlyCorrectSymbolsEarnPoints", () => {
+    const answer = map([pt("a1", "infantry", 20, 20), pt("a2", "cavalry", 60, 60)]);
+    // a1 is in place, a2 is near (about a third of the way to the tolerance).
+    const score = scorePlacement(scoreBattleMap(answer, map([pt("a1", "infantry", 21, 20), pt("a2", "cavalry", 67, 60)])));
+    expect(score.matches).toHaveLength(2);
+    expect(score.percent).toBe(50);
+  });
+});
+
+describe("hard level steps", () => {
+  const phase = (id: string, title = id) => ({ id, title, narration: "Lời kể", camera: "auto" as const });
+  const answer = map([{ ...pt("a1", "infantry", 20, 20), phaseId: "p1" }, { ...pt("a2", "infantry", 70, 70), phaseId: "p2" }, pt("a3", "fort", 50, 20)],
+    { phases: [phase("p1"), phase("p2")] });
+  const grade = (attempt: BattleMap) => scoreBattleMap(answer, alignSteps(answer, attempt));
+
+  test("wrongStep_halvesThatSymbolOnly_andIsReported", () => {
+    const score = grade({ ...answer, symbols: answer.symbols.map(s => s.id === "a2" ? { ...s, phaseId: "p1" } : s) });
+    expect(score.matches.map(m => m.score)).toEqual([1, 0.5, 1]);
+    expect(score.matches.filter(m => m.wrongStep).map(m => m.answerId)).toEqual(["a2"]);
+    expect(score.percent).toBe(83.3);
+    expect(factionOf(buildCompareMap(answer, answer, score), "you:a2")).toBe("cmp-step");
+  });
+
+  /** The learner's own steps: `split` maps each symbol to one of them ("" = always shown). */
+  const drawn = (steps: string[], split: Record<string, string>) =>
+    ({ ...answer, phases: steps.map(id => phase(id)), symbols: answer.symbols.map(s => ({ ...s, phaseId: split[s.id] || undefined })) });
+  const wrong = (attempt: BattleMap) => grade(attempt).matches.filter(m => m.wrongStep).map(m => m.answerId);
+
+  test("ownSteps_sameSplit_fullScore", () => {
+    expect(grade(drawn(["x", "y"], { a1: "x", a2: "y" })).percent).toBe(100);
+  });
+
+  test("ownSteps_extraOrMissingStep_doesNotShiftTheOthers", () => {
+    expect(wrong(drawn(["empty", "x", "y"], { a1: "x", a2: "y" }))).toEqual([]);
+    expect(wrong(drawn(["y"], { a2: "y" }))).toEqual(["a1"]);
+  });
+
+  test("ownSteps_wrongOrder_orMergedSteps_areReported", () => {
+    expect(wrong(drawn(["x", "y"], { a1: "y", a2: "x" }))).toHaveLength(1);
+    expect(wrong(drawn(["x"], { a1: "x", a2: "x" }))).toHaveLength(1);
+  });
+
+  test("noOwnSteps_everySteppedSymbolIsWrongStep", () => {
+    expect(wrong(drawn([], {}))).toEqual(["a1", "a2"]);
   });
 });

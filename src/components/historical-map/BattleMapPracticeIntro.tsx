@@ -51,9 +51,8 @@ function demoStatus(index: number, count: number) {
 }
 
 function demoPercent(count: number) {
-  const statuses = Array.from({ length: count }, (_, i) => demoStatus(i, count));
-  const earned = statuses.reduce((sum, s) => sum + (s === "cmp-correct" ? 1 : s === "cmp-partial" ? .6 : 0), 0);
-  return Math.round((earned / count) * 100);
+  const correct = Array.from({ length: count }, (_, i) => demoStatus(i, count)).filter(s => s === "cmp-correct").length;
+  return Math.round((correct / count) * 100);
 }
 
 /** Where the pen rests once a symbol is done: the arrow tip, or the centre of a unit. */
@@ -209,7 +208,7 @@ export function BattleMapPracticeIntro({ title, map, symbolCount, record, hasDra
         </p>}
 
         <p className={styles.rules}>
-          Có <b>{symbolCount} ký hiệu</b> cần đặt, mỗi ký hiệu điểm bằng nhau. Lệch một chút vẫn được trọn điểm.
+          Có <b>{symbolCount} ký hiệu</b> cần đặt, mỗi ký hiệu đúng chỗ được điểm bằng nhau. Lệch một chút vẫn tính là đúng; gần đúng hoặc sai chỗ thì không có điểm.
           Lược đồ gốc không bị xóa, bạn làm lại bao nhiêu lần cũng được.
         </p>
 

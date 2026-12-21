@@ -67,7 +67,8 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   }, [answer, attempt, score, hideAnswer, placing]);
   const hints = useMemo(() => missingHints(answer, score), [answer, score]);
   const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
-  const partial = score.matches.length - correct;
+  const wrongStep = score.matches.filter(m => m.wrongStep).length;
+  const partial = score.matches.length - correct - wrongStep;
   const rank = practiceRank(score.percent);
   const nextAt = nextRankAt(score.percent);
 
@@ -88,12 +89,13 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
 
   const stats = placing ? [
     { id: "cmp-correct", label: "Đúng chỗ", value: correct, hint: "Đặt đúng vị trí." },
-    { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, hoặc nằm ở chỗ của một ký hiệu cùng nhóm." },
+    { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, hoặc nằm ở chỗ của một ký hiệu cùng nhóm. Không tính điểm." },
     { id: "cmp-extra", label: "Sai chỗ", value: score.extraIds.length, hint: "Đặt quá xa vị trí đúng." },
     { id: "cmp-missed", label: "Chưa đặt", value: score.answerCount - score.attemptCount, hint: "Ký hiệu còn trong danh sách." },
   ] : [
     { id: "cmp-correct", label: "Đúng", value: correct, hint: "Đúng loại, đúng phe, đúng chỗ." },
     { id: "cmp-partial", label: "Gần đúng", value: partial, hint: "Lệch vị trí, khác loại cùng nhóm hoặc khác phe." },
+    ...(drawn && answer.phases?.length ? [{ id: "cmp-step", label: "Sai giai đoạn", value: wrongStep, hint: "Có trong lược đồ gốc nhưng ở giai đoạn khác. Còn 50% điểm." }] : []),
     { id: "cmp-missed", label: "Thiếu", value: score.missedIds.length, hint: "Có trong lược đồ gốc, bạn chưa vẽ." },
     { id: "cmp-extra", label: "Thừa / sai", value: score.extraIds.length, hint: "Bạn vẽ nhưng lược đồ gốc không có ở đó." },
   ];
@@ -183,8 +185,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
 
         <p className={styles.note}>
           {placing
-            ? "Mỗi ký hiệu điểm bằng nhau. Lệch một chút vẫn trọn điểm, càng xa càng ít điểm."
+            ? "Chỉ ký hiệu đúng chỗ mới có điểm, mỗi ký hiệu điểm bằng nhau. Gần đúng, sai chỗ và chưa đặt không có điểm."
             : "Vẽ thiếu hay vẽ thừa đều bị trừ điểm. Mũi tên phải đúng chiều. Chữ và số thứ tự không chấm."}
+          {drawn && answer.phases?.length ? " Ký hiệu sai giai đoạn chỉ được 50% điểm." : ""}
         </p>
       </aside>
 

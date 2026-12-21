@@ -20,7 +20,13 @@ export const RESAMPLE_POINTS = 20;
 /** A pair at or above this score counts as "Đúng"; below it as "Gần đúng". */
 export const CORRECT_SCORE = 0.8;
 
-export interface SymbolMatch { answerId: string; attemptId: string; score: number }
+export interface SymbolMatch {
+  answerId: string;
+  attemptId: string;
+  score: number;
+  /** Drawn in another step of the battle than the answer's (its score is already halved). */
+  wrongStep?: boolean;
+}
 
 export interface BattleMapScore {
   /** 0–100, one decimal. */
@@ -110,22 +116,22 @@ export function scoreBattleMap(answer: BattleMap, attempt: BattleMap, aspect = 1
   const answers = answer.symbols.filter(isScoredSymbol);
   const attempts = attempt.symbols.filter(isScoredSymbol);
 
-  const candidates: { ai: number; ui: number; score: number; gap: number }[] = [];
+  const candidates: { ai: number; ui: number; score: number; gap: number; wrongStep: boolean }[] = [];
   answers.forEach((a, ai) => attempts.forEach((u, ui) => {
     if (!comparable(a, u)) return;
     const gap = gapBetween(a, u, ratio);
     const geom = closeness(gap);
     if (geom <= 0) return;
     // Drawn in another step of the battle than the answer: half credit, like another type or side.
-    const step = stepOf(a, phases) === stepOf(u, phases) ? 1 : 0.5;
-    const score = geom * (a.type === u.type ? 1 : 0.5) * (a.factionId === u.factionId ? 1 : 0.5) * step;
-    candidates.push({ ai, ui, score, gap });
+    const wrongStep = stepOf(a, phases) !== stepOf(u, phases);
+    const score = geom * (a.type === u.type ? 1 : 0.5) * (a.factionId === u.factionId ? 1 : 0.5) * (wrongStep ? 0.5 : 1);
+    candidates.push({ ai, ui, score, gap, wrongStep });
   }));
   // Greedy: best pairs first, the nearer one on a tie, then answer and attempt order so the result is stable.
   candidates.sort((x, y) => y.score - x.score || x.gap - y.gap || x.ai - y.ai || x.ui - y.ui);
 
   const usedAnswer = new Set<number>(), usedAttempt = new Set<number>();
-  const pairs: { ai: number; ui: number; score: number }[] = [];
+  const pairs: { ai: number; ui: number; score: number; wrongStep: boolean }[] = [];
   for (const c of candidates) {
     if (usedAnswer.has(c.ai) || usedAttempt.has(c.ui)) continue;
     usedAnswer.add(c.ai);
@@ -138,7 +144,7 @@ export function scoreBattleMap(answer: BattleMap, attempt: BattleMap, aspect = 1
   const sum = pairs.reduce((s, p) => s + p.score, 0);
   return {
     percent: total ? Math.round((1000 * 2 * sum) / total) / 10 : 0,
-    matches: pairs.map(p => ({ answerId: answers[p.ai].id, attemptId: attempts[p.ui].id, score: p.score })),
+    matches: pairs.map(p => ({ answerId: answers[p.ai].id, attemptId: attempts[p.ui].id, score: p.score, ...(p.wrongStep && { wrongStep: true }) })),
     missedIds: answers.filter((_, i) => !usedAnswer.has(i)).map(s => s.id),
     extraIds: attempts.filter((_, i) => !usedAttempt.has(i)).map(s => s.id),
     answerCount: answers.length,

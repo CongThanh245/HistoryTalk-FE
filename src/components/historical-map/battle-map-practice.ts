@@ -1,10 +1,11 @@
-import { CORRECT_SCORE, isScoredSymbol, type BattleMapScore } from "./battle-map-scoring";
+import { CORRECT_SCORE, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { isLineSymbol, isNoteSymbol, moveSymbol, type BattleFaction, type BattleMap, type BattleSymbol } from "./battle-map.types";
 
 /** The result map draws each match status as its own "side", so the canvas colours it. None of them is red or blue, the usual colours of the two sides. */
 export const COMPARE_FACTIONS: BattleFaction[] = [
   { id: "cmp-correct", name: "Đúng", color: "#2E7D32" },
   { id: "cmp-partial", name: "Gần đúng", color: "#C98A00" },
+  { id: "cmp-step", name: "Sai giai đoạn", color: "#00ACC1" },
   { id: "cmp-missed", name: "Thiếu", color: "#8E24AA" },
   { id: "cmp-extra", name: "Thừa / sai", color: "#6B7280" },
   { id: "cmp-answer", name: "Đáp án", color: "#9CA3AF" },
@@ -49,17 +50,47 @@ export function restorePieces(pieces: BattleSymbol[], stored: BattleSymbol[]): B
 }
 
 /**
- * The answer as the hard level grades it: learners split their own drawing into steps, whose ids never match the
- * original's, so steps are left out instead of costing half of every symbol.
+ * The attempt with the learner's own steps named after the original's, so the two can be compared. Steps are paired
+ * by what was drawn in them, keeping their order: a step left out or added does not push the later ones out of place.
+ * `aspect` is the image width / height.
  */
-export function withoutSteps(answer: BattleMap): BattleMap {
-  return { ...answer, phases: undefined };
+export function alignSteps(answer: BattleMap, attempt: BattleMap, aspect = 1): BattleMap {
+  const original = (answer.phases ?? []).map(phase => phase.id);
+  const own = (attempt.phases ?? []).map(phase => phase.id);
+  if (!original.length || !own.length) return attempt;
+
+  // How much of each own step was drawn like each original step, ignoring steps altogether.
+  const answerStep = new Map(answer.symbols.map(s => [s.id, original.indexOf(s.phaseId ?? "")]));
+  const ownStep = new Map(attempt.symbols.map(s => [s.id, own.indexOf(s.phaseId ?? "")]));
+  const alike = own.map(() => original.map(() => 0));
+  for (const m of scoreBattleMap({ ...answer, phases: undefined }, attempt, aspect).matches) {
+    const o = ownStep.get(m.attemptId) ?? -1, a = answerStep.get(m.answerId) ?? -1;
+    if (o >= 0 && a >= 0) alike[o][a] += m.score;
+  }
+
+  // best[o][a]: the most alike pairing of own steps from o on with original steps from a on, order kept.
+  const best = Array.from({ length: own.length + 1 }, () => new Array<number>(original.length + 1).fill(0));
+  for (let o = own.length - 1; o >= 0; o--)
+    for (let a = original.length - 1; a >= 0; a--)
+      best[o][a] = Math.max(best[o + 1][a], best[o][a + 1], alike[o][a] + best[o + 1][a + 1]);
+  const pairOf = new Map<string, string>();
+  for (let o = 0, a = 0; o < own.length && a < original.length;) {
+    if (alike[o][a] > 0 && best[o][a] === alike[o][a] + best[o + 1][a + 1]) pairOf.set(own[o++], original[a++]);
+    else if (best[o][a] === best[o + 1][a]) o++;
+    else a++;
+  }
+  return { ...attempt, symbols: attempt.symbols.map(s => ({ ...s, phaseId: s.phaseId && pairOf.get(s.phaseId) })) };
 }
 
-/** Every symbol is worth the same share. Nothing extra can be drawn, so the percent is simply points over symbols. */
+/** Easy level: a symbol in its place earns its equal share; a near, misplaced or missing one is only reported. */
 export function scorePlacement(score: BattleMapScore): BattleMapScore {
-  const sum = score.matches.reduce((total, m) => total + m.score, 0);
-  return { ...score, percent: score.answerCount ? Math.round((1000 * sum) / score.answerCount) / 10 : 0 };
+  const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
+  return {
+    ...score,
+    // Steps are given with the symbols, so they are never the learner's mistake.
+    matches: score.matches.map(m => ({ ...m, wrongStep: undefined })),
+    percent: score.answerCount ? Math.round((1000 * correct) / score.answerCount) / 10 : 0,
+  };
 }
 
 /** Background layer key in {@link practiceStepTargets}. */
@@ -89,7 +120,7 @@ export function pickPreviewSymbols(map: BattleMap, limit = 6): BattleSymbol[] {
 }
 
 /**
- * One map showing the result: the learner's symbols coloured by status (correct, partial, extra), the answer
+ * One map showing the result: the learner's symbols coloured by status (correct, partial, wrong step, extra), the answer
  * symbols they missed in purple, and the rest of the answer (matched symbols, text, steps) faded as context.
  * The learner's own text and step numbers are not graded, so they are left out. Legend notes are cleared, so
  * the legend reads "type (status)" instead of repeating the admin's notes.
@@ -116,7 +147,7 @@ export function buildCompareMap(answer: BattleMap, attempt: BattleMap, score: Ba
         return {
           ...withoutNote(s),
           id: ATTEMPT_PREFIX + s.id,
-          factionId: !match ? "cmp-extra" : match.score >= CORRECT_SCORE ? "cmp-correct" : "cmp-partial",
+          factionId: !match ? "cmp-extra" : match.wrongStep ? "cmp-step" : match.score >= CORRECT_SCORE ? "cmp-correct" : "cmp-partial",
           phaseId: undefined,
         };
       }),

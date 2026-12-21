@@ -472,7 +472,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     ...(sketch ? [{
       target: '[data-tour="tab-phases"]',
       title: "Chia diễn biến theo giai đoạn",
-      body: <>Giống lược đồ của bài học: <b>kéo chuột khoanh vùng</b> các ký hiệu cùng một bước rồi bấm <b>Tạo giai đoạn</b>, hoặc mở tab <b>Diễn biến</b>. Mỗi giai đoạn có tên và lời kể riêng; bấm <b>Xem trước</b> để phát lại bài vẽ. Phần này không chấm điểm.</>,
+      body: <><b>Kéo chuột khoanh vùng</b> các ký hiệu cùng một bước rồi bấm <b>Tạo giai đoạn</b>; ký hiệu có mặt suốt trận thì để ở <b>Luôn hiện</b>. Nếu trận có chia giai đoạn, vẽ đúng chỗ nhưng sai giai đoạn chỉ được 50% điểm. Tên và lời kể không chấm.</>,
     }] : []),
     sketch ? {
       target: '[data-tour="practice-compare"]',
