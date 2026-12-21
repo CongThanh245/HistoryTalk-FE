@@ -77,6 +77,8 @@ export function useCreateMapPin(contextId: string | null, year: number, messages
         (current: unknown) =>
           Array.isArray(current) ? [...current, createdPin] : [createdPin],
       );
+      // The POST answer may lack fields the list has (createdAt…): refetch so the cache holds the full pins.
+      void queryClient.invalidateQueries({ queryKey: mapPinKey(contextId!, year, viewer) });
       toast.success(messages?.created ?? "Đã thêm điểm trên bản đồ");
     },
     onError: (error) =>
@@ -122,9 +124,11 @@ export function useUpdateMapPin(contextId: string | null, year: number, messages
         mapPinKey(contextId!, year, viewer),
         (current: unknown) =>
           Array.isArray(current)
-            ? current.map((item: MapPin) => (item.pinId === pin.pinId ? updatedPin : item))
+            // Merged over the old pin: the answer may leave out fields the list has (createdAt…).
+            ? current.map((item: MapPin) => (item.pinId === pin.pinId ? { ...item, ...updatedPin } : item))
             : [updatedPin],
       );
+      void queryClient.invalidateQueries({ queryKey: mapPinKey(contextId!, year, viewer) });
     },
     onError: (error) =>
       toast.error(getErrorMessage(error, messages?.updateError ?? "Không lưu được ghim. Vui lòng thử lại.")),

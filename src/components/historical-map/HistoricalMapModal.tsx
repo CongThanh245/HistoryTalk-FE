@@ -113,7 +113,9 @@ function formatYear(year: number) {
 function battlePlaces(pins?: BattlePin[]) {
   return (pins ?? [])
     .filter((pin) => pin.pinOwnerType === "ADMIN")
-    .sort((a, b) => a.createdAt.localeCompare(b.createdAt) || a.pinId.localeCompare(b.pinId));
+    // A pin just saved can come back without createdAt (it is put in the cache from the POST answer): it sorts last
+    // instead of throwing, which crashed the whole map right after "Lưu vị trí".
+    .sort((a, b) => (a.createdAt || "\uffff").localeCompare(b.createdAt || "\uffff") || (a.pinId ?? "").localeCompare(b.pinId ?? ""));
 }
 
 export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, onRouteChange, overlay }: HistoricalMapModalProps) {
