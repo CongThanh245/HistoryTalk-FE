@@ -742,7 +742,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onClose, legacyNa
     </div>}
 
     {previewing && <BattlePreview value={value} title={title} legacyNarration={legacyNarration}
-      startScene={Math.max(0, activeIndex)} onClose={() => setPreviewing(false)} />}
+      startScene={Math.max(0, activeIndex)} portal onClose={() => setPreviewing(false)} />}
 
     <div className={cn(styles.layout, pieces && styles.layoutPieces)}>
       <aside className={styles.settings} data-tour="settings">

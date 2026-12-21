@@ -3,6 +3,7 @@
 // components/historical-map/BattlePreview.tsx
 // Plays the map being edited, as learners will see it, without saving it.
 
+import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Pause, Play, RotateCcw, Volume2, VolumeX, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
@@ -11,12 +12,17 @@ import { useBattleStory } from "./useBattlePlayback";
 import { characterVoiceSupported } from "@/lib/use-character-voice";
 import styles from "./battle-experience.module.css";
 
-export function BattlePreview({ value, title, legacyNarration, startScene = 0, onClose }: {
+export function BattlePreview({ value, title, legacyNarration, startScene = 0, portal = false, onClose }: {
   value: BattleMap;
   title: string;
   legacyNarration: string;
   /** Phase to start from (the one being edited). */
   startScene?: number;
+  /**
+   * Render on <body> (the editor): inside it, its ".editor button" rules restyled the player. Off inside a modal
+   * sheet, which would block a layer outside it.
+   */
+  portal?: boolean;
   onClose: () => void;
 }) {
   const [muted, setMuted] = useState(false);
@@ -39,7 +45,7 @@ export function BattlePreview({ value, title, legacyNarration, startScene = 0, o
     return () => window.removeEventListener("keydown", onKey, true);
   }, [onClose]);
 
-  return <div className={styles.preview} role="dialog" aria-modal="true" aria-label="Xem trước lược đồ">
+  const view = <div className={styles.preview} role="dialog" aria-modal="true" aria-label="Xem trước lược đồ">
     <header className={styles.previewBar}>
       <span className={styles.previewBadge}>Xem trước · chưa lưu</span>
       <strong>{title}</strong>
@@ -83,4 +89,5 @@ export function BattlePreview({ value, title, legacyNarration, startScene = 0, o
       </div>
     </div>
   </div>;
+  return portal ? createPortal(view, document.body) : view;
 }
