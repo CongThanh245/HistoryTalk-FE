@@ -34,15 +34,19 @@ const INITIAL: PlaybackState = { scene: 0, sentence: 0, playing: false, started:
  * `characterId` picks whose voice reads the narration; null uses the default narrator voice.
  */
 export function useBattlePlayback(scenes: PlaybackScene[], { voice, characterId = null }: { voice: boolean; characterId?: string | null }) {
-  const { speak, stop } = useCharacterVoice();
+  const { speak, stop, timeline } = useCharacterVoice();
   const [state, setState] = useState(INITIAL);
-  /** Estimated progress through the current sentence (0–1), for the progress bar only. */
-  const [fraction, setFraction] = useState(0);
+  /** Progress through the current sentence (0–1), for the progress bar only: the voice's own when it speaks. */
+  // Tied to the sentence it was measured on: right after a sentence ends, the next one starts at 0 instead of carrying
+  // the old sentence's ~100% for a frame (which made the bar jump ahead, then back).
+  const [progress, setProgress] = useState({ at: "", value: 0 });
   const scenesRef = useRef(scenes);
   useEffect(() => { scenesRef.current = scenes; });
   const textsKey = scenes.map(s => s.text).join("\u0000");
   // Edits that remove scenes must not leave the cursor past the end.
   const scene = Math.min(state.scene, Math.max(0, scenes.length - 1));
+  const at = `${scene}:${state.sentence}`;
+  const fraction = progress.at === at ? progress.value : 0;
 
   const advance = useCallback(() => setState(s => {
     const count = splitSentences(scenesRef.current[s.scene]?.text ?? "").length;
@@ -59,21 +63,39 @@ export function useBattlePlayback(scenes: PlaybackScene[], { voice, characterId 
     const start = performance.now();
     let done = false;
     let timer: number | undefined;
-    const finish = () => { if (!done) { done = true; advance(); } };
+    const finish = () => { if (!done) { done = true; setProgress({ at, value: 1 }); advance(); } };
+    const speaking = voice && !!sentence;
+    /** Set when the voice failed and the sentence is timed instead. */
+    let timedFrom: number | null = speaking ? null : start;
 
+    // The bar follows the voice, not a guess: it waits while the audio loads, moves with what has been played and
+    // reaches the end of the sentence when the voice does. Before all the audio has arrived its length is not known,
+    // so the estimate stands in for it (never moving backwards). Silent mode runs on the timer.
     let raf = 0;
+    let last = 0;
     const tick = () => {
-      setFraction(Math.min(.97, (performance.now() - start) / duration));
+      let next: number;
+      if (timedFrom !== null) next = Math.min(.99, (performance.now() - timedFrom) / duration);
+      else {
+        const t = timeline();
+        const total = t.downloading ? Math.max(duration / 1000, t.scheduled) : t.scheduled;
+        next = t.started && total > 0 ? Math.min(.99, t.played / total) : 0;
+      }
+      last = Math.max(last, next);
+      setProgress({ at, value: last });
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
 
-    if (voice && sentence) {
+    if (speaking) {
       void speak(sentence, characterId).then(spoken => {
         if (done) return;
         if (spoken) finish();
         // A voice that fails falls back to the timer instead of stalling the battle.
-        else timer = window.setTimeout(finish, Math.max(0, duration - (performance.now() - start)));
+        else {
+          timedFrom = performance.now() - last * duration;
+          timer = window.setTimeout(finish, Math.max(0, (1 - last) * duration));
+        }
       });
       // Never wait much longer than the sentence could take, even if the TTS server hangs.
       timer = window.setTimeout(finish, duration * 3 + 15000);
@@ -87,18 +109,18 @@ export function useBattlePlayback(scenes: PlaybackScene[], { voice, characterId 
       window.clearTimeout(timer);
       stop();
     };
-  }, [state.playing, scene, state.sentence, voice, characterId, textsKey, advance, speak, stop]);
+  }, [state.playing, scene, state.sentence, at, voice, characterId, textsKey, advance, speak, stop, timeline]);
 
   const play = useCallback(() => {
-    setFraction(0);
+    setProgress({ at: "", value: 0 });
     setState(s => s.finished ? { ...INITIAL, playing: true, started: true } : { ...s, playing: true, started: true });
   }, []);
   const pause = useCallback(() => setState(s => ({ ...s, playing: false })), []);
   const toggle = useCallback(() => (state.playing ? pause() : play()), [state.playing, pause, play]);
-  const restart = useCallback(() => { setFraction(0); setState({ ...INITIAL, playing: true, started: true }); }, []);
+  const restart = useCallback(() => { setProgress({ at: "", value: 0 }); setState({ ...INITIAL, playing: true, started: true }); }, []);
   /** Jumps to the start of a scene, keeping the play/pause state. */
   const seek = useCallback((scene: number) => {
-    setFraction(0);
+    setProgress({ at: "", value: 0 });
     setState(s => ({ ...s, scene, sentence: 0, started: true, finished: false }));
   }, []);
 
@@ -139,8 +161,13 @@ export function useBattleStory(
   const spotlight = currentPhase?.camera === "frame" ? currentPhase.focus ?? null : null;
   const focus = !phases.length ? undefined : spotlight ?? (currentPhase?.camera === "auto" ? sceneSymbols : null);
   const sceneWeights = scenes.map(sc => sceneDurationMs(sc.text));
+  // Within a scene each sentence takes its share of the bar by length (as the scene widths do), so the bar keeps one
+  // pace instead of rushing through short sentences and crawling through long ones.
+  const sentenceMs = sentences.map(estimateMs);
+  const sceneMs = sentenceMs.reduce((sum, ms) => sum + ms, 0);
+  const doneMs = sentenceMs.slice(0, narration.sentence).reduce((sum, ms) => sum + ms, 0);
   const sceneProgress = (i: number) => i < narration.scene || narration.finished ? 1 : i > narration.scene ? 0
-    : Math.min(1, (narration.sentence + narration.fraction) / Math.max(1, sentences.length));
+    : !sceneMs ? narration.fraction : Math.min(1, (doneMs + narration.fraction * (sentenceMs[narration.sentence] ?? 0)) / sceneMs);
   return {
     phases, scenes, narration, scene, sentences, symbolView, focus, spotlight, sceneWeights, sceneProgress,
     hasStory: phases.length > 0 || !!legacy,

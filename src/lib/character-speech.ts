@@ -160,7 +160,14 @@ export interface StreamingSpeechPlayer {
   isBusy(): boolean;
   /** Bao moi lan chuyen giua ban va ranh; tra ve ham huy dang ky. */
   subscribe(listener: (busy: boolean) => void): () => void;
+  /**
+   * Where the voice really is since the last stop(), for a progress bar that follows it: `started` once the first
+   * audio plays, `played` and `scheduled` in seconds of audio, `downloading` while more audio is still coming.
+   */
+  timeline(): SpeechTimeline;
 }
+
+export interface SpeechTimeline { started: boolean; played: number; scheduled: number; downloading: boolean }
 
 /**
  * Phát âm thanh ngay khi từng phần về tới, không chờ cả câu.
@@ -176,6 +183,10 @@ export function createStreamingSpeechPlayer(options: {
   let nextStartTime = 0;
   let context: AudioContext | null = null;
   const sources = new Set<AudioBufferSourceNode>();
+  /** Context time the first audio of this generation starts at (null before any). */
+  let firstStart: number | null = null;
+  /** Sentences of this generation still downloading. */
+  let downloads = 0;
   const controllers = new Set<AbortController>();
   const listeners = new Set<(busy: boolean) => void>();
   let pending = 0;
@@ -193,6 +204,7 @@ export function createStreamingSpeechPlayer(options: {
     source.connect(destination);
     const startAt = Math.max(nextStartTime, ctx.currentTime + START_DELAY_SECONDS);
     source.start(startAt);
+    if (firstStart === null) firstStart = startAt;
     nextStartTime = startAt + buffer.duration;
     sources.add(source);
     source.onended = () => sources.delete(source);
@@ -254,9 +266,13 @@ export function createStreamingSpeechPlayer(options: {
         if (currentGeneration === generation) setPending(pending - 1);
         return value;
       };
+      downloads += 1;
       const scheduled = downloadChain.then(() =>
         currentGeneration === generation ? download(text, currentGeneration) : 0,
       );
+      void scheduled.catch(() => 0).then(() => {
+        if (currentGeneration === generation) downloads = Math.max(0, downloads - 1);
+      });
       downloadChain = scheduled.catch(() => 0);
       return scheduled
         .then(
@@ -287,7 +303,19 @@ export function createStreamingSpeechPlayer(options: {
       });
       sources.clear();
       nextStartTime = 0;
+      firstStart = null;
+      downloads = 0;
       setPending(0);
+    },
+
+    timeline() {
+      if (firstStart === null || !context) return { started: false, played: 0, scheduled: 0, downloading: downloads > 0 };
+      return {
+        started: context.currentTime >= firstStart,
+        played: Math.max(0, context.currentTime - firstStart),
+        scheduled: Math.max(0, nextStartTime - firstStart),
+        downloading: downloads > 0,
+      };
     },
 
     isPlaying() {

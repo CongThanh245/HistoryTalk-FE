@@ -62,7 +62,10 @@ export function useCharacterVoice() {
     [voice],
   );
 
+  /** Where the voice is in what speak() was given (see StreamingSpeechPlayer.timeline). */
+  const timeline = useCallback(() => voice.player.timeline(), [voice]);
+
   useEffect(() => voice.close, [voice]);
 
-  return { speak, stop };
+  return { speak, stop, timeline };
 }
