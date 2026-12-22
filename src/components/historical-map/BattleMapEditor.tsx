@@ -66,7 +66,11 @@ function withDefaultFactions(map: BattleMap): BattleMap {
 /** A picture uploaded to the app's storage (Supabase), not a link pasted from the web. */
 const isUploadedImage = (url: string) => /\.supabase\.co\/storage\//.test(url);
 
+/** Side names compared as the learner reads them: case and spacing ignored. */
+const sameFactionName = (a: string, b: string) => a.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi") === b.trim().replace(/\s+/g, " ").toLocaleLowerCase("vi");
+
 /** Browser key of the unsaved draft of a map (see `draftId`). */
+
 export const battleMapDraftKey = (uid: string | undefined, draftId: string) =>
   `historytalk:battle-map-draft:v2:${uid ?? "anonymous"}:${draftId}`;
 
@@ -636,6 +640,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       }
     }
     if (value.factions.some(f => !f.name.trim())) { setTab("factions"); setError("Điền tên cho tất cả các phe trước khi lưu."); return false; }
+    const twin = value.factions.find((f, i) => value.factions.findIndex(g => sameFactionName(g.name, f.name)) !== i);
+    if (twin) { setTab("factions"); setError(`Có hai phe cùng tên “${twin.name.trim()}”. Đổi tên hoặc xóa bớt một phe trước khi lưu.`); return false; }
     setSaving(true);
     setError("");
     try {
@@ -836,6 +842,13 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
             </ul>
             <form className={styles.factionRow} onSubmit={e => {
               e.preventDefault(); if (!newName.trim()) return;
+              // Two sides of the same name could not be told apart in the legend or when comparing: pick the one there.
+              const existing = value.factions.find(f => sameFactionName(f.name, newName));
+              if (existing) {
+                setFactionId(existing.id); setNewName("");
+                setFactionNote(`Đã có phe “${existing.name.trim()}”, không thêm phe trùng tên.`);
+                return;
+              }
               const id = crypto.randomUUID();
               const faction = { id, name: newName.trim(), color: newColor };
               // "Quân ta" / "Quân địch" only let a blank map start drawing: a real side takes out the first one still
