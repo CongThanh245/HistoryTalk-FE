@@ -29,7 +29,6 @@ export function ContextIntroCover({
   event,
   script,
   narrator,
-  narratorPending = false,
   portraitUrl,
   onStory,
   onVideo,
@@ -39,9 +38,6 @@ export function ContextIntroCover({
   event: HistoricalEvent;
   script: StoryScript | null;
   narrator: Narrator;
-  /** The story names a narrator but the characters are still loading: hold the title instead of showing the
-   *  generic "Nghe kể chuyện" and then swapping in the name a moment later. */
-  narratorPending?: boolean;
   /** Shown when the story names no narrator with a portrait: the context's first character, so the cover is not bare. */
   portraitUrl?: string | null;
   onStory: () => void;
@@ -91,13 +87,9 @@ export function ContextIntroCover({
               </span>
               <span className="min-w-0 flex-1">
                 <span className="flex items-center gap-2">
-                  {narratorPending && !narrator ? (
-                    <span className="h-[22px] w-48 max-w-full animate-pulse rounded-sm bg-white/15" aria-label="Đang tải người kể chuyện" />
-                  ) : (
-                    <span className="text-[16px] font-bold @2xl:text-[17px]">
-                      {narrator ? `Nghe ${narrator.name} kể chuyện` : "Nghe kể chuyện"}
-                    </span>
-                  )}
+                  {/* Always the same words: the narrator's name came with the characters, a moment later, and the
+                      title changed under the learner's eyes. The narrator's portrait is beside the card. */}
+                  <span className="text-[16px] font-bold @2xl:text-[17px]">Nghe kể chuyện</span>
                   <span className="shrink-0 whitespace-nowrap rounded-sm bg-[#D9B25C] px-1.5 py-px text-[11px] font-bold uppercase tracking-wider text-[#111]">Tương tác</span>
                 </span>
                 <span className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-[12px] text-white/65">
