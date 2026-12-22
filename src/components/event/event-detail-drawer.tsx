@@ -431,6 +431,7 @@ export function EventDetailModal({
                 event={event}
                 script={script}
                 narrator={narratorCharacter ? { name: narratorCharacter.name, imageUrl: narratorCharacter.imageUrl } : null}
+                narratorPending={!!script?.narratorId && isLoadingCharacters}
                 portraitUrl={characters.find((c) => isValidUrl(c.imageUrl))?.imageUrl}
                 onStory={() => goTo("story")}
                 onVideo={() => goTo("video")}
