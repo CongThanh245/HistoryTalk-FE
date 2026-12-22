@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { NoResults, TableEmpty, TablePagination } from "@/components/saas/accounts-table";
 import { ClassFormDialog, CLASS_GRADES, academicYearLabel, currentAcademicYear } from "@/components/saas/class-form-dialog";
 import { PromoteClassroomDialog } from "@/components/saas/promote-classroom-dialog";
+import { BulkPromoteDialog } from "@/components/saas/bulk-promote-dialog";
 import { IconAction, SearchInput, formatNumber } from "@/components/saas/saas-ui";
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useApiSchoolClassrooms, useDeleteApiClassroom } from "@/features/saas/hooks-api";
@@ -85,6 +86,8 @@ function ClassesContent() {
   const [promoteOpen, setPromoteOpen] = React.useState(false);
   const [promoteSource, setPromoteSource] = React.useState<ApiClassroom | null>(null);
   const [rolledOver, setRolledOver] = React.useState<AcademicYearRolloverResult | null>(null);
+  const [bulkOpen, setBulkOpen] = React.useState(false);
+  const bulkYear = rolledOver?.completedAcademicYear ?? (year === ALL ? undefined : Number(year));
   const openPromote = (source: ApiClassroom | null) => {
     setPromoteSource(source);
     setPromoteOpen(true);
@@ -121,9 +124,15 @@ function ClassesContent() {
                 setStatus("ARCHIVED");
               }}
             />
-            <button type="button" className="btn-line w-full sm:w-auto" onClick={() => openPromote(null)}>
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
-            </button>
+            {status === "ARCHIVED" ? (
+              <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setBulkOpen(true)}>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp hàng loạt
+              </button>
+            ) : (
+              <button type="button" className="btn-line w-full sm:w-auto" onClick={() => openPromote(null)}>
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
+              </button>
+            )}
             <button
               type="button"
               className="btn-crimson w-full sm:w-auto"
@@ -159,12 +168,17 @@ function ClassesContent() {
               Đã kết thúc năm học {academicYearLabel(rolledOver.completedAcademicYear)}: {formatNumber(rolledOver.archivedClassroomsCount)} lớp đã lưu trữ.
             </p>
             <p className="text-content-muted">
-              Bước tiếp theo: bấm <b>Lên lớp</b> ở từng lớp bên dưới để tạo lớp cho năm học {academicYearLabel(rolledOver.completedAcademicYear + 1)}.
+              Bước tiếp theo: tạo lớp cho năm học {academicYearLabel(rolledOver.completedAcademicYear + 1)} từ các lớp này.
             </p>
           </div>
-          <button type="button" className="btn-line shrink-0" onClick={() => setRolledOver(null)}>
-            Đã hiểu
-          </button>
+          <div className="flex shrink-0 gap-2">
+            <button type="button" className="btn-line" onClick={() => setRolledOver(null)}>
+              Để sau
+            </button>
+            <button type="button" className="btn-crimson" onClick={() => setBulkOpen(true)}>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp hàng loạt
+            </button>
+          </div>
         </div>
       )}
 
@@ -304,6 +318,17 @@ function ClassesContent() {
         onPromoted={(res) => {
           setStatus("ACTIVE");
           setYear(String(res.classroom.academicYear));
+        }}
+      />
+
+      <BulkPromoteDialog
+        open={bulkOpen}
+        onOpenChange={setBulkOpen}
+        defaultYear={bulkYear}
+        onDone={(newYear) => {
+          setRolledOver(null);
+          setStatus("ACTIVE");
+          setYear(String(newYear));
         }}
       />
 

@@ -50,7 +50,7 @@ const gradeInName = (name: string) => {
   return m ? Number(m[1]) : null;
 };
 
-function suggestPromotedClassName(sourceName: string, sourceGrade: number | null | undefined, nextGrade: number): string {
+export function suggestPromotedClassName(sourceName: string, sourceGrade: number | null | undefined, nextGrade: number): string {
   if (sourceGrade === 12) return "";
   const trimmed = sourceName.trim();
   const match = trimmed.match(/^((?:(?:lớp|lop|class|khối|khoi)\s*)?)(1[0-2]|[1-9])(?!\d)(.*)$/i);
