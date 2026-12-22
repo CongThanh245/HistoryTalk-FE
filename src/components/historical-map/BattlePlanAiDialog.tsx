@@ -15,6 +15,7 @@ import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/services/ai-authoring.service";
 import type { BattleMap } from "./battle-map.types";
 import { compileBattlePlan, type AnchorPositions, type BattlePlan } from "./battle-plan";
+import { AI_NOTES_MAX, continuationRequest, notesRoom } from "./battle-plan-continue";
 import { clearPendingAiMap, readPendingAiMaps, savePendingAiMap } from "@/features/ai/pending-map-job";
 
 type Step = "options" | "running" | "anchors";
@@ -53,6 +54,11 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
   const [step, setStep] = useState<Step>(resumeJobId ? "running" : "options");
   const [phaseCount, setPhaseCount] = useState(5);
   const [notes, setNotes] = useState("");
+  // A map that already has phases: by default the AI goes on from the last one instead of starting over.
+  const existingPhases = map.phases ?? [];
+  const [continueStory, setContinueStory] = useState(true);
+  const continuing = continueStory && existingPhases.length > 0;
+  const notesMax = continuing ? notesRoom(existingPhases) : AI_NOTES_MAX;
   const [job, setJob] = useState<AiJob<BattlePlan> | null>(null);
   const [plan, setPlan] = useState<BattlePlan | null>(null);
   const [positions, setPositions] = useState<AnchorPositions>({});
@@ -136,10 +142,12 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
     setStep("running");
     setJob(null);
     try {
+      const next = continuing ? continuationRequest(existingPhases, notes) : null;
       const jobId = await aiAuthoringService.startBattlePlan({
         contextId,
-        options: { phaseCount, notes: notes.trim() || undefined },
+        options: { phaseCount, notes: next ? next.notes : notes.trim() || undefined },
         existingFactions: map.factions.map(f => ({ id: f.id, name: f.name, color: f.color })),
+        ...(next && { storySummary: next.storySummary }),
       });
       savePendingAiMap({ contextId, jobId, title, returnPath: `${window.location.pathname}${window.location.search}`, startedAt: Date.now() });
       // Runs in the background straight away (like the story AI): the toolbar chip shows its progress and reopens it.
@@ -221,10 +229,23 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
                 ))}
               </span>
             </label>
+            {existingPhases.length > 0 && (
+              <label className="flex cursor-pointer items-start gap-2 text-sm text-content-text">
+                <input type="checkbox" className="mt-1" checked={continueStory} onChange={e => setContinueStory(e.target.checked)} />
+                <span>
+                  <span className="font-semibold text-content-heading">Kể tiếp sau {existingPhases.length} giai đoạn đã có</span>
+                  <span className="block text-xs text-content-muted">
+                    {continueStory
+                      ? `AI đọc tên và lời kể các giai đoạn đã có rồi viết phần diễn ra sau «${existingPhases[existingPhases.length - 1].title || `Giai đoạn ${existingPhases.length}`}», không kể lại từ đầu.`
+                      : "AI lập lại trận đánh từ đầu. Kết quả vẫn được thêm vào sau các giai đoạn đã có."}
+                  </span>
+                </span>
+              </label>
+            )}
             <label className="block text-sm font-semibold text-content-heading">
               Ghi chú cho AI (không bắt buộc)
-              <textarea value={notes} maxLength={500} rows={3} onChange={e => setNotes(e.target.value)}
-                placeholder="Ví dụ: Nhấn mạnh việc nhử địch vào lúc triều lên"
+              <textarea value={notes.slice(0, notesMax)} maxLength={notesMax} rows={3} onChange={e => setNotes(e.target.value)}
+                placeholder={continuing ? "Ví dụ: Kể tới lúc quân Tống rút về nước" : "Ví dụ: Nhấn mạnh việc nhử địch vào lúc triều lên"}
                 className="mt-2 w-full border border-[var(--border-strong)] bg-transparent p-2 text-sm font-normal" />
             </label>
             {!map.imageUrl && <p className="text-xs text-content-muted">Chưa có ảnh nền: vẫn tạo được kế hoạch, nhưng cần ảnh để đặt điểm mốc.</p>}
