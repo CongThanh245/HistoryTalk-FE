@@ -192,18 +192,16 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
               <b>{s.value}</b>
             </li>)}
           </ul>
-          <p className={styles.note}>Ký hiệu trên lược đồ tô theo màu của bảng này.</p>
         </div>
 
         {hints.length > 0 && <div className={styles.block}>
           <h2>{placing ? "Cần nhớ lại" : "Còn thiếu"}</h2>
           <ul className={styles.rows}>
-            {hints.slice(0, 5).map(h => <li key={h.key}>
+            {hints.map(h => <li key={h.key}>
               <span>{h.label}{h.faction && <small>{h.faction}</small>}</span>
               <b>{h.count}</b>
             </li>)}
           </ul>
-          {hints.length > 5 && <p className={styles.note}>Và {hints.length - 5} nhóm khác{hideAnswer ? "." : ", màu tím trên lược đồ là vị trí đúng của chúng."}</p>}
         </div>}
 
         {assignmentMeta && <p className={styles.note}>
