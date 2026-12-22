@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { ChevronDown, ChevronUp, Expand, Map, Minus, MoveHorizontal, Plus, RotateCcw, RotateCw } from "lucide-react";
 import { clampPercent, isLineSymbol, isNoteSymbol, resolveEffect, SYMBOL_LABELS, SYMBOL_SIZE_MAX, SYMBOL_SIZE_MIN, type BattleMap, type BattleSymbol, type BattleSymbolType, type CameraRect, type MapPoint } from "./battle-map.types";
 import { controlPoints, lineGeometry, pointsRect, simplify } from "./battle-path";
@@ -109,6 +110,8 @@ function cameraTransform(rect: CameraRect) {
 
 const rectBetween = (a: { x: number; y: number }, b: { x: number; y: number }): CameraRect =>
   ({ x: Math.min(a.x, b.x), y: Math.min(a.y, b.y), w: Math.abs(a.x - b.x), h: Math.abs(a.y - b.y) });
+/** Half the tooltip's max width plus a margin, so a tip near a side edge stays on screen. */
+const TIP_HALF_WIDTH = 140;
 const rectStyle = (r: CameraRect) => ({ left: `${r.x}%`, top: `${r.y}%`, width: `${r.w}%`, height: `${r.h}%` });
 
 export function BattleMapCanvas({ value, title, selectedId, selectedIds, placingType, stamp, placingColor, onSelect, onMove, onTransform, onAdd, onPointsChange, onDelete, legendTitle, legendDefaultOpen, symbolView, focus, spotlight, cameraFrame, onDrawFrame, onMarquee, phaseBadge, quickLabel, selectionToolbar }: {
@@ -262,8 +265,8 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
   const tipFaction = tipSymbol && factionOf(tipSymbol);
   const showTip = (symbol: BattleSymbol, e: React.PointerEvent<Element>) => {
     if (symbol.type === "label" || drag.current || handle.current) return;
-    const rect = plane.current!.getBoundingClientRect();
-    setTip({ id: symbol.id, x: e.clientX - rect.left, y: e.clientY - rect.top });
+    // Screen coordinates: the tip is drawn on the page, outside the zoomed plane, so it is never scaled or cut off.
+    setTip({ id: symbol.id, x: e.clientX, y: e.clientY });
   };
   const point = (clientX: number, clientY: number) => {
     const rect = plane.current!.getBoundingClientRect();
@@ -567,10 +570,13 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
           {ready && (framePreview ?? cameraFrame) && <div className={styles.cameraFrame} style={rectStyle((framePreview ?? cameraFrame)!)} aria-hidden="true">
             <span>Khung camera</span>
           </div>}
-          {tipSymbol && tip && <div className={styles.tip} role="tooltip" style={{ left: tip.x, top: tip.y }}>
+          {tipSymbol && tip && createPortal(<div className={styles.tip} role="tooltip"
+            // Above the pointer, or below it near the top of the screen; kept inside the screen sideways.
+            data-below={tip.y < 110 || undefined}
+            style={{ left: Math.min(Math.max(tip.x, TIP_HALF_WIDTH), window.innerWidth - TIP_HALF_WIDTH), top: tip.y }}>
             <strong>{tipSymbol.type === "step" ? `${SYMBOL_LABELS.step} ${tipSymbol.label}` : tipSymbol.label.trim() || SYMBOL_LABELS[tipSymbol.type]}</strong>
             <span>{tipSymbol.label.trim() && tipSymbol.type !== "step" ? `${SYMBOL_LABELS[tipSymbol.type]} · ` : ""}{tipFaction?.name}</span>
-          </div>}
+          </div>, document.body)}
         </div>
         </div>
       </>}

@@ -6,7 +6,7 @@ import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
 import { CORRECT_SCORE, type BattleMapScore } from "./battle-map-scoring";
-import type { BattleMap } from "./battle-map.types";
+import { SYMBOL_LABELS, type BattleMap } from "./battle-map.types";
 import styles from "./battle-map-compare.module.css";
 
 const colorOf = (id: string) => COMPARE_FACTIONS.find(f => f.id === id)?.color;
@@ -67,6 +67,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     return hideAnswer ? { ...full, symbols: full.symbols.filter(s => !s.id.startsWith(ANSWER_PREFIX)) } : full;
   }, [answer, attempt, score, hideAnswer, placing]);
   const hints = useMemo(() => missingHints(answer, score), [answer, score]);
+  /** "Thành / đồn lũy: sai phe (đáp án là Quân Pháp)" per near miss, shown when the "Gần đúng" row is hovered or tapped. */
+  const partialReasons = useMemo(() => compareMap.symbols.filter(s => s.factionId === "cmp-partial")
+    .map(s => ({ id: s.id, type: SYMBOL_LABELS[s.type], reason: s.label.replace(/^Gần đúng:?\s*/, "") || "lệch vị trí" })), [compareMap]);
   const correct = score.matches.filter(m => m.score >= CORRECT_SCORE).length;
   const wrongStep = score.matches.filter(m => m.wrongStep).length;
   const partial = score.matches.length - correct - wrongStep;
@@ -186,11 +189,18 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         <div className={styles.block}>
           <h2>{placing ? "Bài làm của bạn" : "Bài vẽ của bạn"}</h2>
           <ul className={styles.rows}>
-            {stats.map(s => <li key={s.id} title={s.hint}>
-              <i style={{ background: colorOf(s.id) }} aria-hidden="true" />
-              <span>{s.label}</span>
-              <b>{s.value}</b>
-            </li>)}
+            {stats.map(s => {
+              const details = s.id === "cmp-partial" && partialReasons.length > 0;
+              return <li key={s.id} title={details ? undefined : s.hint} tabIndex={details ? 0 : undefined} className={details ? styles.hasDetails : undefined}>
+                <i style={{ background: colorOf(s.id) }} aria-hidden="true" />
+                <span>{s.label}</span>
+                <b>{s.value}</b>
+                {details && <div className={styles.details} role="tooltip">
+                  <p>{s.hint}</p>
+                  <ul>{partialReasons.map(r => <li key={r.id}><strong>{r.type}</strong>: {r.reason}</li>)}</ul>
+                </div>}
+              </li>;
+            })}
           </ul>
         </div>
 
