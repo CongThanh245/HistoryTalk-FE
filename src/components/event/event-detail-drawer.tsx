@@ -312,6 +312,8 @@ export function EventDetailModal({
   const { openChatModes, chatModeDialog } = useChatModePicker();
   // Where the learner is in this context: choosing (cover), story, video, or the characters.
   const [intro, setIntro] = useState<{ eventId: string; stage: IntroStage } | null>(null);
+  // Closing forgets where the learner was: opening the context again starts from its cover, not mid-story.
+  if (!event && intro) setIntro(null);
   const queryClient = useQueryClient();
   const authUser = useAuthStore((s) => s.user);
 
@@ -335,13 +337,16 @@ export function EventDetailModal({
   // createPortal needs the DOM; on the server (deep link to an event) render nothing until hydration.
   if (!event || typeof document === "undefined") return null;
 
-  const script = isPlayableScript(event.storyScript) ? event.storyScript : null;
-  const hasVideo = !!event.videoUrl;
+  // The backend blanks videoUrl / storyScript for a customer whose tier lacks VIDEO / VISUAL_NOVEL, but a page
+  // rendered on the server fetches as a guest and gets both: gate on the tier here too, or the story shows once
+  // and vanishes when the list is refetched signed in.
+  const allowed = (code: FeatureCode) => !authUser || hasFeature(authUser, code);
+  const script = allowed("VISUAL_NOVEL") && isPlayableScript(event.storyScript) ? event.storyScript : null;
+  const hasVideo = allowed("VIDEO") && !!event.videoUrl;
   // Nothing to watch or hear: go straight to the characters.
   const initialStage: IntroStage = script || hasVideo ? "cover" : "characters";
   const stage = intro?.eventId === event.id ? intro.stage : initialStage;
   const goTo = (next: IntroStage) => setIntro({ eventId: event.id, stage: next });
-  // The backend blanks videoUrl / storyScript for a customer whose tier lacks VIDEO / VISUAL_NOVEL.
   const lockedIntro = authUser
     ? (["VIDEO", "VISUAL_NOVEL"] as FeatureCode[]).filter((code) => !hasFeature(authUser, code))
     : [];
