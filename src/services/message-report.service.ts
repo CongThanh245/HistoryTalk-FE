@@ -17,10 +17,6 @@ export interface MessageReport {
   messageId: string | null;
   sessionId: string | null;
   characterName: string | null;
-  /** Portrait of the character; not sent by the backend yet (the list falls back to an initial). */
-  characterImage?: string | null;
-  /** Title of the chat the report came from; not sent by the backend yet (falls back to a short id). */
-  sessionTitle?: string | null;
   userQuestion: string | null;
   reportedContent: string | null;
   reason: MessageReportReason;
