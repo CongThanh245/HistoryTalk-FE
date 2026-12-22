@@ -11,6 +11,7 @@ import { useAuthStore } from "@/store/auth.store";
 import { MarkdownMessage } from "./MarkdownMessage";
 import { splitAssistantContent } from "@/lib/utils/helpers";
 import { ReportAnswerButton } from "./ai-notice";
+import { initialsOf } from "@/lib/utils/initials";
 
 interface MessageBubbleProps {
   message: ChatMessage;
@@ -31,8 +32,7 @@ export function MessageBubble({
   const userName = useAuthStore((s) => displayName(s.user, "Bạn"));
   const userAvatarUrl = useAuthStore((s) => s.user?.avatarUrl);
 
-  // Logic lấy chữ cái đầu
-  const userInitial = userName.trim().charAt(0).toUpperCase();
+  const userInitial = initialsOf(userName);
   const hasUserAvatar = isValidUrl(userAvatarUrl);
   const assistantParts = isUser ? [] : splitAssistantContent(message.content);
   const displayParts = assistantParts.length > 0 ? assistantParts : [message.content];
@@ -86,8 +86,10 @@ export function MessageBubble({
     <div className="flex gap-3 px-4 mb-4">
       {/* Character Avatar */}
       <div
-        className="relative w-9 h-9 rounded-full overflow-hidden shrink-0 mt-auto border bg-[var(--bg-deep)] border-[var(--text-primary)]"
+        className="relative w-9 h-9 rounded-full overflow-hidden shrink-0 mt-auto border bg-[var(--bg-deep)] border-[var(--text-primary)] flex items-center justify-center text-sm font-bold text-[var(--text-primary)]"
       >
+        {/* Under the portrait: shows when there is none or it fails to load. */}
+        <span aria-hidden>{initialsOf(character.name)}</span>
         {isValidUrl(character.imageUrl) && (
           <Image
             src={character.imageUrl!}

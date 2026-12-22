@@ -45,6 +45,7 @@ import {
   useAdminRestoreUsersBatch,
   type AdminUser,
 } from "@/features/admin/hooks";
+import { initialsOf } from "@/lib/utils/initials";
 
 
 
@@ -283,12 +284,7 @@ export default function AdminAccountsPage() {
           const u = row.original;
           // Generate initials avatar
           const displayName = u.fullName || u.userName || "Unknown";
-          const initials = displayName
-            .split(" ")
-            .slice(-2)
-            .map((w: string) => w[0])
-            .join("")
-            .toUpperCase() || "?";
+          const initials = initialsOf(displayName);
           const colors = [
             "var(--accent-gold)", "var(--accent-blue)", "var(--accent-teal)", "var(--quest-quiz)",
             "var(--accent-bronze)", "var(--status-success)", "var(--accent-earth)", "var(--gold-on-light)",

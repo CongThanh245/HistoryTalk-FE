@@ -47,6 +47,7 @@ import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types"
 import { useBattleStory } from "./useBattlePlayback";
 import { characterVoiceSupported } from "@/lib/use-character-voice";
 import { toast } from "sonner";
+import { initialsOf } from "@/lib/utils/initials";
 
 /** Set once the learner has started the easy level of "Thử thách trí nhớ": from then on it skips the explanation. */
 const PRACTICE_INTRO_KEY = "ht.battlePractice.intro";
@@ -419,7 +420,7 @@ export function BattleDetailView({
                   />
                 ) : (
                   <span className={styles.immersiveCharInitial}>
-                    {character.name.charAt(0)}
+                    {initialsOf(character.name)}
                   </span>
                 )}
                 {/* Live pulse indicator */}
@@ -571,7 +572,7 @@ function CharacterAvatar({ character, large = false }: { character?: Character; 
     <span className={cn(styles.avatar, large && styles.avatarLarge)}>
       {character?.avatarUrl ? (
         <Image src={character.avatarUrl} alt="" fill sizes={large ? "112px" : "56px"} className="object-cover" />
-      ) : character?.name.charAt(0) ?? (
+      ) : character ? initialsOf(character.name) : (
         <MessageCircle size={22} />
       )}
     </span>

@@ -56,6 +56,7 @@ import { useAdminTokenAnalytics } from "@/features/admin/hooks";
 import { useApiSchools } from "@/features/saas/hooks-api";
 import { StaffFormSelect } from "@/components/staff/staff-form";
 import { ROUTES } from "@/constants/routes";
+import { initialsOf } from "@/lib/utils/initials";
 
 // ─── Scope ───────────────────────────────────────────────────────────────────
 
@@ -1284,7 +1285,7 @@ export default function AdminDashboardPage() {
                               <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
                             ) : (
                               <div className="flex h-full w-full items-center justify-center text-sm font-bold" style={{ color: "var(--content-subtle)" }}>
-                                {c.name?.charAt(0) ?? "?"}
+                                {initialsOf(c.name)}
                               </div>
                             )}
                           </div>

@@ -22,6 +22,7 @@ import { findBackground } from "@/features/story/story-assets";
 import { useStoryEngine } from "@/features/story/use-story-engine";
 import type { StoryCharacter, StoryFlowEdge, StoryFlowNode } from "@/features/story/types";
 import "@/features/story/story.css";
+import { initialsOf } from "@/lib/utils/initials";
 
 const CHAR_MS = 26;
 
@@ -100,11 +101,7 @@ function ControlButton({ label, active, highlight, onClick, children }: { label:
  * with a lettered name or a painted backdrop still look right; it rises above the box on wide screens.
  */
 function Portrait({ character }: { character: StoryCharacter }) {
-  const initials = character.name
-    .split(" ")
-    .slice(-2)
-    .map((w) => w[0]?.toUpperCase())
-    .join("");
+  const initials = initialsOf(character.name);
   return (
     <div
       key={character.id}

@@ -1,5 +1,6 @@
 import { BookOpen } from "lucide-react";
 import type { StoryCharacter } from "@/features/story/types";
+import { initialsOf } from "@/lib/utils/initials";
 
 /** Round face crop of a character, a monogram without a portrait, or a book for the narrator. */
 export function CharacterAvatar({ character, size = 24 }: { character: StoryCharacter | null; size?: number }) {
@@ -12,11 +13,7 @@ export function CharacterAvatar({ character, size = 24 }: { character: StoryChar
     );
   }
   if (!character.portraitUrl) {
-    const initials = character.name
-      .split(" ")
-      .slice(-2)
-      .map((w) => w[0])
-      .join("");
+    const initials = initialsOf(character.name);
     return (
       <span
         style={{ ...style, background: character.accent, fontSize: size * 0.4 }}

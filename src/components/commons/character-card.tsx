@@ -7,6 +7,7 @@ import { DarkCard } from "@/components/commons/card";
 import { isValidUrl } from "@/lib/utils/url";
 import { formatCharacterLifespan } from "@/lib/utils/character-date";
 import { HistoricalContextHoverCard } from "@/components/commons/historical-context-hover-card";
+import { initialsOf } from "@/lib/utils/initials";
 
 // ── Type dùng chung cho TẤT CẢ nơi dùng Character ────────
 // Thay thế cả character-card.tsx lẫn character.service.ts
@@ -173,7 +174,7 @@ export function CharacterCarouselCard({
               />
             ) : (
               <span className="flex h-full w-full items-center justify-center bg-accent-gold text-sm font-bold text-white">
-                {character.name?.charAt(0) ?? "?"}
+                {initialsOf(character.name)}
               </span>
             )}
           </div>
@@ -346,7 +347,7 @@ export function CharacterPageCard({ character, onClick }: PageCardProps) {
               />
             ) : (
               <span className="flex h-full w-full items-center justify-center bg-accent-gold text-base font-bold text-white">
-                {character.name?.charAt(0) ?? "?"}
+                {initialsOf(character.name)}
               </span>
             )}
           </div>
@@ -450,7 +451,7 @@ export function CharacterCompactCard({ character, onClick }: CompactCardProps) {
             }}
           />
         )}
-        <span className="relative z-0">{character.name?.charAt(0) ?? "?"}</span>
+        <span className="relative z-0">{initialsOf(character.name)}</span>
       </div>
 
       <div className="flex-1 min-w-0">

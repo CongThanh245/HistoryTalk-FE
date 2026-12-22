@@ -55,6 +55,7 @@ import { inappropriateMessageFromError } from "@/lib/utils/content-policy";
 import { ContentWarningDialog } from "./content-warning-dialog";
 import { ExamStartDialog } from "./exam-start-dialog";
 import { AiDisclaimerFooter, AiFirstChatNotice } from "./ai-notice";
+import { initialsOf } from "@/lib/utils/initials";
 
 const EXAM_VERDICT_LABELS: Record<ExamVerdict, { label: string; className: string }> = {
   CORRECT: { label: "Đúng", className: "text-(--status-success) border-(--status-success)" },
@@ -1664,13 +1665,6 @@ function VoiceCallBubble({
   );
 }
 
-function characterInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  if (words.length === 0) return "?";
-  const letters = words.length === 1 ? [words[0][0]] : [words[0][0], words[words.length - 1][0]];
-  return letters.join("").toLocaleUpperCase("vi-VN");
-}
-
 /** Opens every conversation: who the learner is talking to, before the first message. */
 function CharacterIntro({ character }: { character: ChatCharacter }) {
   const [broken, setBroken] = useState(false);
@@ -1689,7 +1683,7 @@ function CharacterIntro({ character }: { character: ChatCharacter }) {
               onError={() => setBroken(true)}
             />
           ) : (
-            <span className="text-4xl font-bold text-content-text">{characterInitials(character.name)}</span>
+            <span className="text-4xl font-bold text-content-text">{initialsOf(character.name)}</span>
           )}
         </div>
       </div>

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils/cn";
 import { splitAssistantContent } from "@/lib/utils/helpers";
 
 import { preloadPortraitFace } from "./portrait-face";
+import { initialsOf } from "@/lib/utils/initials";
 
 const TalkingPortrait = dynamic(
   () => import("./talking-portrait").then((m) => ({ default: m.TalkingPortrait })),
@@ -1477,7 +1478,7 @@ export function Avatar3DModal({
                     // eslint-disable-next-line @next/next/no-img-element -- character portraits come from several hosts
                     <img referrerPolicy="no-referrer" src={portraitImage} alt="" className="h-full w-full object-cover object-top" />
                   ) : (
-                    <span className="grid h-full w-full place-items-center text-4xl font-bold text-[var(--accent-gold)]">{character.name.charAt(0)}</span>
+                    <span className="grid h-full w-full place-items-center text-4xl font-bold text-[var(--accent-gold)]">{initialsOf(character.name)}</span>
                   )}
                 </div>
               </div>

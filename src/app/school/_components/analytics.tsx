@@ -26,6 +26,7 @@ import {
   useSchoolUserAnalytics,
 } from "@/features/dashboard/hooks";
 import type { SchoolDashboardRangeParams } from "@/services/analytics-dashboard.service";
+import { initialsOf } from "@/lib/utils/initials";
 
 /**
  * Thống kê mức độ sử dụng toàn trường (GET /school-admin/dashboard/*).
@@ -259,7 +260,7 @@ export function SchoolAnalyticsSection() {
                     {isValidUrl(c.imageUrl) ? (
                       <Image src={c.imageUrl!} alt={c.name} fill className="object-cover" sizes="48px" />
                     ) : (
-                      <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{c.name?.charAt(0) ?? "?"}</span>
+                      <span className="grid h-full w-full place-items-center text-sm font-bold text-content-muted">{initialsOf(c.name)}</span>
                     )}
                   </div>
                   <div className="min-w-0 flex-1">

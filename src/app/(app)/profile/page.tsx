@@ -62,6 +62,7 @@ import {
   LogOut,
   UserX,
 } from "lucide-react";
+import { initialsOf } from "@/lib/utils/initials";
 
 // ─────────────────────────────────────────────
 // Types
@@ -263,12 +264,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
 
   const isAvatarBusy = isUploadingAvatar || isDeletingAvatar;
 
-  const initials = (profile.userName ?? "?")
-    .split(" ")
-    .map((w: string) => w[0])
-    .join("")
-    .toUpperCase()
-    .slice(0, 2);
+  const initials = initialsOf(profile.userName);
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
@@ -553,7 +549,7 @@ function TopCharacterAvatar({ characterId, name }: { characterId: string; name: 
     <Avatar className="w-8 h-8 shrink-0">
       {character?.avatarUrl ? <AvatarImage src={character.avatarUrl} alt="" className="object-cover" /> : null}
       <AvatarFallback className="text-xs font-bold bg-bg-elevated text-text-tertiary">
-        {name.slice(0, 2).toUpperCase()}
+        {initialsOf(name)}
       </AvatarFallback>
     </Avatar>
   );

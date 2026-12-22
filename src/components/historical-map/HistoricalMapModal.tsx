@@ -56,6 +56,7 @@ import {
   type StudyNoteDraft,
 } from "./StudyNotes";
 import styles from "./battle-experience.module.css";
+import { initialsOf } from "@/lib/utils/initials";
 
 const LeafletMap = dynamic(
   () => import("./LeafletMap").then((module) => module.LeafletMap),
@@ -1008,7 +1009,7 @@ function BattleContextPanel({
                   className="group flex min-w-0 items-center gap-2 rounded-sm border border-[var(--border-strong)] p-1.5 text-left transition-colors hover:border-[var(--text-primary)]"
                 >
                   <span className="relative grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-full border border-[var(--accent-gold)] bg-[var(--accent-gold-active-bg)] font-display text-sm font-bold text-[var(--gold-on-light)]">
-                    {character.avatarUrl ? <Image src={character.avatarUrl} alt="" fill sizes="36px" className="object-cover" /> : character.name.charAt(0)}
+                    {character.avatarUrl ? <Image src={character.avatarUrl} alt="" fill sizes="36px" className="object-cover" /> : initialsOf(character.name)}
                   </span>
                   <span className="min-w-0">
                     <span className="block truncate text-[13px] font-semibold leading-tight text-[var(--text-primary)]">{character.name}</span>

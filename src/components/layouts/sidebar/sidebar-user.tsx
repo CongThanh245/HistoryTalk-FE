@@ -7,18 +7,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { displayName } from "@/features/auth/display-name";
 import { useAuthStore } from "@/store/auth.store";
 import { UserProfileDropdown } from "../user-profile-dropdown";
-
-function initialsOf(name: string) {
-  return (
-    name
-      .split(/[\s_-]+/)
-      .filter(Boolean)
-      .map((w) => w[0])
-      .join("")
-      .toUpperCase()
-      .slice(0, 2) || "?"
-  );
-}
+import { initialsOf } from "@/lib/utils/initials";
 
 type CardProps = ComponentPropsWithoutRef<"button"> & { isExpanded: boolean };
 

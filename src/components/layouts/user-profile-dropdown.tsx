@@ -24,6 +24,7 @@ import { ROLE_LABELS, isAdminRole, isSchoolAdmin, type Role } from "@/constants/
 import { ChangePasswordDialog } from "./change-password-dialog";
 import { useEntitlements } from "@/features/saas/entitlements";
 import { useTodayQuota } from "@/features/saas/quota-bonus";
+import { initialsOf } from "@/lib/utils/initials";
 
 interface UserProfileDropdownProps {
   align?: "start" | "center" | "end";
@@ -66,15 +67,7 @@ export function UserProfileDropdown({
   if (!user) return null;
 
   const name = displayName(user, "");
-  const initials = name
-    ? name
-        .split(/[\s_-]+/)
-        .filter(Boolean)
-        .map((w) => w[0])
-        .join("")
-        .toUpperCase()
-        .slice(0, 2)
-    : "?";
+  const initials = initialsOf(name);
 
   return (
     <>

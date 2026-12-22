@@ -3,6 +3,7 @@ import Link from "next/link";
 import { BookOpenCheck, Clapperboard, Code2, Mail, MessagesSquare, Palette, School } from "lucide-react";
 import { Container } from "@/components/marketing/container";
 import { pageMetadata } from "@/lib/seo";
+import { initialsOf } from "@/lib/utils/initials";
 
 export const metadata = pageMetadata(
   "/about",
@@ -267,7 +268,7 @@ function TeamGroup({
                 <img referrerPolicy="no-referrer" src={m.photo} alt={m.name} className="h-14 w-14 shrink-0 rounded-sm object-cover object-top" />
               ) : (
                 <span className="grid h-12 w-12 shrink-0 place-items-center rounded-sm bg-(--accent-gold) font-display text-lg font-extrabold text-white">
-                  {m.name.charAt(0)}
+                  {initialsOf(m.name)}
                 </span>
               )}
               <span className="min-w-0">
