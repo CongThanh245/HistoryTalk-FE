@@ -577,11 +577,11 @@ function StorySettings({ issues, onFocus }: { issues: StoryIssue[]; onFocus: (id
         ))}
       </div>
 
-      {/* The pass / fail state lives in the toolbar ("N lỗi" or a green "Sẵn sàng xuất bản"); here only the
+      {/* The pass / fail state lives in the toolbar ("N vấn đề" or a green "Sẵn sàng xuất bản"); here only the
           details it points to, when there is something to fix or note. */}
       {issues.length > 0 && (
         <div className="space-y-2">
-          <SectionTitle>{errors ? `Cần sửa · ${errors} lỗi` : "Lưu ý"}{errors && issues.length > errors ? ` · ${issues.length - errors} lưu ý` : ""}</SectionTitle>
+          <SectionTitle>{errors ? `Cần xử lý · ${errors} vấn đề` : "Lưu ý"}{errors && issues.length > errors ? ` · ${issues.length - errors} lưu ý` : ""}</SectionTitle>
           <IssueList issues={issues} onFocus={onFocus} />
         </div>
       )}

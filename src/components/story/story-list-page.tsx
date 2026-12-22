@@ -142,7 +142,7 @@ function StoryCard({
             )}
             {errors > 0 && (
               <p className="mt-2 flex items-center gap-1 text-[12px] font-semibold text-[var(--accent-gold)]">
-                <CircleAlert className="size-3.5" /> {errors} lỗi cần sửa
+                <CircleAlert className="size-3.5" /> {errors} vấn đề cần xử lý
               </p>
             )}
           </>

@@ -107,9 +107,9 @@ function SaveStatus({
     return (
       <span
         className="flex items-center gap-1.5 text-[12px] font-semibold text-[var(--accent-gold)]"
-        title="Kịch bản đang xuất bản nên chỉ lưu được khi không còn lỗi. Học sinh vẫn xem bản đã lưu trước đó. Muốn lưu nháp khi còn lỗi: gỡ xuất bản."
+        title="Kịch bản đang xuất bản nên chỉ lưu được khi không còn vấn đề nào. Học sinh vẫn xem bản đã lưu trước đó. Muốn lưu nháp khi còn vấn đề: gỡ xuất bản."
       >
-        <CloudOff className="size-3.5" /> Chưa lưu · sửa hết lỗi rồi bấm Lưu
+        <CloudOff className="size-3.5" /> Chưa lưu · xử lý hết vấn đề rồi bấm Lưu
       </span>
     );
   if (unsaved && !saving)
@@ -393,7 +393,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const saveByHand = () => {
     if (holdRef.current) {
       select(null);
-      toast.error(`Chưa lưu: còn ${errorCount} lỗi`, { description: "Kịch bản đang xuất bản nên phải sửa hết lỗi mới lưu được. Muốn lưu nháp thì gỡ xuất bản." });
+      toast.error(`Chưa lưu: còn ${errorCount} vấn đề`, { description: "Kịch bản đang xuất bản nên phải xử lý hết vấn đề mới lưu được. Muốn lưu nháp thì gỡ xuất bản." });
       return;
     }
     void saveNow().then((where) => where && toast.success(isPublished ? "Đã lưu và cập nhật bản học sinh đang xem" : "Đã lưu"));
@@ -526,7 +526,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
   const publish = () => {
     if (errorCount) {
       select(null);
-      toast.error(`Còn ${errorCount} lỗi cần sửa trước khi xuất bản`, { description: "Danh sách lỗi ở bảng bên phải." });
+      toast.error(`Còn ${errorCount} vấn đề cần xử lý trước khi xuất bản`, { description: "Danh sách vấn đề ở bảng bên phải." });
       return;
     }
     updateMeta({ status: "published" });
@@ -647,7 +647,7 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             disabled={!meta || saving || !dirty}
             title={
               held
-                ? "Còn lỗi: sửa hết lỗi mới lưu được bản đang xuất bản"
+                ? "Còn vấn đề: xử lý hết mới lưu được bản đang xuất bản"
                 : isPublished
                   ? "Lưu và cập nhật bản học sinh đang xem (Ctrl S)"
                   : "Lưu ngay (bản nháp cũng tự lưu sau mỗi lần sửa) · Ctrl S"
@@ -684,19 +684,19 @@ function EditorInner({ storyId, repo }: { storyId: string; repo: StoryRepo }) {
             </ToolButton>
           </div>
 
-          {/* The story's check in one place: red "N lỗi" to fix, or a green tick when it is ready to publish.
+          {/* The story's check in one place: red "N vấn đề" to fix, or a green tick when it is ready to publish.
               It opens the settings panel, which lists the errors / notes in detail. */}
           <button
             type="button"
             onClick={() => select(null)}
-            title={errorCount ? "Xem danh sách lỗi" : warningCount ? "Mọi nhánh đều đi tới kết thúc · xem các lưu ý" : "Mọi nhánh đều đi tới kết thúc"}
+            title={errorCount ? "Xem danh sách vấn đề" : warningCount ? "Mọi nhánh đều đi tới kết thúc · xem các lưu ý" : "Mọi nhánh đều đi tới kết thúc"}
             className={cn(
               "flex h-9 cursor-pointer items-center gap-1.5 rounded-sm px-2.5 text-[12.5px] font-semibold",
               errorCount ? "text-[var(--accent-gold)] hover:bg-[var(--accent-gold-active-bg)]" : "text-[var(--accent-teal)] hover:bg-[var(--bg-deep)]",
             )}
           >
             {errorCount ? <CircleAlert className="size-4" /> : <CircleCheck className="size-4" />}
-            {errorCount ? `${errorCount} lỗi` : "Sẵn sàng xuất bản"}
+            {errorCount ? `${errorCount} vấn đề` : "Sẵn sàng xuất bản"}
             {!errorCount && warningCount > 0 && <span className="font-normal text-[var(--text-muted)]">· {warningCount} lưu ý</span>}
           </button>
 
