@@ -1,5 +1,5 @@
-import { CORRECT_SCORE, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
-import { isLineSymbol, isNoteSymbol, moveSymbol, type BattleFaction, type BattleMap, type BattleSymbol } from "./battle-map.types";
+import { CORRECT_SCORE, isScoredSymbol, scoreBattleMap, type BattleMapScore, type MatchFault } from "./battle-map-scoring";
+import { isLineSymbol, isNoteSymbol, moveSymbol, SYMBOL_LABELS, type BattleFaction, type BattleMap, type BattleSymbol } from "./battle-map.types";
 
 /** The result map draws each match status as its own "side", so the canvas colours it. None of them is red or blue, the usual colours of the two sides. */
 export const COMPARE_FACTIONS: BattleFaction[] = [
@@ -125,11 +125,25 @@ export function pickPreviewSymbols(map: BattleMap, limit = 6): BattleSymbol[] {
   return [...lines, ...allUnits.slice(0, limit - lines.length)];
 }
 
+/** "Gần đúng: sai phe (đáp án là Quân Pháp), lệch vị trí" for a near miss against `target`, the answer symbol. */
+export function partialReason(faults: MatchFault[], target: BattleSymbol, factions: BattleFaction[]): string {
+  const side = factions.find(f => f.id === target.factionId)?.name;
+  const text: Record<MatchFault, string> = {
+    side: side ? `sai phe (đáp án là ${side})` : "sai phe",
+    type: `khác loại (đáp án là ${SYMBOL_LABELS[target.type].toLowerCase()})`,
+    step: "sai giai đoạn",
+    place: "lệch vị trí",
+  };
+  const order: MatchFault[] = ["side", "type", "step", "place"];
+  const parts = order.filter(f => faults.includes(f)).map(f => text[f]);
+  return parts.length ? `Gần đúng: ${parts.join(", ")}` : "Gần đúng";
+}
+
 /**
  * One map showing the result: the learner's symbols coloured by status (correct, partial, wrong step, extra), the answer
  * symbols they missed in purple, and the rest of the answer (matched symbols, text, steps) faded as context.
  * The learner's own text and step numbers are not graded, so they are left out. Legend notes are cleared, so
- * the legend reads "type (status)" instead of repeating the admin's notes.
+ * the legend reads "type (status)" instead of repeating the admin's notes; a near miss gets its reason instead.
  */
 export function buildCompareMap(answer: BattleMap, attempt: BattleMap, score: BattleMapScore): BattleMap {
   const matchOf = new Map(score.matches.map(m => [m.attemptId, m]));
@@ -150,10 +164,14 @@ export function buildCompareMap(answer: BattleMap, attempt: BattleMap, score: Ba
       })),
       ...attempt.symbols.filter(isScoredSymbol).map(s => {
         const match = matchOf.get(s.id);
+        const status = !match ? "cmp-extra" : match.wrongStep ? "cmp-step" : match.score >= CORRECT_SCORE ? "cmp-correct" : "cmp-partial";
+        const target = match && answer.symbols.find(a => a.id === match.answerId);
         return {
           ...withoutNote(s),
+          // A near miss says what was off (hover and legend), else "Gần đúng" alone cannot tell a wrong side from a wrong spot.
+          ...(status === "cmp-partial" && match && target && { label: partialReason(match.faults ?? [], target, answer.factions) }),
           id: ATTEMPT_PREFIX + s.id,
-          factionId: !match ? "cmp-extra" : match.wrongStep ? "cmp-step" : match.score >= CORRECT_SCORE ? "cmp-correct" : "cmp-partial",
+          factionId: status,
           phaseId: undefined,
         };
       }),

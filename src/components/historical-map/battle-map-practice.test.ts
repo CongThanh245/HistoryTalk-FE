@@ -115,6 +115,16 @@ test("buildCompareMap_clearsLegendNotesButKeepsMapText", () => {
   expect(result.symbols.find(s => s.id === "ans:L")?.label).toBe("Sông Cầu");
 });
 
+test("buildCompareMap_nearMissSaysWhy", () => {
+  // A fort right on the spot but drawn for the wrong side is "Gần đúng": the result has to say it is the side.
+  const answer = map([pt("A1", "fort", 37, 42.8, "b"), pt("A2", "infantry", 50, 50)]);
+  const attempt = map([pt("U1", "fort", 37, 42.8, "a"), pt("U2", "cavalry", 60, 50)]);
+  const result = buildCompareMap(answer, attempt, scoreBattleMap(answer, attempt));
+  expect(factionOf(result, "you:U1")).toBe("cmp-partial");
+  expect(result.symbols.find(s => s.id === "you:U1")?.label).toBe("Gần đúng: sai phe (đáp án là B)");
+  expect(result.symbols.find(s => s.id === "you:U2")?.label).toBe("Gần đúng: khác loại (đáp án là bộ binh), lệch vị trí");
+});
+
 test("compareFactions_validColours", () => {
   for (const f of COMPARE_FACTIONS) expect(f.color).toMatch(/^#[0-9a-f]{6}$/i);
 });
