@@ -718,18 +718,6 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     disabled={!isEditing}
                   />
                 )}
-                {/* Settings live on the saved character and face detection runs on the uploaded image, so the
-                    editor needs both; until then say what the character will get instead of hiding the feature. */}
-                {!isCreated && canTunePortrait && (
-                  <div className="rounded-sm border border-dashed border-[var(--card-light-border)] p-4">
-                    <p className="text-sm font-semibold text-[var(--content-heading)]">Chân dung động khi gọi video</p>
-                    <p className="mt-1 text-xs leading-5 text-[var(--content-muted)]">
-                      Khi gọi video, ảnh nhân vật sẽ nhép miệng, chớp mắt và cử động đầu theo giọng nói. Sau khi bấm <b>Tạo nhân vật</b>,
-                      hệ thống tự nhận diện khuôn mặt từ ảnh và dùng thiết lập mặc định (độ mở miệng và khung hình 100%). Bạn tinh
-                      chỉnh và bấm <b>Thử nói</b> ngay tại đây sau khi tạo.
-                    </p>
-                  </div>
-                )}
 
                 <StaffCharacterMediaPreview
                   imageUrl={draft.image}
