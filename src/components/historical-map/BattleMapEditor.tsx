@@ -103,7 +103,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
    * "practice": a learner redraws the map on the admin's background to compare it. Only the symbols tab, a short
    * tour of its own, no side editing, phases, preview or export; "So sánh" replaces "Lưu". The drawing lives in the
    * browser draft, which is restored on its own and kept after comparing or closing.
-   * "sketch": the hard level, the same blank sheet with the author's side and phase tools. "So sánh" compares it too;
+   * "sketch": the hard level, the same blank sheet with every drawing tool and the side tools, following the battle's
+   * own phases step by step like practice (no symbol is given, no phase is created by the learner). "So sánh" compares it too;
    * the drawing stays in the browser draft and the back button just leaves (a "Xong" beside "So sánh" read as submit).
    */
   mode?: "author" | "practice" | "sketch";
@@ -129,8 +130,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const sketch = mode === "sketch";
   /** A learner's own sheet (practice or sketch): browser-only, restored without asking. */
   const learner = practice || sketch;
-  /** Phase tools (grouping, narration, camera, preview): authors and the hard level; the easy one only follows the admin's steps. */
-  const phaseTools = !practice;
+  /** Phase tools (grouping, narration, camera): authors only; both levels of the challenge follow the battle's own steps. */
+  const phaseTools = !learner;
   const uid = useAuthStore(state => state.user?.uid);
   const role = useAuthStore(state => state.user?.role);
   /** Drafting with AI is for the people who author content, like every other content edit. */
@@ -145,8 +146,11 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     if (!learner) return { start: blank, blankSheet: null };
     const stored = readDraft(draftKey);
     // A learner's drawing is compared with the blank sheet, so it stays "unsaved" and keeps being written to the draft.
-    // A sketch may also have added sides of its own.
-    return { start: stored ? { ...blank, symbols: practicePieces ? restorePieces(practicePieces, stored.map.symbols) : stored.map.symbols, ...(sketch && { factions: stored.map.factions, phases: stored.map.phases }) } : blank, blankSheet: JSON.stringify(blank) };
+    // A sketch may also have added sides of its own. Its symbols keep only a step of the battle: drafts from before the
+    // steps were given carry the learner's own phases, which now count as the starting positions.
+    const steps = new Set((blank.phases ?? []).map(p => p.id));
+    const own = (symbols: BattleSymbol[]) => symbols.map(s => s.phaseId && !steps.has(s.phaseId) ? { ...s, phaseId: undefined } : s);
+    return { start: stored ? { ...blank, symbols: practicePieces ? restorePieces(practicePieces, stored.map.symbols) : own(stored.map.symbols), ...(sketch && { factions: stored.map.factions }) } : blank, blankSheet: JSON.stringify(blank) };
   });
   /** The map plus its undo history. */
   const [doc, setDoc] = useState(() => ({ value: start, past: [] as BattleMap[], future: [] as BattleMap[], at: 0 }));
@@ -198,7 +202,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
   /** Phase that new symbols go into; null = background layer (always shown). */
-  const [phaseId, setPhaseId] = useState<string | null>(practice && practiceSteps?.[""] ? null : start.phases?.[0]?.id ?? null);
+  const [phaseId, setPhaseId] = useState<string | null>(learner && practiceSteps?.[""] ? null : start.phases?.[0]?.id ?? null);
   const [showPast, setShowPast] = useState(true);
   /** "Phân giai đoạn": every symbol shown with its phase number, for grouping after placing them all. */
   const [sorting, setSorting] = useState(false);
@@ -399,9 +403,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     setTab("symbols");
   };
   const activeIndex = activePhase ? phases.indexOf(activePhase) : -1;
-  /** Practice on a map with phases: the battle is redrawn step by step (null = starting positions, then each phase). */
+  /** Either level on a map with phases: the battle is redrawn step by step (null = starting positions, then each phase). */
   // A phase with neither narration nor anything to draw (an empty one left by the author) is skipped.
-  const storySteps: (string | null)[] = practice && phases.length ? [...(practiceSteps?.[""] ? [null] : []),
+  const storySteps: (string | null)[] = learner && phases.length ? [...(practiceSteps?.[""] ? [null] : []),
     ...phases.filter(p => p.narration.trim() || practiceSteps?.[p.id]).map(p => p.id)] : [];
   const stepAt = storySteps.indexOf(activePhase?.id ?? null);
   const drawnIn = (id: string | null) => value.symbols.filter(s => s.type !== "label" && s.type !== "step"
@@ -488,10 +492,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
         Với mũi tên: <b>nhấn giữ rồi kéo</b> theo hướng tiến quân, đầu mũi tên nằm ở điểm cuối. Tên loại đang vẽ hiện ngay cạnh đầu mũi tên. Với đơn vị quân: chỉ cần <b>bấm</b> vào vị trí.
       </>,
     },
-    ...(sketch ? [{
-      target: '[data-tour="tab-phases"]',
-      title: "Chia diễn biến theo giai đoạn",
-      body: <><b>Kéo chuột khoanh vùng</b> các ký hiệu cùng một bước rồi bấm <b>Tạo giai đoạn</b>; ký hiệu có mặt suốt trận thì để ở <b>Luôn hiện</b>. Nếu trận có chia giai đoạn, vẽ đúng chỗ nhưng sai giai đoạn chỉ được 50% điểm. Tên và lời kể không chấm.</>,
+    ...(sketch && storySteps.length ? [{
+      target: '[data-tour="practice-story"]',
+      title: "Vẽ đúng giai đoạn",
+      body: <>Ký hiệu bạn vẽ thuộc về giai đoạn đang chọn ở thanh trên. Vẽ đúng chỗ nhưng sai giai đoạn chỉ được 50% điểm. Lỡ vẽ nhầm bước thì chọn ký hiệu rồi đổi mục <b>Thuộc bước</b>.</>,
     }] : []),
     sketch ? {
       target: '[data-tour="practice-compare"]',
@@ -583,7 +587,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       // 1–9 moves the selection into that phase, 0 back to the background layer.
       else if (/^[0-9]$/.test(e.key) && !mod && !e.altKey && selection.length && phases.length) {
         const n = Number(e.key);
-        if ((n === 0 && (!practice || storySteps.includes(null))) || phases[n - 1]) { e.preventDefault(); assignPhase(selection, n === 0 ? null : phases[n - 1].id); }
+        if ((n === 0 && (!learner || storySteps.includes(null))) || phases[n - 1]) { e.preventDefault(); assignPhase(selection, n === 0 ? null : phases[n - 1].id); }
       }
     };
     window.addEventListener("keydown", onKey);
@@ -690,12 +694,11 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           confirmLabel: pieces ? "Lấy ra hết" : "Xóa hết",
           variant: "warning",
         }))) return;
-        setValue(v => ({ ...v, symbols: [], ...(sketch && { phases: [] }) }));
+        setValue(v => ({ ...v, symbols: [] }));
         setSelection([]);
-        if (sketch) setPhaseId(null);
       }}
-        disabled={!value.symbols.length && !(sketch && phases.length)}
-        aria-label={pieces ? "Lấy hết ký hiệu ra" : "Xóa hết ký hiệu"} title={pieces ? "Đưa mọi ký hiệu về danh sách (Ctrl+Z để lấy lại)" : sketch ? "Xóa hết ký hiệu và giai đoạn đã vẽ (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>{pieces ? "Đặt lại" : "Xóa hết"}</span></button>}
+        disabled={!value.symbols.length}
+        aria-label={pieces ? "Lấy hết ký hiệu ra" : "Xóa hết ký hiệu"} title={pieces ? "Đưa mọi ký hiệu về danh sách (Ctrl+Z để lấy lại)" : "Xóa hết ký hiệu đã vẽ (Ctrl+Z để lấy lại)"}><Trash2 size={16} /><span>{pieces ? "Đặt lại" : "Xóa hết"}</span></button>}
       {!learner && <>
         <button type="button" onClick={() => void clearAll()} disabled={blank || busy} aria-label="Xóa hết lược đồ"
           title="Xóa hết ảnh nền, phe, ký hiệu và giai đoạn để soạn lại (Ctrl+Z để lấy lại)"><Trash2 size={16} /><span>Xóa hết</span></button>
@@ -783,7 +786,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           onArm={id => { setArmedId(id); setSelection([]); }} onSelect={id => { setArmedId(null); setSelectedId(id); }}
           onTakeBack={id => removeSymbols([id])} /> : <>
         <div className={styles.tabs} role="tablist" aria-label="Nhóm thiết lập">
-          {TABS.filter(t => !learner || t.id === "symbols" || (sketch && (t.id === "factions" || t.id === "phases"))).map(t => <button key={t.id} type="button" role="tab" id={`map-tab-${t.id}`} data-tour={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="map-tab-panel"
+          {TABS.filter(t => !learner || t.id === "symbols" || (sketch && t.id === "factions")).map(t => <button key={t.id} type="button" role="tab" id={`map-tab-${t.id}`} data-tour={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="map-tab-panel"
             className={cn(styles.tab, tab === t.id && styles.tabActive)} onClick={() => setTab(t.id)}>
             <t.icon size={16} />{t.label}
           </button>)}
@@ -941,7 +944,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
         {error && <p className={styles.error} role="alert">{error}<button type="button" aria-label="Đóng thông báo" onClick={() => setError("")}><X size={14} /></button></p>}
         {storySteps.length > 0 && (() => {
           const key = activePhase?.id ?? null;
-          const target = practiceSteps?.[key ?? ""] ?? 0;
+          // The hard level says nothing about what each step holds: no per-step count to aim for.
+          const target = sketch ? 0 : practiceSteps?.[key ?? ""] ?? 0;
           const drawn = drawnIn(key);
           const prev = storySteps[stepAt - 1], next = storySteps[stepAt + 1];
           return <div className={styles.storyStep} data-tour="practice-story" aria-live="polite">
@@ -949,7 +953,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               <div className={cn(styles.phaseSteps, styles.storySteps)} role="group" aria-label="Giai đoạn đang vẽ">
                 {storySteps.map(id => {
                   const i = id ? phases.findIndex(p => p.id === id) : -1;
-                  const goal = practiceSteps?.[id ?? ""] ?? 0;
+                  const goal = sketch ? 0 : practiceSteps?.[id ?? ""] ?? 0;
                   return <button key={id ?? "start"} type="button" aria-pressed={id === key} className={id ? undefined : styles.phaseStepWide}
                     title={id ? `${i + 1}. ${phases[i].title}` : "Bố trí ban đầu"} data-done={(goal > 0 && drawnIn(id) >= goal) || undefined}
                     onClick={() => pickPhase(id)} {...phaseDropProps(id)}>{id ? i + 1 : "Ban đầu"}</button>;
@@ -958,7 +962,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               {/* Count and step buttons share the row with the steps: the card stays short, so the map keeps its height. */}
               <div className={styles.storyActions}>
                 <span className={styles.storyCount}>
-                  {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : `Bước này không có ký hiệu cần ${pieces ? "đặt" : "vẽ"}`}
+                  {target ? <>Bước này: <b>{drawn}</b> / {target} ký hiệu</> : drawn ? <>Bước này: <b>{drawn}</b> ký hiệu</> : sketch ? "Bước này chưa vẽ ký hiệu nào" : `Bước này không có ký hiệu cần ${pieces ? "đặt" : "vẽ"}`}
                 </span>
                 <button type="button" disabled={prev === undefined} onClick={() => pickPhase(prev!)}><ArrowLeft size={14} />Bước trước</button>
                 {next !== undefined
@@ -972,7 +976,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               : `Trước khi giao chiến: ${pieces ? "đặt" : "vẽ"} các vị trí có sẵn như thành lũy, doanh trại, bãi cọc, nơi mai phục và lực lượng đóng quân của mỗi phe.`}</p>
           </div>;
         })()}
-        {phases.length > 0 && !practice && <div className={styles.phaseBar} data-tour="phase-bar">
+        {phases.length > 0 && !learner && <div className={styles.phaseBar} data-tour="phase-bar">
           <div className={styles.phaseSteps} role="group" aria-label="Giai đoạn đang soạn">
             <button type="button" className={styles.phaseStepWide} aria-pressed={!activePhase} title="Ký hiệu hiện suốt trận (địa danh, thành lũy…)" onClick={() => pickPhase(null)} {...phaseDropProps(null)}>Luôn hiện</button>
             {phases.map((p, i) => <button key={p.id} type="button" aria-pressed={p.id === phaseId} aria-label={`Giai đoạn ${i + 1}: ${p.title}`} title={p.title}
@@ -1062,16 +1066,16 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
             </div>
           </div>}
           {phases.length > 0 && <>
-            <label className={styles.field}>{practice ? "Thuộc bước" : "Xuất hiện ở"}
+            <label className={styles.field}>{learner ? "Thuộc bước" : "Xuất hiện ở"}
               <select value={phaseIndexOf(selected) === -1 ? "" : selected.phaseId} onChange={e => {
                 const next = e.target.value || null;
                 changeSymbol(selected.id, { phaseId: next ?? undefined }); setPhaseId(next);
               }}>
-                {(!practice || storySteps.includes(null)) && <option value="">{practice ? "Bố trí ban đầu" : "Luôn hiện"}</option>}
+                {(!learner || storySteps.includes(null)) && <option value="">{learner ? "Bố trí ban đầu" : "Luôn hiện"}</option>}
                 {phases.map((p, i) => <option key={p.id} value={p.id}>{i + 1}. {p.title || "Chưa đặt tên"}</option>)}
               </select>
             </label>
-            <small className={styles.fieldHint}>Phím tắt: <kbd>1</kbd>–<kbd>9</kbd> chuyển giai đoạn{!practice && <>, <kbd>0</kbd> về «Luôn hiện»</>}.</small>
+            <small className={styles.fieldHint}>Phím tắt: <kbd>1</kbd>–<kbd>9</kbd> chuyển giai đoạn{!learner && <>, <kbd>0</kbd> về «Luôn hiện»</>}.</small>
             {phaseTools && <div className={styles.field}>Hiệu ứng xuất hiện
               <span className={styles.inline}>
                 <select value={selected.effect ?? "auto"} onChange={e => {
@@ -1161,10 +1165,10 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                 {activePhase.focus ? "Vẽ lại khung" : "Vẽ khung"}</button>}
             </div>
           </>}
-          {phases.length > 0 && !activePhase && !practice && <p className={styles.hint}>Ký hiệu ở lớp này hiện suốt trận: địa danh, thành lũy, doanh trại…</p>}
+          {phases.length > 0 && !activePhase && !learner && <p className={styles.hint}>Ký hiệu ở lớp này hiện suốt trận: địa danh, thành lũy, doanh trại…</p>}
           <div className={styles.inspectorHead}>
             <Layers size={17} />
-            <h2>{practice && phases.length ? "Bạn đã vẽ ở bước này" : activePhase ? "Thứ tự xuất hiện" : phases.length ? "Lớp luôn hiện" : "Ký hiệu trên lược đồ"}</h2>
+            <h2>{learner && phases.length ? "Bạn đã vẽ ở bước này" : activePhase ? "Thứ tự xuất hiện" : phases.length ? "Lớp luôn hiện" : "Ký hiệu trên lược đồ"}</h2>
             <em>{listedSymbols.length}</em>
           </div>
           {listedSymbols.length === 0 ? <p className={styles.hint}>Chọn ký hiệu ở tab «Ký hiệu» bên trái rồi bấm lên lược đồ để đặt.</p>

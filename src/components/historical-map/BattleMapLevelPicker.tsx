@@ -8,7 +8,7 @@ export type PracticeLevel = "easy" | "hard";
 
 const LEVELS = [
   { id: "easy", name: "Dễ", icon: MousePointerClick, title: "Đặt ký hiệu vào đúng chỗ", text: "Ký hiệu có sẵn, bạn chỉ cần nhớ mỗi cái nằm ở đâu." },
-  { id: "hard", name: "Khó", icon: PenTool, title: "Tự vẽ lại từ đầu", text: "Chỉ có bản đồ trống. Bạn tự vẽ quân và mũi tên đúng phe, đúng giai đoạn rồi so sánh với lược đồ gốc." },
+  { id: "hard", name: "Khó", icon: PenTool, title: "Tự vẽ lại từ đầu", text: "Chỉ có bản đồ trống và lời kể từng giai đoạn. Bạn tự vẽ quân và mũi tên đúng phe, đúng giai đoạn rồi so sánh với lược đồ gốc." },
 ] as const;
 
 /** First step of "Thử thách trí nhớ": pick the level. */

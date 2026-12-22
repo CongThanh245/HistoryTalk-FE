@@ -40,7 +40,7 @@ import { BattleMapEditor, battleMapDraftKey } from "./BattleMapEditor";
 import { BattleMapCompareView } from "./BattleMapCompareView";
 import { BattleMapLevelPicker, type PracticeLevel } from "./BattleMapLevelPicker";
 import { BattleMapPracticeIntro } from "./BattleMapPracticeIntro";
-import { alignSteps, practicePieces, practiceStepTargets, scorePlacement, toPracticeMap } from "./battle-map-practice";
+import { practicePieces, practiceStepTargets, scorePlacement, toPracticeMap } from "./battle-map-practice";
 import { readPracticeRecord, savePracticeScore, type PracticeRecord } from "./battle-map-practice-progress";
 import { isGradableMap, isScoredSymbol, scoreBattleMap, type BattleMapScore } from "./battle-map-scoring";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
@@ -168,7 +168,7 @@ export function BattleDetailView({
   };
   const compareHard = async (attempt: BattleMap) => {
     const aspect = await loadAspect(battleMap.imageUrl);
-    const score = scorePlacement(scoreBattleMap(battleMap, alignSteps(battleMap, attempt, aspect), aspect), { steps: true });
+    const score = scorePlacement(scoreBattleMap(battleMap, attempt, aspect), { steps: true });
     const progress = savePracticeScore(user?.uid, hardRecordId, score.percent);
     setHardRecord(progress.record);
     setPracticeResult({ attempt, score, progress });
@@ -277,17 +277,18 @@ export function BattleDetailView({
     />}
   </>, document.body);
 
-  // Hard level: a blank copy of the background and sides, everything is drawn by the learner.
+  // Hard level: a blank copy of the background, sides and steps of the battle; every symbol is drawn by the learner.
   if (sketchMap) return createPortal(<>
     <BattleMapEditor
       key={practiceRun}
       mode="sketch"
-      initialValue={toPracticeMap(battleMap)}
+      initialValue={toPracticeMap(battleMap, { story: true })}
       title={event.title} year={event.year}
       draftId={hardDraftId}
       onClose={closePractice}
       onSave={compareHard}
       practiceTarget={practiceTarget}
+      practiceSteps={practiceStepTargets(battleMap)}
     />
     {practiceResult && <BattleMapCompareView
       drawn
