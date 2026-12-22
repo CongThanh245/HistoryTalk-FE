@@ -340,7 +340,8 @@ export function EventDetailModal({
   // The backend blanks videoUrl / storyScript for a customer whose tier lacks VIDEO / VISUAL_NOVEL, but a page
   // rendered on the server fetches as a guest and gets both: gate on the tier here too, or the story shows once
   // and vanishes when the list is refetched signed in.
-  const allowed = (code: FeatureCode) => !authUser || hasFeature(authUser, code);
+  // Guests keep the video but not the visual novel: it is a member feature (Plus and up), so logging out must not unlock it.
+  const allowed = (code: FeatureCode) => (authUser ? hasFeature(authUser, code) : code !== "VISUAL_NOVEL");
   const script = allowed("VISUAL_NOVEL") && isPlayableScript(event.storyScript) ? event.storyScript : null;
   const hasVideo = allowed("VIDEO") && !!event.videoUrl;
   // Nothing to watch or hear: go straight to the characters.
@@ -463,6 +464,18 @@ export function EventDetailModal({
                   )}
                 </div>
               </header>
+
+              {!authUser && isPlayableScript(event.storyScript) && (
+                <div className="flex items-start gap-3 rounded-sm bg-[var(--bg-elevated)] px-4 py-3 text-sm text-content-text">
+                  <Lock className="mt-0.5 h-4 w-4 shrink-0 text-accent-brass" />
+                  <p>
+                    Bối cảnh này có visual novel kể chuyện cho thành viên.{" "}
+                    <Link href={`/login?next=${encodeURIComponent(shareHref ?? "/events")}`} className="font-semibold text-accent-brass underline underline-offset-2">
+                      Đăng nhập để xem
+                    </Link>
+                  </p>
+                </div>
+              )}
 
               {lockedIntro.length > 0 && (
                 <div className="flex items-start gap-3 rounded-sm bg-[var(--bg-elevated)] px-4 py-3 text-sm text-content-text">
