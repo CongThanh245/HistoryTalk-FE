@@ -167,6 +167,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
     setManualZoom(z => (typeof next === "function" ? next(filled ? fillZoom : z) : next));
   };
   const [imageState, setImageState] = useState({ src: "", status: "loading" });
+  const [imageRetry, setImageRetry] = useState(0);
   const plane = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const [viewportSize, setViewportSize] = useState<{ w: number; h: number } | null>(null);
@@ -199,10 +200,16 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
     return drawStart.current;
   };
   const ready = imageState.src === value.imageUrl && imageState.status === "ready";
+  const markImageReady = (img: HTMLImageElement) => {
+    const { naturalWidth: w, naturalHeight: h } = img;
+    if (w && h) setAspect(w / h);
+    setImageState(state => (state.src === img.getAttribute("src") && state.status === "ready" ? state : { src: img.getAttribute("src") ?? "", status: "ready" }));
+  };
   const failed = imageState.src === value.imageUrl && imageState.status === "error";
   const showSymbols = ready && value.mode === "custom";
   // At 100% the whole image fits the frame (width and height); zooming in past that scrolls.
-  const fitWidth = viewportSize && aspect ? Math.floor(Math.min(viewportSize.w, viewportSize.h * aspect)) - 1 : null;
+  // A viewport not laid out yet (0 × 0 while the page opens) must not size the image to nothing.
+  const fitWidth = viewportSize && aspect && viewportSize.w > 1 && viewportSize.h > 1 ? Math.floor(Math.min(viewportSize.w, viewportSize.h * aspect)) - 1 : null;
   /** Learner view (nothing editable): blurred backdrop, "Lấp đầy" and drag-to-pan. */
   const viewer = !onAdd && !onSelect;
   // "Lấp đầy" fills the frame's width; the rest of the image stays reachable by dragging, never cropped away.
@@ -478,11 +485,15 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
           }}>
           {/* A native image preserves its intrinsic ratio and supports arbitrary admin URLs. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img referrerPolicy="no-referrer" src={value.imageUrl} alt={title} draggable={false} onLoad={e => {
-            const { naturalWidth: w, naturalHeight: h } = e.currentTarget;
-            if (w && h) setAspect(w / h);
-            setImageState({ src: value.imageUrl, status: "ready" });
-          }} onError={() => setImageState({ src: value.imageUrl, status: "error" })} />
+          <img key={`${value.imageUrl}#${imageRetry}`} referrerPolicy="no-referrer" src={value.imageUrl} alt={title} draggable={false}
+            // An image already in the browser cache can finish before the load listener sees it: check on mount too.
+            ref={img => { if (img?.complete && img.naturalWidth && !ready) markImageReady(img); }}
+            onLoad={e => markImageReady(e.currentTarget)}
+            onError={() => {
+              // One quiet retry: a hiccup of the image host should not need a page reload.
+              if (imageRetry < 1) { setTimeout(() => setImageRetry(r => r + 1), 1200); return; }
+              setImageState({ src: value.imageUrl, status: "error" });
+            }} />
           {showSymbols && aspect && <svg className={styles.lines} viewBox={`0 0 100 ${100 / aspect}`}>
             {value.symbols.map(symbol => {
               if (!isLineSymbol(symbol.type)) return null;
