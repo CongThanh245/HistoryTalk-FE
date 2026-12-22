@@ -6,6 +6,7 @@ import { toast } from "sonner";
 
 import { ConfirmDialog } from "@/components/commons/confirm-dialog";
 import { StaffFormTextarea } from "@/components/staff/staff-form";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Field, formatDate } from "@/components/saas/saas-ui";
 import { apiErrorMessage } from "@/features/saas/hooks-api";
@@ -157,7 +158,13 @@ export function MessageReportList({ viewer, emptyHint }: { viewer: ReportViewer;
       ) : (
         <ul className="divide-y divide-[var(--border-default)] border-y border-border-card">
           {rows.map((r) => (
-            <li key={r.id} className="flex flex-col gap-3 py-3 sm:flex-row sm:items-start">
+            <li key={r.id} className="flex gap-3 py-4">
+              <Avatar size="lg" className="mt-0.5 border border-[var(--border-default)]">
+                {r.characterImage && <AvatarImage src={r.characterImage} alt="" className="object-cover object-top" />}
+                <AvatarFallback className="bg-[var(--accent-gold-active-bg)] text-sm font-semibold text-gold-on-light">
+                  {(r.characterName ?? "?").trim().split(/\s+/).pop()?.charAt(0).toUpperCase()}
+                </AvatarFallback>
+              </Avatar>
               <div className="min-w-0 flex-1 space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-semibold text-content-heading">{r.characterName ?? "Báo lỗi chung"}</span>
@@ -173,6 +180,9 @@ export function MessageReportList({ viewer, emptyHint }: { viewer: ReportViewer;
                     {viewer === "SYSTEM_ADMIN" && r.schoolName && ` · ${r.schoolName}`}
                   </p>
                 )}
+                <p className="text-xs text-content-muted">
+                  {sessionLine(r)}
+                </p>
                 {r.userQuestion && (
                   <p className="text-sm text-content-text">
                     <span className="text-content-muted">Câu hỏi: </span>
@@ -187,9 +197,8 @@ export function MessageReportList({ viewer, emptyHint }: { viewer: ReportViewer;
                   </p>
                 )}
                 <HandlingTrail r={r} />
-              </div>
               {pendingStatus && r.status === pendingStatus && (
-                <div className="flex shrink-0 flex-wrap gap-2">
+                <div className="flex flex-wrap justify-end gap-2 pt-1.5 [&>button]:min-h-9 [&>button]:px-3.5 [&>button]:text-[13px]">
                   <button type="button" className="btn-line disabled:opacity-60" disabled={review.isPending} onClick={() => ask(r, "REJECT")}>
                     <X className="h-4 w-4" aria-hidden="true" /> Không phải lỗi
                   </button>
@@ -203,6 +212,7 @@ export function MessageReportList({ viewer, emptyHint }: { viewer: ReportViewer;
                   </button>
                 </div>
               )}
+              </div>
             </li>
           ))}
         </ul>
@@ -253,6 +263,13 @@ function ReportedAnswer({ text }: { text: string }) {
       )}
     </div>
   );
+}
+
+/** Where the report came from: the chat it was sent in (by title when known), or a note that the chat is gone. */
+function sessionLine(r: MessageReport) {
+  if (!r.sessionId) return "Phiên chat đã bị xoá";
+  const chat = r.sessionTitle?.trim() ? `“${r.sessionTitle.trim()}”` : `#${r.sessionId.slice(0, 8)}`;
+  return r.messageId ? `Một câu trả lời trong phiên chat ${chat}` : `Báo lỗi chung về phiên chat ${chat}`;
 }
 
 function HandlingTrail({ r }: { r: MessageReport }) {
