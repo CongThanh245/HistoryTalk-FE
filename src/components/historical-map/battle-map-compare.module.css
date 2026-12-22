@@ -28,7 +28,6 @@
 .rows b { font-weight: 700; font-variant-numeric: tabular-nums; }
 /* "Gần đúng" row: hover (or tap / focus on touch) lists what was off for each near miss. */
 .rows li.hasDetails { position: relative; cursor: help; }
-.rows li.hasDetails > span { text-decoration: underline dotted; text-underline-offset: 3px; }
 .details { display: none; position: absolute; z-index: 10; top: calc(100% + 4px); left: 0; right: 0; padding: 10px 12px; border-radius: var(--radius-sm); background: var(--text-primary); color: var(--text-inverse); box-shadow: var(--shadow-soft); font-size: 12.5px; line-height: 1.45; }
 .rows li.hasDetails:is(:hover, :focus-visible, :focus-within) .details { display: block; }
 .details p { opacity: .75; }

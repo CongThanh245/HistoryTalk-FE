@@ -153,8 +153,14 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     // A sketch may also have added sides of its own. Its symbols keep only a step of the battle: drafts from before the
     // steps were given carry the learner's own phases, which now count as the starting positions.
     const steps = new Set((blank.phases ?? []).map(p => p.id));
+    // Sides of the original map, plus a side an older draft added itself only while it still has symbols (sides can no
+    // longer be added: an unused one, such as a second "quân địch", would stay as a chip forever).
+    const sketchFactions = (map: BattleMap) => [
+      ...blank.factions,
+      ...map.factions.filter(f => !blank.factions.some(b => b.id === f.id) && map.symbols.some(x => x.factionId === f.id)),
+    ];
     const own = (symbols: BattleSymbol[]) => symbols.map(s => s.phaseId && !steps.has(s.phaseId) ? { ...s, phaseId: undefined } : s);
-    return { start: stored ? { ...blank, symbols: practicePieces ? restorePieces(practicePieces, stored.map.symbols) : own(stored.map.symbols), ...(sketch && { factions: stored.map.factions }) } : blank, blankSheet: JSON.stringify(blank) };
+    return { start: stored ? { ...blank, symbols: practicePieces ? restorePieces(practicePieces, stored.map.symbols) : own(stored.map.symbols), ...(sketch && { factions: sketchFactions(stored.map) }) } : blank, blankSheet: JSON.stringify(blank) };
   });
   /** The map plus its undo history. */
   const [doc, setDoc] = useState(() => ({ value: start, past: [] as BattleMap[], future: [] as BattleMap[], at: 0 }));
@@ -472,7 +478,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       target: '[data-tour="practice-factions"]',
       title: "Chọn phe bạn muốn vẽ",
       body: sketch
-        ? <>Mỗi phe một màu. Vẽ nhầm phe thì ký hiệu đó không có điểm. Cần thêm phe khác thì bấm <b>+ Phe</b>.</>
+        ? <>Mỗi phe một màu. Vẽ nhầm phe thì ký hiệu đó không có điểm.</>
         : <>Mỗi phe một màu. Đổi phe trước khi vẽ cánh quân của phe đó, vì vẽ nhầm phe sẽ chỉ được nửa số điểm.</>,
     },
     {
@@ -639,9 +645,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
         setSaving(false);
       }
     }
-    if (value.factions.some(f => !f.name.trim())) { setTab("factions"); setError("Điền tên cho tất cả các phe trước khi lưu."); return false; }
+    if (!learner && value.factions.some(f => !f.name.trim())) { setTab("factions"); setError("Điền tên cho tất cả các phe trước khi lưu."); return false; }
     const twin = value.factions.find((f, i) => value.factions.findIndex(g => sameFactionName(g.name, f.name)) !== i);
-    if (twin) { setTab("factions"); setError(`Có hai phe cùng tên “${twin.name.trim()}”. Đổi tên hoặc xóa bớt một phe trước khi lưu.`); return false; }
+    if (!learner && twin) { setTab("factions"); setError(`Có hai phe cùng tên “${twin.name.trim()}”. Đổi tên hoặc xóa bớt một phe trước khi lưu.`); return false; }
     setSaving(true);
     setError("");
     try {
@@ -792,7 +798,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           onArm={id => { setArmedId(id); setSelection([]); }} onSelect={id => { setArmedId(null); setSelectedId(id); }}
           onTakeBack={id => removeSymbols([id])} /> : <>
         <div className={styles.tabs} role="tablist" aria-label="Nhóm thiết lập">
-          {TABS.filter(t => !learner || t.id === "symbols" || (sketch && t.id === "factions")).map(t => <button key={t.id} type="button" role="tab" id={`map-tab-${t.id}`} data-tour={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="map-tab-panel"
+          {TABS.filter(t => !learner || t.id === "symbols").map(t => <button key={t.id} type="button" role="tab" id={`map-tab-${t.id}`} data-tour={`tab-${t.id}`} aria-selected={tab === t.id} aria-controls="map-tab-panel"
             className={cn(styles.tab, tab === t.id && styles.tabActive)} onClick={() => setTab(t.id)}>
             <t.icon size={16} />{t.label}
           </button>)}
@@ -913,7 +919,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                       setFactionId(f.id);
                       if (learner && selection.length) setValue(v => ({ ...v, symbols: v.symbols.map(s => selection.includes(s.id) ? { ...s, factionId: f.id } : s) }));
                     }}><i />{f.name || "Chưa đặt tên"}</button>)}
-                  {!practice && <button type="button" className={styles.chip} onClick={() => setTab("factions")}><Plus size={14} />Phe</button>}
+                  {/* A learner draws for the original map's sides only: a side of their own never matched one (sides are scored by id). */}
+                  {!learner && <button type="button" className={styles.chip} onClick={() => setTab("factions")}><Plus size={14} />Phe</button>}
                 </div>
               </div>
               {/* .hint is a flex row (icon + text): the text needs one wrapper or every word and <kbd> becomes its own column. */}
