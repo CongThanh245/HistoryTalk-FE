@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Eye, PenLine, RotateCcw, X } from "lucide-react";
+import { CircleHelp, Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
 import { missingHints, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
@@ -49,6 +49,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, drawn = fa
   // The comparison is shown by default; the original map shows while the button is held, or stays after a tap.
   const [pinned, setPinned] = useState(false);
   const [holding, setHolding] = useState(false);
+  const [rulesOpen, setRulesOpen] = useState(false);
   const pressStart = useRef(0);
   /**
    * A graded assignment's preview comparison ("So sánh thử") must not reveal the answer, or one try would be enough
@@ -133,7 +134,25 @@ export function BattleMapCompareView({ title, answer, attempt, score, drawn = fa
     <div className={styles.layout}>
       <aside className={styles.summary}>
         <p className={styles.percent}>{formatPercent(score.percent)}%</p>
-        <p className={styles.rankTitle}>{rank.title}</p>
+        {/* The rank, with the scoring rules folded behind "?" beside it (same rule as scorePlacement). */}
+        <div className={styles.rankRow}>
+          <p className={styles.rankTitle}>{rank.title}</p>
+          {!assignmentMeta && <button type="button" className={styles.helpBtn} aria-label="Cách tính điểm" title="Cách tính điểm"
+            aria-expanded={rulesOpen} aria-controls="battle-score-rules" onClick={() => setRulesOpen(o => !o)}><CircleHelp size={15} /></button>}
+          {!assignmentMeta && rulesOpen && <div className={styles.rulesPop}>
+            <strong>Cách tính điểm</strong>
+            <ul id="battle-score-rules" className={styles.rules} role="note">
+              <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
+              <li>
+                <b>Đúng</b> là {placing ? "" : "đúng loại, đúng phe, "}đặt gần đúng chỗ, lệch không quá cỡ một ký hiệu. Mũi tên phải đúng hướng.
+              </li>
+              {placing
+                ? <li>Ký hiệu giống nhau đổi chỗ cho nhau vẫn được tính.</li>
+                : answer.phases?.length ? <li>Đúng chỗ nhưng sai giai đoạn: được nửa điểm.</li> : null}
+              <li>Còn lại không có điểm{placing ? "" : ", vẽ thừa cũng không bị trừ"}.</li>
+            </ul>
+          </div>}
+        </div>
 
         {assignmentMeta && (
           <div className={styles.block}>
