@@ -598,20 +598,24 @@ export default function AdminDashboardPage() {
             color="var(--accent-gold)"
             loading={revenueLoading}
             sub={
-              <span className="flex flex-col gap-0.5">
-                <span>Hôm nay: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueToday ?? 0)}</strong> · Tháng này: <strong className="text-[var(--content-heading)]">{formatVND(revenue?.summary.revenueThisMonth ?? 0)}</strong></span>
-                {!isSchoolFiltered && revenue?.summary.b2cRevenue != null && (
-                  <span>
-                    B2C: <strong>{formatVND(revenue.summary.b2cRevenue)}</strong> · Nạp B2B: <strong>{formatVND(revenue.summary.b2bTopupRevenue ?? 0)}</strong>
-                    {!!revenue.summary.b2bApprovedContractValue && <> · Hợp đồng B2B: <strong>{formatVND(revenue.summary.b2bApprovedContractValue)}</strong></>}
-                  </span>
-                )}
-                {revenue?.summary.estimatedAiCostVnd != null && (
-                  <span>
-                    Chi phí AI ước tính: <strong className="text-[var(--content-heading)]">{formatVND(revenue.summary.estimatedAiCostVnd)}</strong>
-                  </span>
-                )}
-              </span>
+              // One "label … amount" row per figure, amounts right-aligned, so long numbers never wrap mid-sentence.
+              <dl className="grid grid-cols-[1fr_auto] gap-x-3 gap-y-0.5 [&_dd]:text-right [&_dd]:font-semibold [&_dd]:tabular-nums [&_dd]:text-[var(--content-heading)]">
+                {([
+                  ["Hôm nay", revenue?.summary.revenueToday ?? 0],
+                  ["Tháng này", revenue?.summary.revenueThisMonth ?? 0],
+                  ...(!isSchoolFiltered && revenue?.summary.b2cRevenue != null ? [
+                    ["B2C", revenue.summary.b2cRevenue],
+                    ["Nạp B2B", revenue.summary.b2bTopupRevenue ?? 0],
+                    ...(revenue.summary.b2bApprovedContractValue ? [["Hợp đồng B2B", revenue.summary.b2bApprovedContractValue]] : []),
+                  ] : []),
+                  ...(revenue?.summary.estimatedAiCostVnd != null ? [["Chi phí AI ước tính", revenue.summary.estimatedAiCostVnd]] : []),
+                ] as [string, number][]).map(([label, amount]) => (
+                  <React.Fragment key={label}>
+                    <dt>{label}</dt>
+                    <dd>{formatVND(amount)}</dd>
+                  </React.Fragment>
+                ))}
+              </dl>
             }
           />
           <KpiCard
