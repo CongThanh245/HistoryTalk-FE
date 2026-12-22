@@ -257,7 +257,9 @@ export function BulkPromoteDialog({
                           {c.className} <span className="font-normal text-content-muted">· Khối {c.gradeLevel ?? "—"}</span>
                         </p>
                         <p className="truncate text-xs text-content-muted">
-                          {cand ? `${formatNumber(cand.eligibleCount)}/${formatNumber(cand.totalStudents)} học sinh sẽ chuyển` : `${formatNumber(c.studentCount ?? 0)} học sinh`}
+                          {cand && state.kind === "idle"
+                            ? `${formatNumber(cand.eligibleCount)}/${formatNumber(cand.totalStudents)} học sinh sẽ chuyển`
+                            : `${formatNumber(c.studentCount ?? 0)} học sinh`}
                           {keepTeacher && c.teacher ? ` · GV ${c.teacher.fullName}` : ""}
                         </p>
                         {alreadyPromoted(cand) && state.kind === "idle" && (

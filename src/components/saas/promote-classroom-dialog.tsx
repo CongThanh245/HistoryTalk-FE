@@ -77,7 +77,8 @@ function buildInitialForm(source: ApiClassroom | null): FormState {
     className: suggestPromotedClassName(source.className, source.gradeLevel, nextGrade),
     gradeLevel: String(nextGrade),
     academicYear: String(source.academicYear + 1),
-    teacherId: NO_TEACHER,
+    // Same as the bulk promote: the teacher of last year stays unless changed (reset below if no longer active).
+    teacherId: source.teacher?.uid ?? NO_TEACHER,
     description: source.description ?? "",
     dailyTokenQuota: source.dailyTokenQuota ? String(source.dailyTokenQuota) : "",
   };
@@ -282,6 +283,11 @@ export function PromoteClassroomDialog({
       .map((t) => ({ value: t.uid, label: `${t.fullName} · ${t.email}` }));
     return [{ value: NO_TEACHER, label: "Chưa phân công" }, ...list];
   }, [teachers.data]);
+
+  // The prefilled teacher left the school or was locked: fall back to "not assigned" instead of sending them.
+  if (teachers.data && form.teacherId !== NO_TEACHER && !teacherOptions.some((o) => o.value === form.teacherId)) {
+    setForm((f) => ({ ...f, teacherId: NO_TEACHER }));
+  }
 
   const previousTeacherAvailable =
     activeSource?.teacher && teacherOptions.some((o) => o.value === activeSource.teacher?.uid)
