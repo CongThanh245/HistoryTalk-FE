@@ -14,7 +14,7 @@ import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { AI_STAGE_LABELS, aiAuthoringService, waitForJob, type AiJob } from "@/services/ai-authoring.service";
 import type { BattleMap } from "./battle-map.types";
-import { compileBattlePlan, planIssues, type AnchorPositions, type BattlePlan } from "./battle-plan";
+import { compileBattlePlan, type AnchorPositions, type BattlePlan } from "./battle-plan";
 import { clearPendingAiMap, readPendingAiMaps, savePendingAiMap } from "@/features/ai/pending-map-job";
 
 type Step = "options" | "running" | "anchors";
@@ -189,7 +189,6 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
 
   const placed = plan ? plan.anchors.filter(a => positions[a.id]).length : 0;
   const symbolCount = plan?.phases.reduce((n, p) => n + p.symbols.length, 0) ?? 0;
-  const issues = plan ? planIssues(plan) : [];
 
   return (
     <Dialog open={open} onOpenChange={close}>
@@ -280,12 +279,6 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
                   {locating ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <Sparkles className="h-4 w-4" aria-hidden="true" />}
                   {locating ? "AI đang tìm trên ảnh…" : "AI đoán vị trí"}
                 </button>
-              )}
-              {issues.length > 0 && (
-                <details className="text-xs text-content-muted">
-                  <summary className="cursor-pointer">{issues.length} ký hiệu AI viết chưa đúng sẽ không được vẽ</summary>
-                  <ul className="mt-1 list-disc space-y-1 pl-4">{issues.map((w, i) => <li key={i}>{w}</li>)}</ul>
-                </details>
               )}
             </div>
 

@@ -151,33 +151,3 @@ export function compileBattlePlan(plan: BattlePlan, positions: AnchorPositions, 
     skipped,
   };
 }
-
-/**
- * The AI's own mistakes that leave a symbol out of the map whatever the author does, in words the author can act on:
- * which phase, which symbol, why. The server's warnings are written for the AI's repair step (landmark ids,
- * "from/to") and also report landmarks it dropped, which the author never saw, so they are not shown as they are.
- */
-export function planIssues(plan: BattlePlan): string[] {
-  const anchorName = new Map(plan.anchors.map(a => [a.id, a.name]));
-  const factionName = new Map(plan.factions.map(f => [f.id, f.name]));
-  const issues: string[] = [];
-
-  plan.phases.forEach((p, i) => {
-    const phase = `Giai đoạn ${i + 1}${p.title ? ` «${p.title}»` : ""}`;
-    for (const s of p.symbols) {
-      const known = Object.hasOwn(SYMBOL_LABELS, s.type) && s.type !== "step";
-      const what = known ? SYMBOL_LABELS[s.type as BattleSymbolType] : "Một ký hiệu";
-      const who = factionName.get(s.faction);
-      const name = `${MOVEMENT.has(s.type) ? "mũi tên " : ""}${what}${who ? ` của ${who}` : ""}`;
-      let why: string | null = null;
-      if (!known) why = "AI dùng loại ký hiệu không có trong lược đồ";
-      else if (!who) why = "AI không ghi rõ của phe nào";
-      else if (MOVEMENT.has(s.type)) {
-        if (!s.from || !s.to || !anchorName.has(s.from) || !anchorName.has(s.to)) why = "AI không ghi rõ đi từ đâu đến đâu";
-        else if (s.from === s.to) why = `AI cho đi và đến cùng một chỗ (${anchorName.get(s.from)})`;
-      } else if (!s.at || !anchorName.has(s.at)) why = "AI không ghi rõ đặt ở đâu";
-      if (why) issues.push(`${phase}: ${name.charAt(0).toUpperCase()}${name.slice(1)} sẽ không được vẽ vì ${why}. Bạn có thể tự vẽ thêm sau khi đưa vào bản đồ.`);
-    }
-  });
-  return issues;
-}
