@@ -540,9 +540,21 @@ export function LeafletMap({
   // One camera effect prevents overview and selection animations competing. No map.stop() before a flight:
   // flyTo already cancels the one in progress, and stop() snaps the zoom with an extra animation of its own,
   // so a quick select-then-close left the map half-zoomed (stale tiles, names and outline).
+  // Saving (or cancelling) a place leaves the camera where the author was looking: re-running the selection camera
+  // then flew from the searched spot (zoom 12-13) to zoom 9, the whole battle or the staff camera, so the map jumped.
+  // The hold lasts until another battle or place is picked, so the pins refetched after the save do not move it either.
+  const wasAddingRef = useRef(isAdding);
+  const cameraHoldRef = useRef<{ selected: typeof selectedPinId; dismissed: typeof panelDismissed } | null>(null);
   useEffect(() => {
+    if (wasAddingRef.current && !isAdding) cameraHoldRef.current = { selected: selectedPinId, dismissed: panelDismissed };
+    wasAddingRef.current = isAdding;
     const map = mapRef.current;
     if (!mapReady || !map || isAdding) return;
+    const hold = cameraHoldRef.current;
+    if (hold) {
+      if (hold.selected === selectedPinId && hold.dismissed === panelDismissed) return;
+      cameraHoldRef.current = null;
+    }
     const frame = requestAnimationFrame(() => {
       map.invalidateSize({ pan: false });
       const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
