@@ -5,7 +5,7 @@ import { Handle, Position, type NodeProps, type NodeTypes } from "@xyflow/react"
 import { AlertTriangle, Check, CircleAlert, Unlock, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { outputHandles, type OutputHandle } from "@/features/story/graph-utils";
-import { findBackground, findCharacter } from "@/features/story/story-assets";
+import { findBackground, findCharacter, isUploadedBackground } from "@/features/story/story-assets";
 import { KIND_META, NARRATOR_LABEL } from "@/features/story/story-meta";
 import type { StoryFlowNode, StoryNodeData } from "@/features/story/types";
 import { useEditorContext } from "./editor-context";
@@ -153,7 +153,11 @@ const LineNode = memo(function LineNode({ id, data, selected }: Props) {
       <Text value={data.text} empty="Chưa có lời thoại" />
       {bg && (
         <div className="mt-2 flex items-center gap-1.5 text-[12px] text-[var(--text-tertiary)]">
-          <span className="h-3 w-5 rounded-[2px] border border-[var(--border-default)]" style={{ background: bg.css }} />
+          {/* A picture is shown as a thumbnail: a colour chip that small made every picture look like a plain fill */}
+          <span
+            className={isUploadedBackground(data.background) ? "h-8 w-14 shrink-0 rounded-[3px] border border-[var(--border-default)]" : "h-3 w-5 rounded-[2px] border border-[var(--border-default)]"}
+            style={{ background: bg.css }}
+          />
           Cảnh: {bg.name}
         </div>
       )}

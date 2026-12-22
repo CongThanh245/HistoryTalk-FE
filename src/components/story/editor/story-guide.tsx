@@ -35,6 +35,12 @@ export function useStoryGuideFirstRun(ready: boolean) {
 /* ───────────────────────── The worked example (real editor cards + real player) ───────────────────────── */
 
 const GUIDE_SPEAKER = "guide-ngo-quyen";
+/** Pictures of the battle itself, shipped with the site so the guide never depends on uploaded documents. */
+const GUIDE_IMAGES = {
+  battle: "/story/bach-dang-dong-ho.jpg",
+  stakes: "/story/bach-dang-coc-ngam.jpg",
+  map: "/story/bach-dang-luoc-do.jpg",
+};
 
 /** A short Bạch Đằng story with every kind of step, shown with the editor's own cards and the learner's player. */
 function buildDemo() {
@@ -44,15 +50,15 @@ function buildDemo() {
     startId: "intro",
     warnings: [],
     steps: [
-      { id: "intro", type: "line", speaker: "narrator", expression: "neutral", background: "river-dawn", sources: [], next: "plan",
-        text: "Năm 938, đoàn thuyền chiến Nam Hán tiến vào cửa sông Bạch Đằng." },
-      { id: "plan", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: null, sources: [], next: "ask",
+      { id: "intro", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: GUIDE_IMAGES.battle, sources: [], next: "plan",
+        text: "Ta là Ngô Quyền. Năm 938, đoàn thuyền chiến Nam Hán tiến vào cửa sông Bạch Đằng." },
+      { id: "plan", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: GUIDE_IMAGES.stakes, sources: [], next: "ask",
         text: "Ta đã cho cắm cọc gỗ đầu bịt sắt dưới lòng sông, chờ nước triều." },
       { id: "ask", type: "choice", speaker: GUIDE_SPEAKER, prompt: "Ngươi muốn nghe điều gì?",
         options: [{ label: "Vì sao phải đợi triều?", next: "tide" }, { label: "Quân giặc ra sao?", next: "enemy" }] },
-      { id: "tide", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: null, sources: [], next: "quiz",
+      { id: "tide", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: GUIDE_IMAGES.map, sources: [], next: "quiz",
         text: "Triều rút, thuyền giặc mắc cọc, quân ta từ hai bờ đánh ra." },
-      { id: "enemy", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: "battle", sources: [], next: "quiz",
+      { id: "enemy", type: "line", speaker: GUIDE_SPEAKER, expression: "neutral", background: GUIDE_IMAGES.battle, sources: [], next: "quiz",
         text: "Hoằng Tháo cầm quân, thuyền to nhưng không biết có bãi cọc." },
       { id: "quiz", type: "quiz", speaker: GUIDE_SPEAKER, question: "Quân ta cắm cọc ở đâu?", answers: ["Dưới lòng sông", "Trên núi"],
         correctIndex: 0, explanation: "Cọc cắm dưới lòng sông, chỉ lộ ra khi nước triều rút.", sources: [], next: "end", wrongNext: "again" },

@@ -89,8 +89,11 @@ export function findCharacter(id: string | null | undefined) {
   return memory.get(id) ?? readStored().find((c) => c.id === id) ?? null;
 }
 
-/** A background is a preset id, or the URL of an image the author uploaded. */
-export const isUploadedBackground = (id: string | null | undefined): boolean => !!id && /^(https?:)?\/\//.test(id);
+/**
+ * A background is a preset id, or the URL of an image: one the author uploaded, or one served by the site itself
+ * ("/story/…" pictures of the guide, "/historical-images/…" pictures of the documents).
+ */
+export const isUploadedBackground = (id: string | null | undefined): boolean => !!id && /^((https?:)?\/\/|\/(?!\/))/.test(id);
 
 export function findBackground(id: string | null | undefined): StoryBackground {
   if (id && isUploadedBackground(id)) return { id, name: "Ảnh tải lên", css: `#111 url("${id.replace(/"/g, "%22")}") center/cover no-repeat` };
