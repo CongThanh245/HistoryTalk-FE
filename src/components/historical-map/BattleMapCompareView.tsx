@@ -104,10 +104,14 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     { id: "cmp-extra", label: "Thừa / sai", value: score.extraIds.length, hint: "Bạn vẽ nhưng lược đồ gốc không có ở đó." },
   ];
 
-  const canvas = showAnswer
-    ? <BattleMapCanvas key="answer" value={answer} title={`Lược đồ gốc ${title}`} legendDefaultOpen={false} />
-    : <BattleMapCanvas key="overlay" value={compareMap} title={`So sánh lược đồ ${title}`} legendTitle="Chú giải so sánh" legendDefaultOpen={false}
-      symbolView={s => ({ dim: s.factionId === "cmp-answer" })} />;
+  // One canvas whose symbols change, never two swapped by key: a fresh canvas started back at 100% zoom with its
+  // image loading again, so peeking while zoomed in jumped and the symbols flashed. Both maps share the image.
+  const canvas = <BattleMapCanvas
+    value={showAnswer ? answer : compareMap}
+    title={showAnswer ? `Lược đồ gốc ${title}` : `So sánh lược đồ ${title}`}
+    legendTitle={showAnswer ? undefined : "Chú giải so sánh"}
+    legendDefaultOpen={false}
+    symbolView={showAnswer ? undefined : s => ({ dim: s.factionId === "cmp-answer" })} />;
 
   return <section className={styles.compare} role="dialog" aria-modal="true" aria-labelledby="battle-compare-title">
     <header className={styles.header}>

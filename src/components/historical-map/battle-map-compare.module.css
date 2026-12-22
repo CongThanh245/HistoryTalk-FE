@@ -38,7 +38,8 @@
 .note { margin-top: 10px; font-size: 12.5px; line-height: 1.5; color: var(--text-secondary); }
 
 .canvasWrap { position: relative; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
-.viewSwitch { position: absolute; top: 12px; left: 50%; z-index: 5; transform: translateX(-50%); display: inline-flex; padding: 3px; border: 1px solid var(--border-strong); border-radius: 999px; background: color-mix(in srgb, var(--bg-surface) 92%, transparent); box-shadow: 0 6px 20px rgb(0 0 0 / .18); backdrop-filter: blur(6px); }
+/* Its own strip above the map, not floated on it: floating, it covered arrows and symbols near the top. */
+.viewSwitch { align-self: center; display: inline-flex; margin: 8px 0; padding: 3px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--bg-surface); }
 .viewSwitch button { display: inline-flex; align-items: center; gap: 7px; min-height: 34px; padding: 0 16px; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--text-primary); white-space: nowrap; transition: background-color 150ms ease, color 150ms ease; }
 .viewSwitch button:hover { background: color-mix(in srgb, var(--text-primary) 8%, transparent); }
 .viewSwitch button[aria-pressed="true"] { background: var(--text-primary); color: var(--text-inverse); }
@@ -58,7 +59,6 @@
   .layout { display: block; overflow-y: auto; }
   .summary { overflow: visible; border-right: 0; border-bottom: 1px solid var(--border-default); padding: 14px 16px; }
   .canvasWrap { height: 72vh; min-height: 380px; }
-  .viewSwitch { position: static; align-self: center; margin: 8px 0; transform: none; box-shadow: none; }
   .viewSwitch button { padding: 0 12px; font-size: 11.5px; }
 }
 
