@@ -33,8 +33,8 @@ const PHASE_COUNTS = [3, 4, 5, 6, 7, 8];
  * landmark on the map (the AI can suggest where), and the symbols are drawn from those positions. The result is
  * added to the map as one undoable step.
  *
- * Planning takes a while: closing the dialog ("Chạy ngầm") keeps it running so the author can go on editing, and
- * `onStatusChange` lets the editor show its progress and reopen the dialog once the plan is ready. The job is
+ * Planning takes a while: the dialog closes as soon as it starts and the plan keeps running, so the author can go on
+ * editing, and `onStatusChange` lets the editor show its progress and reopen the dialog once the plan is ready. The job is
  * also kept in this browser (pending-map-job): leaving the editor does not cancel it, reopening the battle picks
  * it up again, and the app-wide AiJobWatcher says when it is done on any other page. Only "Huỷ" cancels it.
  */
@@ -142,6 +142,8 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
         existingFactions: map.factions.map(f => ({ id: f.id, name: f.name, color: f.color })),
       });
       savePendingAiMap({ contextId, jobId, title, returnPath: `${window.location.pathname}${window.location.search}`, startedAt: Date.now() });
+      // Runs in the background straight away (like the story AI): the toolbar chip shows its progress and reopens it.
+      close(false);
       await follow(jobId);
     } catch (e) {
       failedFrom(e);
@@ -239,7 +241,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
               <div className="h-full bg-[var(--text-primary)] transition-all" style={{ width: `${runningProgress}%` }} />
             </div>
             <p className="text-xs text-content-muted">
-              Thường mất khoảng 30 giây. Bấm <b>Chạy ngầm</b> để làm việc khác, kể cả rời trang này: khi AI xong sẽ có thông báo để quay lại.
+              Thường mất khoảng 30 giây. AI chạy trong nền, bạn cứ làm việc khác, kể cả rời trang này: khi AI xong sẽ có thông báo để quay lại.
             </p>
           </div>
         )}
@@ -323,7 +325,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
           {step === "running" && (
             <>
               <button type="button" className="btn-line" onClick={() => { cancelRunning(); setStep("options"); }}>Huỷ</button>
-              <button type="button" className="btn-ink" onClick={() => close(false)}>Chạy ngầm</button>
+              <button type="button" className="btn-ink" onClick={() => close(false)}>Đóng</button>
             </>
           )}
           {step === "anchors" && (
