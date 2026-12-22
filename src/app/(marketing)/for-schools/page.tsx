@@ -182,7 +182,6 @@ export default function ForSchoolsPage() {
   const [selectedPackage, setSelectedPackage] = useState<B2bPackage>("ENTERPRISE_CUSTOM");
   const [students, setStudents] = useState(850);
   const [teachers, setTeachers] = useState(22);
-  const [promoCode, setPromoCode] = useState("");
   // null until the visitor changes something, so the catalog defaults apply once they arrive.
   const [customSettings, setCustomSettings] = useState<PlanSettings | null>(null);
   const [quoteOpen, setQuoteOpen] = useState(false);
@@ -196,7 +195,6 @@ export default function ForSchoolsPage() {
       selectedPackage,
       numberOfStudents: students,
       numberOfTeachers: teachers,
-      promoCode: promoCode.trim() || undefined,
       academicWeeks: settings.academicWeeks,
       studentDailyTokenLimit: settings.studentDailyTokenLimit,
       studentDaysPerWeek: settings.studentDaysPerWeek,
@@ -205,7 +203,7 @@ export default function ForSchoolsPage() {
       // The backend needs both dates or neither.
       ...(datesValid ? { subscriptionStartDate: settings.startDate, subscriptionEndDate: settings.endDate } : {}),
     }),
-    [selectedPackage, students, teachers, promoCode, settings, datesValid],
+    [selectedPackage, students, teachers, settings, datesValid],
   );
   const debouncedInput = useDebounced(quoteInput, CALC_DEBOUNCE_MS);
   const calcQuery = useQuery({
@@ -495,21 +493,6 @@ export default function ForSchoolsPage() {
                 </div>
               </details>
 
-              <label className="grid gap-1.5">
-                <span className="text-[12px] font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">Mã ưu đãi</span>
-                <input
-                  value={promoCode}
-                  onChange={(e) => setPromoCode(e.target.value.toUpperCase())}
-                  maxLength={40}
-                  placeholder="Nếu có"
-                  className="h-11 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-surface)] px-3 text-sm uppercase tracking-[0.06em] text-[var(--text-primary)] placeholder:normal-case placeholder:tracking-normal placeholder:text-[var(--text-muted)] focus:border-[var(--accent-gold)] focus:outline-none"
-                />
-                {promoCode.trim() && calc && !isCalculating && (
-                  <span className={cn("text-xs", calc.promoCodeApplied ? "text-(--status-success)" : "text-[var(--text-muted)]")}>
-                    {calc.promoCodeApplied ? `Đã áp dụng mã ${calc.promoCodeApplied}.` : "Mã này không hợp lệ hoặc đã hết hạn."}
-                  </span>
-                )}
-              </label>
 
               {catalog && (
                 <div>
