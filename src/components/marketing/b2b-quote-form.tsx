@@ -25,7 +25,6 @@ type FormValues = {
   contactPhone: string;
   jobTitle: string;
   schoolName: string;
-  schoolCode: string;
   schoolAddress: string;
   message: string;
 };
@@ -37,7 +36,6 @@ const EMPTY: FormValues = {
   contactPhone: "",
   jobTitle: "",
   schoolName: "",
-  schoolCode: "",
   schoolAddress: "",
   message: "",
 };
@@ -121,7 +119,6 @@ export function B2bQuoteForm({
         contactPhone: values.contactPhone.trim(),
         jobTitle: values.jobTitle.trim(),
         schoolName: values.schoolName.trim(),
-        schoolCode: values.schoolCode.trim() || undefined,
         schoolAddress: values.schoolAddress.trim() || undefined,
         message: values.message.trim() || undefined,
       }),
@@ -174,9 +171,6 @@ export function B2bQuoteForm({
         </datalist>
         <Field id="b2b-school-name" label="Tên trường" required error={errors.schoolName}>
           <input className={inputClass} value={values.schoolName} onChange={set("schoolName")} maxLength={255} placeholder="Trường THPT ..." />
-        </Field>
-        <Field id="b2b-school-code" label="Mã trường (không bắt buộc)">
-          <input className={inputClass} value={values.schoolCode} onChange={set("schoolCode")} maxLength={50} placeholder="Để trống để hệ thống tự tạo" />
         </Field>
         <Field id="b2b-school-address" label="Địa chỉ trường (không bắt buộc)">
           <input className={inputClass} value={values.schoolAddress} onChange={set("schoolAddress")} maxLength={500} />
