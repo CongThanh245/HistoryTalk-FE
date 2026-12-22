@@ -453,8 +453,10 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
               // A plain click falls through to onClick (deselect); a real box selects what is inside.
               if (rect.w >= 1 || rect.h >= 1) {
                 suppressClick.current = true;
-                onMarquee?.(value.symbols.filter(s => !symbolView?.(s).hidden
-                  && s.x >= rect.x && s.x <= rect.x + rect.w && s.y >= rect.y && s.y <= rect.y + rect.h).map(s => s.id), start.additive);
+                // Only what is drawn at full strength: faint symbols belong to other phases, and a box that took them
+                // too could delete or move them without the author noticing.
+                onMarquee?.(value.symbols.filter(s => { const v = symbolView?.(s); return !v?.hidden && !v?.dim; })
+                  .filter(s => s.x >= rect.x && s.x <= rect.x + rect.w && s.y >= rect.y && s.y <= rect.y + rect.h).map(s => s.id), start.additive);
               }
               return;
             }
