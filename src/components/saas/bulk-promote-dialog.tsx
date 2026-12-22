@@ -29,6 +29,12 @@ function alreadyPromoted(c: PromotionCandidatesResponse | undefined) {
   return !!c && c.totalStudents > 0 && c.eligibleCount === 0;
 }
 
+/** "Đã lên lớp: học sinh đang học ở 11A2." from the classes the students sit in now. */
+function promotedNote(c: PromotionCandidatesResponse) {
+  const names = [...new Set(c.candidates.map((s) => s.currentActiveClassroomName).filter(Boolean))];
+  return names.length > 0 ? `Đã lên lớp: học sinh đang học ở ${names.slice(0, 3).join(", ")}.` : "Đã lên lớp: học sinh đang học ở lớp khác.";
+}
+
 /**
  * Promotes every archived class of one school year in one go: each row is the old class and the name of the class it
  * becomes (grade + 1, year + 1). Runs the same promote API as the one-class dialog, class after class, and reports the
@@ -133,7 +139,7 @@ export function BulkPromoteDialog({
       try {
         const list = await classroomStudentService.listPromotionCandidates(c.id);
         if (alreadyPromoted(list)) {
-          setStates((s) => ({ ...s, [c.id]: { kind: "skipped", reason: "Học sinh đã ở lớp khác, có vẻ đã lên lớp" } }));
+          setStates((s) => ({ ...s, [c.id]: { kind: "skipped", reason: promotedNote(list) } }));
           continue;
         }
         const res = await schoolService.promoteClassroom(c.id, {
@@ -262,8 +268,8 @@ export function BulkPromoteDialog({
                             : `${formatNumber(c.studentCount ?? 0)} học sinh`}
                           {keepTeacher && c.teacher ? ` · GV ${c.teacher.fullName}` : ""}
                         </p>
-                        {alreadyPromoted(cand) && state.kind === "idle" && (
-                          <p className="text-xs text-[var(--status-warning)]">Học sinh đã ở lớp khác, có vẻ đã lên lớp.</p>
+                        {cand && alreadyPromoted(cand) && state.kind === "idle" && (
+                          <p className="text-xs text-[var(--status-warning)]">{promotedNote(cand)}</p>
                         )}
                         <RowStatus state={state} />
                       </div>
@@ -348,7 +354,7 @@ function RowStatus({ state }: { state: RowState }) {
       </p>
     );
   }
-  if (state.kind === "skipped") return <p className="text-xs text-[var(--status-warning)]">Bỏ qua: {state.reason}</p>;
+  if (state.kind === "skipped") return <p className="text-xs text-[var(--status-warning)]">Bỏ qua. {state.reason}</p>;
   if (state.kind === "error") {
     return (
       <p className="flex items-start gap-1 text-xs text-[var(--accent-danger)]">

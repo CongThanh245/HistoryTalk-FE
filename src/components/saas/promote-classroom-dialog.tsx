@@ -531,7 +531,7 @@ export function PromoteClassroomDialog({
                     >
                       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
                       <span>
-                        Có vẻ lớp này đã được lên lớp: học sinh đều đang học ở lớp <b>{promotedInto.join(", ")}</b>.
+                        Đã lên lớp: học sinh đang học ở <b>{promotedInto.join(", ")}</b>.
                       </span>
                     </div>
                   )}
