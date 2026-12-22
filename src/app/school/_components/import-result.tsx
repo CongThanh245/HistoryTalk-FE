@@ -70,7 +70,7 @@ export function ImportErrorsTable({ errors, session }: { errors: StudentImportEr
         <tbody>
           {errors.map((e, i) => (
             <tr key={`${e.rowNumber}-${e.field}-${i}`} className="border-b border-[var(--border-default)] last:border-b-0">
-              <td className="px-3 py-2 tabular-nums">{originalLine(session, e.rowNumber)}</td>
+              <td className="px-3 py-2 tabular-nums">{originalLine(session, e.rowNumber) - 1}</td>
               <td className="px-3 py-2 font-mono text-xs">{e.studentCode || "—"}</td>
               <td className="px-3 py-2 text-xs">{e.field ? (FIELD_LABELS[e.field] ?? e.field) : "—"}</td>
               <td className="px-3 py-2 text-[var(--accent-danger)]">{translateImportMessage(e.message)}</td>

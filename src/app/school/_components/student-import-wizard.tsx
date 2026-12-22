@@ -643,7 +643,7 @@ function ResultStep({ session, schoolName, onExported }: { session: ImportSessio
       {r.errors.length > 0 && (
         <section className="space-y-2">
           <h3 className="text-sm font-bold text-content-heading">Dòng bị máy chủ từ chối ({r.errors.length})</h3>
-          <p className="text-xs text-content-muted">Số dòng tính theo file bạn đã tải lên. Sửa các dòng này rồi nhập lại riêng.</p>
+          <p className="text-xs text-content-muted">Số dòng tính theo thứ tự học sinh trong file, không tính dòng tiêu đề. Sửa các dòng này rồi nhập lại riêng.</p>
           <ImportErrorsTable errors={r.errors} session={session} />
         </section>
       )}

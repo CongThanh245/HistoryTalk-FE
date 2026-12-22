@@ -261,7 +261,7 @@ export function checkStudentRows(table: ImportTable, mapping: StudentColumnMappi
     if (values.studentCode) {
       const key = values.studentCode.toLowerCase();
       if (!STUDENT_CODE_PATTERN.test(values.studentCode)) errors.studentCode = "2–30 ký tự: chữ không dấu, số, - và _";
-      else if (codeLine.has(key)) errors.studentCode = `Trùng mã với dòng ${codeLine.get(key)}`;
+      else if (codeLine.has(key)) errors.studentCode = `Trùng mã với dòng ${codeLine.get(key)! - 1}`;
       else codeLine.set(key, line);
     }
 
@@ -282,7 +282,7 @@ export function checkStudentRows(table: ImportTable, mapping: StudentColumnMappi
     if (values.email) {
       const key = values.email.toLowerCase();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.email)) errors.email = "Email không hợp lệ";
-      else if (emailLine.has(key)) errors.email = `Trùng email với dòng ${emailLine.get(key)}`;
+      else if (emailLine.has(key)) errors.email = `Trùng email với dòng ${emailLine.get(key)! - 1}`;
       else {
         emailLine.set(key, line);
         values.email = key;

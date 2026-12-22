@@ -246,7 +246,7 @@ export function ImportPreviewTable({
                 return (
                   <tr key={r.line} data-row-editor className="border-b border-[var(--border-default)] bg-[var(--bg-elevated)] align-top last:border-b-0">
                     <td className="px-2 py-2" />
-                    <td className="px-2 py-2 tabular-nums text-content-muted">{r.line}</td>
+                    <td className="px-2 py-2 tabular-nums text-content-muted">{r.line - 1}</td>
                     {fields.map((f) => (
                       <td key={f.key} className="px-1 py-1.5">
                         <StaffFormInput
@@ -301,10 +301,10 @@ export function ImportPreviewTable({
                       checked={!bad && selected.has(r.line)}
                       disabled={bad}
                       onCheckedChange={() => toggle(r.line)}
-                      aria-label={`Chọn ${r.values.fullName || `dòng ${r.line}`}`}
+                      aria-label={`Chọn ${r.values.fullName || `dòng ${r.line - 1}`}`}
                     />
                   </td>
-                  <td className="px-2 py-2 tabular-nums text-content-muted">{r.line}</td>
+                  <td className="px-2 py-2 tabular-nums text-content-muted">{r.line - 1}</td>
                   {fields.map((f) => {
                     const err = r.errors[f.key];
                     const v = f.key === "gender" ? (GENDER_VI[r.values.gender] ?? r.values.gender) : r.values[f.key];
@@ -326,7 +326,7 @@ export function ImportPreviewTable({
                         "inline-flex h-8 w-8 items-center justify-center rounded-sm hover:bg-[var(--bg-surface)] hover:text-content-heading",
                         bad ? "text-[var(--accent-danger)]" : "text-content-muted",
                       )}
-                      aria-label={`Sửa dòng ${r.line}`}
+                      aria-label={`Sửa dòng ${r.line - 1}`}
                       title="Sửa"
                     >
                       <Pencil className="h-3.5 w-3.5" aria-hidden="true" />
