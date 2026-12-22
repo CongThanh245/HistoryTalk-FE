@@ -588,6 +588,8 @@
   }
 }
 @media (max-width: 640px) {
+  /* Big Shoulders is too condensed at phone sizes: its hook above (ủ, ả…) reads as a grave accent. */
+  .immersiveMeta h1 { font-family: var(--font-body); font-weight: 700; letter-spacing: -0.01em; }
 }
 @media (max-width: 480px) {
   .immersiveBar { padding: 10px 12px; gap: 10px; }
