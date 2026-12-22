@@ -141,6 +141,12 @@ export function BattleMapCompareView({ title, answer, attempt, score, drawn = fa
             aria-expanded={rulesOpen} aria-controls="battle-score-rules" onClick={() => setRulesOpen(o => !o)}><CircleHelp size={15} /></button>}
           {!assignmentMeta && rulesOpen && <div className={styles.rulesPop}>
             <strong>Cách tính điểm</strong>
+            {/* This try's sum, kept in here instead of under the percent: the column stays short. */}
+            <p className={styles.rulesSum}>
+              Lần này: đúng {correct}/{score.answerCount} ký hiệu
+              {wrongStep > 0 && <>, cộng {wrongStep} ký hiệu đúng chỗ nhưng sai giai đoạn (tính ½)</>}
+              {" "}= {formatPercent(score.percent)}%.
+            </p>
             <ul id="battle-score-rules" className={styles.rules} role="note">
               <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
               <li>
