@@ -72,6 +72,11 @@ export function useTokenBoostsForReview(reviewer: BoostReviewer, params: BoostLi
     queryKey: reviewer === "TEACHER" ? boostKeys.review(params) : boostKeys.school(params),
     queryFn: () => (reviewer === "TEACHER" ? schoolTokenService.listBoosts(params) : schoolTokenService.listBoostsForSchool(params)),
     enabled,
+    // Requests come from other people at any time: the app-wide 5-minute cache would hide a new one until it
+    // expired. Poll every 30 s while the tab is visible, and check again when the reviewer comes back to the tab.
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+    refetchOnWindowFocus: true,
   });
 }
 

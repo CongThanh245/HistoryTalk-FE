@@ -1,10 +1,11 @@
 // sidebar-nav.tsx
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useSearchParams } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { toast } from "sonner";
 import { ChevronDown } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import {
@@ -24,10 +25,27 @@ const PENDING_BADGE: Record<string, { reviewer: BoostReviewer; status: "PENDING"
   [ROUTES.TEACHING.TOKEN_REQUESTS]: { reviewer: "TEACHER", status: "PENDING" },
 };
 
+/** Last pending count seen per menu item, shared by every copy of the menu (desktop and mobile) so one toast is shown. */
+const seenPending = new Map<string, number>();
+
 function PendingBadge({ href, dot }: { href: string; dot: boolean }) {
   const cfg = PENDING_BADGE[href];
+  const router = useRouter();
   const { data } = useTokenBoostsForReview(cfg.reviewer, { status: cfg.status, page: 0, limit: 1 });
   const count = data?.totalElements ?? 0;
+
+  // The count is polled: when it grows, tell the reviewer at once instead of waiting for them to notice the badge.
+  useEffect(() => {
+    if (!data) return;
+    const before = seenPending.get(href);
+    seenPending.set(href, count);
+    if (before === undefined || count <= before) return;
+    const added = count - before;
+    toast.info(added > 1 ? `Có ${added} yêu cầu token mới` : "Có yêu cầu token mới", {
+      description: `${count} yêu cầu đang chờ bạn duyệt.`,
+      action: { label: "Xem", onClick: () => router.push(href) },
+    });
+  }, [data, count, href, router]);
   if (!count) return null;
   if (dot) return <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--accent-danger)]" aria-label={`${count} yêu cầu chờ duyệt`} />;
   return (
