@@ -420,13 +420,16 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const stepAt = storySteps.indexOf(activePhase?.id ?? null);
   const drawnIn = (id: string | null) => value.symbols.filter(s => s.type !== "label" && s.type !== "step"
     && (id ? s.phaseId === id : phaseIndexOf(s) === -1)).length;
-  // Onion skin: the phase being edited is solid, earlier phases faint, later ones hidden (toggles). "Luôn hiện" is
-  // the overview: every symbol at full strength (a click on one opens its phase).
+  // The phase being edited is solid. For the author every other phase stays on the map, faint (toggle), so the whole
+  // battle is in view and a click on a faint symbol opens its phase; hiding the later ones meant switching to
+  // "Luôn hiện" to see anything after an AI plan. A learner still sees earlier phases faint and later ones hidden.
+  // "Luôn hiện" is the overview: every symbol at full strength.
   const symbolView = phases.length === 0 ? undefined : (s: BattleSymbol): SymbolView => {
     const i = phaseIndexOf(s);
     const enter = effectPreview?.id === s.id ? { delay: 0, key: String(effectPreview.n) } : undefined;
     if (sorting || i === -1 || i === activeIndex || activeIndex === -1) return { enter };
-    return i < activeIndex && showPast ? { dim: true } : { hidden: true };
+    if (!showPast) return { hidden: true };
+    return !learner || i < activeIndex ? { dim: true } : { hidden: true };
   };
   const listedSymbols = phases.length ? value.symbols.filter(s => phaseIndexOf(s) === activeIndex) : value.symbols;
   // Every placed symbol carries its phase number once phases exist, so the grouping is visible without a special mode.
@@ -1008,7 +1011,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           {drawingFrame && <span className={styles.drawHint}>Kéo trên lược đồ để khoanh vùng camera · Esc để hủy</span>}
           {value.mode === "custom" && <button type="button" className={styles.sortToggle} aria-pressed={sorting} title="Hiện mọi ký hiệu kèm số giai đoạn để gom nhóm"
             onClick={() => { setSorting(s => !s); setDrawingFrame(false); }}><ListTree size={15} />Phân giai đoạn</button>}
-          {!drawingFrame && !sorting && value.mode === "custom" && activePhase && activeIndex > 0 && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />Hiện mờ giai đoạn trước</label>}
+          {!drawingFrame && !sorting && value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
         </div>}
         {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về «Luôn hiện».</p>}
         <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={pieces ? armed?.type ?? null : placingType} stamp={!!pieces} placingColor={activeFaction?.color}
