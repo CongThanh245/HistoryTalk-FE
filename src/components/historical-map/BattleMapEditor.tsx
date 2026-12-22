@@ -1066,7 +1066,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           <label className={styles.field}>
             {selected.type === "step" ? "Số / ký tự trong vòng tròn" : selected.type === "label" ? "Nội dung chữ trên lược đồ" : "Ghi chú"}
             <input value={selected.label} maxLength={selected.type === "step" ? 3 : 120}
-              placeholder={selected.type === "step" ? "1" : selected.type === "label" ? "Ví dụ: Sông Bạch Đằng" : "Ví dụ: Quân Nguyên rút chạy"}
+              placeholder={selected.type === "step" ? "1" : selected.type === "label" ? "Ví dụ: Sông Như Nguyệt" : "Ví dụ: Quân Nguyên rút chạy"}
               aria-describedby={isNoteSymbol(selected.type) ? "symbol-note-hint" : undefined}
               onChange={e => changeSymbol(selected.id, { label: e.target.value })} />
           </label>

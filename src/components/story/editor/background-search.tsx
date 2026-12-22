@@ -125,7 +125,7 @@ export function BackgroundSearchDialog({
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="VD: Bạch Đằng, thuyền chiến, Cổ Loa…"
+            placeholder="VD: thành Cổ Loa, thuyền chiến, Hoàng thành Thăng Long…"
             className="h-10 min-w-0 flex-1 rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-sm outline-none focus:border-[var(--text-primary)]"
           />
           <button type="submit" className="btn-line h-10 shrink-0" disabled={loading}>
@@ -134,7 +134,7 @@ export function BackgroundSearchDialog({
         </form>
         {error && <p className="text-sm text-[var(--accent-danger)]">{error}</p>}
         {results && results.length === 0 && !loading && (
-          <p className="text-sm text-content-muted">Không có ảnh nào. Thử từ khóa ngắn hơn hoặc tên địa danh, ví dụ “sông Bạch Đằng”.</p>
+          <p className="text-sm text-content-muted">Không có ảnh nào. Thử từ khóa ngắn hơn hoặc tên địa danh, ví dụ “Hoàng thành Thăng Long”.</p>
         )}
         {results && results.length > 0 && (
           <ul className={cn("grid grid-cols-2 gap-2 sm:grid-cols-3", loading && "opacity-60")}>

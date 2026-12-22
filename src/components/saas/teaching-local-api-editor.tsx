@@ -1319,7 +1319,7 @@ function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxFor
   return (
     <div className="space-y-4">
       <Field label="Tên sự kiện lịch sử" required error={err("name")} count={{ value: f.name.length, max: 100 }}>
-        <StaffFormInput value={f.name} onChange={(e) => patch({ name: e.target.value })} maxLength={100} placeholder="VD: Trận Bạch Đằng" />
+        <StaffFormInput value={f.name} onChange={(e) => patch({ name: e.target.value })} maxLength={100} placeholder="VD: Khởi nghĩa Hai Bà Trưng" />
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Thời đại" required error={err("era")}>
@@ -1348,7 +1348,7 @@ function ContextBasic({ f, patch, err }: { f: CtxForm; patch: (p: Partial<CtxFor
         />
       </Field>
       <Field label="Địa điểm" required error={err("location")} count={{ value: f.location.length, max: 255 }}>
-        <StaffFormInput value={f.location} onChange={(e) => patch({ location: e.target.value })} maxLength={255} placeholder="VD: Sông Bạch Đằng, Quảng Ninh" />
+        <StaffFormInput value={f.location} onChange={(e) => patch({ location: e.target.value })} maxLength={255} placeholder="VD: Mê Linh, Hà Nội" />
       </Field>
     </div>
   );
@@ -1392,7 +1392,7 @@ function CharacterBasic({ f, patch, err }: { f: ChrForm; patch: (p: Partial<ChrF
     <div className="space-y-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Tên nhân vật" required error={err("name")} count={{ value: f.name.length, max: 100 }}>
-          <StaffFormInput value={f.name} onChange={(e) => patch({ name: e.target.value })} maxLength={100} placeholder="VD: Ngô Quyền" />
+          <StaffFormInput value={f.name} onChange={(e) => patch({ name: e.target.value })} maxLength={100} placeholder="VD: Trưng Trắc" />
         </Field>
         <Field label="Chức vị" required error={err("title")} count={{ value: f.title.length, max: 150 }}>
           <StaffFormInput value={f.title} onChange={(e) => patch({ title: e.target.value })} maxLength={150} placeholder="VD: Tiết độ sứ" />

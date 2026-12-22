@@ -540,7 +540,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                     <StaffFormInput
                       value={draft.name}
                       onChange={(e) => set("name")(e.target.value)}
-                      placeholder="VD: Ngô Quyền"
+                      placeholder="VD: Lý Thường Kiệt"
                       disabled={!isEditing}
                     />
                     <ValidationErrorText message={errors.name} />
@@ -1110,7 +1110,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                 id="qc-name"
                                 value={quickCtx.name}
                                 onChange={(e) => setQuickContextField("name")(e.target.value)}
-                                placeholder="VD: Chiến thắng Bạch Đằng"
+                                placeholder="VD: Phòng tuyến sông Như Nguyệt"
                                 className="text-sm h-9"
                               />
                               <ValidationErrorText message={quickErrors.name} />
@@ -1140,7 +1140,7 @@ export function StaffCharacterDetailView(props: StaffCharacterDetailViewProps) {
                                 id="qc-location"
                                 value={quickCtx.location}
                                 onChange={(e) => setQuickContextField("location")(e.target.value)}
-                                placeholder="VD: Sông Bạch Đằng, Quảng Ninh"
+                                placeholder="VD: Sông Như Nguyệt, Bắc Ninh"
                                 className="text-sm h-9"
                               />
                               <ValidationErrorText message={quickErrors.location} />

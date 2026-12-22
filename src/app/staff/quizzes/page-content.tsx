@@ -626,7 +626,7 @@ export default function StaffQuizzesPage() {
                 value={draft.title}
                 onChange={(e) => setDraft((s) => ({ ...s, title: e.target.value }))}
                 maxLength={255}
-                placeholder="VD: Chiến thắng Bạch Đằng 938"
+                placeholder="VD: Khởi nghĩa Lam Sơn (1418–1427)"
               />
             </Field>
 

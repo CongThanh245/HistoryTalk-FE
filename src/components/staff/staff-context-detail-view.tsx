@@ -441,7 +441,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   <StaffFormInput
                     value={draft.name}
                     onChange={(e) => set("name")(e.target.value)}
-                    placeholder="VD: Trận Bạch Đằng"
+                    placeholder="VD: Chiến dịch Điện Biên Phủ"
                     disabled={!isEditing}
                   />
                   <ValidationErrorText message={errors.name} />
@@ -497,7 +497,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                   <StaffFormInput
                     value={draft.location}
                     onChange={(e) => set("location")(e.target.value)}
-                    placeholder="VD: Sông Bạch Đằng, Quảng Ninh"
+                    placeholder="VD: Điện Biên Phủ, Điện Biên"
                     disabled={!isEditing}
                   />
                   <ValidationErrorText message={errors.location} />

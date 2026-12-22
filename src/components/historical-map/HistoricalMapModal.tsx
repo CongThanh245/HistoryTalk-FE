@@ -1221,7 +1221,7 @@ function CreatePinPanel({ battleTitle, initialPin, placeNumber, coordinates, yea
           maxLength={200}
           required
           autoFocus={placeNumber > 1 && !initialPin}
-          placeholder={placeNumber > 1 ? "Ví dụ: Mặt trận Huế" : "Ví dụ: Trung tâm trận Bạch Đằng"}
+          placeholder={placeNumber > 1 ? "Ví dụ: Mặt trận Huế" : "Ví dụ: Trung tâm trận Chi Lăng"}
           className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] px-3 text-sm outline-none focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]"
         />
       </label>

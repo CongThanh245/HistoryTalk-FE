@@ -329,7 +329,7 @@ export function QuestionForm({ initial, initialType, orderIndex, onSave, onCance
             {draft.acceptedAnswers.map((ans, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 <Input value={ans} onChange={(e) => setAccepted(idx, e.target.value)}
-                  placeholder={idx === 0 ? "Vd. Ngô Quyền" : "Cách viết khác (tuỳ chọn)"}
+                  placeholder={idx === 0 ? "Vd. Lê Lợi" : "Cách viết khác (tuỳ chọn)"}
                   className={cn("flex-1", FIELD_INPUT)} />
                 <Button type="button" variant="ghost" size="icon-sm" className="rounded-sm h-8 w-8 text-accent-danger"
                   disabled={draft.acceptedAnswers.length <= 1}
@@ -362,10 +362,10 @@ export function QuestionForm({ initial, initialType, orderIndex, onSave, onCance
             {draft.matchingPairs.map((pair, idx) => (
               <div key={idx} className="flex items-center gap-2">
                 <Input value={pair.left} onChange={(e) => setPair(idx, "left", e.target.value)}
-                  placeholder="Vế trái (vd. Ngô Quyền)" className={cn("flex-1", FIELD_INPUT)} />
+                  placeholder="Vế trái (vd. Lê Lợi)" className={cn("flex-1", FIELD_INPUT)} />
                 <span className="text-content-subtle">→</span>
                 <Input value={pair.right} onChange={(e) => setPair(idx, "right", e.target.value)}
-                  placeholder="Vế phải (vd. Bạch Đằng 938)" className={cn("flex-1", FIELD_INPUT)} />
+                  placeholder="Vế phải (vd. Khởi nghĩa Lam Sơn)" className={cn("flex-1", FIELD_INPUT)} />
                 <Button type="button" variant="ghost" size="icon-sm" className="rounded-sm h-8 w-8 text-accent-danger"
                   disabled={draft.matchingPairs.length <= 2}
                   onClick={() => setDraft((s) => ({ ...s, matchingPairs: s.matchingPairs.filter((_, k) => k !== idx) }))}

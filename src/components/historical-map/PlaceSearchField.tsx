@@ -106,7 +106,7 @@ export function PlaceSearchField({ onPick }: { onPick: (place: PlaceResult) => v
             if (e.target.value.trim().length < 2) { abortRef.current?.abort(); setResults(null); }
           }}
           onKeyDown={onKeyDown}
-          placeholder="VD: sông Bạch Đằng, ải Chi Lăng…"
+          placeholder="VD: ải Chi Lăng, Điện Biên Phủ…"
           aria-label="Tìm địa danh trên bản đồ"
           className="h-10 w-full rounded-sm border border-[var(--border-strong)] bg-[var(--bg-elevated)] pl-9 pr-9 text-sm outline-none focus:border-[var(--accent-gold)] focus:ring-1 focus:ring-[var(--accent-gold)]"
         />

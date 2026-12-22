@@ -499,7 +499,7 @@ function NodeForm({ node }: { node: StoryFlowNode }) {
             <SpeakerPicker value={d.speakerId} onChange={(speakerId) => set({ speakerId })} />
           </Field>
           <Field label="Câu hỏi">
-            <Textarea value={d.question} onChange={(e) => set({ question: e.target.value }, "question")} placeholder="Ví dụ: Ngô Quyền dựa vào yếu tố tự nhiên nào?" />
+            <Textarea value={d.question} onChange={(e) => set({ question: e.target.value }, "question")} placeholder="Ví dụ: Vì sao Lý Công Uẩn dời đô về Đại La?" />
           </Field>
           <Field label="Đáp án" hint="Bấm vòng tròn để chọn đáp án đúng.">
             <OptionsEditor
