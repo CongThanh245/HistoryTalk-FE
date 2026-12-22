@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { emptyBattleMap, isBattleMap, type BattleMap } from "./battle-map.types";
-import { compileBattlePlan, type BattlePlan } from "./battle-plan";
+import { compileBattlePlan, planIssues, type BattlePlan } from "./battle-plan";
 
 const plan = (symbols: BattlePlan["phases"][number]["symbols"]): BattlePlan => ({
   factions: [{ id: "ta", name: "Quân Đại Việt", side: "ally" }, { id: "tong", name: "Quân Tống", side: "enemy" }],
@@ -70,5 +70,34 @@ describe("compileBattlePlan", () => {
 
     expect(map.phases?.map(p => p.title)).toEqual(["Cũ", "Bố trí"]);
     expect(map.symbols[0].phaseId).toBe(map.phases?.[1].id);
+  });
+});
+
+describe("planIssues", () => {
+  test("names the phase, the symbol and its side when a route goes nowhere, in words the author can act on", () => {
+    const [issue, ...rest] = planIssues(plan([{ type: "retreat", faction: "tong", from: "kenh", to: "kenh" }]));
+
+    expect(rest).toEqual([]);
+    expect(issue).toContain("Giai đoạn 1 «Bố trí»: Mũi tên Rút lui của Quân Tống sẽ không được vẽ");
+    expect(issue).toContain("cùng một chỗ (Đông Kênh)");
+    expect(issue).not.toMatch(/\bfrom\b|\bto\b|retreat|kenh/);
+  });
+
+  test("says nothing about a well-formed plan, nor repeats the server's notes on dropped landmarks", () => {
+    const p = {
+      ...plan([{ type: "arrow", faction: "tong", from: "bac", to: "nam" }, { type: "stakes", faction: "ta", at: "kenh" }]),
+      warnings: ["Đã bỏ các điểm mốc không có ký hiệu nào dùng tới: song-chanh"],
+    };
+    expect(planIssues(p)).toEqual([]);
+  });
+
+  test("explains a symbol with no place or no known side", () => {
+    const issues = planIssues(plan([
+      { type: "camp", faction: "ta", at: "nowhere" },
+      { type: "arrow", faction: "ghost", from: "bac", to: "nam" },
+    ]));
+    expect(issues).toHaveLength(2);
+    expect(issues[0]).toContain("Doanh trại của Quân Đại Việt sẽ không được vẽ vì AI không ghi rõ đặt ở đâu");
+    expect(issues[1]).toContain("Mũi tên Tiến công sẽ không được vẽ vì AI không ghi rõ của phe nào");
   });
 });
