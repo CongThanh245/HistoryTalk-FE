@@ -934,7 +934,7 @@ function BattleContextPanel({
                   {event.year < 0 ? "TCN" : "SCN"}
                 </span>
               </div>
-              <p className="mt-1 line-clamp-2 font-display text-[19px] font-bold leading-[1.2] text-[var(--text-primary)]">{event.title}</p>
+              <p className="mt-1 line-clamp-2 font-body text-[17px] font-bold leading-[1.3] tracking-[-0.01em] text-[var(--text-primary)]">{event.title}</p>
               <p className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[12px] text-[var(--text-secondary)]">
                 {event.location && (
                   <span className="inline-flex items-center gap-1">
