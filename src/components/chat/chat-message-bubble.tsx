@@ -3,7 +3,7 @@
 import Image from "next/image";
 import { isValidUrl } from "@/lib/utils/url";
 import type { ChatMessage, ChatCharacter } from "@/services/chat.service";
-import { Volume2, VolumeX, Mic, Quote, ChevronDown, ChevronUp } from "lucide-react";
+import { Volume2, VolumeX, Mic, Quote, ChevronDown, ChevronUp, ArrowUpRight } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { useState } from "react";
 import { displayName } from "@/features/auth/display-name";
@@ -208,9 +208,10 @@ export function MessageQuotes({
                 <button
                   type="button"
                   onClick={() => onViewQuote(quote)}
-                  className="self-start text-[12px] font-bold uppercase tracking-[0.1em] border-b border-current cursor-pointer text-[var(--text-primary)] transition-colors hover:text-accent-gold"
+                  className="group self-start inline-flex items-center gap-1 text-[12.5px] font-medium cursor-pointer text-gold-on-light underline decoration-transparent underline-offset-4 transition-colors hover:decoration-current"
                 >
                   Xem trong tài liệu
+                  <ArrowUpRight size={13} aria-hidden="true" className="transition-transform group-hover:-translate-y-px group-hover:translate-x-px" />
                 </button>
               )}
             </div>
