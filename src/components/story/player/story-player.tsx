@@ -17,7 +17,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils/cn";
-import { useCharacterVoice } from "@/lib/use-character-voice";
+import { characterVoiceSupported, useCharacterVoice } from "@/lib/use-character-voice";
 import { findBackground } from "@/features/story/story-assets";
 import { useStoryEngine } from "@/features/story/use-story-engine";
 import type { StoryCharacter, StoryFlowEdge, StoryFlowNode } from "@/features/story/types";
@@ -181,7 +181,8 @@ export function StoryPlayer({
   const d = node?.data ?? null;
 
   const [auto, setAuto] = useState(false);
-  const [voice, setVoice] = useState(false);
+  // On by default: the story is meant to be heard (a browser without Web Audio starts muted).
+  const [voice, setVoice] = useState(characterVoiceSupported);
 
   // The character to chat with: whoever spoke last (the end screen has no speaker).
   const [chatCharacter, setChatCharacter] = useState<StoryCharacter | null>(speaker);
