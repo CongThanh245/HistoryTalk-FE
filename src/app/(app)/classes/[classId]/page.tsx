@@ -328,7 +328,7 @@ function ClassGrades({ assignments, avg }: { assignments: StudentAssignment[]; a
       {avg != null && (
         <p className="text-sm text-content-muted">
           Điểm TB học lực của bạn ở lớp này: <b className="text-content-heading">{formatScore(avg)} / 10</b>{" "}
-          <span className="text-xs">(từ Bài kiểm tra &amp; Vấn đáp AI)</span>
+          <span className="text-xs">(từ Bài kiểm tra &amp; Vấn đáp nhân vật)</span>
         </p>
       )}
       <ul className="divide-y divide-[var(--border-default)] border-y border-[var(--border-default)]">

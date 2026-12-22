@@ -387,7 +387,7 @@ function KpiGrid({
           value={avg10 == null ? "—" : avg10.toFixed(2)}
           hint={
             scores10.length === 0 ? (
-              "Chưa có bài Kiểm tra / Vấn đáp AI"
+              "Chưa có bài Kiểm tra / Vấn đáp nhân vật"
             ) : (
               <span>
                 {highScoreCount} khá giỏi (≥8) · {lowScoreCount} cần hỗ trợ (&lt;5)

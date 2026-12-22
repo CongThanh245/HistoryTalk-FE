@@ -18,7 +18,7 @@ type AttentionFilter = "ALL" | "OVERDUE" | "LOW_SCORE";
 const INITIAL_LIMIT = 8;
 
 const CRITERION_META: { value: LeaderboardCriterion; label: string; hint: string }[] = [
-  { value: "score", label: "Điểm số", hint: "Xếp riêng theo điểm TB học lực (Kiểm tra & Vấn đáp AI — thang 10)." },
+  { value: "score", label: "Điểm số", hint: "Xếp riêng theo điểm TB học lực (Kiểm tra & Vấn đáp nhân vật — thang 10)." },
   { value: "diligence", label: "Chăm chỉ", hint: "Xếp riêng theo tỷ lệ hoàn thành & nộp đúng hạn (cả 5 dạng bài)." },
   { value: "ai", label: "Tương tác AI", hint: "Xếp riêng theo mức độ chủ động học tập với nhân vật AI." },
 ];
@@ -487,7 +487,7 @@ function StudentRecognitionDetailDialog({
               <p className="mt-1 text-2xl font-bold tabular-nums text-content-heading">
                 {student.avgAssignmentScore != null ? `${formatScore(student.avgAssignmentScore)}/10` : "—"}
               </p>
-              <p className="text-[12px] text-content-muted">Kiểm tra &amp; Vấn đáp AI</p>
+              <p className="text-[12px] text-content-muted">Kiểm tra &amp; Vấn đáp nhân vật</p>
             </div>
 
             <div className="rounded-sm border border-[var(--border-default)] p-3">

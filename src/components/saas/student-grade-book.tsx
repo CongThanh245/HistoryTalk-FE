@@ -127,14 +127,14 @@ export function StudentGradeBook() {
     <Panel>
       <SectionHeading
         title="Bảng điểm & chuyên cần"
-        description="Điểm học lực (thang 10) tính từ Bài kiểm tra & Vấn đáp AI; bài tự học đánh giá Đạt / Chưa đạt."
+        description="Điểm học lực (thang 10) tính từ Bài kiểm tra & Vấn đáp nhân vật; bài tự học đánh giá Đạt / Chưa đạt."
       />
 
       <div className="grid gap-3 sm:grid-cols-3">
         <KpiTile
           label="Điểm TB học lực"
           value={stats.average === null ? "—" : formatScore(stats.average)}
-          hint={stats.average === null ? "Chưa có bài chấm điểm" : `Từ ${stats.scoredCount} bài Kiểm tra & Vấn đáp AI`}
+          hint={stats.average === null ? "Chưa có bài chấm điểm" : `Từ ${stats.scoredCount} bài Kiểm tra & Vấn đáp nhân vật`}
           icon={<Star className="h-4 w-4 text-[var(--gold-leaf)]" aria-hidden="true" />}
         />
         <KpiTile

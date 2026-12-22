@@ -27,7 +27,7 @@ export const ASSIGNMENT_TYPE_META: Record<
   { label: string; color: string; icon: LucideIcon; requirementUnit: string | null; defaultRequirement: number | null }
 > = {
   CONTEXT_READING: { label: "Đọc sự kiện lịch sử", color: "var(--jade)", icon: BookOpen, requirementUnit: "giây đọc", defaultRequirement: 60 },
-  AI_CHAT_ROLEPLAY: { label: "Trò chuyện & Vấn đáp AI", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "lượt chat", defaultRequirement: 5 },
+  AI_CHAT_ROLEPLAY: { label: "Trò chuyện & Vấn đáp nhân vật", color: "var(--accent-gold)", icon: MessageCircle, requirementUnit: "lượt chat", defaultRequirement: 5 },
   QUIZ_TEST: { label: "Bài kiểm tra", color: "var(--men-lam)", icon: ClipboardCheck, requirementUnit: null, defaultRequirement: null },
   BATTLE_MAP_MEMORY: { label: "Thử thách trí nhớ bản đồ", color: "var(--accent-danger)", icon: MapIcon, requirementUnit: "% độ chính xác", defaultRequirement: 100 },
   VISUAL_NOVEL_READING: { label: "Đọc Visual Novel", color: "var(--gold-leaf-text)", icon: Sparkles, requirementUnit: "giây đọc", defaultRequirement: 30 },

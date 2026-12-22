@@ -54,7 +54,7 @@ export const ASSIGNMENT_TYPE_META: Record<
     color: "text-[var(--accent-gold)]",
   },
   AI_CHAT_ROLEPLAY: {
-    label: "Trò chuyện & Vấn đáp AI",
+    label: "Trò chuyện & Vấn đáp nhân vật",
     hint: "2 bước: Bước 1 trò chuyện (30%) rồi Bước 2 vấn đáp với nhân vật (70%).",
     target: "Nhân vật lịch sử",
     icon: MessagesSquare,
