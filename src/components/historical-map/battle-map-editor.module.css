@@ -224,7 +224,6 @@
 .legend i { display: block; width: 18px; height: 10px; flex-shrink: 0; }
 .legendGlyph svg { display: block; width: 44px; height: 22px; flex-shrink: 0; }
 .legendGlyph { flex-shrink: 0; }
-.source { padding: 8px 16px; border-top: 1px solid var(--border-default); background: var(--bg-surface); font-size: 12px; color: var(--text-tertiary); overflow-wrap: anywhere; }
 
 @media (max-width: 1180px) {
   .layout { grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }

@@ -606,6 +606,5 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
       </ul>}
     </section>}
     </div>
-    {value.imageSource && <p className={styles.source} data-map-source>Nguồn ảnh: {value.imageSource}</p>}
   </div>;
 }

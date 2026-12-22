@@ -823,9 +823,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                   void uploadImage(file);
                 }} />
               </label>
-              <label className={styles.field}>Nguồn ảnh
-                <input value={value.imageSource} maxLength={500} onChange={e => update({ imageSource: e.target.value })} placeholder="Ví dụ: Bảo tàng Lịch sử Quốc gia" />
-              </label>
             </div>
             {value.imageUrl && value.mode === "custom" && <button type="button" className={styles.nextStep} onClick={() => setTab("symbols")}>Tiếp theo: đặt ký hiệu →</button>}
           </>}
