@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { CircleHelp, Eye, PenLine, RotateCcw, X } from "lucide-react";
+import { Eye, PenLine, RotateCcw, X } from "lucide-react";
 import { BattleMapCanvas } from "./BattleMapCanvas";
 import { ANSWER_PREFIX, buildCompareMap, COMPARE_FACTIONS } from "./battle-map-practice";
-import { missingHints, nextRankAt, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
+import { missingHints, practiceRank, type PracticeRecord } from "./battle-map-practice-progress";
 import { CORRECT_SCORE, type BattleMapScore } from "./battle-map-scoring";
 import { SYMBOL_LABELS, type BattleMap } from "./battle-map.types";
 import styles from "./battle-map-compare.module.css";
@@ -25,13 +25,13 @@ export interface BattleMapAssignmentMeta {
 }
 
 /** "Kết quả so sánh": score and rank, progress against earlier tries, what is missing, and the maps side by side. */
-export function BattleMapCompareView({ title, answer, attempt, score, progress, drawn = false, assignmentMeta, onSubmitFinal, onContinue, onRestart, onClose }: {
+export function BattleMapCompareView({ title, answer, attempt, score, drawn = false, assignmentMeta, onSubmitFinal, onContinue, onRestart, onClose }: {
   /** Event title. */
   title: string;
   answer: BattleMap;
   attempt: BattleMap;
   score: BattleMapScore;
-  /** This browser's record before and after this comparison. */
+  /** This browser's record before and after this comparison (no longer shown: the column kept only the score and rank). */
   progress?: { previous: PracticeRecord | null; record: PracticeRecord };
   /** The learner drew every symbol from scratch (hard level) instead of placing given ones. */
   drawn?: boolean;
@@ -49,7 +49,6 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   // The comparison is shown by default; the original map shows while the button is held, or stays after a tap.
   const [pinned, setPinned] = useState(false);
   const [holding, setHolding] = useState(false);
-  const [rulesOpen, setRulesOpen] = useState(false);
   const pressStart = useRef(0);
   /**
    * A graded assignment's preview comparison ("So sánh thử") must not reveal the answer, or one try would be enough
@@ -74,10 +73,6 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
   const wrongStep = score.matches.filter(m => m.wrongStep).length;
   const partial = score.matches.length - correct - wrongStep;
   const rank = practiceRank(score.percent);
-  const nextAt = nextRankAt(score.percent);
-
-  const previous = progress?.previous ?? null;
-  const isNewBest = score.percent > 0 && !!previous && score.percent > previous.best;
 
   // Esc goes back to the drawing; captured so the editor underneath does not close as well.
   useEffect(() => {
@@ -138,41 +133,7 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
     <div className={styles.layout}>
       <aside className={styles.summary}>
         <p className={styles.percent}>{formatPercent(score.percent)}%</p>
-        {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
-        {!assignmentMeta && <div className={styles.formulaRow}>
-          <p className={styles.formula}>
-            {/* Plain words, not a formula: "0 đúng + ½ × 1 sai giai đoạn / 16" read as maths homework. */}
-            Đúng {correct}/{score.answerCount} ký hiệu
-            {wrongStep > 0 && <> · {wrongStep} ký hiệu đúng chỗ nhưng sai giai đoạn (được nửa điểm)</>}
-          </p>
-          {/* The rules stay folded behind "?": the sum above is usually enough. */}
-          <button type="button" className={styles.helpBtn} aria-label="Cách tính điểm" title="Cách tính điểm"
-            aria-expanded={rulesOpen} aria-controls="battle-score-rules" onClick={() => setRulesOpen(o => !o)}><CircleHelp size={15} /></button>
-          {rulesOpen && <div className={styles.rulesPop}>
-            <strong>Cách tính điểm</strong>
-            <ul id="battle-score-rules" className={styles.rules} role="note">
-              <li>Điểm = số ký hiệu đúng ÷ tổng số ký hiệu.</li>
-              <li>
-                <b>Đúng</b> là {placing ? "" : "đúng loại, đúng phe, "}đặt gần đúng chỗ, lệch không quá cỡ một ký hiệu. Mũi tên phải đúng hướng.
-              </li>
-              {placing
-                ? <li>Ký hiệu giống nhau đổi chỗ cho nhau vẫn được tính.</li>
-                : answer.phases?.length ? <li>Đúng nhưng sai giai đoạn: được nửa.</li> : null}
-              <li>Còn lại không có điểm{placing ? "" : ", vẽ thừa cũng không bị trừ"}.</li>
-            </ul>
-          </div>}
-        </div>}
         <p className={styles.rankTitle}>{rank.title}</p>
-        <p className={styles.rankMessage}>
-          {nextAt !== null
-            ? <>Thêm {formatPercent(Math.max(0.1, nextAt - score.percent))}% nữa là lên hạng {practiceRank(nextAt).title}.</>
-            : rank.message}
-        </p>
-        {progress && previous && <p className={styles.record}>
-          {isNewBest
-            ? <>Kỷ lục mới, lần trước {formatPercent(previous.last)}%.</>
-            : <>Lần trước {formatPercent(previous.last)}%, cao nhất {formatPercent(progress.record.best)}%.</>}
-        </p>}
 
         {assignmentMeta && (
           <div className={styles.block}>
