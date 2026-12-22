@@ -15,6 +15,7 @@ import { IconAction, SearchInput, formatNumber } from "@/components/saas/saas-ui
 import { ROUTES } from "@/constants/routes";
 import { apiErrorMessage, useApiSchoolClassrooms, useDeleteApiClassroom } from "@/features/saas/hooks-api";
 import type { ApiClassroom, ClassroomListParams, ClassroomStatus } from "@/services/school.service";
+import type { AcademicYearRolloverResult } from "@/services/school-token.service";
 import { cn } from "@/lib/utils/cn";
 import { ClassStatusBadge } from "../_components/classroom";
 import { AcademicRolloverButton } from "../_components/token-policy";
@@ -31,6 +32,7 @@ const SORTS = [
   { value: "createdAt,desc", label: "Mới tạo trước" },
 ];
 const STATUS_OPTIONS = [
+  { value: ALL, label: "Mọi trạng thái" },
   { value: "ACTIVE", label: "Đang hoạt động" },
   { value: "ARCHIVED", label: "Đã lưu trữ" },
 ];
@@ -82,6 +84,11 @@ function ClassesContent() {
   const [deleting, setDeleting] = React.useState<ApiClassroom | null>(null);
   const [promoteOpen, setPromoteOpen] = React.useState(false);
   const [promoteSource, setPromoteSource] = React.useState<ApiClassroom | null>(null);
+  const [rolledOver, setRolledOver] = React.useState<AcademicYearRolloverResult | null>(null);
+  const openPromote = (source: ApiClassroom | null) => {
+    setPromoteSource(source);
+    setPromoteOpen(true);
+  };
 
   const rows = classes.data?.items ?? [];
   const total = classes.data?.totalElements ?? 0;
@@ -106,16 +113,16 @@ function ClassesContent() {
         status={<FetchingBadge active={classes.isFetching} />}
         actions={
           <>
-            <AcademicRolloverButton />
-            <button
-              type="button"
-              className="btn-line w-full sm:w-auto"
-              onClick={() => {
-                setPromoteSource(null);
-                setPromoteOpen(true);
+            <AcademicRolloverButton
+              onDone={(r) => {
+                // Show the classes just archived: they are where "Lên lớp" starts.
+                setRolledOver(r);
+                setYear(String(r.completedAcademicYear));
+                setStatus("ARCHIVED");
               }}
-            >
-              <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
+            />
+            <button type="button" className="btn-line w-full sm:w-auto" onClick={() => openPromote(null)}>
+              <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
             </button>
             <button
               type="button"
@@ -142,6 +149,25 @@ function ClassesContent() {
         <StaffFormSelect value={sort} onValueChange={setSort} options={SORTS} className="w-full sm:w-44" />
       </ListHeader>
 
+      {rolledOver && (
+        <div
+          role="status"
+          className="flex flex-col gap-3 rounded-sm border border-[var(--status-success-border)] bg-[var(--status-success-bg)] p-4 text-sm sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0 space-y-1">
+            <p className="font-semibold text-content-heading">
+              Đã kết thúc năm học {academicYearLabel(rolledOver.completedAcademicYear)}: {formatNumber(rolledOver.archivedClassroomsCount)} lớp đã lưu trữ.
+            </p>
+            <p className="text-content-muted">
+              Bước tiếp theo: bấm <b>Lên lớp</b> ở từng lớp bên dưới để tạo lớp cho năm học {academicYearLabel(rolledOver.completedAcademicYear + 1)}.
+            </p>
+          </div>
+          <button type="button" className="btn-line shrink-0" onClick={() => setRolledOver(null)}>
+            Đã hiểu
+          </button>
+        </div>
+      )}
+
       {classes.isPending ? (
         <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="status" aria-label="Đang tải danh sách lớp">
           {Array.from({ length: 6 }).map((_, i) => (
@@ -163,15 +189,8 @@ function ClassesContent() {
                   description="Tạo lớp cho năm học hiện tại rồi phân công giáo viên phụ trách."
                   action={
                     <div className="flex flex-wrap justify-center gap-2">
-                      <button
-                        type="button"
-                        className="btn-line"
-                        onClick={() => {
-                          setPromoteSource(null);
-                          setPromoteOpen(true);
-                        }}
-                      >
-                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp từ lớp cũ
+                      <button type="button" className="btn-line" onClick={() => openPromote(null)}>
+                        <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
                       </button>
                       <button
                         type="button"
@@ -239,16 +258,10 @@ function ClassesContent() {
                   <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)] px-4 py-3">
                     <ClassStatusBadge status={c.status} />
                     <div className="flex items-center gap-3">
-                      {c.status === "ARCHIVED" && (
-                        <button
-                          type="button"
-                          className="archive-link text-xs"
-                          onClick={() => {
-                            setPromoteSource(c);
-                            setPromoteOpen(true);
-                          }}
-                        >
-                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> Lên lớp mới
+                      {/* A running class can be promoted too: the dialog archives it first. Grade 12 has no next grade. */}
+                      {(c.status === "ARCHIVED" || (c.status === "ACTIVE" && c.gradeLevel !== 12)) && (
+                        <button type="button" className="archive-link text-xs" onClick={() => openPromote(c)}>
+                          <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" /> Lên lớp
                         </button>
                       )}
                       <Link href={ROUTES.SCHOOL.CLASS_DETAIL(c.id)} className="archive-link">
@@ -298,7 +311,11 @@ function ClassesContent() {
         open={!!deleting}
         onOpenChange={(o) => !o && !remove.isPending && setDeleting(null)}
         title={`Xóa lớp ${deleting?.className ?? ""}?`}
-        description={`Lớp và các bài tập đang giao trong lớp sẽ bị xóa${deleting?.studentCount ? ` (đang có ${deleting.studentCount} học sinh)` : ""}. Tài khoản học sinh và giáo viên không bị xóa.`}
+        description={
+          deleting?.status === "ARCHIVED"
+            ? `Lớp này đã lưu trữ và đang giữ điểm, bài nộp của năm học ${academicYearLabel(deleting.academicYear)}. Xóa lớp thì giáo viên và học sinh không xem lại được nữa. Tài khoản học sinh và giáo viên không bị xóa.`
+            : `Lớp và các bài tập đang giao trong lớp sẽ bị xóa${deleting?.studentCount ? ` (đang có ${deleting.studentCount} học sinh)` : ""}. Tài khoản học sinh và giáo viên không bị xóa.`
+        }
         confirmLabel="Xóa lớp"
         variant="danger"
         isPending={remove.isPending}

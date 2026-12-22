@@ -38,13 +38,21 @@ export default function SchoolClassDetailPage() {
           <div className="flex flex-wrap items-center gap-2">
             {c.status === "ARCHIVED" && (
               <button type="button" className="btn-crimson w-full sm:w-auto" onClick={() => setPromoteOpen(true)}>
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp mới
+                <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
               </button>
             )}
             {c.status === "ACTIVE" && (
-              <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setArchiveOpen(true)}>
-                <Archive className="h-4 w-4" aria-hidden="true" /> Lưu trữ lớp
-              </button>
+              <>
+                {/* The promote dialog archives a running class itself, so there is no need to archive it first. */}
+                {c.gradeLevel !== 12 && (
+                  <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setPromoteOpen(true)}>
+                    <ArrowUpRight className="h-4 w-4" aria-hidden="true" /> Lên lớp
+                  </button>
+                )}
+                <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setArchiveOpen(true)}>
+                  <Archive className="h-4 w-4" aria-hidden="true" /> Lưu trữ lớp
+                </button>
+              </>
             )}
             <button type="button" className="btn-line w-full sm:w-auto" onClick={() => setEditOpen(true)}>
               <Pencil className="h-4 w-4" aria-hidden="true" /> Sửa thông tin lớp
@@ -76,7 +84,7 @@ export default function SchoolClassDetailPage() {
                 {
                   onSuccess: () => {
                     setArchiveOpen(false);
-                    toast.success(`Đã lưu trữ lớp ${c.className}. Bấm “Lên lớp mới” để tạo lớp cho năm học tiếp theo.`);
+                    toast.success(`Đã lưu trữ lớp ${c.className}. Bấm “Lên lớp” để tạo lớp cho năm học tiếp theo.`);
                   },
                   onError: (error) => toast.error(apiErrorMessage(error, "Không lưu trữ được lớp. Vui lòng thử lại.")),
                 },
@@ -185,7 +193,7 @@ function ClassDetail({ room, onEdit }: { room: ReturnType<typeof useApiClassroom
         </h2>
         {c.status !== "ACTIVE" && (
           <p className="rounded-sm border border-[var(--border-strong)] bg-[var(--status-neutral-bg)] px-3 py-2 text-xs text-content-muted">
-            Lớp đã lưu trữ hoặc tạm ngưng (chế độ chỉ đọc để bảo toàn lịch sử). Để tiếp tục xếp học sinh sang năm mới, hãy dùng <b>Lên lớp mới</b> hoặc thêm từ lớp cũ ở lớp mới.
+            Lớp đã lưu trữ hoặc tạm ngưng (chế độ chỉ đọc để bảo toàn lịch sử). Để tiếp tục xếp học sinh sang năm mới, hãy dùng <b>Lên lớp</b> hoặc thêm từ lớp cũ ở lớp mới.
           </p>
         )}
         <ClassRosterManager classId={c.id} canManage={c.status === "ACTIVE"} />

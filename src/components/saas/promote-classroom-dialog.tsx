@@ -25,9 +25,10 @@ import {
   useApiSchoolClassrooms,
   useApiTeachers,
   usePromoteApiClassroom,
+  useUpdateApiClassroom,
 } from "@/features/saas/hooks-api";
-import { usePromotionCandidates } from "@/features/saas/hooks-assignment-api";
-import type { PromotionCandidate, PromotionCandidateStatus } from "@/services/assignment.service";
+import { useClassroomStudents, usePromotionCandidates } from "@/features/saas/hooks-assignment-api";
+import type { PromotionCandidate, PromotionCandidateStatus, PromotionCandidatesResponse } from "@/services/assignment.service";
 import type { ApiClassroom, PromoteClassroomResult } from "@/services/school.service";
 import { cn } from "@/lib/utils/cn";
 
@@ -94,8 +95,15 @@ function CandidateStatusBadge({ status, note }: { status: PromotionCandidateStat
   );
 }
 
+type CandidateList = Pick<
+  PromotionCandidatesResponse,
+  "sourceClassroomId" | "candidates" | "totalStudents" | "eligibleCount" | "alreadyInOtherActiveClassCount" | "deactivatedCount"
+>;
+
 /**
- * Flow 1: Create a new ACTIVE classroom from an ARCHIVED classroom with smart defaults and an opt-out student checklist.
+ * Creates a new ACTIVE classroom for the next school year from an old one, with smart defaults and an opt-out student
+ * checklist. The server only promotes from an ARCHIVED class, so a class that is still running is archived first, in
+ * the same submit: the person never has to leave the dialog to archive it by hand.
  */
 export function PromoteClassroomDialog({
   sourceClassroom,
@@ -109,18 +117,31 @@ export function PromoteClassroomDialog({
   onPromoted?: (result: PromoteClassroomResult) => void;
 }) {
   const promote = usePromoteApiClassroom();
+  const archive = useUpdateApiClassroom();
   const teachers = useApiTeachers({ page: 0, size: 100, sortBy: "fullName", sortDirection: "asc" }, open);
   const archivedClasses = useApiSchoolClassrooms(
     { status: "ARCHIVED", page: 0, size: 100, sort: "academicYear,desc" },
     open && !sourceClassroom,
   );
+  const runningClasses = useApiSchoolClassrooms(
+    { status: "ACTIVE", page: 0, size: 100, sort: "academicYear,asc" },
+    open && !sourceClassroom,
+  );
 
   const [pickedSourceId, setPickedSourceId] = React.useState("");
   const archivedList = React.useMemo(() => archivedClasses.data?.items ?? [], [archivedClasses.data]);
+  const runningList = React.useMemo(() => runningClasses.data?.items ?? [], [runningClasses.data]);
   const activeSource: ApiClassroom | null = React.useMemo(() => {
     if (sourceClassroom) return sourceClassroom;
-    return archivedList.find((c) => c.id === pickedSourceId) ?? null;
-  }, [sourceClassroom, archivedList, pickedSourceId]);
+    return archivedList.find((c) => c.id === pickedSourceId) ?? runningList.find((c) => c.id === pickedSourceId) ?? null;
+  }, [sourceClassroom, archivedList, runningList, pickedSourceId]);
+
+  // Fixed when the source is picked: archiving it on submit refreshes its status to ARCHIVED, and the student list
+  // must not switch source (and reset the checkboxes) in the middle of a retry.
+  const [rosterMode, setRosterMode] = React.useState(false);
+  const [archivedSourceId, setArchivedSourceId] = React.useState<string | null>(null);
+  const needsArchive =
+    rosterMode && !!activeSource && activeSource.status === "ACTIVE" && archivedSourceId !== activeSource.id;
 
   const [form, setForm] = React.useState<FormState>(() => buildInitialForm(activeSource));
   const [touched, setTouched] = React.useState(false);
@@ -137,6 +158,7 @@ export function PromoteClassroomDialog({
     setLastOpen(open);
     if (open) {
       setPickedSourceId(sourceClassroom?.id ?? "");
+      setArchivedSourceId(null);
       setResult(null);
       setStudentSearch("");
       setTouched(false);
@@ -151,6 +173,7 @@ export function PromoteClassroomDialog({
   if (sourceSyncKey !== lastSourceSyncKey) {
     setLastSourceSyncKey(sourceSyncKey);
     if (open) {
+      setRosterMode(activeSource?.status === "ACTIVE");
       setForm(buildInitialForm(activeSource));
       setShowMore(!!(activeSource?.dailyTokenQuota || activeSource?.description));
       setTouched(false);
@@ -161,14 +184,52 @@ export function PromoteClassroomDialog({
     }
   }
 
+  // promotion-candidates only answers for an archived class; a running class lists its own roster instead. Students
+  // who turn out not to qualify (locked, already in another class) are skipped by the server with a note.
   const candidatesQuery = usePromotionCandidates(
     activeSource?.id,
     undefined,
-    open && Boolean(activeSource?.id) && !result,
+    open && Boolean(activeSource?.id) && !result && !rosterMode,
   );
+  const rosterQuery = useClassroomStudents(
+    activeSource?.id,
+    { page: 0, size: 200 },
+    open && Boolean(activeSource?.id) && !result && rosterMode,
+  );
+  const listQuery = rosterMode ? rosterQuery : candidatesQuery;
+  const rosterPayload: CandidateList | undefined = React.useMemo(() => {
+    if (!activeSource || !rosterQuery.data) return undefined;
+    const candidates: PromotionCandidate[] = rosterQuery.data.items.map((s) => ({
+      studentId: s.studentId,
+      studentCode: s.studentCode,
+      userName: s.userName,
+      fullName: s.fullName,
+      email: s.email,
+      dob: s.dob,
+      gender: s.gender,
+      phoneNumber: s.phoneNumber,
+      eligibilityStatus: "ELIGIBLE",
+      currentActiveClassroomId: null,
+      currentActiveClassroomName: null,
+      note: null,
+    }));
+    return {
+      sourceClassroomId: activeSource.id,
+      candidates,
+      totalStudents: candidates.length,
+      eligibleCount: candidates.length,
+      alreadyInOtherActiveClassCount: 0,
+      deactivatedCount: 0,
+    };
+  }, [activeSource, rosterQuery.data]);
 
   // Opt-out: auto-check all ELIGIBLE students whenever candidate payload loads for the source class.
-  const candidatePayload = candidatesQuery.data;
+  const candidatePayload: CandidateList | undefined = rosterMode ? rosterPayload : candidatesQuery.data;
+  // Every student of the old class already sits in another running class: it was most likely promoted already.
+  const promotedInto =
+    !rosterMode && candidatePayload && candidatePayload.totalStudents > 0 && candidatePayload.eligibleCount === 0
+      ? [...new Set(candidatePayload.candidates.map((c) => c.currentActiveClassroomName).filter(Boolean))].slice(0, 3)
+      : [];
   const candidateSyncKey =
     open && candidatePayload
       ? `${candidatePayload.sourceClassroomId}|${candidatePayload.candidates.map((c) => `${c.studentId}:${c.eligibilityStatus}`).join(",")}`
@@ -294,11 +355,23 @@ export function PromoteClassroomDialog({
     setFormError(apiErrorMessage(error, "Không tạo được lớp mới từ lớp cũ. Vui lòng thử lại."));
   }
 
-  function submit(e: React.FormEvent) {
+  const pending = promote.isPending || archive.isPending;
+
+  async function submit(e: React.FormEvent) {
     e.preventDefault();
     setTouched(true);
     setFormError(null);
-    if (!activeSource || Object.keys(errors).length) return;
+    if (!activeSource || pending || Object.keys(errors).length) return;
+
+    if (needsArchive) {
+      try {
+        await archive.mutateAsync({ id: activeSource.id, payload: { status: "ARCHIVED" } });
+        setArchivedSourceId(activeSource.id);
+      } catch (error) {
+        setFormError(apiErrorMessage(error, `Không lưu trữ được lớp ${activeSource.className}. Vui lòng thử lại.`));
+        return;
+      }
+    }
 
     const teacherId = form.teacherId === NO_TEACHER ? undefined : form.teacherId;
     promote.mutate(
@@ -327,13 +400,18 @@ export function PromoteClassroomDialog({
     );
   }
 
-  const archivedOptions = archivedList.map((c) => ({
-    value: c.id,
-    label: `${c.className} · Khối ${c.gradeLevel ?? "—"} · ${academicYearLabel(c.academicYear)} (${c.studentCount} HS)`,
-  }));
+  const sourceLabel = (c: ApiClassroom) =>
+    `${c.className} · Khối ${c.gradeLevel ?? "—"} · ${academicYearLabel(c.academicYear)} (${c.studentCount} HS)`;
+  const sourceOptions = [
+    ...archivedList.map((c) => ({ value: c.id, label: `${sourceLabel(c)} · đã lưu trữ` })),
+    ...runningList.map((c) => ({ value: c.id, label: `${sourceLabel(c)} · đang hoạt động` })),
+  ];
+  const sourcesPending = archivedClasses.isPending || runningClasses.isPending;
+  const sourcesError = archivedClasses.isError ? archivedClasses.error : runningClasses.isError ? runningClasses.error : null;
+  const sourceArchivedHere = !!activeSource && archivedSourceId === activeSource.id;
 
   return (
-    <Dialog open={open} onOpenChange={(o) => !promote.isPending && onOpenChange(o)}>
+    <Dialog open={open} onOpenChange={(o) => !pending && onOpenChange(o)}>
       <DialogContent className={cn(DIALOG_CLASS, "flex max-h-[92dvh] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl")}>
         {result ? (
           <>
@@ -389,36 +467,32 @@ export function PromoteClassroomDialog({
           <form onSubmit={submit} noValidate className="flex min-h-0 flex-1 flex-col">
             <DialogHeader className="shrink-0 px-6 pt-6 pb-4">
               <DialogTitle className={DIALOG_TITLE_CLASS}>
-                {sourceClassroom ? `Lên lớp từ ${sourceClassroom.className}` : "Lên lớp mới từ lớp cũ"}
+                {sourceClassroom ? `Lên lớp từ ${sourceClassroom.className}` : "Lên lớp"}
               </DialogTitle>
               <DialogDescription className="text-content-muted">
-                Tạo lớp mới cho năm học tiếp theo và giữ nguyên các học sinh khả dụng từ lớp đã lưu trữ (bỏ chọn những em chuyển đi hoặc nghỉ học).
+                Tạo lớp cho năm học tiếp theo và chuyển học sinh từ lớp cũ sang (bỏ chọn những em chuyển đi hoặc nghỉ học).
               </DialogDescription>
             </DialogHeader>
 
             <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 pb-5">
               {!sourceClassroom && (
-                <Field
-                  label="Chọn lớp cũ đã lưu trữ"
-                  required
-                  hint={archivedOptions.length > 0 ? "Không thấy lớp cần chọn? Mở lớp đó, bấm “Lưu trữ lớp” rồi quay lại đây." : undefined}
-                >
-                  {archivedClasses.isPending ? (
-                    <p className="text-sm text-content-muted">Đang tải danh sách lớp đã lưu trữ…</p>
-                  ) : archivedClasses.isError ? (
+                <Field label="Lớp cũ" required>
+                  {sourcesPending ? (
+                    <p className="text-sm text-content-muted">Đang tải danh sách lớp…</p>
+                  ) : sourcesError ? (
                     <p className="text-sm text-[var(--accent-danger)]">
-                      {apiErrorMessage(archivedClasses.error, "Không tải được danh sách lớp đã lưu trữ.")}
+                      {apiErrorMessage(sourcesError, "Không tải được danh sách lớp.")}
                     </p>
-                  ) : archivedOptions.length === 0 ? (
+                  ) : sourceOptions.length === 0 ? (
                     <p className="rounded-sm border border-dashed border-[var(--border-strong)] p-3 text-sm text-content-muted">
-                      Chưa có lớp nào được lưu trữ. Đóng cửa sổ này, bấm “Xem lớp” ở lớp đã học xong, bấm “Lưu trữ lớp” rồi bấm “Lên lớp mới”.
+                      Trường chưa có lớp nào để lên lớp.
                     </p>
                   ) : (
                     <StaffFormSelect
                       value={pickedSourceId}
                       onValueChange={setPickedSourceId}
                       placeholder="Chọn lớp cũ…"
-                      options={archivedOptions}
+                      options={sourceOptions}
                       className="w-full"
                     />
                   )}
@@ -427,6 +501,34 @@ export function PromoteClassroomDialog({
 
               {activeSource && (
                 <>
+                  {needsArchive && (
+                    <div
+                      role="note"
+                      className="flex items-start gap-2 rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 text-xs text-[var(--status-warning)]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        Lớp <b>{activeSource.className}</b> đang hoạt động và sẽ được <b>lưu trữ</b> khi lên lớp: bài tập đang mở sẽ đóng,
+                        bài chưa nộp tính 0 điểm. Lớp cũ vẫn giữ điểm và bài nộp để xem lại.
+                      </span>
+                    </div>
+                  )}
+                  {sourceArchivedHere && (
+                    <p role="status" className="rounded-sm border border-[var(--border-strong)] bg-[var(--status-neutral-bg)] p-3 text-xs text-content-muted">
+                      Đã lưu trữ lớp <b className="text-content-heading">{activeSource.className}</b>. Sửa thông tin bên dưới nếu cần rồi bấm “Lên lớp” lại.
+                    </p>
+                  )}
+                  {promotedInto.length > 0 && (
+                    <div
+                      role="note"
+                      className="flex items-start gap-2 rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] p-3 text-xs text-[var(--status-warning)]"
+                    >
+                      <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+                      <span>
+                        Có vẻ lớp này đã được lên lớp: học sinh đều đang học ở lớp <b>{promotedInto.join(", ")}</b>.
+                      </span>
+                    </div>
+                  )}
                   {activeSource.gradeLevel === 12 && (
                     <div
                       role="note"
@@ -578,13 +680,16 @@ export function PromoteClassroomDialog({
                       />
                     </div>
 
-                    {candidatesQuery.isPending ? (
+                    {needsArchive && candidates.length > 0 && (
+                      <p className="text-xs text-content-muted">Em nào đã khóa tài khoản hoặc đang ở lớp khác sẽ được bỏ qua tự động.</p>
+                    )}
+                    {listQuery.isPending ? (
                       <p className="rounded-sm border border-[var(--border-strong)] p-4 text-sm text-content-muted">
                         Đang tải danh sách học sinh lớp cũ…
                       </p>
-                    ) : candidatesQuery.isError ? (
+                    ) : listQuery.isError ? (
                       <div role="alert" className="rounded-sm border border-[var(--accent-danger)] p-3 text-sm text-[var(--accent-danger)]">
-                        {apiErrorMessage(candidatesQuery.error, "Không tải được danh sách học sinh từ lớp cũ.")}
+                        {apiErrorMessage(listQuery.error, "Không tải được danh sách học sinh từ lớp cũ.")}
                       </div>
                     ) : candidates.length === 0 ? (
                       <div className="flex items-center gap-2 rounded-sm border border-dashed border-[var(--border-strong)] p-4 text-sm text-content-muted">
@@ -657,19 +762,24 @@ export function PromoteClassroomDialog({
             </div>
 
             <DialogFooter className="shrink-0 gap-2 border-t border-[var(--border-default)] px-6 py-4">
-              <button type="button" className="btn-line" disabled={promote.isPending} onClick={() => onOpenChange(false)}>
+              <button type="button" className="btn-line" disabled={pending} onClick={() => onOpenChange(false)}>
                 Hủy
               </button>
               <button
                 type="submit"
                 className="btn-crimson disabled:opacity-50"
-                disabled={!activeSource || promote.isPending}
+                disabled={!activeSource || pending}
               >
-                {promote.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-                <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-                {promote.isPending
-                  ? "Đang tạo lớp…"
-                  : `Tạo lớp mới (${selectedIds.size} học sinh)`}
+                {pending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                )}
+                {archive.isPending
+                  ? "Đang lưu trữ lớp cũ…"
+                  : promote.isPending
+                    ? "Đang tạo lớp…"
+                    : `Lên lớp (${selectedIds.size} học sinh)`}
               </button>
             </DialogFooter>
           </form>

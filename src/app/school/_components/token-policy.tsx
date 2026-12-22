@@ -13,6 +13,7 @@ import { apiErrorMessage, useApiSchoolClassrooms, useUpdateApiClassroom } from "
 import { tokenApiErrorMessage, useAcademicRolloverPreview, useRolloverAcademicYear, useUpdateTokenPolicy } from "@/features/saas/hooks-school-token";
 import type { ApiClassroom } from "@/services/school.service";
 import { DAILY_QUOTA_MIN, DEFAULT_DAILY_QUOTA, DEFAULT_TEACHER_QUOTA, TEACHER_QUOTA_MIN } from "@/services/school-token.service";
+import type { AcademicYearRolloverResult } from "@/services/school-token.service";
 import { cn } from "@/lib/utils/cn";
 
 const parseInt0 = (v: string) => Number(v.replace(/[.\s,]/g, ""));
@@ -338,7 +339,7 @@ function ClassQuotaRow({ room, schoolDefault }: { room: ApiClassroom; schoolDefa
  * (optionally) deactivates grade-12 students so they can no longer sign in. Unused tokens stay in the pool.
  * Viec moi nam lam mot lan, khong hoan tac duoc: chi la mot nut tren trang Lop hoc, mo hop thoai khi can.
  */
-export function AcademicRolloverButton() {
+export function AcademicRolloverButton({ onDone }: { onDone?: (result: AcademicYearRolloverResult) => void } = {}) {
   const rollover = useRolloverAcademicYear();
   const thisYear = currentAcademicYear();
   const [year, setYear] = React.useState(String(thisYear - 1));
@@ -348,6 +349,8 @@ export function AcademicRolloverButton() {
   const yearOptions = [thisYear - 2, thisYear - 1, thisYear].map((y) => ({ value: String(y), label: `Năm học ${academicYearLabel(y)}` }));
 
   const noActiveClasses = preview.data ? preview.data.activeClassroomsCount === 0 : false;
+  // Not undoable: only allowed once the impact preview has actually been shown.
+  const canRun = !!preview.data && !noActiveClasses && !rollover.isPending;
   const run = () =>
     rollover.mutate(
       { completedAcademicYear: Number(year), deactivateGraduatedGrade12: graduate },
@@ -358,6 +361,7 @@ export function AcademicRolloverButton() {
             description: `${formatNumber(r.archivedClassroomsCount)} lớp được lưu trữ · ${formatNumber(r.closedAssignmentsCount ?? 0)} bài tập đã đóng · ${formatNumber(r.deactivatedGraduatedStudentsCount)} học sinh khối 12 ngừng hoạt động`,
             duration: 10_000,
           });
+          onDone?.(r);
         },
         onError: (e) => toast.error(tokenApiErrorMessage(e, "Không kết thúc được năm học. Vui lòng thử lại.")),
       },
@@ -404,6 +408,13 @@ export function AcademicRolloverButton() {
                   </p>
                 )}
               </div>
+            ) : preview.isError ? (
+              <div role="alert" className="space-y-1 text-xs text-[var(--accent-danger)]">
+                <p>{tokenApiErrorMessage(preview.error, "Không kiểm tra được dữ liệu năm học này.")}</p>
+                <button type="button" className="archive-link text-xs" onClick={() => void preview.refetch()}>
+                  Thử lại
+                </button>
+              </div>
             ) : null}
             <label htmlFor="rollover-graduate" className="flex cursor-pointer items-start gap-2 text-sm text-content-text">
               <Checkbox id="rollover-graduate" checked={graduate} onCheckedChange={(v) => setGraduate(!!v)} className="mt-0.5" />
@@ -417,7 +428,7 @@ export function AcademicRolloverButton() {
             <button
               type="button"
               className="btn-crimson disabled:opacity-60"
-              disabled={rollover.isPending || noActiveClasses}
+              disabled={!canRun}
               onClick={run}
             >
               {rollover.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />} Kết thúc năm học {academicYearLabel(Number(year))}
