@@ -141,7 +141,9 @@ export function BattleMapCompareView({ title, answer, attempt, score, progress, 
         {/* The same rule as scorePlacement: right symbols over the original's count, a wrong step worth half. */}
         {!assignmentMeta && <div className={styles.formulaRow}>
           <p className={styles.formula}>
-            {correct} đúng{wrongStep > 0 && <> + ½ × {wrongStep} sai giai đoạn</>} / {score.answerCount} ký hiệu
+            {/* Plain words, not a formula: "0 đúng + ½ × 1 sai giai đoạn / 16" read as maths homework. */}
+            Đúng {correct}/{score.answerCount} ký hiệu
+            {wrongStep > 0 && <> · {wrongStep} ký hiệu đúng chỗ nhưng sai giai đoạn (được nửa điểm)</>}
           </p>
           {/* The rules stay folded behind "?": the sum above is usually enough. */}
           <button type="button" className={styles.helpBtn} aria-label="Cách tính điểm" title="Cách tính điểm"
