@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, Loader2, MousePointerClick, Plus, Redo2, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Layers, Loader2, MousePointerClick, Plus, Redo2, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { battleMapImageService } from "@/services/media.service";
@@ -914,15 +914,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               </div>
               {/* .hint is a flex row (icon + text): the text needs one wrapper or every word and <kbd> becomes its own column. */}
               <p className={styles.hint}><MousePointerClick size={14} /><span><b>Bấm</b> để đặt ký hiệu, <b>kéo</b> để vẽ mũi tên và phòng tuyến.</span></p>
-              <details className={styles.shortcuts}>
-                <summary><Keyboard size={14} aria-hidden="true" />Phím tắt</summary>
-                <dl>
-                  <dt>Đặt liên tục</dt><dd>Bấm đúp ký hiệu, hoặc <kbd>Shift</kbd> + phím</dd>
-                  <dt>Thôi đặt</dt><dd><kbd>Esc</kbd></dd>
-                  <dt>Đổi phe</dt><dd><kbd>Q</kbd></dd>
-                  <dt>Hoàn tác</dt><dd><kbd>Ctrl</kbd> + <kbd>Z</kbd></dd>
-                </dl>
-              </details>
               {SYMBOL_GROUPS.map((group, i) => <div className={styles.group} key={group.title} data-tour={i === 0 ? "practice-tools" : undefined}>
                 <h2>{group.title}</h2>
                 <div className={styles.tools} style={{ color: activeFaction?.color }}>
