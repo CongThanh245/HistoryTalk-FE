@@ -302,7 +302,7 @@
 .phaseHead span { display: grid; min-width: 0; }
 .phaseHead strong { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .phaseHead small { font-size: 11px; font-weight: 500; color: var(--text-tertiary); }
-.editor .narration.phaseNarration { min-height: 140px; font-size: 13.5px; }
+.editor .narration.phaseNarration { min-height: 280px; font-size: 13.5px; }
 .editor select { width: 100%; height: 38px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: 2px; background: var(--bg-elevated); color: var(--text-primary); font: inherit; font-size: 13px; font-weight: 500; letter-spacing: 0; text-transform: none; }
 .inline select { flex: 1; min-width: 0; }
 .legacyNarration { max-height: 260px; overflow-y: auto; padding: 10px 12px; border: 1px dashed var(--border-strong); border-radius: 2px; background: var(--bg-main); font-size: 13px; line-height: 1.6; white-space: pre-wrap; color: var(--text-secondary); }

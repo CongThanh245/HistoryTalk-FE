@@ -1122,7 +1122,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               <input value={activePhase.title} maxLength={120} placeholder="Ví dụ: Nhử địch vào bãi cọc" onChange={e => changePhase(activePhase.id, { title: e.target.value })} />
             </label>
             <label className={styles.field}>Lời thuyết minh
-              <textarea id="phase-narration" className={cn(styles.narration, styles.phaseNarration)} value={activePhase.narration} maxLength={PHASE_NARRATION_MAX} rows={6}
+              <textarea id="phase-narration" className={cn(styles.narration, styles.phaseNarration)} value={activePhase.narration} maxLength={PHASE_NARRATION_MAX} rows={12}
                 placeholder="Viết câu ngắn. Mỗi câu được đọc và hiện phụ đề riêng."
                 onChange={e => changePhase(activePhase.id, { narration: e.target.value })} />
             </label>
