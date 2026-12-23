@@ -360,7 +360,7 @@
 .selectionBar > span { padding: 0 6px 0 4px; font-size: 12px; font-weight: 600; color: var(--text-tertiary); }
 .editor .selectionBar button { min-width: 28px; min-height: 28px; padding: 0 8px; gap: 3px; border: 1px solid var(--border-default); border-radius: 4px; background: var(--bg-surface); font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .editor .selectionBar button:hover:not(:disabled) { border-color: var(--accent-gold); background: var(--accent-gold-active-bg); }
-.editor .selectionBar button[aria-pressed=true] { border-color: var(--text-primary); background: var(--text-primary); color: var(--text-inverse); }
+.editor .selectionBar button[aria-pressed=true], .editor .selectionBar button[aria-pressed=true]:hover:not(:disabled) {border-color: var(--text-primary); background: var(--text-primary); color: var(--text-inverse); }
 .editor .selectionBar button:last-child { color: var(--accent-gold); }
 
 /* Replays the editor walkthrough from the empty phases tab. */
