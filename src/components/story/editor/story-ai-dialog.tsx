@@ -286,7 +286,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               <div className="grid grid-cols-3 gap-3">
                 <label className="grid gap-1 font-semibold">Thời lượng
                   <select value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} className={select} disabled={busy}>
-                    {[2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} phút</option>)}
+                    {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} phút</option>)}
                   </select>
                 </label>
                 <label className="grid gap-1 font-semibold" title="Câu chuyện dừng lại hỏi học sinh muốn nghe gì tiếp. Chọn nhánh nào cuối cùng vẫn nghe hết.">Lượt tự chọn
@@ -307,7 +307,7 @@ export function StoryAiDialog({ open, onOpenChange, repo }: { open: boolean; onO
               </p>
               <label className="grid gap-1 font-semibold"><span>Ghi chú cho AI <span className="text-[12px] font-normal text-[var(--text-muted)]">(không bắt buộc)</span></span>
                 <textarea value={notes} maxLength={500} rows={2} onChange={(e) => setNotes(e.target.value)} disabled={busy}
-                  placeholder="Ví dụ: Nhấn mạnh vai trò của thuỷ triều. AI vẫn chỉ viết điều có trong tài liệu." className="rounded-sm border border-[var(--border-strong)] bg-transparent p-2 font-normal" />
+                  placeholder="Ví dụ: Chỉ 10 lời thoại. Nhấn mạnh vai trò của thuỷ triều. Ghi chú được ưu tiên hơn thời lượng ở trên; AI vẫn chỉ viết điều có trong tài liệu." className="rounded-sm border border-[var(--border-strong)] bg-transparent p-2 font-normal" />
               </label>
             </div>
           )}
