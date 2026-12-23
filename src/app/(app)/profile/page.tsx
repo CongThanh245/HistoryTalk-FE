@@ -63,6 +63,7 @@ import {
   UserX,
 } from "lucide-react";
 import { initialsOf } from "@/lib/utils/initials";
+import { displayName } from "@/features/auth/display-name";
 
 // ─────────────────────────────────────────────
 // Types
@@ -264,7 +265,8 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
 
   const isAvatarBusy = isUploadingAvatar || isDeletingAvatar;
 
-  const initials = initialsOf(profile.userName);
+  const shownName = displayName(profile);
+  const initials = initialsOf(shownName);
 
   return (
     <form onSubmit={handleSubmit} className="grid grid-cols-1 gap-6 lg:grid-cols-[280px_minmax(0,1fr)] lg:gap-8">
@@ -280,7 +282,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
                 proUser ? "border-accent-gold" : "border-[var(--text-primary)]"
               )}
             >
-              <AvatarImage src={profile?.avatarUrl || undefined} alt={profile?.userName} />
+              <AvatarImage src={profile?.avatarUrl || undefined} alt={shownName} />
               <AvatarFallback className="font-display text-3xl font-extrabold bg-[var(--text-primary)] text-text-inverse">
                 {initials}
               </AvatarFallback>
@@ -318,7 +320,7 @@ function PersonalProfileForm({ profile }: { profile: UserProfile }) {
           )}
 
           <p className="archive-title is-plain mt-4 max-w-full text-[22px]">
-            {profile?.fullName || profile?.userName || "—"}
+            {shownName}
           </p>
           <p className="mt-1 max-w-full truncate text-sm text-text-tertiary">
             {profile?.email}
