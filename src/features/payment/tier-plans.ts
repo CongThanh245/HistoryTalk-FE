@@ -48,12 +48,15 @@ export function groupTierPlans(tiers: PaymentTier[]): TierPlan[] {
 
 /**
  * Plans with a Free card first: the tier/plan split does not sell Free, so /payments/plans leaves it out, yet every
- * account has it. Free's daily tokens are unknown then (0).
+ * account has it. The backend does not send Free's daily tokens then, so they are fixed here.
  */
+/** Daily AI tokens of the Free plan. */
+export const FREE_DAILY_TOKENS = 1500;
+
 export function withFreePlan(plans: TierPlan[]): TierPlan[] {
   if (plans.some((plan) => plan.isFree)) return plans;
-  const free: PaymentTier = { tierId: "free", title: "Free", amount: 0, noMonth: 1, limitedToken: 0, isActive: true };
-  return [{ key: "free", title: "Free", isFree: true, monthly: free, dailyTokens: 0 }, ...plans];
+  const free: PaymentTier = { tierId: "free", title: "Free", amount: 0, noMonth: 1, limitedToken: FREE_DAILY_TOKENS, isActive: true };
+  return [{ key: "free", title: "Free", isFree: true, monthly: free, dailyTokens: FREE_DAILY_TOKENS }, ...plans];
 }
 
 /** The tier to sell for a cycle; falls back to the other cycle when a plan only has one. */
