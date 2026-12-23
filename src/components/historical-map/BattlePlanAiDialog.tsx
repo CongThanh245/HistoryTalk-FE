@@ -233,7 +233,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
               <label className="flex cursor-pointer items-start gap-2 text-sm text-content-text">
                 <input type="checkbox" className="mt-1" checked={continueStory} onChange={e => setContinueStory(e.target.checked)} />
                 <span>
-                  <span className="font-semibold text-content-heading">Kể tiếp sau {existingPhases.length} giai đoạn đã có</span>
+                  <span className="font-semibold text-content-heading">Tiếp tục từ {existingPhases.length} giai đoạn có sẵn</span>
                   <span className="block text-xs text-content-muted">
                     {continueStory
                       ? `AI đọc tên và lời kể các giai đoạn đã có rồi viết phần diễn ra sau “${existingPhases[existingPhases.length - 1].title || `Giai đoạn ${existingPhases.length}`}”, không kể lại từ đầu.`
