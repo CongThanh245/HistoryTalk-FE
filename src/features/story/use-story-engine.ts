@@ -10,6 +10,9 @@ export type LogEntry = { id: string; speaker: string; text: string; tone?: "choi
 
 type QuizResult = { pickedId: string; correct: boolean };
 
+/** What the player showed before a step, so "back" can show it again exactly as it was left. */
+type Snapshot = { currentId: string | null; background: string; logLength: number; quiz: QuizResult | null };
+
 /** Background in effect at a node: the nearest line before it that set one. */
 function backgroundBefore(nodes: StoryFlowNode[], edges: StoryFlowEdge[], id: string) {
   const byId = new Map(nodes.map((n) => [n.id, n]));
@@ -85,6 +88,8 @@ export function useStoryEngine(
         : [],
   );
   const [quizAnswers, setQuizAnswers] = useState<Record<string, string>>(initialQuizAnswers);
+  // Earlier screens, newest last. A quiz comes back answered: going back never lets a learner change an answer.
+  const [trail, setTrail] = useState<Snapshot[]>([]);
 
   const node = useMemo(() => nodes.find((n) => n.id === currentId) ?? null, [nodes, currentId]);
   const speaker = node && "speakerId" in node.data ? findCharacter(node.data.speakerId) : null;
@@ -97,6 +102,7 @@ export function useStoryEngine(
   const goTo = useCallback(
     (id: string | null) => {
       const target = nodes.find((n) => n.id === id);
+      setTrail((t) => [...t, { currentId, background, logLength: log.length, quiz }]);
       if (target?.data.kind === "line" && target.data.background) setBackground(target.data.background);
       setQuiz(null);
       setSteps((s) => s + 1);
@@ -106,8 +112,20 @@ export function useStoryEngine(
       // A missing target means a dangling branch: the player shows it as a dead end.
       setCurrentId(id ?? "__dead_end__");
     },
-    [nodes],
+    [nodes, currentId, background, log.length, quiz],
   );
+
+  /** Shows the previous screen again; the steps taken since are forgotten, answers given are kept. */
+  const back = useCallback(() => {
+    const previous = trail[trail.length - 1];
+    if (!previous) return;
+    setTrail((t) => t.slice(0, -1));
+    setLog((l) => l.slice(0, previous.logLength));
+    setBackground(previous.background);
+    setQuiz(previous.quiz);
+    setSteps((s) => s + 1);
+    setCurrentId(previous.currentId);
+  }, [trail]);
 
   /** Leave the current node through one of its handles. */
   const follow = useCallback(
@@ -164,6 +182,7 @@ export function useStoryEngine(
     setQuizAnswers({});
     setBackground(startId ? backgroundBefore(nodes, edges, startId) : DEFAULT_BACKGROUND);
     setQuiz(null);
+    setTrail([]);
     setCurrentId(startId);
   }, [startId, nodes, edges]);
 
@@ -185,5 +204,7 @@ export function useStoryEngine(
     answerQuiz,
     continueAfterQuiz,
     restart,
+    back,
+    canGoBack: trail.length > 0,
   };
 }

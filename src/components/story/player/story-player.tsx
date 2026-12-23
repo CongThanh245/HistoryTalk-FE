@@ -1,11 +1,14 @@
 "use client";
 
 /* eslint-disable @next/next/no-img-element -- portraits are arbitrary-size cut-outs */
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   Check,
   ChevronDown,
+  ChevronLeft,
   FastForward,
+  Maximize,
+  Minimize,
   SkipForward,
   MessageCircle,
   RotateCcw,
@@ -25,6 +28,12 @@ import "@/features/story/story.css";
 import { initialsOf } from "@/lib/utils/initials";
 
 const CHAR_MS = 26;
+
+const subscribeFullscreen = (onChange: () => void) => {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+};
+const noSubscription = () => () => undefined;
 
 function useTypewriter(text: string, key: string | null) {
   const [count, setCount] = useState(0);
@@ -72,19 +81,34 @@ function useSpeech(
   }, [speak, stop, enabled, text, key, speakerId, unlocks]);
 }
 
-function ControlButton({ label, active, highlight, onClick, children }: { label: string; active?: boolean; highlight?: boolean; onClick: () => void; children: ReactNode }) {
+function ControlButton({
+  label,
+  active,
+  highlight,
+  disabled,
+  onClick,
+  children,
+}: {
+  label: string;
+  active?: boolean;
+  highlight?: boolean;
+  disabled?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <button
       type="button"
       title={label}
       aria-label={label}
       aria-pressed={active}
+      disabled={disabled}
       onClick={(e) => {
         e.stopPropagation();
         onClick();
       }}
       className={cn(
-        "flex h-9 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 text-[12px] font-semibold backdrop-blur-md transition-colors",
+        "flex h-9 cursor-pointer items-center gap-1.5 rounded-sm border px-2.5 text-[12px] font-semibold backdrop-blur-md transition-colors disabled:cursor-not-allowed disabled:opacity-40",
         active
           ? "border-[#F5F2EA] bg-[#F5F2EA] text-[#111]"
           : highlight
@@ -185,12 +209,33 @@ export function StoryPlayer({
   // On by default: the story is meant to be heard (a browser without Web Audio starts muted).
   const [voice, setVoice] = useState(characterVoiceSupported);
 
+  // Full screen is the player itself, so the scene fills the screen whatever page or dialog it sits in.
+  const rootRef = useRef<HTMLDivElement>(null);
+  // iPhone Safari has no full screen for page elements, so the button is left out there (and on the server)
+  const canFullscreen = useSyncExternalStore(noSubscription, () => Boolean(document.fullscreenEnabled), () => false);
+  const fullscreen = useSyncExternalStore(
+    subscribeFullscreen,
+    () => !!rootRef.current && document.fullscreenElement === rootRef.current,
+    () => false,
+  );
+  const toggleFullscreen = () => {
+    if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+    else void rootRef.current?.requestFullscreen().catch(() => toast.error("Trình duyệt không cho mở toàn màn hình."));
+  };
+
   // The character to chat with: whoever spoke last (the end screen has no speaker).
   const [chatCharacter, setChatCharacter] = useState<StoryCharacter | null>(speaker);
   if (speaker && speaker.id !== chatCharacter?.id) setChatCharacter(speaker);
 
   const characterVoice = useCharacterVoice();
   const canOpenChat = Boolean(chatCharacter && (!assignmentMode || onOpenChat));
+
+  const goBack = () => {
+    if (!engine.canGoBack) return;
+    setAuto(false);
+    characterVoice.stop();
+    engine.back();
+  };
 
   const openChat = () => {
     if (!canOpenChat || !chatCharacter) return;
@@ -239,12 +284,19 @@ export function StoryPlayer({
       const target = e.target as HTMLElement;
       if (target.closest("input, textarea")) return;
       if (e.key === "Escape") {
+        // Esc first leaves full screen (the browser does that itself); only then does it close the story
+        if (document.fullscreenElement) return;
         if (assignmentMode || document.querySelector('[data-slot="alert-dialog-content"]')) return;
         onClose?.();
         return;
       }
       if (e.key === "a" || e.key === "A") return setAuto((v) => !v);
       if (e.key === "h" || e.key === "H") return openChat();
+      if ((e.key === "f" || e.key === "F") && canFullscreen) return toggleFullscreen();
+      if (e.key === "ArrowLeft" || e.key === "Backspace") {
+        e.preventDefault();
+        return goBack();
+      }
       if ([" ", "Enter", "ArrowRight"].includes(e.key)) {
         e.preventDefault();
         if (d?.kind === "line") proceed();
@@ -266,7 +318,7 @@ export function StoryPlayer({
   const showDialogue = d && d.kind !== "end";
 
   return (
-    <div className="relative h-full w-full select-none overflow-hidden bg-black text-[#F5F2EA]" onClick={proceed}>
+    <div ref={rootRef} className="relative h-full w-full select-none overflow-hidden bg-black text-[#F5F2EA]" onClick={proceed}>
       {/* Scene */}
       <div className="story-stage-bg absolute inset-0" style={{ background: bg.css }} />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.55)_100%)]" />
@@ -285,6 +337,10 @@ export function StoryPlayer({
               <span className="max-sm:hidden">Hỏi {chatCharacter.name}</span>
             </ControlButton>
           )}
+          <ControlButton label="Quay lại đoạn trước (←)" disabled={!engine.canGoBack} onClick={goBack}>
+            <ChevronLeft className="size-4" />
+            <span className="max-sm:hidden">Quay lại</span>
+          </ControlButton>
           <ControlButton label="Tự động chạy (A)" active={auto} onClick={() => setAuto((v) => !v)}>
             <FastForward className="size-4" />
             <span className="max-sm:hidden">Tự động</span>
@@ -302,6 +358,11 @@ export function StoryPlayer({
             <ControlButton label="Bỏ qua phần kể chuyện" onClick={onComplete}>
               <SkipForward className="size-4" />
               <span className="max-sm:hidden">Bỏ qua</span>
+            </ControlButton>
+          )}
+          {canFullscreen && (
+            <ControlButton label={fullscreen ? "Thoát toàn màn hình (F)" : "Toàn màn hình (F)"} active={fullscreen} onClick={toggleFullscreen}>
+              {fullscreen ? <Minimize className="size-4" /> : <Maximize className="size-4" />}
             </ControlButton>
           )}
           {onClose && !assignmentMode && (
