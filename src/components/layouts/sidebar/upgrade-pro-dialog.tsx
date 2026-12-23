@@ -22,6 +22,7 @@ import {
   planRank,
   hasYearlyPlans,
   tierForCycle,
+  withFreePlan,
   yearlySavingPercent,
   type BillingCycle,
   type TierPlan,
@@ -62,6 +63,7 @@ function TierCard({
   plan,
   cycle,
   index,
+  featured,
   onCheckout,
   loadingId,
   currentTierId,
@@ -71,6 +73,8 @@ function TierCard({
   plan: TierPlan;
   cycle: BillingCycle;
   index: number;
+  /** The recommended plan, set as an ink block: the cheapest paid one. */
+  featured: boolean;
   onCheckout: (tierId: string) => void;
   loadingId: string | null;
   currentTierId: string | null;
@@ -80,7 +84,7 @@ function TierCard({
   featuresOf: (title: string | null | undefined) => FeatureCode[] | null;
 }) {
   const tier = tierForCycle(plan, cycle)!;
-  const isFeatured = index === 0;
+  const isFeatured = featured;
   const isLoading = loadingId === tier.tierId;
   const isFree = plan.isFree;
   const isYearly = tier.noMonth >= 12;
@@ -100,7 +104,7 @@ function TierCard({
   const blockedLabel = isCurrent
     ? "Gói hiện tại"
     : isFree
-      ? hasPaidPlan || !!currentTierId
+      ? hasPaidPlan
         ? "Đã bao gồm"
         : "Gói hiện tại"
       : blockedByFeatures
@@ -113,7 +117,7 @@ function TierCard({
 
   const rows: [string, string][] = [
     ["Thời hạn", isFree ? "Miễn phí" : `${tier.noMonth} tháng`],
-    ["Token AI", `${plan.dailyTokens.toLocaleString("vi-VN")}/ngày`],
+    ["Token AI", plan.dailyTokens > 0 ? `${plan.dailyTokens.toLocaleString("vi-VN")}/ngày` : "Theo hạn mức miễn phí"],
     ["Tính năng", getTierFeatureSummary(plan.key, features)],
   ];
 
@@ -281,7 +285,8 @@ export function UpgradeProDialog({
 
   const isRedirecting = !!quote && checkoutMutation.isPending;
 
-  const plans = groupTierPlans(tiers ?? []);
+  const plans = tiers ? withFreePlan(groupTierPlans(tiers)) : [];
+  const featuredKey = plans.find((plan) => !plan.isFree)?.key;
 
   return (
     <DialogPrimitive.Root
@@ -343,6 +348,7 @@ export function UpgradeProDialog({
                     plan={plan}
                     cycle={cycle}
                     index={index}
+                    featured={plan.key === featuredKey}
                     onCheckout={handleCheckout}
                     loadingId={loadingId}
                     currentTierId={currentTierId}

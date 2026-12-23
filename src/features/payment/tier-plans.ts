@@ -46,6 +46,16 @@ export function groupTierPlans(tiers: PaymentTier[]): TierPlan[] {
   return [...plans.values()].sort((a, b) => sortPrice(a) - sortPrice(b));
 }
 
+/**
+ * Plans with a Free card first: the tier/plan split does not sell Free, so /payments/plans leaves it out, yet every
+ * account has it. Free's daily tokens are unknown then (0).
+ */
+export function withFreePlan(plans: TierPlan[]): TierPlan[] {
+  if (plans.some((plan) => plan.isFree)) return plans;
+  const free: PaymentTier = { tierId: "free", title: "Free", amount: 0, noMonth: 1, limitedToken: 0, isActive: true };
+  return [{ key: "free", title: "Free", isFree: true, monthly: free, dailyTokens: 0 }, ...plans];
+}
+
 /** The tier to sell for a cycle; falls back to the other cycle when a plan only has one. */
 export function tierForCycle(plan: TierPlan, cycle: BillingCycle): PaymentTier | undefined {
   return cycle === "year" ? plan.yearly ?? plan.monthly : plan.monthly ?? plan.yearly;
