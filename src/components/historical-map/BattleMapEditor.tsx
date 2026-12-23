@@ -1171,6 +1171,9 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                 : activePhase.focus ? "Camera phóng vào khung nét đứt trên lược đồ." : "Chưa có khung.")}
               {activePhase.camera === "frame" && !drawingFrame && <button type="button" onClick={() => { setDrawingFrame(true); setPlacingType(null); setSelectedId(null); }}>
                 {activePhase.focus ? "Vẽ lại khung" : "Vẽ khung"}</button>}
+              {activePhase.camera === "frame" && (activePhase.focus || drawingFrame) && <button type="button" onClick={() => {
+                changePhase(activePhase.id, { camera: "auto", focus: undefined }); setDrawingFrame(false);
+              }}><Trash2 size={13} />Xóa khung</button>}
             </div>
           </>}
           {phases.length > 0 && !activePhase && !learner && <p className={styles.hint}>Ký hiệu ở lớp này hiện suốt trận: địa danh, thành lũy, doanh trại…</p>}
