@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, ListTree, Loader2, MousePointerClick, MoveHorizontal, Plus, Redo2, RotateCw, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, ListTree, Loader2, MousePointerClick, Plus, Redo2, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { battleMapImageService } from "@/services/media.service";
@@ -1134,18 +1134,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               <input type="range" min={SYMBOL_SIZE_MIN} max={SYMBOL_SIZE_MAX} value={selected.size} onChange={e => changeSymbol(selected.id, { size: Number(e.target.value) })} />
             </label>
           </>}
-          <ul className={styles.shortcuts}>
-            <li><span>Di chuyển</span><em>Kéo ký hiệu, hoặc phím mũi tên</em></li>
-            {isLineSymbol(selected.type) ? <>
-              <li><span>Uốn đường</span><em>Kéo các điểm tròn trên đường · kéo điểm nhỏ ở giữa để thêm điểm uốn</em></li>
-              <li><span>Bỏ điểm uốn</span><em>Nhấp đúp vào điểm tròn</em></li>
-            </> : <>
-              <li><span>Xoay</span><em>Kéo nút <RotateCw size={13} /> phía trên ký hiệu · giữ Shift để xoay từng 15°</em></li>
-              <li><span>Kích thước</span><em>Kéo nút <MoveHorizontal size={13} /> bên cạnh ký hiệu</em></li>
-            </>}
-            <li><span>Nhân bản</span><em><kbd>Ctrl</kbd> + <kbd>C</kbd> rồi <kbd>Ctrl</kbd> + <kbd>V</kbd>, hoặc <kbd>Ctrl</kbd> + <kbd>D</kbd></em></li>
-            <li><span>Xóa</span><em><kbd>Delete</kbd></em></li>
-          </ul>
           <div className={styles.inspectorActions}>
             <button type="button" title="Nhân bản (Ctrl+D)" onClick={() => duplicate(selected)}><Copy size={15} />Nhân bản</button>
             <button type="button" className={styles.delete} title="Xóa (Delete)" onClick={() => removeSymbol(selected.id)}><Trash2 size={15} />Xóa ký hiệu</button>
