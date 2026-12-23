@@ -134,7 +134,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const sketch = mode === "sketch";
   /** A learner's own sheet (practice or sketch): browser-only, restored without asking. */
   const learner = practice || sketch;
-  /** Phase tools (grouping, narration, camera): authors only; both levels of the challenge follow the battle's own steps. */
+  /** Phase tools (grouping, narration): authors only; both levels of the challenge follow the battle's own steps. */
   const phaseTools = !learner;
   const uid = useAuthStore(state => state.user?.uid);
   const role = useAuthStore(state => state.user?.role);
@@ -236,8 +236,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const [dropAt, setDropAt] = useState<{ id: string; after: boolean } | null>(null);
   const [dropPhase, setDropPhase] = useState<string | null>(null);
   const [previewing, setPreviewing] = useState(false);
-  /** The camera frame of the active phase is being dragged on the map. */
-  const [drawingFrame, setDrawingFrame] = useState(false);
   /** "Chạy thử" replays the appear effect of one symbol. */
   const [effectPreview, setEffectPreview] = useState<{ id: string; n: number } | null>(null);
   const selected = value.symbols.find(s => s.id === selectedId);
@@ -272,7 +270,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     const factions = fresh.factions.map((f, i) => ({ ...f, id: value.factions[i]?.id ?? f.id }));
     setValue(() => ({ ...fresh, factions }));
     pickTool(null); setSelection([]); setPhaseId(null); setFactionId(factions[0].id);
-    setDrawingFrame(false); setSorting(false); setQuickLabel(null); setAiNotice(""); setError("");
+    setSorting(false); setQuickLabel(null); setAiNotice(""); setError("");
     setTab("image");
   };
   const removeSymbol = (id: string) => removeSymbols(selection.length > 1 && selection.includes(id) ? selection : [id]);
@@ -440,7 +438,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     return owners.size === 1 ? [...owners][0] : undefined;
   })();
   // Phase picker floated at the selection: a multi-selection always, a single symbol once there are phases to choose from.
-  const selectionToolbar = phaseTools && value.mode === "custom" && !drawingFrame && (selection.length > 1 || (selection.length === 1 && phases.length > 0)) ? (
+  const selectionToolbar = phaseTools && value.mode === "custom" && (selection.length > 1 || (selection.length === 1 && phases.length > 0)) ? (
     <div className={styles.selectionBar} role="toolbar" aria-label="Đưa ký hiệu đã chọn vào giai đoạn">
       <span>{selection.length > 1 ? `${selection.length} ký hiệu · giai đoạn` : "Giai đoạn"}</span>
       {phases.length > 0 && <button type="button" aria-pressed={selectionPhase === null} title="Hiện suốt trận" onClick={() => assignPhase(selection, null)}>Luôn hiện</button>}
@@ -557,13 +555,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     },
   ];
   const tourSteps: TourStep[] = authorSteps.map((step, i) => ({ ...step, title: `${i + 1}. ${step.title}` }));
-  const pickPhase = (id: string | null) => { setArmedId(null); setPhaseId(id); setSelectedId(null); setDrawingFrame(false); };
-  const setCamera = (phase: BattlePhase, camera: BattlePhase["camera"]) => {
-    changePhase(phase.id, { camera });
-    // Picking "Khung" without a frame yet goes straight to drawing one.
-    setDrawingFrame(camera === "frame" && !phase.focus);
-    if (camera === "frame") { setPlacingType(null); setSelectedId(null); }
-  };
+  const pickPhase = (id: string | null) => { setArmedId(null); setPhaseId(id); setSelectedId(null); };
 
   // Esc steps back; Ctrl+C / Ctrl+V copy-paste, Ctrl+D duplicate, Delete removes — ignored while typing in a field.
   useEffect(() => {
@@ -571,8 +563,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       // Escape works wherever focus is (clicking the image leaves focus on <body>).
       if (e.key === "Escape") {
         e.preventDefault();
-        if (drawingFrame) setDrawingFrame(false);
-        else if (armed) setArmedId(null);
+        if (armed) setArmedId(null);
         else if (placingType) pickTool(null);
         else if (selection.length) setSelection([]);
         else close();
@@ -586,7 +577,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       if (mod && (key === "z" || key === "y")) { e.preventDefault(); if (key === "y" || e.shiftKey) redo(); else undo(); }
       // Given pieces are only placed, moved or taken back: no drawing, copying or moving between steps.
       else if (pieces) { if ((e.key === "Delete" || e.key === "Backspace") && selection.length) { e.preventDefault(); removeSymbols(selection); } }
-      else if (!mod && !e.altKey && TOOL_KEYS[key] && canDraw) { e.preventDefault(); setDrawingFrame(false); pickTool(TOOL_KEYS[key], e.shiftKey); }
+      else if (!mod && !e.altKey && TOOL_KEYS[key] && canDraw) { e.preventDefault(); pickTool(TOOL_KEYS[key], e.shiftKey); }
       // Q switches the side being drawn.
       else if (!mod && !e.altKey && key === "q" && value.factions.length > 1) {
         e.preventDefault();
@@ -729,11 +720,11 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           : <button type="button" onClick={() => { pickTool(null); setSelection([]); setAiOpen(true); }} aria-label="Tạo bằng AI"
             title="AI lập phe, điểm mốc và diễn biến từ tài liệu của trận đánh"><Sparkles size={16} /><span>Tạo bằng AI</span></button>)}
         <button type="button" data-tour="preview" aria-label="Xem trước" title="Phát thử như người học sẽ xem (không lưu)" disabled={!value.imageUrl.trim()}
-          onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>
+          onClick={() => { pickTool(null); setSelectedId(null); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>
       </>}
       {learner && <button type="button" onClick={() => setTour("full")} aria-label="Xem hướng dẫn" title="Xem hướng dẫn"><CircleHelp size={16} /></button>}
       {sketch && <button type="button" aria-label="Xem trước" title="Phát lại diễn biến bạn đã vẽ" disabled={!value.symbols.length}
-        onClick={() => { pickTool(null); setSelectedId(null); setDrawingFrame(false); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>}
+        onClick={() => { pickTool(null); setSelectedId(null); setPreviewing(true); }}><Eye size={16} /><span>Xem trước</span></button>}
       {practice && assignmentCompare
         ? <>
             <button
@@ -1005,20 +996,14 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           </div>
           <strong className={styles.phaseCurrent}>{activePhase ? activePhase.title || "Chưa đặt tên" : "Lớp luôn hiện"}</strong>
           {/* The phase's narration lives in the right column, which only shows it with nothing selected: this jumps there. */}
-          {drawingFrame && <span className={styles.drawHint}>Kéo trên lược đồ để khoanh vùng camera · Esc để hủy</span>}
           {value.mode === "custom" && <button type="button" className={styles.sortToggle} aria-pressed={sorting} title="Hiện mọi ký hiệu kèm số giai đoạn để gom nhóm"
-            onClick={() => { setSorting(s => !s); setDrawingFrame(false); }}><ListTree size={15} />Phân giai đoạn</button>}
-          {!drawingFrame && !sorting && value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
+            onClick={() => { setSorting(s => !s); }}><ListTree size={15} />Phân giai đoạn</button>}
+          {!sorting && value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
         </div>}
         {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về «Luôn hiện».</p>}
         <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={pieces ? armed?.type ?? null : placingType} stamp={!!pieces} placingColor={activeFaction?.color}
           symbolView={symbolView} phaseBadge={pieces ? undefined : phaseBadge} selectionToolbar={selectionToolbar}
           onMarquee={value.mode === "custom" && !pieces ? (ids, additive) => setSelection(sel => additive ? [...new Set([...sel, ...ids])] : ids) : undefined}
-          cameraFrame={activePhase?.camera === "frame" ? activePhase.focus ?? null : null}
-          onDrawFrame={drawingFrame && activePhase ? rect => {
-            changePhase(activePhase.id, { camera: "frame", focus: rect });
-            setDrawingFrame(false);
-          } : undefined}
           onSelect={value.mode === "custom" ? selectSymbol : undefined} onMove={(id, x, y) => setValue(v => ({ ...v, symbols: v.symbols.map(s => s.id === id ? moveSymbol(s, x, y) : s) }))}
           onPointsChange={pieces ? undefined : (id, points) => setValue(v => ({ ...v, symbols: v.symbols.map(s => s.id === id ? withPoints(s, points) : s) }))}
           onTransform={pieces ? undefined : (id, patch) => changeSymbol(id, patch)}
@@ -1156,25 +1141,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                 onChange={e => changePhase(activePhase.id, { narration: e.target.value })} />
             </label>
             <small className={styles.narrationCount}>{splitSentences(activePhase.narration).length} câu · đọc ≈ {Math.round(sceneDurationMs(activePhase.narration) / 1000)} giây</small>
-            <div className={styles.field}>Camera
-              <div className={styles.segmented} role="group" aria-label="Camera của giai đoạn">
-                {([["auto", "Tự động"], ["frame", "Khung"], ["full", "Toàn cảnh"]] as const).map(([cam, label]) =>
-                  <button key={cam} type="button" aria-pressed={activePhase.camera === cam} onClick={() => setCamera(activePhase, cam)}>{label}</button>)}
-              </div>
-            </div>
-            <div className={styles.cameraHint}>
-              {activePhase.camera === "auto" && (value.mode === "image"
-                ? "Ảnh vẽ sẵn không có ký hiệu để bám theo: chọn «Khung» để camera phóng vào đúng chỗ."
-                : "Phóng vào vùng có ký hiệu của giai đoạn này.")}
-              {activePhase.camera === "full" && "Giữ nguyên toàn bộ lược đồ."}
-              {activePhase.camera === "frame" && (drawingFrame ? "Kéo trên lược đồ để khoanh vùng."
-                : activePhase.focus ? "Camera phóng vào khung nét đứt trên lược đồ." : "Chưa có khung.")}
-              {activePhase.camera === "frame" && !drawingFrame && <button type="button" onClick={() => { setDrawingFrame(true); setPlacingType(null); setSelectedId(null); }}>
-                {activePhase.focus ? "Vẽ lại khung" : "Vẽ khung"}</button>}
-              {activePhase.camera === "frame" && (activePhase.focus || drawingFrame) && <button type="button" onClick={() => {
-                changePhase(activePhase.id, { camera: "auto", focus: undefined }); setDrawingFrame(false);
-              }}><Trash2 size={13} />Xóa khung</button>}
-            </div>
           </>}
           {phases.length > 0 && !activePhase && !learner && <p className={styles.hint}>Ký hiệu ở lớp này hiện suốt trận: địa danh, thành lũy, doanh trại…</p>}
           <div className={styles.inspectorHead}>

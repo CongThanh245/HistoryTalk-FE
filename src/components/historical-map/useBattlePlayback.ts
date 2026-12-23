@@ -158,8 +158,9 @@ export function useBattleStory(
     return { enter: { delay: 500 + sceneSymbols.indexOf(s) * 450, key: String(narration.scene) } };
   } : undefined;
   const currentPhase = inScene ? phases[narration.scene] : undefined;
-  const spotlight = currentPhase?.camera === "frame" ? currentPhase.focus ?? null : null;
-  const focus = !phases.length ? undefined : spotlight ?? (currentPhase?.camera === "auto" ? sceneSymbols : null);
+  // The camera always follows the current phase's symbols (per-phase camera settings were dropped from the editor).
+  const spotlight = null;
+  const focus = !phases.length ? undefined : currentPhase ? sceneSymbols : null;
   const sceneWeights = scenes.map(sc => sceneDurationMs(sc.text));
   // Within a scene each sentence takes its share of the bar by length (as the scene widths do), so the bar keeps one
   // pace instead of rushing through short sentences and crawling through long ones.
