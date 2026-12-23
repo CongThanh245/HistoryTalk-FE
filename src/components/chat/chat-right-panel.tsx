@@ -349,8 +349,9 @@ export function ChatRightPanel({
               )}
             </div>
             <p
-              className="text-[12px] font-bold uppercase tracking-[0.1em] mt-0.5 leading-snug text-content-muted"
+              className="text-[13px] font-semibold mt-1 leading-relaxed text-content-muted"
             >
+              {/* Sentence case: wrapped capitals stack Vietnamese marks (Ầ, Ổ) into the line above. */}
               {activeCharacter.title}
             </p>
           </div>
