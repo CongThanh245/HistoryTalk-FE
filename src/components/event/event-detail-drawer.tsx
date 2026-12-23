@@ -16,6 +16,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { recordStudyActivity } from "@/features/gamification/study-check-in";
 import { queryKeys } from "@/shared/query-key";
 import { chatModeTargetOf, useChatModePicker } from "@/components/chat/chat-mode-dialog";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { usePublicContextDocuments } from "@/features/documents/hooks";
 import { getYouTubeEmbedUrl } from "@/lib/utils/video-url";
 import { ERA_CONFIG, getEraFromYear, mapEraLabel } from "@/constants/eras";
@@ -253,9 +254,9 @@ function DocumentRow({ title, content }: { title: string; content: string }) {
       {isOpen && (
         // Flows in the panel's own scroll: a short scroll box of its own made a long document hard to read.
         <div className="bg-[var(--bg-elevated)] px-5 py-4">
-          <p className="text-[15px] leading-[1.8] whitespace-pre-wrap text-content-text">
-            {content}
-          </p>
+          <div className="text-[15px] leading-[1.8] text-content-text">
+            <MarkdownMessage text={content} />
+          </div>
           <button
             type="button"
             onClick={() => setIsOpen(false)}
