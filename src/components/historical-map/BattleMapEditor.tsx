@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, ListTree, Loader2, MousePointerClick, Plus, Redo2, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
+import { ArrowDown, ArrowLeft, ArrowLeftRight, ArrowRight, ArrowUp, CircleHelp, Clapperboard, ClipboardCheck, Copy, Eye, GripVertical, ImageIcon, Keyboard, Layers, Loader2, MousePointerClick, Plus, Redo2, Save, Shapes, Sparkles, Trash2, Undo2, Upload, Users, X } from "lucide-react";
 import { cn } from "@/lib/utils/cn";
 import { getApiErrorMessage } from "@/lib/utils/api-error";
 import { battleMapImageService } from "@/services/media.service";
@@ -214,8 +214,6 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   /** Phase that new symbols go into; null = background layer (always shown). */
   const [phaseId, setPhaseId] = useState<string | null>(learner && practiceSteps?.[""] ? null : start.phases?.[0]?.id ?? null);
   const [showPast, setShowPast] = useState(true);
-  /** "Phân giai đoạn": every symbol shown with its phase number, for grouping after placing them all. */
-  const [sorting, setSorting] = useState(false);
   /** Spotlight tour on screen (first visit, or reopened with the ? button). */
   const [tour, setTour] = useState<"full" | null>(null);
   // First visit: walk through drawing → grouping into phases → narration → preview (skippable).
@@ -270,16 +268,16 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     const factions = fresh.factions.map((f, i) => ({ ...f, id: value.factions[i]?.id ?? f.id }));
     setValue(() => ({ ...fresh, factions }));
     pickTool(null); setSelection([]); setPhaseId(null); setFactionId(factions[0].id);
-    setSorting(false); setQuickLabel(null); setAiNotice(""); setError("");
+    setQuickLabel(null); setAiNotice(""); setError("");
     setTab("image");
   };
   const removeSymbol = (id: string) => removeSymbols(selection.length > 1 && selection.includes(id) ? selection : [id]);
   const selectSymbol = (id: string | null, additive = false) => {
     if (id && additive) { setSelection(sel => sel.includes(id) ? sel.filter(x => x !== id) : [...sel, id]); return; }
     setSelectedId(id);
-    // Picking a faded symbol of another phase switches to that phase (in sorting mode everything is shown).
+    // Picking a faded symbol of another phase switches to that phase.
     const symbol = id ? value.symbols.find(s => s.id === id) : undefined;
-    if (symbol && phases.length && !sorting) setPhaseId(phaseIndexOf(symbol) === -1 ? null : symbol.phaseId!);
+    if (symbol && phases.length) setPhaseId(phaseIndexOf(symbol) === -1 ? null : symbol.phaseId!);
     // A learner has one side picker (left): it follows the picked symbol, so changing it recolours that symbol.
     if (symbol && learner) setFactionId(symbol.factionId);
   };
@@ -360,8 +358,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
       symbols: value.symbols.map(s => ids.includes(s.id) ? { ...s, phaseId: id ?? undefined } : s),
     });
     setSelection([]);
-    // Follow the symbols so they stay visible, unless every phase is already shown.
-    if (!sorting || created) setPhaseId(id);
+    // Follow the symbols so they stay visible.
+    setPhaseId(id);
   };
   /** Moves a symbol before/after another one: within a phase, array order is appear order. */
   const reorder = (id: string, targetId: string, after: boolean) => {
@@ -425,7 +423,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   const symbolView = phases.length === 0 ? undefined : (s: BattleSymbol): SymbolView => {
     const i = phaseIndexOf(s);
     const enter = effectPreview?.id === s.id ? { delay: 0, key: String(effectPreview.n) } : undefined;
-    if (sorting || i === -1 || i === activeIndex || activeIndex === -1) return { enter };
+    if (i === -1 || i === activeIndex || activeIndex === -1) return { enter };
     if (!showPast) return { hidden: true };
     return !learner || i < activeIndex ? { dim: true } : { hidden: true };
   };
@@ -996,11 +994,8 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
           </div>
           <strong className={styles.phaseCurrent}>{activePhase ? activePhase.title || "Chưa đặt tên" : "Lớp luôn hiện"}</strong>
           {/* The phase's narration lives in the right column, which only shows it with nothing selected: this jumps there. */}
-          {value.mode === "custom" && <button type="button" className={styles.sortToggle} aria-pressed={sorting} title="Hiện mọi ký hiệu kèm số giai đoạn để gom nhóm"
-            onClick={() => { setSorting(s => !s); }}><ListTree size={15} />Phân giai đoạn</button>}
-          {!sorting && value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
+          {value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
         </div>}
-        {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về “Luôn hiện”.</p>}
         <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={pieces ? armed?.type ?? null : placingType} stamp={!!pieces} placingColor={activeFaction?.color}
           symbolView={symbolView} phaseBadge={pieces ? undefined : phaseBadge} selectionToolbar={selectionToolbar}
           onMarquee={value.mode === "custom" && !pieces ? (ids, additive) => setSelection(sel => additive ? [...new Set([...sel, ...ids])] : ids) : undefined}

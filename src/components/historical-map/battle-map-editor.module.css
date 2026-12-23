@@ -341,10 +341,7 @@
 /* Grouping symbols into phases */
 .marquee { position: absolute; z-index: 3; border: 1px solid var(--accent-gold); background: color-mix(in srgb, var(--accent-gold) 12%, transparent); pointer-events: none; }
 .phaseBadge { position: absolute; z-index: 2; transform: translate(-50%, -130%); min-width: 18px; height: 18px; padding: 0 5px; border-radius: 9px; background: var(--text-primary); color: var(--text-inverse); font-size: 11px; font-weight: 800; line-height: 18px; text-align: center; font-variant-numeric: tabular-nums; pointer-events: none; box-shadow: 0 0 0 2px var(--bg-elevated); }
-.editor .sortToggle { min-height: 32px; padding: 4px 10px; }
-.editor .sortToggle[aria-pressed=true], .editor .sortToggle[aria-pressed=true]:hover:not(:disabled) { border-color: var(--accent-gold); background: var(--accent-gold); color: #FFFFFF; }
-.sortHint { padding: 6px 10px; border-radius: 2px; background: var(--accent-gold-active-bg); font-size: 12px; line-height: 1.5; color: var(--text-secondary); }
-.sortHint kbd, .hint kbd, .fieldHint kbd { font: inherit; font-size: 11px; font-weight: 700; padding: 0 4px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 2px; background: var(--bg-surface); }
+.hint kbd, .fieldHint kbd { font: inherit; font-size: 11px; font-weight: 700; padding: 0 4px; border: 1px solid var(--border-strong); border-bottom-width: 2px; border-radius: 2px; background: var(--bg-surface); }
 .editor .phaseSteps button[data-drop-target=true] { outline: 2px dashed var(--accent-gold); outline-offset: -4px; background: var(--accent-gold-active-bg); }
 .dragRow { cursor: grab; }
 .dragRow[data-dragging=true] { opacity: .4; }
