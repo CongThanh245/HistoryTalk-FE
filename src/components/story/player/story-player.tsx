@@ -57,7 +57,7 @@ function useSpeech(
   useEffect(() => {
     onEndRef.current = onEnd;
   });
-  const { speak, stop } = voice;
+  const { speak, stop, unlocks } = voice;
   useEffect(() => {
     if (!enabled || !text) return;
     let cancelled = false;
@@ -68,7 +68,8 @@ function useSpeech(
       cancelled = true;
       stop();
     };
-  }, [speak, stop, enabled, text, key, speakerId]);
+    // unlocks: the browser has just allowed audio, so the line on screen is read now.
+  }, [speak, stop, enabled, text, key, speakerId, unlocks]);
 }
 
 function ControlButton({ label, active, highlight, onClick, children }: { label: string; active?: boolean; highlight?: boolean; onClick: () => void; children: ReactNode }) {
