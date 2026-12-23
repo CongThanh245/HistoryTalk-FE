@@ -60,6 +60,8 @@ export interface BattleOverviewItem {
   hasNarration: boolean;
   /** A lược đồ with symbols or an image exists. */
   hasBattleMap: boolean;
+  /** Historical era (from the event, or derived from its year), for the era filter. */
+  era: "ANCIENT" | "MEDIEVAL" | "MODERN" | "CONTEMPORARY";
   /** School content: who sees it and who wrote it (see HistoricalEvent.owner). */
   owner?: { schoolWide: boolean; label: string } | null;
 }

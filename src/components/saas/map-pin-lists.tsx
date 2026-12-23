@@ -595,23 +595,14 @@ export function ClassMapList({
 
 /* ───────────────────────── Battle overview (Content Admin) ───────────────────────── */
 
-type BattleFilter = "ALL" | "UNPINNED" | "INCOMPLETE";
+type BattleFilter = "ALL" | BattleOverviewItem["era"];
 
-/** One step of a battle's setup as a dot + word: filled when done, hollow when still to do. */
-function StatusDot({ ok, label }: { ok: boolean; label: string }) {
-  return (
-    <span
-      className={cn("inline-flex items-center gap-1", ok ? "text-[var(--status-success)]" : "text-[var(--text-tertiary)]")}
-      title={`${label}: ${ok ? "đã có" : "chưa có"}`}
-    >
-      <span
-        aria-hidden="true"
-        className={cn("h-1.5 w-1.5 rounded-full", ok ? "bg-[var(--status-success)]" : "border border-[var(--border-strong)]")}
-      />
-      <span className="sr-only">{ok ? "Đã có" : "Chưa có"}</span> {label}
-    </span>
-  );
-}
+const BATTLE_ERAS = [
+  { value: "ANCIENT", label: "Cổ đại" },
+  { value: "MEDIEVAL", label: "Trung đại" },
+  { value: "MODERN", label: "Cận đại" },
+  { value: "CONTEMPORARY", label: "Hiện đại" },
+] as const;
 
 export function BattleOverviewList({
   battles,
@@ -638,14 +629,8 @@ export function BattleOverviewList({
 }) {
   const [filter, setFilter] = React.useState<BattleFilter>("ALL");
   const [query, setQuery] = React.useState("");
-  const pinned = battles.filter((b) => b.coordinates).length;
-  // Narration and the battle map are both "content to write", so they share one filter.
-  const incomplete = battles.filter((b) => !b.hasNarration || !b.hasBattleMap).length;
-
   const shown = battles
-    .filter((b) =>
-      filter === "UNPINNED" ? !b.coordinates : filter === "INCOMPLETE" ? !b.hasNarration || !b.hasBattleMap : true,
-    )
+    .filter((b) => filter === "ALL" || b.era === filter)
     .filter((b) => matchesQuery(query, b.title, b.location, String(b.year)))
     .sort((a, b) => a.year - b.year);
 
@@ -677,16 +662,15 @@ export function BattleOverviewList({
             label={`Lọc ${noun}`}
             value={filter}
             onChange={setFilter}
-            // Nhom da xong (0 muc) khong can loc; bo dem thay cho o thong ke rieng.
+            // Only eras that have battles; the count replaces a separate summary.
             options={[
               { value: "ALL" as const, label: "Tất cả", count: battles.length },
-              { value: "UNPINNED" as const, label: "Chưa ghim", count: battles.length - pinned },
-              { value: "INCOMPLETE" as const, label: "Thiếu nội dung", count: incomplete },
+              ...BATTLE_ERAS.map((e) => ({ value: e.value, label: e.label, count: battles.filter((b) => b.era === e.value).length })),
             ].filter((o) => o.value === "ALL" || o.value === filter || o.count > 0)}
           />
           {battles.length > 6 && <ListSearch value={query} onChange={setQuery} placeholder="Lọc theo tên, năm, địa điểm…" />}
           {shown.length === 0 ? (
-            <EmptyNote>{filter === "ALL" ? `Không có ${noun} khớp từ khóa.` : `Tốt lắm — không còn ${noun} nào trong nhóm này.`}</EmptyNote>
+            <EmptyNote>{filter === "ALL" ? `Không có ${noun} khớp từ khóa.` : `Chưa có ${noun} nào ở thời kỳ này.`}</EmptyNote>
           ) : (
             <ul className="pb-1">
               {shown.map((b) => (
@@ -721,12 +705,6 @@ export function BattleOverviewList({
                           <span className="truncate">{b.owner.label}</span>
                         </span>
                       )}
-                      {/* Mot dong cham trang thai thay cho ba nhan: day = da co, rong = con thieu. */}
-                      <span className="mt-1 flex flex-wrap gap-x-2.5 gap-y-0.5 text-[12px] font-semibold leading-4">
-                        <StatusDot ok={!!b.coordinates} label="Ghim" />
-                        <StatusDot ok={b.hasNarration} label="Thuyết minh" />
-                        <StatusDot ok={b.hasBattleMap} label="Lược đồ" />
-                      </span>
                     </span>
                   </button>
                 </li>

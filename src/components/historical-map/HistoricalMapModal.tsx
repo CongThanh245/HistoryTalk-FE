@@ -57,6 +57,7 @@ import {
 } from "./StudyNotes";
 import styles from "./battle-experience.module.css";
 import { initialsOf } from "@/lib/utils/initials";
+import { getEraFromYear } from "@/constants/eras";
 
 const LeafletMap = dynamic(
   () => import("./LeafletMap").then((module) => module.LeafletMap),
@@ -327,6 +328,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
       hasNarration:
         Boolean(battleMap?.phases?.some((phase) => phase.narration.trim().length > 0)) || Boolean(pin?.description?.trim()),
       hasBattleMap: Boolean(battleMap && (battleMap.symbols.length > 0 || battleMap.imageUrl)),
+      era: event.era ?? (getEraFromYear(event.year).toUpperCase() as BattleOverviewItem["era"]),
       owner: event.owner ?? null,
     };
   });
