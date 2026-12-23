@@ -169,6 +169,8 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
     pendingVideoPreviewUrl,
     setPendingVideoPreviewUrl,
     isCreated,
+    queuedDocuments,
+    setQueuedDocuments,
   } = useStaffContextDetailView(props);
 
   const deferredContextEditContent = React.useDeferredValue(editDraftContent);
@@ -272,7 +274,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
       ? { rag: documents.length, characters: charactersInContext.length }
       : {};
 
-  const documentCount = mode === "edit" ? documents.length : draft.documentContent.trim() ? 1 : 0;
+  const documentCount = (mode === "edit" ? documents.length : draft.documentContent.trim() ? 1 : 0) + queuedDocuments.length;
   const checklist: { label: string; done: boolean; tab: FormTabKey }[] = [
     { label: "Mô tả", done: draft.description.trim().length > 0, tab: "basic" },
     { label: "Ảnh bìa", done: !!draft.imageUrl || !!pendingImageFile, tab: "media" },
@@ -657,6 +659,35 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     </p>
                   </div>
 
+                  {queuedDocuments.length > 0 && (
+                    <ul className="mb-3 divide-y divide-[var(--card-light-border)] border-y border-[var(--card-light-border)]" aria-label="Tài liệu chờ lưu">
+                      {queuedDocuments.map((doc, index) => (
+                        <li key={`${doc.title}-${index}`} className="flex items-start gap-2 py-2">
+                          <span className="min-w-0 flex-1">
+                            <span className="block truncate text-sm font-semibold text-[var(--content-heading)]">
+                              {doc.title || "Tài liệu chưa đặt tên"}
+                            </span>
+                            <span className="mt-0.5 block text-xs text-[var(--content-muted)]">
+                              {doc.file ? `PDF · ${doc.file.name}` : "Văn bản"} · lưu khi bấm “{isCreated || mode === "edit" ? "Lưu thay đổi" : "Tạo sự kiện lịch sử"}”
+                            </span>
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon-sm"
+                            className="shrink-0 rounded-sm text-accent-danger"
+                            disabled={!isEditing}
+                            onClick={() => setQueuedDocuments((list) => list.filter((_, i) => i !== index))}
+                            title="Bỏ tài liệu này"
+                            aria-label={`Bỏ tài liệu ${doc.title}`}
+                          >
+                            <TrashIcon className="h-4 w-4" />
+                          </Button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
                   <div className="mb-3">
                     {/* Remounts (empty) once a saved document shows up in the list, so it is not saved twice. */}
                     <NewDocumentPanel
@@ -690,6 +721,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                       // Create page: the document rides on "Tạo sự kiện lịch sử" — no second Create button to miss.
                       deferred
                       onBlockChange={setDocumentBlock}
+                      onQueue={(doc) => setQueuedDocuments((list) => [...list, doc])}
                       saveLabel={isCreated ? "Lưu thay đổi" : "Tạo sự kiện lịch sử"}
                       onDraftChange={(doc) => {
                         set("documentTitle")(doc?.title ?? "");
@@ -785,7 +817,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     ) : (
                       <p className="text-xs text-[var(--content-muted)]">Chưa có tài liệu nào.</p>
                     )
-                  ) : !draft.documentContent.trim() && (
+                  ) : !draft.documentContent.trim() && queuedDocuments.length === 0 && (
                     <p className="text-xs text-[var(--content-muted)]">
                       Chưa có tài liệu nào. Bấm “Tài liệu mới” để đính kèm; tài liệu được tạo cùng sự kiện lịch sử.
                     </p>

@@ -62,6 +62,22 @@ export default function CreateContextPage() {
         }
       }
 
+      // Documents set aside with "Thêm tài liệu khác", then the one still open in the panel.
+      for (const doc of draft.queuedDocuments ?? []) {
+        try {
+          setSaveStep("Đang lưu tài liệu...");
+          await createHistoricalDocument.mutateAsync({
+            contextId: newContext.id,
+            title: doc.title || payload.name,
+            content: doc.content,
+            fileUrl: doc.fileUrl,
+            pdfFile: doc.fileUrl ? doc.file ?? null : null,
+          });
+        } catch {
+          toast.warning(`Sự kiện lịch sử đã tạo, nhưng import tài liệu “${doc.title}” chưa thành công`);
+        }
+      }
+
       const documentContent = draft.documentContent.trim();
 
       // documentContent already carries extracted PDF text when a file was

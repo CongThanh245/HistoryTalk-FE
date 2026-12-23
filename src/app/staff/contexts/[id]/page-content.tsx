@@ -25,6 +25,7 @@ import {
 } from "@/features/characters/hooks";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { EventEraBackend } from "@/services/event.service";
+import { toast } from "sonner";
 
 export default function EditContextPage() {
   const { id } = useParams() as { id: string };
@@ -74,6 +75,21 @@ export default function EditContextPage() {
     } catch {
       // useUpdateEvent already shows the API error toast; keep the form open so the edit can be fixed.
       return false;
+    }
+
+    // Documents set aside with "Thêm tài liệu khác" are saved by this same "Lưu thay đổi".
+    for (const doc of draft.queuedDocuments ?? []) {
+      try {
+        await createHistoricalDocument.mutateAsync({
+          contextId: id,
+          title: doc.title || payload.name,
+          content: doc.content,
+          ...(doc.fileUrl ? { fileUrl: doc.fileUrl, pdfFile: doc.file ?? null } : { type: "TEXT" as const }),
+        });
+      } catch {
+        // Keep going: stopping here would save the ones before it a second time on retry.
+        toast.warning(`Import tài liệu “${doc.title}” chưa thành công`);
+      }
     }
 
     // A document written/extracted in the Tài liệu tab is saved by this same "Lưu thay đổi" (no separate button).

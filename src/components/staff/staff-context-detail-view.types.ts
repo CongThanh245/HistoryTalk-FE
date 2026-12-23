@@ -4,6 +4,9 @@ import type { Character } from "@/services/character.service";
 import type { EventEraBackend } from "@/services/event.service";
 import type { ContextValidationField } from "@/lib/utils/content-validation";
 
+/** A document added on the form, saved with the page's Save button (several can wait at once). */
+export type QueuedDocument = { title: string; content: string; fileUrl?: string; file?: File };
+
 export type ContextDraft = {
   id?: string;
   name: string;
@@ -26,6 +29,8 @@ export type ContextDraft = {
   pendingPdfPageCount?: number | null;
   pendingImageFile?: File | null;
   pendingVideoFile?: File | null;
+  /** Documents added before the one still open in the panel. */
+  queuedDocuments?: QueuedDocument[];
 };
 
 export const EMPTY_CONTEXT_DRAFT: ContextDraft = {

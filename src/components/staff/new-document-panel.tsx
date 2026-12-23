@@ -44,6 +44,11 @@ interface NewDocumentPanelProps {
    * check it before saving, so a document is never dropped or refused after the item itself was created.
    */
   onBlockChange?: (reason: string | null) => void;
+  /**
+   * Deferred mode: sets the finished document aside and empties the panel for the next one, so several documents
+   * can wait for the page's Save button. Without it the panel holds one document.
+   */
+  onQueue?: (doc: { title: string; content: string; fileUrl?: string; file?: File }) => void;
   /** Deferred mode: label of the page's button that saves the document, e.g. "Tạo nhân vật". */
   saveLabel?: string;
   /** Prefilled search term for the "Wikipedia" source, e.g. the character's name. */
@@ -78,6 +83,7 @@ export function NewDocumentPanel({
   deferred = false,
   onDraftChange,
   onBlockChange,
+  onQueue,
   saveLabel = "Lưu thay đổi",
   wikiDefaultQuery,
   initialText,
@@ -682,9 +688,30 @@ export function NewDocumentPanel({
                 ? "Đang đọc PDF..."
                 : (incomplete ?? (step === "pdf" ? "Chọn file PDF để đính kèm tài liệu." : "Điền tiêu đề và nội dung để đính kèm tài liệu."))}
           </span>
-          <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={isBusy}>
-            Bỏ tài liệu
-          </Button>
+          <span className="flex shrink-0 items-center gap-1">
+            <Button type="button" size="sm" variant="ghost" onClick={reset} disabled={isBusy}>
+              Bỏ tài liệu
+            </Button>
+            {onQueue && canSubmit && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={isBusy}
+                onClick={() => {
+                  onQueue(
+                    step === "text"
+                      ? { title: title.trim(), content: content.trim() }
+                      : { title: title.trim(), content: content.trim(), fileUrl: extracted?.fileUrl, file: file ?? undefined },
+                  );
+                  reset();
+                }}
+              >
+                <Plus className="mr-1 h-3.5 w-3.5" />
+                Thêm tài liệu khác
+              </Button>
+            )}
+          </span>
         </div>
       ) : (
       <div

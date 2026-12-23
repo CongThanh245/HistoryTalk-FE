@@ -14,6 +14,7 @@ import {
   TAB_ERROR_FIELDS,
   type ContextDraft,
   type FormTabKey,
+  type QueuedDocument,
   type StaffContextDetailViewProps,
 } from "./staff-context-detail-view.types";
 
@@ -71,6 +72,7 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
   /* ── PDF file for create mode ── */
   /** Why the document being written cannot be saved yet (see NewDocumentPanel.onBlockChange). */
   const [documentBlock, setDocumentBlock] = React.useState<string | null>(null);
+  const [queuedDocuments, setQueuedDocuments] = React.useState<QueuedDocument[]>([]);
   const [pendingPdfFile, setPendingPdfFile] = React.useState<File | null>(null);
   const [pendingPdfFileUrl, setPendingPdfFileUrl] = React.useState<string | null>(null);
   const [pendingPdfPageCount, setPendingPdfPageCount] = React.useState<number | null>(null);
@@ -85,6 +87,7 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
   const [pendingVideoPreviewUrl, setPendingVideoPreviewUrl] = React.useState<string | null>(null);
 
   const isDirty = React.useMemo(() => {
+    if (queuedDocuments.length > 0) return true;
     if (!initialDraft) return draft.name !== "" || draft.description !== "";
 
     const keys: (keyof ContextDraft)[] = [
@@ -93,7 +96,7 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     ];
 
     return keys.some((key) => (draft[key] ?? "") !== (initialDraft[key] ?? ""));
-  }, [draft, initialDraft]);
+  }, [draft, initialDraft, queuedDocuments.length]);
 
   const set = (field: keyof ContextDraft) => (val: string | boolean) =>
     setDraft((s) => {
@@ -211,13 +214,16 @@ export function useStaffContextDetailView(props: StaffContextDetailViewProps) {
     // state (not in `draft`) so their pickers can reset independently of
     // form fields — they have to be merged back in here or the selected
     // files never reach onSave.
-    const saved = await onSave({ ...draft, pendingPdfFile, pendingPdfFileUrl, pendingImageFile, pendingVideoFile });
+    const saved = await onSave({ ...draft, pendingPdfFile, pendingPdfFileUrl, pendingImageFile, pendingVideoFile, queuedDocuments });
+    if (saved !== false) setQueuedDocuments([]);
     // Leave editing only on success. Watching isPending used to exit on failures too, which locked a failed
     // create form (no Save, no Edit) and dropped unsaved edits after a failed update (e.g. a duplicate name).
     if (saved !== false && mode === "edit") setIsEditing(false);
   };
 
   return {
+    queuedDocuments,
+    setQueuedDocuments,
     draft,
     isEditing,
     setIsEditing,
