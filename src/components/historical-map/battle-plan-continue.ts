@@ -11,7 +11,7 @@ const clip = (text: string, max: number) => (text.length <= max ? text : `${text
 export function continuationInstruction(phases: BattlePhase[]): string {
   const last = clip(oneLine(phases[phases.length - 1]?.title ?? "") || `Giai đoạn ${phases.length}`, 60);
   return (
-    `KỂ TIẾP: lược đồ đã có ${phases.length} giai đoạn (liệt kê ở phần tóm tắt), giai đoạn cuối là «${last}». ` +
+    `KỂ TIẾP: lược đồ đã có ${phases.length} giai đoạn (liệt kê ở phần tóm tắt), giai đoạn cuối là “${last}”. ` +
     "Chỉ lập các giai đoạn diễn ra sau đó, nối tiếp ngay giai đoạn này. Không lập lại bố trí ban đầu hay diễn biến đã có."
   );
 }

@@ -787,7 +787,7 @@ export function StaffContextDetailView(props: StaffContextDetailViewProps) {
                     )
                   ) : !draft.documentContent.trim() && (
                     <p className="text-xs text-[var(--content-muted)]">
-                      Chưa có tài liệu nào. Bấm «Tài liệu mới» để đính kèm; tài liệu được tạo cùng sự kiện lịch sử.
+                      Chưa có tài liệu nào. Bấm “Tài liệu mới” để đính kèm; tài liệu được tạo cùng sự kiện lịch sử.
                     </p>
                   )}
                 </div>

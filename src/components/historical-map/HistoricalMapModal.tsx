@@ -846,7 +846,7 @@ export function HistoricalMapModal({ isOpen, onClose, route: controlledRoute, on
         open={pendingNoteDelete !== null}
         onOpenChange={(open) => !open && setPendingNoteDelete(null)}
         title="Xóa ghi chú này?"
-        description={pendingNoteDelete ? `«${pendingNoteDelete.label}» sẽ bị xóa vĩnh viễn khỏi bản đồ của bạn.` : undefined}
+        description={pendingNoteDelete ? `“${pendingNoteDelete.label}” sẽ bị xóa vĩnh viễn khỏi bản đồ của bạn.` : undefined}
         confirmLabel="Xóa ghi chú"
         variant="danger"
         isPending={deleteNote.isPending}

@@ -236,7 +236,7 @@ export function BattlePlanAiDialog({ open, onOpenChange, contextId, title, map, 
                   <span className="font-semibold text-content-heading">Kể tiếp sau {existingPhases.length} giai đoạn đã có</span>
                   <span className="block text-xs text-content-muted">
                     {continueStory
-                      ? `AI đọc tên và lời kể các giai đoạn đã có rồi viết phần diễn ra sau «${existingPhases[existingPhases.length - 1].title || `Giai đoạn ${existingPhases.length}`}», không kể lại từ đầu.`
+                      ? `AI đọc tên và lời kể các giai đoạn đã có rồi viết phần diễn ra sau “${existingPhases[existingPhases.length - 1].title || `Giai đoạn ${existingPhases.length}`}”, không kể lại từ đầu.`
                       : "AI lập lại trận đánh từ đầu. Kết quả vẫn được thêm vào sau các giai đoạn đã có."}
                   </span>
                 </span>

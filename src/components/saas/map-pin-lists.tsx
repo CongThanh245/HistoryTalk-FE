@@ -252,7 +252,7 @@ export function PersonalNotesList({
           <ol className="mt-2 space-y-1.5 text-[12px] leading-5 text-[var(--text-secondary)]">
             <li className="flex gap-2">
               <span className="font-bold tabular-nums text-[var(--text-tertiary)]">1</span>
-              <span>Bấm «Thêm ghi chú».</span>
+              <span>Bấm “Thêm ghi chú”.</span>
             </li>
             <li className="flex gap-2">
               <span className="font-bold tabular-nums text-[var(--text-tertiary)]">2</span>
@@ -365,7 +365,7 @@ export function StudyNotesList({
             <li className="flex gap-2">
               <span className="font-bold tabular-nums text-[var(--text-tertiary)]">2</span>
               <span className="inline-flex items-start gap-1">
-                <MousePointerClick size={13} className="mt-1 shrink-0" aria-hidden="true" /> Bấm «Thêm ghi chú» rồi chạm vào nơi muốn ghi nhớ.
+                <MousePointerClick size={13} className="mt-1 shrink-0" aria-hidden="true" /> Bấm “Thêm ghi chú” rồi chạm vào nơi muốn ghi nhớ.
               </span>
             </li>
             <li className="flex gap-2">

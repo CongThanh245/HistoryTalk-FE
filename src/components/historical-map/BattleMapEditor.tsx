@@ -394,7 +394,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
   };
   const removePhase = async (phase: BattlePhase) => {
     const count = value.symbols.filter(s => s.phaseId === phase.id).length;
-    if (count > 0 && !(await confirm({ title: `Xóa giai đoạn «${phase.title}»?`, description: `${count} ký hiệu thuộc giai đoạn này cũng bị xóa.`, confirmLabel: "Xóa giai đoạn", variant: "danger" }))) return;
+    if (count > 0 && !(await confirm({ title: `Xóa giai đoạn “${phase.title}”?`, description: `${count} ký hiệu thuộc giai đoạn này cũng bị xóa.`, confirmLabel: "Xóa giai đoạn", variant: "danger" }))) return;
     const i = phases.indexOf(phase);
     const next = phases.filter(p => p !== phase);
     update({ phases: next, symbols: value.symbols.filter(s => s.phaseId !== phase.id) });
@@ -536,7 +536,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
     {
       target: '[data-tour="canvas"]',
       title: "Vẽ hết diễn biến trước",
-      body: <>Cứ đặt toàn bộ ký hiệu của trận, chưa cần nghĩ tới thứ tự. Ký hiệu chưa chia sẽ hiện suốt trận («Luôn hiện»).</>,
+      body: <>Cứ đặt toàn bộ ký hiệu của trận, chưa cần nghĩ tới thứ tự. Ký hiệu chưa chia sẽ hiện suốt trận (“Luôn hiện”).</>,
     },
     {
       target: '[data-tour="canvas"]',
@@ -1000,7 +1000,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
             onClick={() => { setSorting(s => !s); }}><ListTree size={15} />Phân giai đoạn</button>}
           {!sorting && value.mode === "custom" && activePhase && (learner ? activeIndex > 0 : phases.length > 1) && <label className={styles.phaseToggle}><input type="checkbox" checked={showPast} onChange={e => setShowPast(e.target.checked)} />{learner ? "Hiện mờ giai đoạn trước" : "Hiện mờ các giai đoạn khác"}</label>}
         </div>}
-        {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về «Luôn hiện».</p>}
+        {sorting && <p className={styles.sortHint}>Chọn ký hiệu (giữ <kbd>Shift</kbd> để chọn thêm, hoặc kéo khung trên vùng trống), rồi bấm phím <kbd>1</kbd>–<kbd>9</kbd> để đưa vào giai đoạn, <kbd>0</kbd> để đưa về “Luôn hiện”.</p>}
         <BattleMapCanvas value={value} title={title} selectedId={selectedId} selectedIds={selection} placingType={pieces ? armed?.type ?? null : placingType} stamp={!!pieces} placingColor={activeFaction?.color}
           symbolView={symbolView} phaseBadge={pieces ? undefined : phaseBadge} selectionToolbar={selectionToolbar}
           onMarquee={value.mode === "custom" && !pieces ? (ids, additive) => setSelection(sel => additive ? [...new Set([...sel, ...ids])] : ids) : undefined}
@@ -1027,7 +1027,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
               <button type="button" className={styles.phaseStepWide} onClick={() => assignPhase(selection, "new")}><Plus size={14} />Giai đoạn mới</button>
             </div>
           </div>}
-          {phases.length > 0 && <p className={styles.hint}><span>Hoặc bấm phím <kbd>1</kbd>–<kbd>{Math.min(9, phases.length)}</kbd>, phím <kbd>0</kbd> để đưa về «Luôn hiện».</span></p>}
+          {phases.length > 0 && <p className={styles.hint}><span>Hoặc bấm phím <kbd>1</kbd>–<kbd>{Math.min(9, phases.length)}</kbd>, phím <kbd>0</kbd> để đưa về “Luôn hiện”.</span></p>}
           <ul className={styles.layerList}>
             {value.symbols.filter(s => selection.includes(s.id)).map(s => {
               const faction = value.factions.find(f => f.id === s.factionId);
@@ -1080,7 +1080,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
                 {phases.map((p, i) => <option key={p.id} value={p.id}>{i + 1}. {p.title || "Chưa đặt tên"}</option>)}
               </select>
             </label>
-            <small className={styles.fieldHint}>Phím tắt: <kbd>1</kbd>–<kbd>9</kbd> chuyển giai đoạn{!learner && <>, <kbd>0</kbd> về «Luôn hiện»</>}.</small>
+            <small className={styles.fieldHint}>Phím tắt: <kbd>1</kbd>–<kbd>9</kbd> chuyển giai đoạn{!learner && <>, <kbd>0</kbd> về “Luôn hiện”</>}.</small>
             {phaseTools && <div className={styles.field}>Hiệu ứng xuất hiện
               <span className={styles.inline}>
                 <select value={selected.effect ?? "auto"} onChange={e => {
@@ -1148,7 +1148,7 @@ export function BattleMapEditor({ initialValue, title, onSave, onDelete, onClose
             <h2>{learner && phases.length ? "Bạn đã vẽ ở bước này" : activePhase ? "Thứ tự xuất hiện" : phases.length ? "Lớp luôn hiện" : "Ký hiệu trên lược đồ"}</h2>
             <em>{listedSymbols.length}</em>
           </div>
-          {listedSymbols.length === 0 ? <p className={styles.hint}>Chọn ký hiệu ở tab «Ký hiệu» bên trái rồi bấm lên lược đồ để đặt.</p>
+          {listedSymbols.length === 0 ? <p className={styles.hint}>Chọn ký hiệu ở tab “Ký hiệu” bên trái rồi bấm lên lược đồ để đặt.</p>
             : <ul className={styles.layerList}>
               {listedSymbols.map((s, i) => {
                 const faction = value.factions.find(f => f.id === s.factionId);

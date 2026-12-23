@@ -556,7 +556,7 @@ export function LocalApiEditor({ kind, item }: { kind: LocalKind; item?: LocalIt
       : void save(publish);
 
   // Uploads only fill the form: say which button at the bottom keeps them (it differs between create and edit).
-  const saveHint = !item ? `Ảnh sẽ được lưu khi bấm «Tạo ${label}» ở cuối trang.` : "Bấm «Lưu thay đổi» ở cuối trang để cập nhật.";
+  const saveHint = !item ? `Ảnh sẽ được lưu khi bấm “Tạo ${label}” ở cuối trang.` : "Bấm “Lưu thay đổi” ở cuối trang để cập nhật.";
   /** Unsaved form changes: lights "Lưu thay đổi"; links to the full-screen story editor ask before leaving them. */
   // A linked character still out of line with its events counts as unsaved: saving puts it in line.
   const formDirty = JSON.stringify(effectiveForm) !== savedForm || (!!item && (!!pendingDoc || !!documentBlock));
@@ -1035,7 +1035,7 @@ function SharingPanel({
         </div>
         {locked.outOfLine && (
           <p role="status" className="rounded-sm border border-[var(--status-warning-border)] bg-[var(--status-warning-bg)] px-3 py-2 text-xs text-[var(--status-warning)]">
-            Phạm vi đang lưu của nhân vật khác với sự kiện lịch sử. Bấm «Lưu thay đổi» để đồng bộ.
+            Phạm vi đang lưu của nhân vật khác với sự kiện lịch sử. Bấm “Lưu thay đổi” để đồng bộ.
           </p>
         )}
       </section>

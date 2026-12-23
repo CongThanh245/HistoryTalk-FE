@@ -152,7 +152,7 @@ export function StaffPublishToggle({
             <input type="checkbox" className="mt-0.5 h-4 w-4 accent-[var(--accent-gold)]" checked={saveChanges} onChange={(e) => setSaveChanges(e.target.checked)} />
             <span>
               <span className="font-semibold text-content-heading">Lưu luôn các thay đổi bạn vừa sửa</span>
-              <span className="block text-xs text-content-muted">Bỏ chọn thì chỉ ẩn; phần vừa sửa vẫn còn trên form, bấm «Lưu thay đổi» sau cũng được.</span>
+              <span className="block text-xs text-content-muted">Bỏ chọn thì chỉ ẩn; phần vừa sửa vẫn còn trên form, bấm “Lưu thay đổi” sau cũng được.</span>
             </span>
           </label>
         )}

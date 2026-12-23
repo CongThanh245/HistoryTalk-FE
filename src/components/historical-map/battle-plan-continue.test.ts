@@ -11,7 +11,7 @@ describe("continuationRequest", () => {
       "",
     );
     expect(notes).toContain("đã có 2 giai đoạn");
-    expect(notes).toContain("«Quân Tống vượt sông»");
+    expect(notes).toContain("“Quân Tống vượt sông”");
     expect(storySummary).toContain("1. Bố trí: Lý Thường Kiệt đắp phòng tuyến bờ nam.");
     expect(storySummary).toContain("2. Quân Tống vượt sông: Quách Quỳ cho bắc cầu phao.");
   });

@@ -404,7 +404,7 @@ export function BattleMapCanvas({ value, title, selectedId, selectedIds, placing
         e.currentTarget.scrollTop = pan.current.top - (e.clientY - pan.current.y);
       }}
       onPointerUp={() => { pan.current = null; }} onPointerCancel={() => { pan.current = null; }}>
-      {!value.imageUrl ? <div className={styles.empty}><Map size={32} /><p>Chưa có lược đồ trận đánh</p>{onAdd && <span>Thêm ảnh ở mục «Ảnh nền» bên trái.</span>}</div> : <>
+      {!value.imageUrl ? <div className={styles.empty}><Map size={32} /><p>Chưa có lược đồ trận đánh</p>{onAdd && <span>Thêm ảnh ở mục “Ảnh nền” bên trái.</span>}</div> : <>
         {!ready && <p className={styles.imageStatus} role={failed ? "alert" : "status"}>{failed ? "Không tải được ảnh. Kiểm tra đường dẫn hoặc chọn ảnh khác." : "Đang tải lược đồ…"}</p>}
         <div ref={frame} className={styles.frame} data-camera={focus !== undefined} style={{ width: fitWidth ? `${fitWidth * zoom}px` : `${zoom * 100}%` }}>
         <div ref={plane} className={styles.plane} data-placing={!!placingType && showSymbols} data-drawing={!!onDrawFrame && ready}

@@ -130,7 +130,7 @@ export function NewDocumentPanel({
   const incomplete = started ? documentError(title, content) : null;
   const blockReason = isExtracting
     ? "PDF đang được đọc. Chờ đọc xong hoặc bấm Hủy trong mục Tài liệu."
-    : incomplete && `${incomplete} Bổ sung hoặc bấm «Bỏ tài liệu».`;
+    : incomplete && `${incomplete} Bổ sung hoặc bấm “Bỏ tài liệu”.`;
   const onBlockChangeRef = React.useRef(onBlockChange);
   React.useEffect(() => {
     onBlockChangeRef.current = onBlockChange;
@@ -677,7 +677,7 @@ export function NewDocumentPanel({
         <div className="-mx-3 -mb-3 flex items-center justify-between gap-2 border-t px-3 py-2.5 text-xs text-content-muted border-card-light-border">
           <span role="status" className={cn(incomplete && "text-[var(--status-warning)]")}>
             {canSubmit
-              ? `Tài liệu đã sẵn sàng, sẽ được lưu khi bấm «${saveLabel}».`
+              ? `Tài liệu đã sẵn sàng, sẽ được lưu khi bấm “${saveLabel}”.`
               : isExtracting
                 ? "Đang đọc PDF..."
                 : (incomplete ?? (step === "pdf" ? "Chọn file PDF để đính kèm tài liệu." : "Điền tiêu đề và nội dung để đính kèm tài liệu."))}
